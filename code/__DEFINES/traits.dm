@@ -220,6 +220,7 @@
 #define TRAIT_UNLUCKY	"unlucky" //Liability: guns jam more and crits are rarer
 #define TRAIT_SHAKY_AIM	"shaky_aim" //Liability: worse gun spread while moving
 #define TRAIT_SLOW_HEALER	"slow_healer" //Liability: medical stacks heal you less
+#define TRAIT_RAD_PRONE		"rad_prone" //Liability: you absorb more radiation (see get_special_rad_resist_multiplier)
 #define TRAIT_DEHYDRATED	"dehydrated" //Liability: thirst builds faster
 #define TRAIT_NUCLEAR_PHYSICIST_RANK1	"nuclear_physicist_rank1" //Power Armor fusion cells drain slower
 #define TRAIT_NUCLEAR_PHYSICIST_RANK2	"nuclear_physicist_rank2" //Power Armor fusion cells drain even slower. Requires Nuclear Physicist I
@@ -282,6 +283,24 @@
 #define TRAIT_NEEDLE_PHOBIA	"needle_phobia" //Liability: injected healers are slow to take effect
 #define TRAIT_CAMPER	"camper" //Campfires burn longer and cook faster
 #define TRAIT_QUICK_CLEAN	"quick_clean" //Soap cleans faster
+#define TRAIT_FAST_SHOT	"fast_shot" //Guns fire faster, but you can't aim at specific body parts and long shots are wilder
+#define TRAIT_ONE_HANDER	"one_hander" //One-handed guns are better, two-handed guns are worse
+#define TRAIT_LOOSE_CANNON	"loose_cannon" //Thrown items are faster and hit harder, but your gun aim suffers
+#define TRAIT_RAPID_RELOAD	"rapid_reload" //Magazine swaps and jam clearing are faster
+#define TRAIT_RUN_N_GUN	"run_n_gun" //One-handed guns are more accurate while moving
+#define TRAIT_SHOTGUN_SURGEON	"shotgun_surgeon" //Pellet weapons spread tighter and hit harder
+#define TRAIT_LASER_COMMANDER	"laser_commander" //Energy weapons drain less charge per shot
+#define TRAIT_OPENING_SHOT	"opening_shot" //First shot after a pause hits harder
+#define TRAIT_PIERCING_STRIKE	"piercing_strike" //Melee and unarmed hits ignore part of the target's armor
+#define TRAIT_SUPER_SLAM	"super_slam" //Heavy blunt melee hits can knock the target down
+#define TRAIT_PARALYZING_PALM	"paralyzing_palm" //Unarmed hits can briefly stun
+#define TRAIT_RIPOSTE	"riposte" //Avoiding a melee attack primes a harder counter-hit
+#define TRAIT_GRENADIER	"grenadier" //Grenades you prime have a shorter fuse
+#define TRAIT_HIT_THE_DECK	"hit_the_deck" //Explosions hurt less while prone
+#define TRAIT_CHEM_RELIANT	"chem_reliant" //Chems hit harder and fade faster, but addiction is quicker
+#define TRAIT_CHEM_RESISTANT	"chem_resistant" //Chems are half as strong, but addiction is slower
+#define TRAIT_FIELD_SURGEON	"field_surgeon" //Surgery steps are faster
+#define TRAIT_DOCTRINE	"doctrine_of_the_apocalypse" //Healing others heals a little more and lifts their mood
 #define TRAIT_DODGER_RANK1	"dodger_rank1" //Chance to fully avoid melee attacks
 #define TRAIT_DODGER_RANK2	"dodger_rank2"
 #define TRAIT_AWARENESS_RANK1	"awareness_rank1" //Chance to notice landmines in time, and sneak vision cones show from further away

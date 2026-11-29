@@ -103,9 +103,14 @@
 	var/targloc = get_turf(target)
 	if(!zone_override)
 		zone_override = shooter.zone_selected
+	var/surgeon = HAS_TRAIT(user, TRAIT_SHOTGUN_SURGEON)
+	if(surgeon)
+		spread *= 0.75
 
 	for(var/i in 1 to num_pellets)
 		shell.ready_proj(target, user, SUPPRESSED_VERY, zone_override, fired_from = fired_from)
+		if(surgeon && shell.BB)
+			shell.BB.damage *= 1.1
 		var/angle_out = clamp(distro, -MAX_ACCURACY_OFFSET, MAX_ACCURACY_OFFSET)
 		/// Distro is the angle offset the whole thing will be centered on
 		/// spread is the max deviation from that center the pellets can be

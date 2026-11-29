@@ -3,6 +3,11 @@
 	mood_change = 1
 	timeout = 10 MINUTES
 
+/datum/mood_event/doctrine_care
+	description = span_nicegreen("Someone took the time to patch me up properly.")
+	mood_change = 2
+	timeout = 10 MINUTES
+
 /datum/mood_event/arcade
 	description = span_nicegreen("I beat the arcade game!")
 	mood_change = 1

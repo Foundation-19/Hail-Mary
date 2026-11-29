@@ -45,6 +45,7 @@
 #include "anchored_mobs.dm"
 #include "character_saving.dm"
 #include "combat.dm"
+#include "quirks.dm"
 #include "component_tests.dm"
 #include "designs.dm"
 #include "geoclimate.dm"

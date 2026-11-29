@@ -1382,6 +1382,8 @@ ATTACHMENTS
 			. *= GUN_AUTOPUMP_REFIRE_DELAY_MULT
 	if(HAS_TRAIT(user, TRAIT_TRIGGER_DISCIPLINE)) // -20% rate of fire (the tradeoff for its -25% recoil)
 		. *= 1.25
+	if(HAS_TRAIT(user, TRAIT_FAST_SHOT))
+		. *= 0.8
 	if(weapon_weight < GUN_TWO_HAND_ONLY && w_class <= WEIGHT_CLASS_NORMAL)
 		. *= 1 - (0.08 * user?.get_perk_rank("gunslinger"))
 

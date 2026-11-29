@@ -138,6 +138,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/quirk_category = QUIRK_POSITIVE
 	//S.P.E.C.I.A.L. stat tab currently shown in the Beneficial perk screen (a "special_x" var name)
 	var/perk_stat_tab = "special_s"
+	var/perk_faction_tab = "GENERAL" //sub-tab shown inside the OTHER perk tab
 	//Scroll offset of the Traits & Perks window, so a click does not jump back to the top
 	var/perk_scroll = 0
 
@@ -1196,7 +1197,9 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 	if(!MeetsQuirkSpecial(T))
 		lock_reason = "Requires [QuirkSpecialReqText(T)]."
 		quirk_conflict = TRUE
-	if(has_quirk && quirk_conflict)
+	if(!has_quirk && !SSquirks.prereqs_met(all_quirks, quirk_name))
+		lock_reason = "Requires [SSquirks.prereq_text(quirk_name)]."
+		quirk_conflict = TRUE
 		all_quirks -= quirk_name
 		has_quirk = FALSE
 	else if(has_quirk)
@@ -1235,6 +1238,8 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 	return
 
 GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", "special_e" = "END", "special_c" = "CHA", "special_i" = "INT", "special_a" = "AGI", "special_l" = "LCK", "other" = "OTHER"))
+/// Sub-tabs of the OTHER perk tab: a perk's faction_lock -> label. Add a row here when a new faction gets its own perks
+GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK_NCR_RANGERS = "NCR", FACTION_RANGER = "RANGERS", FACTION_BROTHERHOOD = "BROTHERHOOD", FACTION_FOLLOWERS = "FOLLOWERS"))
 
 /datum/preferences/proc/PerkChainFor(datum/quirk/root)
 	. = list(root)
@@ -1275,11 +1280,20 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 		. += "<br>"
 	if(next)
 		var/stat_ok = MeetsQuirkSpecial(next)
+		var/faction_ok = owned || MeetsQuirkFaction(next)
+		var/prereq_ok = owned || SSquirks.prereqs_met(all_quirks, initial(next.name))
 		var/label = owned ? "RANK UP" : "ADOPT"
 		if(chain.len == 1)
 			label = "ADOPT"
-		if(!stat_ok)
-			. += "<font color='#ff6a6a'><b>LOCKED</b></font> [label]: [initial(next.name)]<br><span class='perk-lock'>Requires [QuirkSpecialReqText(next)]</span>"
+		if(!stat_ok || !prereq_ok || !faction_ok)
+			var/list/needs = list()
+			if(!stat_ok)
+				needs += QuirkSpecialReqText(next)
+			if(!prereq_ok)
+				needs += SSquirks.prereq_text(initial(next.name))
+			if(!faction_ok)
+				needs += "a [SSquirks.faction_lock_text(initial(next.faction_lock))] job selected in your occupation preferences"
+			. += "<font color='#ff6a6a'><b>LOCKED</b></font> [label]: [initial(next.name)]<br><span class='perk-lock'>Requires [english_list(needs)]</span>"
 		else
 			. += "<a href='?_src_=prefs;preference=trait;task=update;trait=[initial(next.name)]'>\[[label]\]</a> ([initial(next.value) * -1] TP)<br><span class='perk-small'>[initial(next.name)]</span>"
 	else if(owned)
@@ -1330,6 +1344,7 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 
 /datum/preferences/proc/RenderPerkScreen()
 	var/list/by_stat = list()
+	var/list/by_faction = list()
 	for(var/k in GLOB.perk_stat_tabs)
 		by_stat[k] = list()
 	for(var/V in SSquirks.quirks)
@@ -1343,6 +1358,14 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 		var/list/chain = PerkChainFor(T)
 		if(PerkChainOwned(chain)) //already taken: shown in the selections area instead
 			continue
+		var/faction = initial(T.faction_lock)
+		if(faction)
+			var/faction_label = GLOB.perk_faction_tabs[faction] || faction
+			if(!by_faction[faction_label])
+				by_faction[faction_label] = list()
+			var/list/FL = by_faction[faction_label]
+			FL += list(chain)
+			continue
 		var/key = initial(T.required_special_stat)
 		if(!(key in by_stat))
 			key = "other"
@@ -1351,11 +1374,27 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 	. = "<center>"
 	for(var/k in GLOB.perk_stat_tabs)
 		var/list/L = by_stat[k]
-		. += " <a href='?_src_=prefs;perk_stat=[k]' [perk_stat_tab == k ? "class='linkOn'" : ""]>[GLOB.perk_stat_tabs[k]][k == "other" ? "" : " [vars[k]]"] ([L.len])</a> "
+		var/count = L.len
+		if(k == "other")
+			for(var/f in by_faction)
+				count += length(by_faction[f])
+		. += " <a href='?_src_=prefs;perk_stat=[k]' [perk_stat_tab == k ? "class='linkOn'" : ""]>[GLOB.perk_stat_tabs[k]][k == "other" ? "" : " [vars[k]]"] ([count])</a> "
 	. += "</center><br>"
 	var/list/shown = by_stat[perk_stat_tab]
 	if(!shown)
 		return
+	if(perk_stat_tab == "other" && length(by_faction))
+		var/list/labels = list("GENERAL")
+		for(var/f in by_faction)
+			labels += f
+		. += "<center>"
+		for(var/label in labels)
+			var/list/F = label == "GENERAL" ? shown : by_faction[label]
+			. += " <a href='?_src_=prefs;perk_faction=[label]' [perk_faction_tab == label ? "class='linkOn'" : ""]>[label] ([F.len])</a> "
+		. += "</center><br>"
+		if(perk_faction_tab != "GENERAL" && (perk_faction_tab in by_faction))
+			. += "<div class='perk-section'>[perk_faction_tab] ROLE PERKS - only for characters whose selected jobs belong to the faction</div>"
+			shown = by_faction[perk_faction_tab]
 	if(!shown.len)
 		. += "<center>No perks in this category.</center>"
 	for(var/list/chain in shown)
@@ -1461,6 +1500,10 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 /datum/preferences/proc/MeetsQuirkSpecies(datum/quirk/T)
 	return quirk_allowed_for_species(T, pref_species.id)
 
+//Returns TRUE if one of the jobs we have selected belongs to the quirk's faction lock (always TRUE for unlocked quirks)
+/datum/preferences/proc/MeetsQuirkFaction(datum/quirk/T)
+	return SSquirks.prefs_in_factions(src, initial(T.faction_lock))
+
 //Returns TRUE if our SPECIAL meets the lock of the given quirk typepath
 /datum/preferences/proc/MeetsQuirkSpecial(datum/quirk/T)
 	var/stat_name = initial(T.required_special_stat)
@@ -1505,6 +1548,21 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 			all_quirks -= lower
 			var/datum/quirk/L = SSquirks.quirks[lower]
 			lower = L ? initial(L.requires_quirk) : null
+	//a conflicting pair (stale savefile, species swap, a blacklist that grew) keeps whichever was picked first
+	var/list/kept = list()
+	for(var/V in all_quirks.Copy())
+		if(SSquirks.find_conflict(kept, V))
+			all_quirks -= V
+		else
+			kept += V
+	//a perk whose prerequisite is gone goes with it, which may in turn orphan others
+	var/changed = TRUE
+	while(changed)
+		changed = FALSE
+		for(var/V in all_quirks.Copy())
+			if(!SSquirks.prereqs_met(all_quirks, V))
+				all_quirks -= V
+				changed = TRUE
 	while(GetTraitCount() > GetMaxTraits())
 		for(var/i in length(all_quirks) to 1 step -1)
 			if(SSquirks.quirk_is_trait_by_name(all_quirks[i]))
@@ -1560,7 +1618,7 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 			C.clear_character_previews()
 
 /datum/preferences/proc/process_link(mob/user, list/href_list)
-	if(href_list["preference"] == "trait" || href_list["quirk_category"] || href_list["perk_stat"])
+	if(href_list["preference"] == "trait" || href_list["quirk_category"] || href_list["perk_stat"] || href_list["perk_faction"])
 		perk_scroll = clamp(text2num(href_list["scroll"]) || 0, 0, 100000)
 	if(href_list["jobbancheck"])
 		var/datum/db_query/query_get_jobban = SSdbcore.NewQuery(
@@ -1622,17 +1680,20 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 					return
 				var/datum/quirk/rank_path = SSquirks.quirks[quirk]
 				var/replaced_rank = (quirk in all_quirks) ? null : initial(rank_path.requires_quirk) //a rank-up swaps out the lower rank, so it can't conflict with it
-				for(var/V in SSquirks.quirk_blacklist) //V is a list
-					var/list/L = V
-					for(var/Q in all_quirks)
-						if(Q == replaced_rank)
-							continue
-						if((quirk in L) && (Q in L) && !(Q == quirk)) //two quirks have lined up in the list of the list of quirks that conflict with each other, so return (see quirks.dm for more details)
-							to_chat(user, span_danger("[quirk] is incompatible with [Q]."))
-							return
+				if(!(quirk in all_quirks))
+					var/clash = SSquirks.find_conflict(all_quirks, quirk, replaced_rank)
+					if(clash)
+						to_chat(user, span_danger("[quirk] is incompatible with [clash]."))
+						return
+					if(!SSquirks.prereqs_met(all_quirks, quirk))
+						to_chat(user, span_warning("[quirk] needs [SSquirks.prereq_text(quirk)] first."))
+						return
 				var/datum/quirk/lock_path = SSquirks.quirks[quirk]
 				if(!(quirk in all_quirks) && !MeetsQuirkSpecies(lock_path))
 					to_chat(user, span_warning("[quirk] isn't available to a [pref_species.name]."))
+					return
+				if(!(quirk in all_quirks) && !MeetsQuirkFaction(lock_path))
+					to_chat(user, span_warning("[quirk] is reserved for [SSquirks.faction_lock_text(initial(lock_path.faction_lock))] roles - select one of their jobs first."))
 					return
 				if(!(quirk in all_quirks) && !MeetsQuirkSpecial(lock_path))
 					to_chat(user, span_warning("You don't meet the S.P.E.C.I.A.L. requirement for [quirk]: [QuirkSpecialReqText(lock_path)]."))
@@ -1686,6 +1747,10 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 						if(owned_path && initial(owned_path.requires_quirk) == quirk)
 							to_chat(user, span_warning("You must drop [Q] before you can drop [quirk]!"))
 							return
+					var/orphan = SSquirks.prereq_dependent(all_quirks, quirk)
+					if(orphan)
+						to_chat(user, span_warning("You must drop [orphan] before you can drop [quirk]!"))
+						return
 					if(balance + value < 0)
 						to_chat(user, span_warning("Refunding this would cause you to go below your balance!"))
 						return
@@ -1706,6 +1771,11 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 					var/lower_name = initial(cur_path.requires_quirk)
 					var/datum/quirk/lower_path = lower_name ? SSquirks.quirks[lower_name] : null
 					if(lower_path && MeetsQuirkSpecial(lower_path))
+						var/orphan = SSquirks.prereq_dependent(all_quirks, owned_name, lower_name)
+						if(orphan)
+							to_chat(user, span_warning("You must drop [orphan] before you can lower [owned_name]!"))
+							SetQuirks(user)
+							return
 						all_quirks -= owned_name
 						all_quirks += lower_name
 				SetQuirks(user)
@@ -1742,6 +1812,12 @@ GLOBAL_LIST_INIT(perk_stat_tabs, list("special_s" = "STR", "special_p" = "PER", 
 			perk_stat_tab = href_list["perk_stat"]
 			quirk_category = QUIRK_POSITIVE
 			SetQuirks(user)
+
+	else if(href_list["perk_faction"])
+		perk_faction_tab = href_list["perk_faction"]
+		perk_stat_tab = "other"
+		quirk_category = QUIRK_POSITIVE
+		SetQuirks(user)
 
 	else if(href_list["preference"] == "special")
 		switch(href_list["task"])

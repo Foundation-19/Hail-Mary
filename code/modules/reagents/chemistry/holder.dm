@@ -333,7 +333,14 @@
 							need_mob_update += R.overdose_end(C)
 					if(R.addiction_threshold)
 						var/old_dependence = dependence[R.type] || 0
-						var/new_dependence = old_dependence + R.metabolization_rate / R.addiction_threshold * 						(HAS_TRAIT(C, TRAIT_CLEAN_LIVING) ? 0.6 : 1) * stack_mult
+						var/dependence_mult = 1
+						if(HAS_TRAIT(C, TRAIT_CLEAN_LIVING))
+							dependence_mult *= 0.6
+						if(HAS_TRAIT(C, TRAIT_CHEM_RELIANT))
+							dependence_mult *= 2
+						if(HAS_TRAIT(C, TRAIT_CHEM_RESISTANT))
+							dependence_mult *= 0.5
+						var/new_dependence = old_dependence + R.metabolization_rate / R.addiction_threshold * dependence_mult * stack_mult
 						dependence[R.type] = new_dependence
 						if(!is_type_in_list(R, cached_addictions))
 							if(new_dependence >= ADDICTION_LIMIT)
@@ -351,6 +358,10 @@
 								A.addiction_stage = -15 // you're satisfied for a good while.
 				if(isrobotic(C) && !R.synth_metabolism_use_human)
 					need_mob_update += R.on_mob_life_synth(C)
+				else if(HAS_TRAIT(C, TRAIT_CHEM_RESISTANT) && (istype(R, /datum/reagent/drug) || istype(R, /datum/reagent/medicine)) && (R.current_cycle % 2))
+					// Chem Resistant: every other dose tick does nothing, but the chem still burns off
+					R.current_cycle++
+					R.holder?.remove_reagent(R.type, R.metabolization_rate * C.metabolism_efficiency)
 				else
 					need_mob_update += R.on_mob_life(C)
 
@@ -366,7 +377,7 @@
 			for(var/addiction in cached_addictions)
 				var/datum/reagent/R = addiction
 				if(C && R && (!isrobotic(C) || (isrobotic(C) && R.synth_can_overdose_and_be_addicted)))
-					R.addiction_stage++
+					R.addiction_stage += HAS_TRAIT(C, TRAIT_CHEM_RELIANT) ? 2 : 1
 					if(1 <= R.addiction_stage && R.addiction_stage <= R.addiction_stage1_end)
 						need_mob_update += R.addiction_act_stage1(C)
 					else if(R.addiction_stage1_end < R.addiction_stage && R.addiction_stage <= R.addiction_stage2_end)

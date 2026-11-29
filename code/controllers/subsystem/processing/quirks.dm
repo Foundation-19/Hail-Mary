@@ -19,38 +19,29 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 		SetupQuirks()
 		quirk_blacklist = list(
 			list("Blind","Nearsighted - Corrected","Nearsighted - No Glasses","Nearsighted - Trashed Vision"),
-			list("Mood - Sanguine","Mood - Optimist","Apathetic","Mood - Pessimist", "Mood - Depressive"),
+			list("Mood - Optimist","Apathetic","Mood - Pessimist", "Mood - Depressive"),
 			list("Ageusia","Deviant Tastes"),
 			list("Ananas Affinity","Ananas Aversion"),
-			list("Alcohol Tolerance","Alcohol Intolerance"),
+			list("Alcohol Intolerance","Iron Liver"),
 			list("Alcohol Intolerance","Drunken Resilience"),
 			list("Nearsighted - Corrected","Nearsighted - No Glasses", "Nearsighted - Trashed Vision"),
-			list("Melee - Big Leagues", "Melee - Little Leagues", "Melee - Gentle", "Melee - Wimpy"),
-			list("Fists of Steel","Fists of Iron","Fists of Noodle"),
-			list("Health - Tough", "Health - Tougher", "Health - Flimsy", "Health - Very Flimsy"),
-			list("Mobility - Wasteland Trekker","Mobility - Wasteland Wanderer","Mobility - Wasteland Slug","Mobility - Wasteland Molasses"),
+			list("Big Leagues", "Big Leagues II", "Little Leagues", "Melee - Gentle", "Melee - Wimpy"),
+			list("Iron Fist","Fists of Noodle"),
+			list("Toughness I", "Toughness II", "Toughness III", "Health - Flimsy", "Health - Very Flimsy"),
+			list("Wasteland Trekker","Wasteland Wanderer","Mobility - Wasteland Slug"),
 			list("Cold Resistant", "Cold-blooded"),
-			list("Radiation - Immune","Radiation - Mostly Immune","Radiation - Sorta Immune"),
-			list("Vegetarian","Does not Eat"),
-			list("Cannibal","Does not Eat"),
-			list("Deviant Tastes","Does not Eat"),
 			list("Vegetarian","Cannibal"),
 			list("Unintelligible Speech","Mute"),
 			list("Quick Carry","Slow Carry"),
 			list("Quicker Carry","Slow Carry"),
-			list("Master Martial Artist", "Fists of Noodle"),
-			list("Master Martial Artist", "Sure Strike"),
 			list("Heavy Sleeper","Can Not Sleep"),
-			list("Dead Eye", "Straight Shooter", "Poor Aim"),
 			list("Beast Friend - Rats", "Beast Master - Rats"),
 			list("Beast Friend - Small Critters", "Beast Master - Small Critters"),
-			list("Speed Walker", "Mobility - Wasteland Slug", "Mobility - Wasteland Molasses", "Phobia - The Dark"),
 			list("Pacifist", "Fists of Noodle"),
 			list("Pacifist", "Melee - Gentle"),
 			list("Pacifist", "Melee - Wimpy"),
 			list("Pacifist", "Heavy Handed"),
 			list("Pacifist", "Fat-Fingered"),
-			list("Speed Walker", "Mobility - Can not Run"),
 			list("Hot Blooded", "Cold Blooded"),
 			list("Hot Blooded", "Cold Intolerant", "Cold-blooded"),
 			list("Cold Blooded", "Heat Intolerant"),
@@ -69,7 +60,55 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 			list("Dehydrated", "Water Wise"),
 			list("Iron Stomach", "Delicate Stomach"),
 			list("Slow Poke", "Fleet Footed"),
-			list("Slow Poke", "Speed Walker", "Mobility - Wasteland Trekker", "Mobility - Wasteland Wanderer", "Mobility - Wasteland Slug", "Mobility - Wasteland Molasses")
+			list("Slow Poke", "Wasteland Trekker", "Wasteland Wanderer", "Mobility - Wasteland Slug"),
+			//one upbringing per character
+			list("Vault Educated", "Tribal Roots", "Caravan Brat", "Ex-Legion Slave", "Bunker Bred", "Clinic Raised", "Khan Past"),
+			list("Bunker Bred", "Former Tribal"),
+			list("Bunker Bred", "Primitive"),
+			list("Bunker Bred", "Luddite"),
+			list("Bunker Bred", "Technophobe"),
+			list("Khan Past", "Pacifist"),
+			//Early Bird against everything that already keys off light
+			list("Early Bird", "Night Owl"),
+			list("Early Bird", "Night Terror"),
+			list("Early Bird", "Phobia - The Dark"),
+			//Desert Born against every other temperature trait
+			list("Desert Born", "Hot Blooded"),
+			list("Desert Born", "Cold Blooded"),
+			list("Desert Born", "Heat Intolerant"),
+			list("Desert Born", "Cold Intolerant"),
+			list("Desert Born", "Heat Resistant"),
+			list("Desert Born", "Cold Resistant"),
+			list("Desert Born", "Cold-blooded"),
+			list("Stoic", "Glass Jaw"),
+			list("Claustrophobia", "Sheltered"),
+			list("Radiation Prone", "Rad Resistant I"),
+			list("Radiation Prone", "Rad Resistant II"),
+			list("Radiation Prone", "Rad Resistant III"),
+			list("Dust Lung", "Weak Lungs"),
+			list("Dust Lung", "Steady Breather"),
+			list("Cult of Personality", "Pushover"),
+			list("Cult of Personality", "Socially Awkward"),
+			list("Ferocious Loyalty", "Loner"),
+			list("Fast Shot", "Steady Aim"),
+			list("Fast Shot", "Concentrated Fire"),
+			list("Fast Shot", "Sniper I"),
+			list("Fast Shot", "Sniper II"),
+			list("Fast Shot", "Pacifist"),
+			list("Fast Shot", "Opening Shot"),
+			list("One Hander", "Heavy Handed"),
+			list("One Hander", "Heavy Gunner I"),
+			list("One Hander", "Heavy Gunner II"),
+			list("Loose Cannon", "Trigger Discipline"),
+			list("Loose Cannon", "Steady Hands"),
+			list("Loose Cannon", "Pacifist"),
+			list("Chem Reliant", "Chem Resistant"),
+			list("Chem Reliant", "Iron Liver"),
+			list("Chem Reliant", "Clean Living"),
+			list("Chem Reliant", "Careful Dosing"),
+			list("Chem Resistant", "Seasoned Chem-User"),
+			list("Chem Resistant", "Iron Liver"),
+			list("Blood Oath", "Loner")
 			)
 	return ..()
 
@@ -91,6 +130,7 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 	var/list/cut
 	if(job?.blacklisted_quirks)
 		cut = filter_quirks(my_quirks, job.blacklisted_quirks)
+	var/list/applied = list()
 	for(var/V in my_quirks)
 		if(V in quirks)
 			var/datum/quirk/Q = quirks[V]
@@ -99,6 +139,17 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 			if(species_id && !quirk_allowed_for_species(Q, species_id))
 				to_chat(to_chat_target || user, span_warning("Your perk '[V]' doesn't suit your body, so it has been skipped."))
 				continue
+			if(job && !job_in_factions(job, initial(Q.faction_lock)))
+				to_chat(to_chat_target || user, span_warning("Your perk '[V]' is reserved for [faction_lock_text(initial(Q.faction_lock))] roles, so it has been skipped."))
+				continue
+			var/conflict = find_conflict(applied, V)
+			if(conflict)
+				to_chat(to_chat_target || user, span_warning("Your perk '[V]' clashes with '[conflict]', so it has been skipped."))
+				continue
+			if(!prereqs_met(my_quirks, V))
+				to_chat(to_chat_target || user, span_warning("Your perk '[V]' needs [prereq_text(V)], so it has been skipped."))
+				continue
+			applied += V
 			user.add_quirk(Q, spawn_effects)
 		else
 			log_admin("Invalid quirk \"[V]\" in client [cli.ckey] preferences")
@@ -126,6 +177,90 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 			if(other_path && user.has_quirk(other_path))
 				return other
 	return null
+
+/// Returns the name of a quirk in the owned name list that conflicts with name through quirk_blacklist, or null. ignore is a name to skip, e.g. the rank being replaced
+/datum/controller/subsystem/processing/quirks/proc/find_conflict(list/owned, name, ignore)
+	for(var/list/group in quirk_blacklist)
+		if(!(name in group))
+			continue
+		for(var/other in owned)
+			if(other != name && other != ignore && (other in group))
+				return other
+	return null
+
+/// TRUE if the owned name list holds the named quirk or any higher rank of its family
+/datum/controller/subsystem/processing/quirks/proc/owns_rank(list/owned, name)
+	if(name in owned)
+		return TRUE
+	for(var/held in owned)
+		var/cur = held
+		for(var/guard in 1 to 10)
+			var/datum/quirk/Q = quirks[cur]
+			cur = Q ? initial(Q.requires_quirk) : null
+			if(!cur)
+				break
+			if(cur == name)
+				return TRUE
+	return FALSE
+
+/// The names that would unlock the named quirk through prereq_names; empty if it has none
+/datum/controller/subsystem/processing/quirks/proc/prereq_list(name)
+	var/datum/quirk/Q = quirks[name]
+	var/raw = Q ? initial(Q.prereq_names) : null
+	return raw ? splittext(raw, "|") : list()
+
+/// TRUE if the owned name list satisfies the named quirk's prerequisites (it has none, or holds any one of them or a higher rank)
+/datum/controller/subsystem/processing/quirks/proc/prereqs_met(list/owned, name)
+	var/list/need = prereq_list(name)
+	if(!length(need))
+		return TRUE
+	for(var/req in need)
+		if(owns_rank(owned, req))
+			return TRUE
+	return FALSE
+
+/// Human-readable prerequisite text, e.g. "Brawler II or Blademaster II"
+/datum/controller/subsystem/processing/quirks/proc/prereq_text(name)
+	return english_list(prereq_list(name), and_text = " or ", comma_text = ", ", final_comma_text = ", or ")
+
+/// Name of an owned quirk that would lose its prerequisites if the named one were dropped or replaced by lower, or null
+/datum/controller/subsystem/processing/quirks/proc/prereq_dependent(list/owned, name, replacement)
+	var/list/after = owned - name
+	if(replacement)
+		after += replacement
+	for(var/other in after)
+		if(!prereqs_met(after, other))
+			return other
+	return null
+
+/// TRUE if the job belongs to any of the "|"-separated factions in lock; a null lock accepts every job
+/datum/controller/subsystem/processing/quirks/proc/job_in_factions(datum/job/job, lock)
+	if(!lock)
+		return TRUE
+	if(!job)
+		return FALSE
+	var/list/allowed = splittext(lock, "|")
+	if(islist(job.faction))
+		for(var/f in job.faction)
+			if(f in allowed)
+				return TRUE
+		return FALSE
+	return (job.faction in allowed)
+
+/// TRUE if any job the preferences ask for (at any priority) belongs to the lock's factions
+/datum/controller/subsystem/processing/quirks/proc/prefs_in_factions(datum/preferences/prefs, lock)
+	if(!lock)
+		return TRUE
+	for(var/title in prefs.job_preferences)
+		if(!prefs.job_preferences[title])
+			continue
+		if(job_in_factions(SSjob.GetJob(title), lock))
+			return TRUE
+	return FALSE
+
+/// Display text for a faction lock, e.g. "Legion"
+/datum/controller/subsystem/processing/quirks/proc/faction_lock_text(lock)
+	return GLOB.perk_faction_tabs[lock] || lock
 
 /datum/controller/subsystem/processing/quirks/proc/quirk_path_by_name(name)
 	return quirks[name]

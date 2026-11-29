@@ -66,6 +66,8 @@
 		var/user_skill = human_user.get_surgery_skill()
 		delay /= (1 + user_skill/10)
 		delay /= (1 + 0.12 * human_user.get_perk_rank("healer"))
+		if(HAS_TRAIT(human_user, TRAIT_FIELD_SURGEON))
+			delay /= 1.25
 	if(do_after(user, delay, target = target))
 		var/prob_chance = 100
 		if(implement_type)	//this means it isn't a require hand or any item step.

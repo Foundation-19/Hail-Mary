@@ -283,6 +283,8 @@
 			C.update_damage_overlays()
 	if(heal_operations & DO_HEAL_DAMAGE)
 		var/medic_mult = get_medic_heal_mult(user) * get_special_heal_mult(user, C)
+		if(user != C && HAS_TRAIT(user, TRAIT_DOCTRINE))
+			medic_mult *= 1.1
 		if(HAS_TRAIT(C, TRAIT_SLOW_HEALER))
 			medic_mult *= 0.8
 		// Dressings only help the body mend itself, so they need food and water and use them up like any other healing
@@ -308,6 +310,8 @@
 	if(end_sound)
 		playsound(get_turf(user), end_sound, 50, 1, SOUND_DISTANCE(4))
 	do_medical_message(user, C, affected_bodypart, "end", 1, covering_output)
+	if(user != C && HAS_TRAIT(user, TRAIT_DOCTRINE))
+		SEND_SIGNAL(C, COMSIG_ADD_MOOD_EVENT, "doctrine_care", /datum/mood_event/doctrine_care)
 	return TRUE
 
 /// Returns if the user is skilled enough to use this thing effectively (unused, currently)

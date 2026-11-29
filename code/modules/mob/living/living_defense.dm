@@ -196,7 +196,7 @@
 				var/health_before = health
 				if(istype(thrower))
 					prime_damage_credit(thrower)
-				apply_damage(I.throwforce, dtype, impacting_zone, armor, sharpness=I.get_sharpness(), wound_bonus=(nosell_hit * CANT_WOUND), damage_threshold = dt)
+				apply_damage(I.throwforce * (HAS_TRAIT(thrower, TRAIT_LOOSE_CANNON) ? 1.15 : 1), dtype, impacting_zone, armor, sharpness=I.get_sharpness(), wound_bonus=(nosell_hit * CANT_WOUND), damage_threshold = dt)
 				if(istype(thrower))
 					register_damage_from(thrower, health_before - health, I)
 	else

@@ -87,6 +87,11 @@
 	multiplicative_slowdown = -0.2
 	blacklisted_movetypes = FLOATING
 
+/// Pre-War Flashbacks liability: a few seconds of stumbling
+/datum/movespeed_modifier/prewar_flashback
+	multiplicative_slowdown = 0.5
+	blacklisted_movetypes = FLOATING
+
 /datum/movespeed_modifier/turf_slowdown
 	movetypes = GROUND
 	blacklisted_movetypes = (FLYING|FLOATING)

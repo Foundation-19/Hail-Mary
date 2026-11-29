@@ -23,6 +23,8 @@
 #define FACTION_EIGHTIES "80s"
 #define FACTION_LDS "New Canaanites"
 #define FACTION_USPS "Post Office"
+//Perk faction locks: "|"-separated FACTION_* values, any one of which qualifies (see /datum/quirk/faction_lock)
+#define FACTION_LOCK_NCR_RANGERS "NCR|Rangers"
 
 #define ENGSEC			(1<<0)
 

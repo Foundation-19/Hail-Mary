@@ -2418,6 +2418,21 @@
 				/obj/item/book/granter/trait/rank/hunters_pursuit = 1,
 				/obj/item/book/granter/trait/rank/shock_value = 1,
 				/obj/item/book/granter/trait/rank/shoulder_check = 1,
+				/obj/item/book/granter/trait/rank/entomologist = 1,
+				/obj/item/book/granter/trait/rank/ferocious_loyalty = 1,
+				/obj/item/book/granter/trait/rank/cult_of_personality = 1,
+				/obj/item/book/granter/trait/rank/pipboy_wearer = 1,
+				/obj/item/book/granter/trait/rank/rapid_reload = 1,
+				/obj/item/book/granter/trait/rank/run_n_gun = 1,
+				/obj/item/book/granter/trait/rank/shotgun_surgeon = 1,
+				/obj/item/book/granter/trait/rank/laser_commander = 1,
+				/obj/item/book/granter/trait/rank/opening_shot = 1,
+				/obj/item/book/granter/trait/rank/piercing_strike = 1,
+				/obj/item/book/granter/trait/rank/super_slam = 1,
+				/obj/item/book/granter/trait/rank/paralyzing_palm = 1,
+				/obj/item/book/granter/trait/rank/riposte = 1,
+				/obj/item/book/granter/trait/rank/grenadier = 1,
+				/obj/item/book/granter/trait/rank/hit_the_deck = 1,
 //				/obj/item/book/granter/crafting_recipe/gunsmith_five = 5
 				)
 
@@ -2491,7 +2506,22 @@
 				/obj/item/book/granter/trait/rank/adrenal_kill = 1,
 				/obj/item/book/granter/trait/rank/hunters_pursuit = 1,
 				/obj/item/book/granter/trait/rank/shock_value = 1,
-				/obj/item/book/granter/trait/rank/shoulder_check = 1,)
+				/obj/item/book/granter/trait/rank/shoulder_check = 1,
+				/obj/item/book/granter/trait/rank/entomologist = 1,
+				/obj/item/book/granter/trait/rank/ferocious_loyalty = 1,
+				/obj/item/book/granter/trait/rank/cult_of_personality = 1,
+				/obj/item/book/granter/trait/rank/pipboy_wearer = 1,
+				/obj/item/book/granter/trait/rank/rapid_reload = 1,
+				/obj/item/book/granter/trait/rank/run_n_gun = 1,
+				/obj/item/book/granter/trait/rank/shotgun_surgeon = 1,
+				/obj/item/book/granter/trait/rank/laser_commander = 1,
+				/obj/item/book/granter/trait/rank/opening_shot = 1,
+				/obj/item/book/granter/trait/rank/piercing_strike = 1,
+				/obj/item/book/granter/trait/rank/super_slam = 1,
+				/obj/item/book/granter/trait/rank/paralyzing_palm = 1,
+				/obj/item/book/granter/trait/rank/riposte = 1,
+				/obj/item/book/granter/trait/rank/grenadier = 1,
+				/obj/item/book/granter/trait/rank/hit_the_deck = 1,)
 
 /obj/effect/spawner/lootdrop/f13/traitbooks/low
 	name = "low trait book spawner"
@@ -2580,6 +2610,21 @@
 				/obj/item/book/granter/trait/rank/hunters_pursuit = 1,
 				/obj/item/book/granter/trait/rank/shock_value = 1,
 				/obj/item/book/granter/trait/rank/shoulder_check = 1,
+				/obj/item/book/granter/trait/rank/entomologist = 1,
+				/obj/item/book/granter/trait/rank/ferocious_loyalty = 1,
+				/obj/item/book/granter/trait/rank/cult_of_personality = 1,
+				/obj/item/book/granter/trait/rank/pipboy_wearer = 1,
+				/obj/item/book/granter/trait/rank/rapid_reload = 1,
+				/obj/item/book/granter/trait/rank/run_n_gun = 1,
+				/obj/item/book/granter/trait/rank/shotgun_surgeon = 1,
+				/obj/item/book/granter/trait/rank/laser_commander = 1,
+				/obj/item/book/granter/trait/rank/opening_shot = 1,
+				/obj/item/book/granter/trait/rank/piercing_strike = 1,
+				/obj/item/book/granter/trait/rank/super_slam = 1,
+				/obj/item/book/granter/trait/rank/paralyzing_palm = 1,
+				/obj/item/book/granter/trait/rank/riposte = 1,
+				/obj/item/book/granter/trait/rank/grenadier = 1,
+				/obj/item/book/granter/trait/rank/hit_the_deck = 1,
 				)
 
 /obj/effect/spawner/lootdrop/f13/blueprintLow

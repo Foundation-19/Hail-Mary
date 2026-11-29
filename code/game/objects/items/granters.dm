@@ -161,6 +161,13 @@
 	if(conflict)
 		to_chat(user, span_warning("This runs against everything your [conflict] has taught your body. You can't make it stick."))
 		return TRUE
+	var/next_name = SSquirks.quirk_name_by_path(rank_quirks[get_current_rank(L) + 1])
+	var/list/owned = list()
+	for(var/datum/quirk/held in L.roundstart_quirks)
+		owned += held.name
+	if(!SSquirks.prereqs_met(owned, next_name))
+		to_chat(user, span_warning("You lack the grounding to follow this - you'd need [SSquirks.prereq_text(next_name)] first."))
+		return TRUE
 	return FALSE
 
 /obj/item/book/granter/trait/rank/on_reading_start(mob/user)
@@ -666,6 +673,141 @@
 	icon_state = "book1"
 	rank_quirks = list(/datum/quirk/modular/shoulder_check)
 	remarks = list("Lead with the shoulder, never the head...", "Momentum is a weapon, spend it wisely...", "Hit them while they're stepping back...", "A bruised-up diagram shows exactly where to hit.")
+
+/obj/item/book/granter/trait/rank/entomologist
+	name = "Know Your Bugs"
+	desc = "A pest hunter's field guide to the wasteland's insects, annotated with exactly where each one is soft."
+	oneuse = TRUE
+	traitname = "insect anatomy"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/entomologist, /datum/quirk/modular/entomologist/rank_two)
+	remarks = list("Every carapace has a seam, and the seam is always in the same place...", "A roach is mostly armor over very little...", "Scorpions favour the tail, so aim for the joint behind it...", "Pressed wings are taped in the margins.")
+
+/obj/item/book/granter/trait/rank/ferocious_loyalty
+	name = "Nobody Gets Left Behind"
+	desc = "A mercenary company's creed on fighting hardest when your friends are watching."
+	oneuse = TRUE
+	traitname = "fighting for your friends"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/ferocious_loyalty)
+	remarks = list("A wounded man with a friend at his back is worth three of the other kind...", "Pain is a thing you can put off until the shooting stops...", "Never let them see you kneel...", "The last page lists names, most crossed out.")
+
+/obj/item/book/granter/trait/rank/cult_of_personality
+	name = "The Magnetic Leader"
+	desc = "A caravan master's memoir on being the person everyone gathers around. It assumes you are already someone people follow."
+	oneuse = TRUE
+	traitname = "inspiring crowds"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/cult_of_personality)
+	remarks = list("It isn't what you say, it's that they want to hear it...", "A room tilts toward whoever stands as if they own it...", "Confidence is contagious. So is doubt...", "The author's signature has been copied a lot of times in the margins.")
+
+/obj/item/book/granter/trait/rank/pipboy_wearer
+	name = "Pip-Boy 3000 Owner's Manual"
+	desc = "A pre-war manual that insists, in several languages, that the device must be worn on the left wrist. A strap is stapled inside the cover."
+	oneuse = TRUE
+	traitname = "wearing a Pip-Boy"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/pipboy_wearer)
+	remarks = list("Do not remove the device while it is operating...", "Vault-Tec accepts no liability for radiation exposure...", "The strap adjusts to fit any wrist...", "Someone has drawn a small smiling face on the diagnostics page.")
+
+/obj/item/book/granter/trait/rank/rapid_reload
+	name = "Speed Loading for the Working Gunman"
+	desc = "A dog-eared pamphlet of magazine-swap drills, with timing marks pencilled in the margins."
+	oneuse = TRUE
+	traitname = "rapid reloading"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/rapid_reload)
+	remarks = list("Seat the magazine before you look at it...", "Thumb the release as the hand comes down...", "A dropped magazine is a lost second...", "Someone has timed these drills in blood-smudged pencil.")
+
+/obj/item/book/granter/trait/rank/run_n_gun
+	name = "Fire on the Move"
+	desc = "A pre-war pamphlet on shooting a sidearm while crossing open ground."
+	oneuse = TRUE
+	traitname = "shooting on the move"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/run_n_gun)
+	remarks = list("Roll the foot, don't stomp it...", "Let the hips absorb the step and the arm stay level...", "Stopping to aim is how you get shot...", "The author never once mentions standing still.")
+
+/obj/item/book/granter/trait/rank/shotgun_surgeon
+	name = "Patterning the Scattergun"
+	desc = "A hunter's notebook full of sketched shot patterns on paper targets."
+	oneuse = TRUE
+	traitname = "shotgun patterning"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/shotgun_surgeon)
+	remarks = list("A tight pattern is a deadly pattern...", "Choke, range and powder, in that order...", "Every target on these pages is shredded in the same place...", "The margins are covered in tiny hand-drawn circles.")
+
+/obj/item/book/granter/trait/rank/laser_commander
+	name = "Efficient Energy Weapons Handling"
+	desc = "A technical bulletin on getting more shots out of every cell."
+	oneuse = TRUE
+	traitname = "energy weapon efficiency"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/laser_commander)
+	remarks = list("Never let the focusing crystal heat soak...", "Tap the trigger, never hold it...", "A cell is a budget, spend it like one...", "A page of sums shows the author squeezing out an extra shot.")
+
+/obj/item/book/granter/trait/rank/opening_shot
+	name = "The First Shot"
+	desc = "A sniper's primer that insists the first round is the only one that matters."
+	oneuse = TRUE
+	traitname = "opening shots"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/opening_shot)
+	remarks = list("Breathe, wait, squeeze...", "The target doesn't know you're there until you want it to...", "Patience is the best optic...", "The author claims to have never fired a second round.")
+
+/obj/item/book/granter/trait/rank/piercing_strike
+	name = "Gaps in the Armor"
+	desc = "A combat manual with detailed diagrams of every seam and joint in common armor."
+	oneuse = TRUE
+	traitname = "armor-piercing strikes"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/piercing_strike)
+	remarks = list("Plate shifts at the elbow...", "Every suit has a seam, and every seam has a gap...", "Aim for the buckle, not the breastplate...", "Someone has circled all the weak points in red.")
+
+/obj/item/book/granter/trait/rank/super_slam
+	name = "Swing Through"
+	desc = "A rough-and-tumble guide to using a heavy club like it was meant to hit things."
+	oneuse = TRUE
+	traitname = "heavy slams"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/super_slam)
+	remarks = list("Don't hit them, hit through them...", "Put your hips into it...", "Momentum does half the work...", "The cover has a dent shaped like a very large head.")
+
+/obj/item/book/granter/trait/rank/paralyzing_palm
+	name = "Pressure Points of the Human Body"
+	desc = "A weathered medical-martial arts hybrid text. Several pages of nerve diagrams."
+	oneuse = TRUE
+	traitname = "paralyzing strikes"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/paralyzing_palm)
+	remarks = list("Strike here and the limb stops listening...", "A palm to the right place beats a fist to the wrong one...", "Precision over power...", "A few pages are stained, as if from heavy use.")
+
+/obj/item/book/granter/trait/rank/riposte
+	name = "The Art of the Counter"
+	desc = "A duelist's treatise on punishing every missed attack."
+	oneuse = TRUE
+	traitname = "counter-attacking"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/riposte)
+	remarks = list("A miss leaves a man open...", "Slip it, then strike while he's still swinging...", "Let them tire themselves out, then answer...", "The margins are scribbled with annotated duels.")
+
+/obj/item/book/granter/trait/rank/grenadier
+	name = "Fuse Lengths and Field Craft"
+	desc = "A sapper's pocket guide to cutting fuses to the second."
+	oneuse = TRUE
+	traitname = "fuse craft"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/grenadier)
+	remarks = list("Count it out as you throw...", "A short fuse leaves no time to throw it back...", "The pin is just a suggestion once you've committed...", "Burn marks decorate the corners of every page.")
+
+/obj/item/book/granter/trait/rank/hit_the_deck
+	name = "Surviving the Blast"
+	desc = "A pre-war field survival pamphlet about explosive threats."
+	oneuse = TRUE
+	traitname = "surviving blasts"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/hit_the_deck)
+	remarks = list("Face down, hands over the head...", "Blast waves go up and out, so get low...", "Open your mouth to equalise pressure...", "A cartoon soldier demonstrates the correct posture.")
 
 /obj/item/book/granter/trait/rank/pa_advanced
 	name = "US Army: Advanced Mechanized Systems Manual"

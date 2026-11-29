@@ -1559,7 +1559,8 @@ GLOBAL_LIST_EMPTY(roundstart_race_names)
 
 
 		var/armor_block = target.run_armor_check(affecting, "melee")
-
+		if(HAS_TRAIT(user, TRAIT_PIERCING_STRIKE))
+			armor_block *= 0.85
 		if(crit_mult > 1)
 			user.visible_message(span_danger("%SELF_NAME% lands a critical hit on %ACTOR_NAME%!"), \
 				span_danger("Critical hit!"), vision_distance = COMBAT_MESSAGE_RANGE, visible_message_flags = ANONYMIZE_NAMES, name_actor = target)
@@ -1588,6 +1589,12 @@ GLOBAL_LIST_EMPTY(roundstart_race_names)
 			target.apply_damage(damage*2, STAMINA, affecting, armor_block)
 			log_combat(user, target, "punched")
 		target.register_damage_from(user, health_before - target.health, user)
+
+		if(HAS_TRAIT(user, TRAIT_PARALYZING_PALM) && target.stat != DEAD && prob(10))
+			target.visible_message(span_danger("%ACTOR_NAME% strikes a nerve cluster and %SELF_NAME% seizes up!"), \
+				span_userdanger("%ACTOR_NAME% strikes a nerve cluster and you seize up!"), null, \
+				vision_distance = COMBAT_MESSAGE_RANGE, target = user, target_message = span_danger("You paralyze %SELF_NAME% with a precise strike!"), visible_message_flags = ANONYMIZE_NAMES, name_actor = user)
+			target.DefaultCombatKnockdown(20)
 
 		if((target.stat != DEAD) && damage >= user.dna.species.punchstunthreshold)
 			if((punchedstam > 50) && prob(punchedstam*0.5)) //If our punch victim has been hit above the threshold, and they have more than 50 stamina damage, roll for stun, probability of 1% per 2 stamina damage
@@ -1771,6 +1778,8 @@ GLOBAL_LIST_EMPTY(roundstart_race_names)
 
 	var/armor_block = H.run_armor_check(affecting, "melee", span_notice("Your armor has protected your [hit_area]."), span_notice("Your armor has softened a hit to your [hit_area]."),I.armour_penetration)
 	armor_block = min(90,armor_block) //cap damage reduction at 90%
+	if(user != H && HAS_TRAIT(user, TRAIT_PIERCING_STRIKE))
+		armor_block *= 0.85
 	var/dt = max(H.run_armor_check(def_zone, "damage_threshold") - I.get_melee_damage_threshold_penetration(user, attackchain_flags), 0)
 	var/Iforce = I.force //to avoid runtimes on the forcesay checks at the bottom. Some items might delete themselves if you drop them. (stunning yourself, ninja swords)
 	var/Iwound_bonus = I.wound_bonus
@@ -1781,6 +1790,7 @@ GLOBAL_LIST_EMPTY(roundstart_race_names)
 
 	var/weakness = H.check_weakness(I, user)
 	apply_damage(totitemdamage * weakness, I.damtype, def_zone, armor_block, H, wound_bonus = Iwound_bonus, bare_wound_bonus = I.bare_wound_bonus, sharpness = I.get_sharpness(), damage_threshold = dt)
+	user.try_super_slam(H, I)
 
 
 	H.send_item_attack_message(I, user, hit_area, affecting, totitemdamage)

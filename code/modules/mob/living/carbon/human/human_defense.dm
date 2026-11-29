@@ -350,6 +350,10 @@
 			Knockdown((100 - (bomb_armor * 3)) / 4)		//30ish bomb armor prevents knockdown entirely
 			adjustStaminaLoss(brute_loss / 3)
 
+	if(HAS_TRAIT(src, TRAIT_HIT_THE_DECK) && !CHECK_MOBILITY(src, MOBILITY_STAND))
+		brute_loss *= 0.7
+		burn_loss *= 0.7
+
 	take_overall_damage(brute_loss,burn_loss)
 
 	//attempt to dismember bodyparts

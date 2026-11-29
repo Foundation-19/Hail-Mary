@@ -26,6 +26,8 @@
 		var/dodger_rank = get_perk_rank("dodger")
 		if(dodger_rank && prob(dodger_rank * 6))
 			visible_message(span_danger("[src] dodges [attack_text]!"), span_userdanger("You dodge [attack_text]!"))
+			if(HAS_TRAIT(src, TRAIT_RIPOSTE))
+				grant_block_counter_window()
 			return_list[BLOCK_RETURN_PROJECTILE_BLOCK_PERCENTAGE] = 100
 			return BLOCK_SUCCESS | BLOCK_TARGET_DODGED
 	// Component signal block runs have highest priority.. for now.
@@ -52,6 +54,8 @@
 				results = I.active_block(src, object, damage, attack_text, attack_type, armour_penetration, attacker, def_zone, final_block_chance, return_list, attack_direction)
 			else
 				results = I.run_block(src, object, damage, attack_text, attack_type, armour_penetration, attacker, def_zone, final_block_chance, return_list)
+				if((results & BLOCK_SUCCESS) && (attack_type & (ATTACK_TYPE_MELEE | ATTACK_TYPE_UNARMED)) && HAS_TRAIT(src, TRAIT_RIPOSTE))
+					grant_block_counter_window()
 			. |= results
 			if((results & BLOCK_SUCCESS) && !(results & BLOCK_CONTINUE_CHAIN))
 				break

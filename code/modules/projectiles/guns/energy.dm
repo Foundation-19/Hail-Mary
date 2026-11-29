@@ -153,7 +153,10 @@
 /obj/item/gun/energy/process_chamber()
 	if(chambered && !chambered.BB) //if BB is null, i.e the shot has been fired...
 		var/obj/item/ammo_casing/energy/shot = chambered
-		cell.use(shot.e_cost * charge_cost_multiplier)//... drain the cell cell
+		var/shot_cost = shot.e_cost * charge_cost_multiplier
+		if(ismob(loc) && HAS_TRAIT(loc, TRAIT_LASER_COMMANDER))
+			shot_cost *= 0.8
+		cell.use(shot_cost)//... drain the cell cell
 	chambered = null //either way, released the prepared shot
 	recharge_newshot() //try to charge a new shot
 
