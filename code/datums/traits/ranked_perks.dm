@@ -449,7 +449,7 @@ GLOBAL_LIST_INIT(gunsmith_recipes_master, list(
 
 /datum/quirk/breaker
 	name = "Breaker"
-	desc = "Fully charged low-AP blunt-weapon Power Attacks gain 2 additional damage-threshold penetration. Requires Strength 9."
+	desc = "Crush through armor. Fully charged Power Attacks with a blunt weapon (clubs, sledgehammers, maces - not blades or high-penetration weapons) ignore 6 more points of armor damage threshold on top of the 4 blunt weapons already ignore. Requires Strength 9."
 	value = 3
 	mob_trait = TRAIT_BREAKER
 	gain_text = span_notice("You know how to put your full weight behind a crushing blow.")
@@ -461,7 +461,7 @@ GLOBAL_LIST_INIT(gunsmith_recipes_master, list(
 
 /datum/quirk/iron_grip
 	name = "Iron Grip"
-	desc = "Once every 30 seconds, a hit dealing 10 or less damage after armor and damage threshold will not interrupt your Power Attack windup. The hit still deals damage; heavier hits still interrupt. Requires Strength 9."
+	desc = "Hold your swing through the pain. While winding up a Power Attack you shrug off hits 50% heavier and can take 3 more of them before one breaks your concentration, and each hit you grit through adds 10% damage to the swing (up to +30%). Requires Strength 8."
 	value = 3
 	mob_trait = TRAIT_IRON_GRIP
 	gain_text = span_notice("You feel able to power through glancing blows.")
@@ -469,7 +469,7 @@ GLOBAL_LIST_INIT(gunsmith_recipes_master, list(
 	locked = TRUE
 	required_special_stat = "special_s"
 	required_special_name = "Strength"
-	required_special_value = 9
+	required_special_value = 8
 
 /* ---------------------------------- Iron Fist ---------------------------------- */
 //Real Fallout "Iron Fist" unarmed perk, expanded to 3 ranks on this codebase's existing punch

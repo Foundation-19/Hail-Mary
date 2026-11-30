@@ -119,14 +119,29 @@
 #define MELEE_TOTAL_FORCE_SOFT_CAP 90 // Weapon force plus every wielder bonus above this tapers off, so quality, perks and traits can't stack without limit
 #define MELEE_BLUNT_DT_PENETRATION 4 // Blunt weapons trade armor penetration for some DT bypass
 #define MELEE_BLUNT_MAX_ARMOUR_PENETRATION 0.1 // Dedicated high-AP weapons do not also receive blunt DT bypass
-#define MELEE_BREAKER_DT_PENETRATION 2
+#define MELEE_BREAKER_DT_PENETRATION 6
 #define POWER_ATTACK_WINDUP_SLOWDOWN 2
 #define POWER_ATTACK_STRENGTH_9_SLOWDOWN_REDUCTION 0.15
 #define POWER_ATTACK_STRENGTH_10_SLOWDOWN_REDUCTION 0.25
-#define POWER_ATTACK_IRON_GRIP_DAMAGE_THRESHOLD 10
-#define POWER_ATTACK_IRON_GRIP_COOLDOWN 30 SECONDS
+/// Iron Grip: multiplier on the damage a hit must exceed to break a windup.
+#define POWER_ATTACK_IRON_GRIP_THRESHOLD_MULT 1.5
+/// Iron Grip: extra light hits one charge can grit through.
+#define POWER_ATTACK_IRON_GRIP_EXTRA_SHRUGS 3
+/// Iron Grip: damage bonus per hit gritted through, on the release. Counts at most POWER_ATTACK_IRON_GRIP_MAX_STACKS hits.
+#define POWER_ATTACK_IRON_GRIP_DAMAGE_PER_SHRUG 0.1
+#define POWER_ATTACK_IRON_GRIP_MAX_STACKS 3
 /// Light hits one charge can grit through before the next one breaks it.
 #define POWER_ATTACK_MAX_SHRUGS 3
+/// Snap Swing: multiplier on Power Attack windup time.
+#define POWER_ATTACK_SNAP_SWING_WINDUP_MULT 0.75
+/// Conserve Strength: multiplier on Power Attack stamina cost.
+#define POWER_ATTACK_CONSERVE_STAMINA_MULT 0.75
+/// Health fraction below which Headsman counts a target as vulnerable to Execute.
+#define POWER_ATTACK_HEADSMAN_HEALTH_FRACTION 0.35
+/// Sweeping Arc: fraction of the main hit that Cleave deals to bystanders (75% without the perk).
+#define POWER_ATTACK_SWEEPING_ARC_SPLASH 1
+/// Concussive Blow: stagger applied by a fully charged Guard Break.
+#define POWER_ATTACK_CONCUSSIVE_STAGGER (2 SECONDS)
 /// Fraction of the stamina cost refunded when a released Power Attack hits nothing.
 #define POWER_ATTACK_WHIFF_REFUND 0.5
 #define CLICK_CD_RANGE 5

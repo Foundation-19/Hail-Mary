@@ -809,6 +809,87 @@
 	rank_quirks = list(/datum/quirk/modular/hit_the_deck)
 	remarks = list("Face down, hands over the head...", "Blast waves go up and out, so get low...", "Open your mouth to equalise pressure...", "A cartoon soldier demonstrates the correct posture.")
 
+/obj/item/book/granter/trait/rank/breaker
+	name = "Breaking the Line"
+	desc = "A grim training manual on defeating armored opponents with plain blunt force."
+	oneuse = TRUE
+	traitname = "armor-breaking blows"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/breaker)
+	remarks = list("Armor spreads force, so give it more than it can spread...", "Hit the same plate twice...", "A good hammer is an argument armor cannot win...", "Several pages are stained with something rusty.")
+
+/obj/item/book/granter/trait/rank/iron_grip
+	name = "Grit and Grip"
+	desc = "A drill sergeant's guide to holding your ground while somebody is hitting you."
+	oneuse = TRUE
+	traitname = "gritting through pain"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/iron_grip)
+	remarks = list("Pain is information, not an order...", "Finish the swing...", "Let them hit you, then show them what it cost...", "The margins say 'again' in several different handwritings.")
+
+/obj/item/book/granter/trait/rank/snap_swing
+	name = "Fast Hands, Heavy Blows"
+	desc = "A sparring manual about swinging hard without telegraphing it."
+	oneuse = TRUE
+	traitname = "quick heavy swings"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/snap_swing)
+	remarks = list("Start the swing from your feet...", "Wind-up is wasted motion...", "Every extra heartbeat is another chance to be hit...", "Footwork diagrams cover every page.")
+
+/obj/item/book/granter/trait/rank/conserve_strength
+	name = "The Economy of Force"
+	desc = "A laborer's guide to working hard all day without wearing out."
+	oneuse = TRUE
+	traitname = "pacing your strength"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/conserve_strength)
+	remarks = list("Breathe out as you swing...", "A missed swing taught you nothing, so recover...", "Strength is a ration, not a river...", "Somebody has doodled a very tired hammer.")
+
+/obj/item/book/granter/trait/rank/momentum
+	name = "Follow Through"
+	desc = "A sports and brawling primer on turning one hit into the next."
+	oneuse = TRUE
+	traitname = "chaining blows"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/momentum)
+	remarks = list("A good swing already contains the next one...", "Do not stop when you connect...", "Let the weight do the traveling...", "A bookmark made from a snapped bat handle.")
+
+/obj/item/book/granter/trait/rank/sweeping_arc
+	name = "Fighting the Crowd"
+	desc = "A battlefield treatise on weapons used against many opponents at once."
+	oneuse = TRUE
+	traitname = "wide sweeping blows"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/sweeping_arc)
+	remarks = list("The man beside your target is also your target...", "Reach, then turn your hips...", "A crowd is just a lot of openings...", "The diagrams show a lot of circles around a lot of stick figures.")
+
+/obj/item/book/granter/trait/rank/headsman
+	name = "A Merciful Ending"
+	desc = "A short, bleak guide to ending a fight cleanly once it is decided."
+	oneuse = TRUE
+	traitname = "finishing blows"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/headsman)
+	remarks = list("Wait for the weakness, then do not hesitate...", "A hurt opponent has already told you where to strike...", "One clean blow is kinder than ten messy ones...", "The binding is stained at the corner.")
+
+/obj/item/book/granter/trait/rank/concussive_blow
+	name = "Ringing Their Bell"
+	desc = "A brawler's notebook on rattling opponents behind their own guard."
+	oneuse = TRUE
+	traitname = "rattling blows"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/concussive_blow)
+	remarks = list("Hit the guard hard enough and the person behind it feels it...", "Dizzy opponents cannot dodge...", "Aim through the shield, not at it...", "Someone drew a small cartoon of stars circling a head.")
+
+/obj/item/book/granter/trait/rank/pounce
+	name = "Closing the Gap"
+	desc = "A fencer's manual on covering distance in a single committed motion."
+	oneuse = TRUE
+	traitname = "long lunges"
+	icon_state = "book1"
+	rank_quirks = list(/datum/quirk/modular/pounce)
+	remarks = list("Commit with the back foot...", "If you can see them, you can reach them...", "A short lunge is a mistake you can survive. Learn to land it...", "The margins are full of footprints.")
+
 /obj/item/book/granter/trait/rank/pa_advanced
 	name = "US Army: Advanced Mechanized Systems Manual"
 	desc = "A thick, restricted-access manual on power armor reactor management. Assumes you already know how to wear the stuff."

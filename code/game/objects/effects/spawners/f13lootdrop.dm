@@ -2433,6 +2433,15 @@
 				/obj/item/book/granter/trait/rank/riposte = 1,
 				/obj/item/book/granter/trait/rank/grenadier = 1,
 				/obj/item/book/granter/trait/rank/hit_the_deck = 1,
+				/obj/item/book/granter/trait/rank/breaker = 1,
+				/obj/item/book/granter/trait/rank/iron_grip = 1,
+				/obj/item/book/granter/trait/rank/snap_swing = 1,
+				/obj/item/book/granter/trait/rank/conserve_strength = 1,
+				/obj/item/book/granter/trait/rank/momentum = 1,
+				/obj/item/book/granter/trait/rank/sweeping_arc = 1,
+				/obj/item/book/granter/trait/rank/headsman = 1,
+				/obj/item/book/granter/trait/rank/concussive_blow = 1,
+				/obj/item/book/granter/trait/rank/pounce = 1,
 //				/obj/item/book/granter/crafting_recipe/gunsmith_five = 5
 				)
 
@@ -2521,7 +2530,16 @@
 				/obj/item/book/granter/trait/rank/paralyzing_palm = 1,
 				/obj/item/book/granter/trait/rank/riposte = 1,
 				/obj/item/book/granter/trait/rank/grenadier = 1,
-				/obj/item/book/granter/trait/rank/hit_the_deck = 1,)
+				/obj/item/book/granter/trait/rank/hit_the_deck = 1,
+				/obj/item/book/granter/trait/rank/breaker = 1,
+				/obj/item/book/granter/trait/rank/iron_grip = 1,
+				/obj/item/book/granter/trait/rank/snap_swing = 1,
+				/obj/item/book/granter/trait/rank/conserve_strength = 1,
+				/obj/item/book/granter/trait/rank/momentum = 1,
+				/obj/item/book/granter/trait/rank/sweeping_arc = 1,
+				/obj/item/book/granter/trait/rank/headsman = 1,
+				/obj/item/book/granter/trait/rank/concussive_blow = 1,
+				/obj/item/book/granter/trait/rank/pounce = 1,)
 
 /obj/effect/spawner/lootdrop/f13/traitbooks/low
 	name = "low trait book spawner"
@@ -2625,6 +2643,15 @@
 				/obj/item/book/granter/trait/rank/riposte = 1,
 				/obj/item/book/granter/trait/rank/grenadier = 1,
 				/obj/item/book/granter/trait/rank/hit_the_deck = 1,
+				/obj/item/book/granter/trait/rank/breaker = 1,
+				/obj/item/book/granter/trait/rank/iron_grip = 1,
+				/obj/item/book/granter/trait/rank/snap_swing = 1,
+				/obj/item/book/granter/trait/rank/conserve_strength = 1,
+				/obj/item/book/granter/trait/rank/momentum = 1,
+				/obj/item/book/granter/trait/rank/sweeping_arc = 1,
+				/obj/item/book/granter/trait/rank/headsman = 1,
+				/obj/item/book/granter/trait/rank/concussive_blow = 1,
+				/obj/item/book/granter/trait/rank/pounce = 1,
 				)
 
 /obj/effect/spawner/lootdrop/f13/blueprintLow

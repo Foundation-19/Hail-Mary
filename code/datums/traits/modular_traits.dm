@@ -1477,6 +1477,87 @@
 	gain_text = span_notice("When the whistle comes, your body hits the dirt before your mind catches up.")
 	lose_text = span_danger("Your instinct to hit the dirt fades.")
 
+/* ------------------------------ Power Attack specialists ------------------------------ */
+//Power Attacks are charged heavy swings (hold the attack, release on a target). Each perk below supports one lane:
+//Heavy Strike/Breaker (armor), Cleave (crowds), Guard Break (control), Execute (finishers), Lunge (mobility), or the whole system.
+
+/datum/quirk/modular/snap_swing
+	name = "Snap Swing"
+	desc = "Your Power Attacks wind up 25% faster, stacking with Agility. A shorter windup means fewer chances to be hit while charging."
+	value = 3
+	trait_flags = list(TRAIT_SNAP_SWING)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 7
+	gain_text = span_notice("You stop winding up and start snapping through.")
+	lose_text = span_danger("Your heavy swings take their usual time to build.")
+
+/datum/quirk/modular/conserve_strength
+	name = "Conserve Strength"
+	desc = "Power Attacks cost 25% less stamina, and a Power Attack that hits nothing refunds all of its stamina instead of half."
+	value = 2
+	trait_flags = list(TRAIT_CONSERVE_STRENGTH)
+	required_special_stat = "special_e"
+	required_special_name = "Endurance"
+	required_special_value = 6
+	gain_text = span_notice("You learn to spend your strength only where it counts.")
+	lose_text = span_danger("Heavy swings drain you as much as they used to.")
+
+/datum/quirk/modular/momentum
+	name = "Momentum"
+	desc = "When a fully charged Power Attack connects, your next hit within 2 seconds deals 50% more damage. This is the same bonus Riposte gives and the two do not stack."
+	value = 3
+	trait_flags = list(TRAIT_MOMENTUM)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("Your swing carries you straight into the next one.")
+	lose_text = span_danger("Your swings stop carrying into one another.")
+
+/datum/quirk/modular/sweeping_arc
+	name = "Sweeping Arc"
+	desc = "Cleave hits everyone next to your target for as much damage as the target takes, instead of 75%."
+	value = 2
+	trait_flags = list(TRAIT_SWEEPING_ARC)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("You swing wide, and nobody in reach is safe.")
+	lose_text = span_danger("Your wide swings lose their bite.")
+
+/datum/quirk/modular/headsman
+	name = "Headsman"
+	desc = "Execute never hits weaker than a normal swing, even on healthy targets, and it also finishes anyone below 35% health as if they were downed."
+	value = 2
+	trait_flags = list(TRAIT_HEADSMAN)
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 6
+	gain_text = span_notice("You can see exactly when a fight is ready to be ended.")
+	lose_text = span_danger("You lose your eye for the killing blow.")
+
+/datum/quirk/modular/concussive_blow
+	name = "Concussive Blow"
+	desc = "A fully charged Guard Break also staggers your target for 2 seconds, slowing them and breaking their rhythm."
+	value = 3
+	trait_flags = list(TRAIT_CONCUSSIVE_BLOW)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("Your heavy blows rattle more than the guard.")
+	lose_text = span_danger("Your blows stop rattling your targets.")
+
+/datum/quirk/modular/pounce
+	name = "Pounce"
+	desc = "Lunge carries you 1 tile further, and you are no longer staggered when a Lunge falls short of its target."
+	value = 2
+	trait_flags = list(TRAIT_POUNCE)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 7
+	gain_text = span_notice("You close distance like a coiled spring.")
+	lose_text = span_danger("Your lunges lose their spring.")
+
 /* ------------------------------ Defense & Detection (Batch C) ------------------------------ */
 
 /datum/quirk/modular/dodger_rank1

@@ -360,7 +360,14 @@
 #define TRAIT_BIG_LEAGUES_MID	"big_leagues_mid"
 #define TRAIT_LITTLE_LEAGUES	"little_leagues"
 #define TRAIT_BREAKER			"breaker" // Fully charged, blunt power attacks gain DT penetration
-#define TRAIT_IRON_GRIP			"iron_grip" // Once per cooldown, withstand a light hit during a power-attack windup
+#define TRAIT_IRON_GRIP			"iron_grip" // Shrug off more hits during a power-attack windup, and each one adds damage to the release
+#define TRAIT_SNAP_SWING		"snap_swing" // Power attack windups are shorter
+#define TRAIT_CONSERVE_STRENGTH	"conserve_strength" // Power attacks cost less stamina, and a whiff is fully refunded
+#define TRAIT_MOMENTUM			"momentum" // A fully charged power attack that lands primes your next hit
+#define TRAIT_SWEEPING_ARC		"sweeping_arc" // Cleave hits bystanders at full strength
+#define TRAIT_HEADSMAN			"headsman" // Execute never hits worse than a normal swing and also counts badly hurt targets
+#define TRAIT_CONCUSSIVE_BLOW	"concussive_blow" // A fully charged Guard Break staggers the target
+#define TRAIT_POUNCE			"pounce" // Lunge goes further and a missed lunge no longer staggers you
 #define TRAIT_GENTLE			"gentle"
 #define TRAIT_WIMPY				"wimpy"
 #define TRAIT_FEV				"FEV_MUT" //OH BOY

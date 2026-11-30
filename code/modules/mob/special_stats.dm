@@ -112,7 +112,9 @@ proc/get_top_level_mob(mob/S)
 
 /// Brawnier fighters gas out less from winding up a Power Attack; weaklings pay more stamina for the same swing.
 /mob/living/proc/get_strength_power_attack_stamina_multiplier()
-	return CLAMP(1 - ((special_s - SPECIAL_DEFAULT_ATTR_VALUE) * 0.06), 0.6, 1.6)
+	. = CLAMP(1 - ((special_s - SPECIAL_DEFAULT_ATTR_VALUE) * 0.06), 0.6, 1.6)
+	if(HAS_TRAIT(src, TRAIT_CONSERVE_STRENGTH))
+		. *= POWER_ATTACK_CONSERVE_STAMINA_MULT
 
 /// Strength 9+ makes charging a Power Attack less restrictive to move through.
 /mob/living/proc/get_strength_power_attack_windup_slowdown()
@@ -545,7 +547,9 @@ proc/get_top_level_mob(mob/S)
 
 /// Quick hands commit to a Power Attack windup faster/slower. Multiplies the required windup time.
 /mob/living/proc/get_power_attack_windup_multiplier()
-	return CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.08), 0.5, 1.5)
+	. = CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.08), 0.5, 1.5)
+	if(HAS_TRAIT(src, TRAIT_SNAP_SWING))
+		. *= POWER_ATTACK_SNAP_SWING_WINDUP_MULT
 
 /// Nimble fighters land basic melee swings faster too, not just Power Attacks. Multiplies the weapon's attack_speed.
 /mob/living/proc/get_agility_melee_speed_multiplier()
@@ -574,7 +578,15 @@ proc/get_top_level_mob(mob/S)
 
 /// Damage (after armor) a hit must exceed to break a Power Attack windup. Endurance mostly, Strength a little.
 /mob/living/proc/get_power_attack_flinch_threshold()
-	return 3 + (2 * special_e) + (0.5 * max(0, special_s - SPECIAL_DEFAULT_ATTR_VALUE))
+	. = 3 + (2 * special_e) + (0.5 * max(0, special_s - SPECIAL_DEFAULT_ATTR_VALUE))
+	if(HAS_TRAIT(src, TRAIT_IRON_GRIP))
+		. *= POWER_ATTACK_IRON_GRIP_THRESHOLD_MULT
+
+/// How many light hits one Power Attack charge can grit through before the next one breaks it.
+/mob/living/proc/get_power_attack_max_shrugs()
+	. = POWER_ATTACK_MAX_SHRUGS
+	if(HAS_TRAIT(src, TRAIT_IRON_GRIP))
+		. += POWER_ATTACK_IRON_GRIP_EXTRA_SHRUGS
 
 /// LUCK
 

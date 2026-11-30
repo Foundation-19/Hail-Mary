@@ -142,6 +142,15 @@
 		"Riposte" = TRAIT_RIPOSTE,
 		"Grenadier" = TRAIT_GRENADIER,
 		"Hit the Deck" = TRAIT_HIT_THE_DECK,
+		"Breaker" = TRAIT_BREAKER,
+		"Iron Grip" = TRAIT_IRON_GRIP,
+		"Snap Swing" = TRAIT_SNAP_SWING,
+		"Conserve Strength" = TRAIT_CONSERVE_STRENGTH,
+		"Momentum" = TRAIT_MOMENTUM,
+		"Sweeping Arc" = TRAIT_SWEEPING_ARC,
+		"Headsman" = TRAIT_HEADSMAN,
+		"Concussive Blow" = TRAIT_CONCUSSIVE_BLOW,
+		"Pounce" = TRAIT_POUNCE,
 	)
 	for(var/quirk_name in expected)
 		var/trait = expected[quirk_name]
@@ -173,6 +182,32 @@
 	ADD_TRAIT(H, TRAIT_GRENADIER, TRAIT_GENERIC)
 	TEST_ASSERT_EQUAL(nade.get_fuse_time(H, null), round(nade.det_time * 0.6), "Grenadier did not shorten the fuse")
 	TEST_ASSERT_EQUAL(nade.get_fuse_time(H, 7), 7, "Grenadier overrode an explicit fuse delay")
+
+	var/windup_before = H.get_power_attack_windup_multiplier()
+	ADD_TRAIT(H, TRAIT_SNAP_SWING, TRAIT_GENERIC)
+	TEST_ASSERT_EQUAL(H.get_power_attack_windup_multiplier(), windup_before * POWER_ATTACK_SNAP_SWING_WINDUP_MULT, "Snap Swing did not shorten Power Attack windups")
+
+	var/stamina_before = H.get_strength_power_attack_stamina_multiplier()
+	ADD_TRAIT(H, TRAIT_CONSERVE_STRENGTH, TRAIT_GENERIC)
+	TEST_ASSERT_EQUAL(H.get_strength_power_attack_stamina_multiplier(), stamina_before * POWER_ATTACK_CONSERVE_STAMINA_MULT, "Conserve Strength did not cut Power Attack stamina cost")
+
+	var/flinch_before = H.get_power_attack_flinch_threshold()
+	var/shrugs_before = H.get_power_attack_max_shrugs()
+	ADD_TRAIT(H, TRAIT_IRON_GRIP, TRAIT_GENERIC)
+	TEST_ASSERT_EQUAL(H.get_power_attack_flinch_threshold(), flinch_before * POWER_ATTACK_IRON_GRIP_THRESHOLD_MULT, "Iron Grip did not raise the flinch threshold")
+	TEST_ASSERT_EQUAL(H.get_power_attack_max_shrugs(), shrugs_before + POWER_ATTACK_IRON_GRIP_EXTRA_SHRUGS, "Iron Grip did not allow extra gritted hits")
+
+	var/obj/item/lunge_weapon = allocate(/obj/item)
+	var/datum/power_attack/lunge/lunge = return_power_attack_datum(/datum/power_attack/lunge)
+	var/lunge_before = lunge.get_lunge_range(lunge_weapon, H)
+	ADD_TRAIT(H, TRAIT_POUNCE, TRAIT_GENERIC)
+	TEST_ASSERT_EQUAL(lunge.get_lunge_range(lunge_weapon, H), lunge_before + 1, "Pounce did not extend Lunge range")
+
+	ADD_TRAIT(H, TRAIT_HEADSMAN, TRAIT_GENERIC)
+	var/datum/power_attack/execute/execute = return_power_attack_datum(/datum/power_attack/execute)
+	var/execute_with_perk = execute.get_effective_damage_multiplier(H, lunge_weapon, dummy, 1)
+	REMOVE_TRAIT(H, TRAIT_HEADSMAN, TRAIT_GENERIC)
+	TEST_ASSERT(execute_with_perk > execute.get_effective_damage_multiplier(H, lunge_weapon, dummy, 1), "Headsman did not lift Execute against a healthy target")
 
 /datum/unit_test/quirk_radiation_prone/Run()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)

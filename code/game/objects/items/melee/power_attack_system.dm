@@ -67,10 +67,6 @@
 	/// The weapon's AP before the current Power Attack's temporary bonus, or null outside its release.
 	var/tmp/power_attack_base_armour_penetration
 
-/mob/living
-	/// world.time deadline before Iron Grip can prevent another light-hit interruption.
-	var/power_attack_iron_grip_cooldown_until = 0
-
 /// A worn glove_weapon (e.g. a power fist) counts as "wielded" for Power Attack purposes too, not just actually held in a hand -
 /// lets the glove_power_attack keybinding charge/release it while worn, since it has no hand screen object to right-click.
 /obj/item/proc/is_power_attack_wielded(mob/living/user)
@@ -151,18 +147,11 @@
 	if(!forced)
 		effective_damage *= (100 - min(blocked, ARMOR_CAP_DR)) / 100
 	// A tough fighter grits through light hits; a few of them in one charge, anyway.
-	if(effective_damage <= user.get_power_attack_flinch_threshold() && power_attack_shrugged_hits < POWER_ATTACK_MAX_SHRUGS)
+	if(effective_damage <= user.get_power_attack_flinch_threshold() && power_attack_shrugged_hits < user.get_power_attack_max_shrugs())
 		power_attack_shrugged_hits++
 		if(power_attack_shrugged_hits == 1)
 			to_chat(user, span_notice("You grit your teeth and hold your swing through the hit!"))
 		return
-	if(HAS_TRAIT(user, TRAIT_IRON_GRIP) && user.power_attack_iron_grip_cooldown_until <= world.time)
-		if(effective_damage > 0 && effective_damage <= POWER_ATTACK_IRON_GRIP_DAMAGE_THRESHOLD)
-			user.power_attack_iron_grip_cooldown_until = world.time + POWER_ATTACK_IRON_GRIP_COOLDOWN
-			var/datum/power_attack/power_attack = get_active_power_attack()
-			var/power_attack_name = power_attack ? power_attack.name : "power attack"
-			to_chat(user, span_notice("You power through the hit and keep charging your [power_attack_name]!"))
-			return
 	power_attack_cancel(user, "interrupted", TRUE)
 
 /obj/item/proc/power_attack_cancel(mob/living/user, reason, stagger_user = FALSE)
@@ -217,7 +206,7 @@
 	// Reach weapons (e.g. spears) can already strike this far without needing to close distance - don't force them down to melee-adjacent-only for non-Lunge power attacks.
 	var/weapon_reach = max(max_reach, 1)
 	// Only a genuine mob/object under the cursor (not bare ground, and within reach - the attack's dash range plus the weapon's own reach) earns the full payoff below.
-	var/lunge_reach = power_attack.get_lunge_range(src) + weapon_reach
+	var/lunge_reach = power_attack.get_lunge_range(src, user) + weapon_reach
 	var/atom/real_target = (istype(target) && !isturf(target)) ? target : null
 	// A click near (but not pixel-exactly on) a mob at range resolves through the click_catcher overlay to a bare turf instead of the mob itself
 	// (see power_attack_resolve_target()) - a living mob is still genuinely standing right there, so promote it instead of conceding a guaranteed whiff.
@@ -269,7 +258,8 @@
 		if(!user.Adjacent(target) && get_dist(user, target) > weapon_reach)
 			if(!approach_handled)
 				user.visible_message(span_warning("[user] overextends and fails to close the distance!"), span_warning("You overextend and fail to close the distance!"))
-				user.Stagger(1 SECONDS)
+				if(!HAS_TRAIT(user, TRAIT_POUNCE))
+					user.Stagger(1 SECONDS)
 			return
 
 	// The dash still closed the gap onto the real target despite starting out of initial reach (e.g. it moved toward you too) - don't force a guaranteed whiff onto empty ground.
@@ -291,7 +281,7 @@
 		// you just get none of the power attack's bonus payoff and only part of the stamina back.
 	if(!has_real_target)
 		melee_attack_chain(user, target, params, ATTACK_POWER_ATTACK, 1)
-		user.adjustStaminaLoss(-(power_attack_stamina_paid * POWER_ATTACK_WHIFF_REFUND))
+		user.adjustStaminaLoss(-(power_attack_stamina_paid * (HAS_TRAIT(user, TRAIT_CONSERVE_STRENGTH) ? 1 : POWER_ATTACK_WHIFF_REFUND)))
 		user.visible_message(span_warning("[user] commits to a [power_attack.name] with [src], hitting nothing but air!"), span_warning("You commit to your [power_attack.name], striking nothing but air!"))
 		return
 
@@ -306,11 +296,15 @@
 		attack_verb = power_attack.attack_verb_override
 
 	var/effective_multiplier = power_attack.get_effective_damage_multiplier(user, src, target, min(fraction, 1))
+	if(HAS_TRAIT(user, TRAIT_IRON_GRIP) && power_attack_shrugged_hits)
+		effective_multiplier *= 1 + (min(power_attack_shrugged_hits, POWER_ATTACK_IRON_GRIP_MAX_STACKS) * POWER_ATTACK_IRON_GRIP_DAMAGE_PER_SHRUG)
 	var/attackchain_flags = ATTACK_POWER_ATTACK
 	if(fraction >= 1)
 		attackchain_flags |= ATTACK_POWER_ATTACK_FULLY_CHARGED
 	melee_attack_chain(user, target, params, attackchain_flags, effective_multiplier)
 	power_attack.on_release(user, src, target, min(fraction, 1))
+	if(fraction >= 1 && HAS_TRAIT(user, TRAIT_MOMENTUM))
+		user.grant_block_counter_window()
 
 	wound_bonus = old_wound_bonus
 	armour_penetration = old_armour_pen
