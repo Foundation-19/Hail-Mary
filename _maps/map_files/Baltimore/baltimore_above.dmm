@@ -12041,10 +12041,10 @@
 /area/f13/baltimore/building/abandoned)
 "loe" = (
 /obj/structure/rack/shelf_metal,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
 /obj/machinery/f13/junction_box/small{
 	pixel_y = 26
 	},

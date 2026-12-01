@@ -9,7 +9,7 @@
 
 /datum/crafting_recipe/mountedseat
 	name = "Mounted seat"
-	result = /obj/item/mecha_parts/mecha_equipment/seat
+	result = /obj/item/vehicle_part/seat
 	reqs = list(/obj/item/stack/sheet/plastic = 2,
 				/obj/item/stack/sheet/cloth = 4)
 	time = 20
@@ -302,13 +302,34 @@
 
 /datum/crafting_recipe/carpart/trunk
 	name = "Modular Trunk"
-	result = /obj/item/mecha_parts/mecha_equipment/trunk
+	result = /obj/item/vehicle_part/trunk
 	reqs = list(/obj/item/stack/sheet/metal = 5,
 	/obj/item/stack/crafting/metalparts = 10,
 	/obj/item/stack/sheet/plastic = 5,
 	/obj/item/stack/rods = 2)
 	tools = list(TOOL_WORKBENCH)
 	time = 90
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/door
+	name = "Modular Door"
+	result = /obj/item/vehicle_part/door
+	reqs = list(/obj/item/stack/sheet/metal = 5,
+	/obj/item/stack/crafting/metalparts = 4,
+	/obj/item/stack/rods = 2)
+	tools = list(TOOL_WORKBENCH)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/window
+	name = "Modular Window"
+	result = /obj/item/vehicle_part/window
+	reqs = list(/obj/item/stack/sheet/glass = 3,
+	/obj/item/stack/rods = 2)
+	tools = list(TOOL_WORKBENCH)
+	time = 40
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 

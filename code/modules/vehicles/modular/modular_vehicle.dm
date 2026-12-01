@@ -128,6 +128,9 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/smoke, VEHICLE_CONTROL_DRIVE)
 	if(can_land)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/landing, VEHICLE_CONTROL_DRIVE)
+	if(starting_parts_include(/datum/vehicle_part/door))
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/doors, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/locks, VEHICLE_CONTROL_DRIVE)
 
 /obj/vehicle/sealed/modular/examine(mob/user)
 	. = ..()
@@ -145,6 +148,7 @@
 		. += span_notice("Parts: [conditions.Join(", ")].")
 	if(wheel_count > functional_wheels)
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
+	. += describe_cabin()
 	var/damaged = obj_integrity < max_integrity
 	for(var/datum/vehicle_part/part in parts)
 		damaged ||= part.integrity < part.max_integrity
@@ -211,6 +215,12 @@
 			if(!frame.is_functional())
 				return list(frame.x_offset, frame.y_offset, frame)
 		return null
+	var/cabin_part = part.slot == VPART_SLOT_DOOR || part.slot == VPART_SLOT_WINDOW
+	if(cabin_part)
+		// Doors and windows belong on the cells people sit in
+		for(var/datum/vehicle_part/frame in frames)
+			if(!get_part_at(frame.x_offset, frame.y_offset, part.slot) && get_part_at(frame.x_offset, frame.y_offset, VPART_SLOT_SEAT))
+				return list(frame.x_offset, frame.y_offset, null)
 	for(var/datum/vehicle_part/frame in frames)
 		if(!get_part_at(frame.x_offset, frame.y_offset, part.slot))
 			return list(frame.x_offset, frame.y_offset, null)
@@ -272,6 +282,7 @@
 	movedelay = calculate_movedelay()
 	if(engine_on && !length(get_functional_engines()))
 		stop_engine()
+	update_enclosure()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_STATS_UPDATED)
 
 /obj/vehicle/sealed/modular/proc/calculate_movedelay()
@@ -695,6 +706,7 @@
 	if(strafing)
 		setDir(facing)
 	burn_fuel(0, TRUE)
+	close_doors_for_travel()
 	var/list/engines = get_functional_engines()
 	if(length(engines) && world.time > last_enginesound_time + 20)
 		last_enginesound_time = world.time
@@ -719,6 +731,8 @@
 
 /obj/vehicle/sealed/modular/get_enter_blocker(mob/M, mob/user)
 	. = ..()
+	if(!. && is_locked() && !has_open_entry())
+		return "[src]'s doors are locked."
 	if(. || find_seat_for(M))
 		return
 	if(driver_trait && !HAS_TRAIT(M, driver_trait))
@@ -728,7 +742,9 @@
 /obj/vehicle/sealed/modular/mob_enter(mob/M, silent = FALSE)
 	if(!find_seat_for(M))
 		return FALSE
-	return ..()
+	. = ..()
+	if(. && !QDELETED(src))
+		open_entry_door()
 
 /obj/vehicle/sealed/modular/auto_assign_occupant_flags(mob/M)
 	var/datum/vehicle_part/seat/chosen = find_seat_for(M)

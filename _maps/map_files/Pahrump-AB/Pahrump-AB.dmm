@@ -22884,8 +22884,8 @@
 	dir = 4
 	},
 /obj/structure/table/reinforced,
-/obj/item/mecha_parts/mecha_equipment/trunk,
-/obj/item/mecha_parts/mecha_equipment/trunk,
+/obj/item/vehicle_part/trunk,
+/obj/item/vehicle_part/trunk,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ncr)
 "dJV" = (
@@ -29621,7 +29621,7 @@
 /area/f13/building/powered)
 "gCP" = (
 /obj/structure/rack,
-/obj/item/mecha_parts/mecha_equipment/trunk,
+/obj/item/vehicle_part/trunk,
 /turf/open/floor/f13{
 	dir = 10;
 	icon_state = "redmark"
@@ -55041,10 +55041,10 @@
 /area/f13/wasteland)
 "rIb" = (
 /obj/structure/table,
-/obj/item/mecha_parts/mecha_equipment/trunk,
-/obj/item/mecha_parts/mecha_equipment/trunk,
-/obj/item/mecha_parts/mecha_equipment/trunk,
-/obj/item/mecha_parts/mecha_equipment/trunk,
+/obj/item/vehicle_part/trunk,
+/obj/item/vehicle_part/trunk,
+/obj/item/vehicle_part/trunk,
+/obj/item/vehicle_part/trunk,
 /turf/open/floor/f13{
 	icon_state = "floorrusty"
 	},

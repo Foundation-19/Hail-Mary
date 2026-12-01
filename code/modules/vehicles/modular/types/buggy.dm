@@ -47,6 +47,7 @@
 	armor = ARMOR_VALUE_LIGHT
 	horn_sound = 'sound/f13machines/klaxon.ogg'
 	headlight_range = 5
+	wreck_type = /obj/structure/vehicle_wreck/buggy
 	starting_parts = list(
 		list(/datum/vehicle_part/frame/buggy, 0, 0),
 		list(/datum/vehicle_part/frame/buggy, 1, 0),

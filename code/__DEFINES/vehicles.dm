@@ -18,6 +18,8 @@
 #define VPART_SLOT_ARMOR "armor"
 #define VPART_SLOT_CARGO "cargo"
 #define VPART_SLOT_HARDPOINT "hardpoint"
+#define VPART_SLOT_DOOR "door"
+#define VPART_SLOT_WINDOW "window"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.

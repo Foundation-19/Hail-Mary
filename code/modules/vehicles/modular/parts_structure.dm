@@ -19,6 +19,8 @@
 	slot = VPART_SLOT_SEAT
 	max_integrity = 60
 	mass = 15
+	item_icon = 'icons/obj/bus.dmi'
+	item_icon_state = "backseat"
 	/// Control flags granted to whoever sits here
 	var/control_flags = NONE
 	var/datum/weakref/occupant_ref

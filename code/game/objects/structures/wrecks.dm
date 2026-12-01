@@ -9,116 +9,64 @@
 	icon = 'icons/obj/vehicles/medium_vehicles.dmi'
 	icon_state = "derelict"
 	bound_width = 64
+	/// The rebuildable wreck this becomes once it has been cut open with a welder. Null for scenery that cannot be rebuilt.
+	var/derelict_type
+
+/obj/structure/wreck/car/attacked_by(obj/item/I, mob/living/user, params)
+	if(derelict_type && I.tool_behaviour == TOOL_WELDER)
+		I.play_tool_sound(src)
+		user.visible_message(span_notice("[user] starts preparing [src] for a makeover..."), \
+							span_notice("You start preparing [src] for a makeover..."))
+		if(!I.use_tool(src, user, 50))
+			return
+		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
+		user.visible_message(span_notice("[user] dexterously opens up [src]'s space."), \
+							span_notice("You dexterously open up [src]'s space."))
+		open_up()
+		return
+	. = ..()
+
+/// Swaps the scenery for a wreck that the vehicle recipes can rebuild
+/obj/structure/wreck/car/proc/open_up()
+	var/obj/structure/vehicle_wreck/derelict = new derelict_type(loc)
+	derelict.dir = dir
+	qdel(src)
+	return derelict
 
 /obj/structure/wreck/car/truck
 	name = "wrecked truck"
 	desc = "An old pre-war truck, rusted and destroyed with age and weathering. Its seems repairable."
 	icon = 'icons/obj/structures/rubish.dmi'
 	icon_state = "car_rubish13"
-	bound_width = 64
-
-/obj/structure/wreck/car/truck/attacked_by(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_WELDER)
-		I.play_tool_sound(src)
-		user.visible_message("<span class='notice'>[user] starts preparing the [src] for a makeover...</span>", \
-							"<span class='notice'>You start preparing the [src] for a makeover...</span>")
-		if(!I.use_tool(src, user, 50))
-			return
-		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
-		user.visible_message("<span class='notice'>[user] dexterly opens up [src]'s space .</span>", \
-							"<span class='notice'>You dexterly open up [src]'s space.</span>")
-		new /obj/item/mecha_parts/chassis/normalvehicle/pickuptruck(loc)
-		qdel(src)
-		return
-	. = ..()
+	derelict_type = /obj/structure/vehicle_wreck/pickup
 
 /obj/structure/wreck/car/jeep
 	name = "wrecked jeep"
 	desc = "An old pre-war truck, rusted and destroyed with age and weathering. Its seems repairable."
 	icon = 'icons/obj/structures/rubish.dmi'
 	icon_state = "car_rubish14"
-	bound_width = 64
-
-/obj/structure/wreck/car/jeep/attacked_by(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_WELDER)
-		I.play_tool_sound(src)
-		user.visible_message("<span class='notice'>[user] starts preparing the [src] for a makeover...</span>", \
-							"<span class='notice'>You start preparing the [src] for a makeover...</span>")
-		if(!I.use_tool(src, user, 50))
-			return
-		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
-		user.visible_message("<span class='notice'>[user] dexterly opens up [src]'s space .</span>", \
-							"<span class='notice'>You dexterly open up [src]'s space.</span>")
-		new /obj/item/mecha_parts/chassis/normalvehicle/jeep(loc)
-		qdel(src)
-		return
-	. = ..()
+	derelict_type = /obj/structure/vehicle_wreck/jeep
 
 /obj/structure/wreck/car/highwayman
 	name = "wrecked highwayman"
 	desc = "An old pre-war truck, rusted and destroyed with age and weathering. Its seems repairable."
 	icon = 'icons/obj/structures/rubish.dmi'
 	icon_state = "car_rubish15"
-	bound_width = 64
-
-/obj/structure/wreck/car/highwayman/attacked_by(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_WELDER)
-		I.play_tool_sound(src)
-		user.visible_message("<span class='notice'>[user] starts preparing the [src] for a makeover...</span>", \
-							"<span class='notice'>You start preparing the [src] for a makeover...</span>")
-		if(!I.use_tool(src, user, 50))
-			return
-		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
-		user.visible_message("<span class='notice'>[user] dexterly opens up [src]'s space .</span>", \
-							"<span class='notice'>You dexterly open up [src]'s space.</span>")
-		new /obj/item/mecha_parts/chassis/normalvehicle/highwayman(loc)
-		qdel(src)
-		return
-	. = ..()
+	derelict_type = /obj/structure/vehicle_wreck/highwayman
 
 /obj/structure/wreck/car/corvega
 	name = "wrecked corvega"
 	desc = "An old pre-war truck, rusted and destroyed with age and weathering. Its seems repairable."
 	icon = 'icons/obj/structures/rubish.dmi'
 	icon_state = "car_rubish16"
-	bound_width = 64
-
-/obj/structure/wreck/car/corvega/attacked_by(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_WELDER)
-		I.play_tool_sound(src)
-		user.visible_message("<span class='notice'>[user] starts preparing the [src] for a makeover...</span>", \
-							"<span class='notice'>You start preparing the [src] for a makeover...</span>")
-		if(!I.use_tool(src, user, 50))
-			return
-		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
-		user.visible_message("<span class='notice'>[user] dexterly opens up [src]'s space .</span>", \
-							"<span class='notice'>You dexterly open up [src]'s space.</span>")
-		new /obj/item/mecha_parts/chassis/normalvehicle/corvega(loc)
-		qdel(src)
-		return
-	. = ..()
+	derelict_type = /obj/structure/vehicle_wreck/corvega
 
 /obj/structure/wreck/car/buggy
 	name = "wrecked buggy"
 	desc = "An old pre-war truck, rusted and destroyed with age and weathering. Its seems repairable."
 	icon = 'icons/obj/structures/rubish.dmi'
 	icon_state = "car_rubish17"
-	bound_width = 64
-
-/obj/structure/wreck/car/buggy/attacked_by(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_WELDER)
-		I.play_tool_sound(src)
-		user.visible_message("<span class='notice'>[user] starts preparing the [src] for a makeover...</span>", \
-							"<span class='notice'>You start preparing the [src] for a makeover...</span>")
-		if(!I.use_tool(src, user, 50))
-			return
-		playsound(get_turf(src), 'sound/items/deconstruct.ogg', 50, 1)
-		user.visible_message("<span class='notice'>[user] dexterly opens up [src]'s space .</span>", \
-							"<span class='notice'>You dexterly open up [src]'s space.</span>")
-		new /obj/item/mecha_parts/chassis/normalvehicle/buggy(loc)
-		qdel(src)
-		return
-	. = ..()
+	derelict_type = /obj/structure/vehicle_wreck/buggy
 
 /obj/structure/wreck/car/bike
 	name = "wrecked motorcycle"

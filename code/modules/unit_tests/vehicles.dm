@@ -555,7 +555,7 @@
 		var/text = file2text(map_file)
 		if(!text)
 			continue
-		if(findtext(text, "normalvehicle") || findtext(text, "combatvehicle"))
+		if(findtext(text, "normalvehicle") || findtext(text, "combatvehicle") || findtext(text, "mecha_equipment/seat") || findtext(text, "mecha_equipment/trunk"))
 			TEST_FAIL("[map_file] still places a retired mech vehicle")
 		var/pos = findtext(text, "/obj/vehicle/")
 		while(pos)
@@ -579,3 +579,144 @@
 			. += find_map_files("[directory][entry]")
 		else if(copytext(entry, length(entry) - 3) == ".dmm")
 			. += "[directory][entry]"
+
+/datum/unit_test/modular_vehicle_spare_parts/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/obj/item/vehicle_part/seat/seat_item = allocate(/obj/item/vehicle_part/seat)
+	var/obj/item/vehicle_part/trunk/trunk_item = allocate(/obj/item/vehicle_part/trunk)
+	TEST_ASSERT(istype(seat_item.part, /datum/vehicle_part/seat), "A spare seat item holds no seat")
+	TEST_ASSERT(istype(trunk_item.part, /datum/vehicle_part/cargo), "A spare trunk item holds no trunk")
+	TEST_ASSERT(!car.get_cargo_part(), "The test vehicle already has a trunk")
+
+	var/datum/vehicle_part/cargo/trunk = trunk_item.part
+	trunk_item.part = null
+	TEST_ASSERT(car.fit_part(trunk), "A spare trunk did not fit onto the vehicle")
+	TEST_ASSERT_EQUAL(car.get_cargo_part(), trunk, "The vehicle does not use the fitted trunk")
+	TEST_ASSERT(trunk.holder, "The fitted trunk has no storage")
+
+	var/seats_before = car.max_occupants
+	var/datum/vehicle_part/seat/seat = seat_item.part
+	seat_item.part = null
+	TEST_ASSERT(car.fit_part(seat), "A spare seat did not fit onto the vehicle")
+	TEST_ASSERT_EQUAL(car.max_occupants, seats_before + 1, "The fitted seat did not add a place to sit")
+
+/// Scavenged car wrecks turn into wrecks that the rebuild recipes accept, and nothing else rebuilds them
+/datum/unit_test/modular_vehicle_derelict/Run()
+	var/turf/here = run_loc_bottom_left
+	var/mob/living/carbon/human/crafter = allocate(/mob/living/carbon/human)
+	var/datum/component/personal_crafting/crafting = crafter.GetComponent(/datum/component/personal_crafting)
+	var/list/rebuilds = list(
+		/obj/structure/wreck/car/truck = /datum/crafting_recipe/carbase/rebuild/pickup,
+		/obj/structure/wreck/car/jeep = /datum/crafting_recipe/carbase/rebuild/jeep,
+		/obj/structure/wreck/car/highwayman = /datum/crafting_recipe/carbase/rebuild/highwayman,
+		/obj/structure/wreck/car/corvega = /datum/crafting_recipe/carbase/rebuild/corvega,
+		/obj/structure/wreck/car/buggy = /datum/crafting_recipe/carbase/rebuild/buggy)
+	var/list/vehicle_wrecks = list(
+		/obj/vehicle/sealed/modular/car/pickup = /obj/structure/vehicle_wreck/pickup,
+		/obj/vehicle/sealed/modular/car/jeep = /obj/structure/vehicle_wreck/jeep,
+		/obj/vehicle/sealed/modular/car/highwayman = /obj/structure/vehicle_wreck/highwayman,
+		/obj/vehicle/sealed/modular/car/corvega = /obj/structure/vehicle_wreck/corvega,
+		/obj/vehicle/sealed/modular/buggy = /obj/structure/vehicle_wreck/buggy)
+	for(var/vehicle_type in vehicle_wrecks)
+		var/obj/vehicle/sealed/modular/sample = vehicle_type
+		TEST_ASSERT_EQUAL(initial(sample.wreck_type), vehicle_wrecks[vehicle_type], "[vehicle_type] leaves the wrong wreck behind")
+
+	for(var/scenery_type in rebuilds)
+		var/recipe_type = rebuilds[scenery_type]
+		var/datum/crafting_recipe/recipe = new recipe_type
+		var/obj/structure/wreck/car/scenery = allocate(scenery_type)
+		TEST_ASSERT(ispath(scenery.derelict_type, /obj/structure/vehicle_wreck), "[scenery_type] cannot be cut open")
+		var/obj/structure/vehicle_wreck/derelict = scenery.open_up()
+		TEST_ASSERT(QDELETED(scenery), "[scenery_type] was left standing after being cut open")
+		TEST_ASSERT_EQUAL(derelict.type, recipe.reqs[1], "[scenery_type] left the wrong wreck")
+		TEST_ASSERT(!crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "[recipe.name] needs nothing but the wreck")
+
+		allocate(/obj/item/mecha_parts/part/car_autoshaft, here)
+		allocate(/obj/item/mecha_parts/part/car_engine, here)
+		for(var/i in 1 to 4)
+			allocate(/obj/item/mecha_parts/part/car_tire, here)
+		allocate(/obj/item/assembly/igniter, here)
+		allocate(/obj/item/stock_parts/cell, here)
+		allocate(/obj/item/light/bulb, here)
+		allocate(/obj/item/stack/cable_coil, here, 10)
+		allocate(/obj/item/stack/sheet/leather, here, 5)
+		allocate(/obj/item/stack/sheet/glass, here, 6)
+		allocate(/obj/item/stack/sheet/metal, here, 5)
+		allocate(/obj/item/stack/rods, here, 5)
+		TEST_ASSERT(crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "[recipe.name] did not accept a wreck and the parts")
+		var/obj/vehicle/sealed/modular/result = crafting.spawn_crafted(crafter, recipe, here)
+		TEST_ASSERT(istype(result, recipe.result), "[recipe.name] made the wrong thing")
+		TEST_ASSERT(QDELETED(derelict), "[recipe.name] kept the wreck")
+		qdel(result)
+
+	var/obj/structure/wreck/car/bike/bike = allocate(/obj/structure/wreck/car/bike)
+	TEST_ASSERT(!bike.derelict_type, "A motorcycle wreck can be turned into a car")
+
+/// A cabin with two doors and a window, declared open to the elements until its doors are shut
+/obj/vehicle/sealed/modular/unit_test/cabin
+	enclosed = FALSE
+	extra_parts = list(
+		list(/datum/vehicle_part/door, 0, 0),
+		list(/datum/vehicle_part/door, 1, 0),
+		list(/datum/vehicle_part/window, 0, 0),
+	)
+
+/datum/unit_test/modular_vehicle_cabin/Run()
+	var/obj/vehicle/sealed/modular/unit_test/plain = allocate(/obj/vehicle/sealed/modular/unit_test)
+	TEST_ASSERT(plain.enclosed, "A vehicle without a cabin lost its declared enclosure")
+	var/obj/vehicle/sealed/modular/unit_test/cabin/car = allocate(/obj/vehicle/sealed/modular/unit_test/cabin)
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/outsider = allocate(/mob/living/carbon/human)
+	var/datum/vehicle_part/door/door = car.get_part_at(0, 0, VPART_SLOT_DOOR)
+	var/datum/vehicle_part/window/window = car.get_part_at(0, 0, VPART_SLOT_WINDOW)
+	TEST_ASSERT(door && window, "The cabin was not given its doors and window")
+	TEST_ASSERT(car.enclosed, "A cabin with its doors shut and its windows whole is not enclosed")
+
+	TEST_ASSERT(car.toggle_doors(), "Toggling shut doors did not open them")
+	TEST_ASSERT(!car.enclosed, "A cabin with open doors is still enclosed")
+	TEST_ASSERT(!car.toggle_locks(), "Open doors could be locked")
+	TEST_ASSERT(!car.toggle_doors(), "Toggling open doors did not shut them")
+	TEST_ASSERT(car.enclosed, "Shutting the doors did not seal the cabin")
+
+	TEST_ASSERT(car.toggle_locks() && car.is_locked(), "Shut doors could not be locked")
+	TEST_ASSERT(car.get_enter_blocker(outsider, outsider), "Somebody could board through locked doors")
+	TEST_ASSERT(!car.toggle_doors() && !door.open, "Locked doors could be opened")
+	window.take_damage(window.max_integrity)
+	TEST_ASSERT(!car.enclosed, "A smashed window left the cabin sealed")
+	TEST_ASSERT(!car.get_enter_blocker(outsider, outsider), "A smashed window did not let somebody reach in")
+	window.repair(window.max_integrity)
+	TEST_ASSERT(car.enclosed && car.get_enter_blocker(outsider, outsider), "A repaired window did not restore the cabin")
+
+	TEST_ASSERT(car.toggle_locks() == FALSE && !car.is_locked(), "Locked doors could not be unlocked")
+	TEST_ASSERT(car.mob_enter(rider, TRUE), "The rider could not climb into an unlocked cabin")
+	TEST_ASSERT(door.open && !car.enclosed, "Climbing in did not open a door")
+	car.close_doors_for_travel()
+	TEST_ASSERT(!door.open && car.enclosed, "Driving off did not shut the doors")
+
+	car.toggle_locks()
+	TEST_ASSERT(!car.mob_try_extract(rider, outsider) && car.is_occupant(rider), "Somebody was dragged out through locked doors")
+	car.container_resist(rider)
+	TEST_ASSERT(!car.is_occupant(rider), "Locked doors kept somebody inside")
+	TEST_ASSERT(!car.is_locked() && car.has_open_entry(), "Getting out did not unlock and open a door")
+
+	car.close_doors_for_travel()
+	door.take_damage(door.max_integrity)
+	TEST_ASSERT(door.is_open() && !car.enclosed, "A smashed door did not hang open")
+	TEST_ASSERT(!door.set_open(FALSE), "A smashed door was shut")
+	TEST_ASSERT(!car.is_locked(), "A smashed door counts as locked")
+
+	var/obj/item/vehicle_part/door/door_item = allocate(/obj/item/vehicle_part/door)
+	var/obj/item/vehicle_part/window/window_item = allocate(/obj/item/vehicle_part/window)
+	var/datum/vehicle_part/spare_door = door_item.part
+	var/datum/vehicle_part/spare_window = window_item.part
+	door_item.part = null
+	window_item.part = null
+	TEST_ASSERT(plain.fit_part(spare_door) && plain.fit_part(spare_window), "Spare doors and windows did not fit")
+	TEST_ASSERT(plain.get_part_at(spare_door.x_offset, spare_door.y_offset, VPART_SLOT_SEAT), "A spare door was fitted somewhere nobody sits")
+	TEST_ASSERT(plain.enclosed, "Fitting a door left the cabin unsealed")
+
+	var/obj/vehicle/sealed/modular/car/highwayman/real = allocate(/obj/vehicle/sealed/modular/car/highwayman)
+	TEST_ASSERT(real.get_part_at(0, 1, VPART_SLOT_DOOR) && real.get_part_at(1, 1, VPART_SLOT_WINDOW), "The highwayman has no cabin")
+	TEST_ASSERT(real.enclosed, "The highwayman is not sealed with its doors shut")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/doors in real.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "The driver of a car with doors cannot work them")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/doors in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A cabin vehicle was not given door controls")

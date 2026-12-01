@@ -6641,11 +6641,11 @@
 /turf/open/floor/plating/tunnel,
 /area/f13/underground/cave)
 "dot" = (
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
-/obj/item/mecha_parts/mecha_equipment/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
+/obj/item/vehicle_part/seat,
 /obj/structure/rack,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/underground/cave)

@@ -51,6 +51,22 @@
 	part.repair(VEHICLE_REPAIR_AMOUNT)
 	to_chat(user, span_notice("You weld [src]. [part.get_condition_text()]."))
 
+/// A spare seat, for crafting and mapping
+/obj/item/vehicle_part/seat
+	part_type = /datum/vehicle_part/seat
+
+/// A spare trunk, for crafting and mapping
+/obj/item/vehicle_part/trunk
+	part_type = /datum/vehicle_part/cargo
+
+/// A spare door, for crafting and mapping
+/obj/item/vehicle_part/door
+	part_type = /datum/vehicle_part/door
+
+/// A spare window, for crafting and mapping
+/obj/item/vehicle_part/window
+	part_type = /datum/vehicle_part/window
+
 /// What is left of a destroyed vehicle. Its surviving parts can be pulled out with a wrench.
 /obj/structure/vehicle_wreck
 	name = "vehicle wreck"
@@ -63,6 +79,27 @@
 
 /// The remains of a truck, which the caravan recipe is built around
 /obj/structure/vehicle_wreck/truck
+
+/// Wrecks of the car families. Scavenged scenery wrecks turn into these, and the rebuild recipes take them.
+/obj/structure/vehicle_wreck/pickup
+	icon_state = "car_rubish13"
+	bound_width = 64
+
+/obj/structure/vehicle_wreck/jeep
+	icon_state = "car_rubish14"
+	bound_width = 64
+
+/obj/structure/vehicle_wreck/highwayman
+	icon_state = "car_rubish15"
+	bound_width = 64
+
+/obj/structure/vehicle_wreck/corvega
+	icon_state = "car_rubish16"
+	bound_width = 64
+
+/obj/structure/vehicle_wreck/buggy
+	icon_state = "car_rubish17"
+	bound_width = 64
 
 /obj/structure/vehicle_wreck/Destroy()
 	var/turf/drop_turf = get_turf(src)

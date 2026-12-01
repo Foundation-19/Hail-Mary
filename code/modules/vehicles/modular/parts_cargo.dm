@@ -5,6 +5,8 @@
 	slot = VPART_SLOT_CARGO
 	max_integrity = 100
 	mass = 30
+	item_icon = 'icons/mecha/mecha_equipment.dmi'
+	item_icon_state = "car_trunk"
 	var/holder_type = /obj/item/storage/backpack/duffelbag
 	var/storage_volume = STORAGE_VOLUME_DUFFLEBAG * 4
 	var/storage_items = 40

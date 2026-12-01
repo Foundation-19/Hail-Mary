@@ -74,6 +74,10 @@
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 3),
 		list(/datum/vehicle_part/armor, 1, 3),
+		list(/datum/vehicle_part/door, 0, 3),
+		list(/datum/vehicle_part/door, 1, 3),
+		list(/datum/vehicle_part/window, 0, 3),
+		list(/datum/vehicle_part/window, 1, 3),
 	)
 
 /obj/vehicle/sealed/modular/truck/ncr/unequipped

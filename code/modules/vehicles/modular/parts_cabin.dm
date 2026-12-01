@@ -1,0 +1,256 @@
+/**
+ * A door on one cell of the vehicle. Somebody can only climb in or out through a door that is open,
+ * and a closed, locked door keeps outsiders out. A door that has been smashed hangs open for good.
+ * A cabin only shields its crew from bullets while every door is shut and every window is whole.
+ */
+/datum/vehicle_part/door
+	name = "door"
+	desc = "Keeps the weather, and the wasteland, out."
+	slot = VPART_SLOT_DOOR
+	max_integrity = 80
+	mass = 25
+	item_icon = 'icons/obj/stack_objects.dmi'
+	item_icon_state = "sheet-metal"
+	var/open = FALSE
+	var/locked = FALSE
+
+/// A broken door hangs open
+/datum/vehicle_part/door/proc/is_open()
+	return open || !is_functional()
+
+/// Returns TRUE if the door changed state. Locked doors have to be unlocked first, and broken ones cannot move.
+/datum/vehicle_part/door/proc/set_open(state, silent = FALSE)
+	if(!is_functional() || open == !!state || (state && locked))
+		return FALSE
+	open = !!state
+	if(!silent && vehicle)
+		playsound(vehicle, 'sound/machines/click.ogg', 40, TRUE)
+	vehicle?.recalculate_stats()
+	return TRUE
+
+/// Returns TRUE if the lock changed state. Only a shut door can be locked.
+/datum/vehicle_part/door/proc/set_locked(state, silent = FALSE)
+	if(!is_functional() || locked == !!state || (state && open))
+		return FALSE
+	locked = !!state
+	if(!silent && vehicle)
+		playsound(vehicle, 'sound/machines/locktoggle.ogg', 40, TRUE)
+	return TRUE
+
+/datum/vehicle_part/door/get_condition_text()
+	. = ..()
+	if(is_functional())
+		. += open ? " (open)" : (locked ? " (locked)" : " (shut)")
+
+/datum/vehicle_part/door/on_break()
+	if(open)
+		open = FALSE
+	locked = FALSE
+	if(vehicle)
+		playsound(vehicle, 'sound/effects/bang.ogg', 50, TRUE)
+		vehicle.visible_message(span_warning("[vehicle]'s door is knocked off its hinges!"))
+	return ..()
+
+/// A pane of glass. Shattered windows leave the cabin open to fire, and let a hand reach in to unlock the doors.
+/datum/vehicle_part/window
+	name = "window"
+	desc = "Glass, for seeing out of. Not much good at stopping anything."
+	slot = VPART_SLOT_WINDOW
+	max_integrity = 30
+	mass = 8
+	item_icon = 'icons/obj/stack_objects.dmi'
+	item_icon_state = "sheet-glass"
+
+/datum/vehicle_part/window/on_break()
+	if(vehicle)
+		playsound(vehicle, 'sound/effects/Glassbr1.ogg', 60, TRUE)
+		vehicle.visible_message(span_warning("A window of [vehicle] shatters!"))
+	return ..()
+
+//Vehicle side
+
+/// Every door on the vehicle
+/obj/vehicle/sealed/modular/proc/get_doors()
+	. = list()
+	for(var/datum/vehicle_part/door/door in parts)
+		. += door
+
+/// A cabin has doors or windows. Vehicles without either keep whatever enclosed setting they were declared with.
+/obj/vehicle/sealed/modular/proc/update_enclosure()
+	var/shell_parts = FALSE
+	var/sealed = TRUE
+	for(var/datum/vehicle_part/door/door in parts)
+		shell_parts = TRUE
+		if(door.is_open())
+			sealed = FALSE
+	for(var/datum/vehicle_part/window/window in parts)
+		shell_parts = TRUE
+		if(!window.is_functional())
+			sealed = FALSE
+	enclosed = shell_parts ? sealed : initial(enclosed)
+
+/// Whether somebody on the outside can climb in or pull somebody out: a door is open, or a window is smashed
+/obj/vehicle/sealed/modular/proc/has_open_entry()
+	for(var/datum/vehicle_part/door/door in parts)
+		if(door.is_open())
+			return TRUE
+	for(var/datum/vehicle_part/window/window in parts)
+		if(!window.is_functional())
+			return TRUE
+	return FALSE
+
+/// True when there are doors and every one that still works is shut and locked
+/obj/vehicle/sealed/modular/proc/is_locked()
+	var/doors = FALSE
+	for(var/datum/vehicle_part/door/door in parts)
+		if(!door.is_functional())
+			return FALSE
+		doors = TRUE
+		if(!door.locked)
+			return FALSE
+	return doors
+
+/// Opens a door for somebody getting in or out. force also unlocks one, for people who are already inside.
+/obj/vehicle/sealed/modular/proc/open_entry_door(force = FALSE)
+	if(has_open_entry())
+		return TRUE
+	for(var/datum/vehicle_part/door/door in parts)
+		if(!door.is_functional())
+			continue
+		if(door.locked)
+			if(!force)
+				continue
+			door.set_locked(FALSE, TRUE)
+		if(door.set_open(TRUE))
+			return TRUE
+	return FALSE
+
+/// Opens every unlocked door, or shuts them all if any is open. Returns TRUE if any door is open afterwards.
+/obj/vehicle/sealed/modular/proc/toggle_doors()
+	var/any_open = FALSE
+	for(var/datum/vehicle_part/door/door in get_doors())
+		if(door.is_functional() && door.open)
+			any_open = TRUE
+			break
+	for(var/datum/vehicle_part/door/door in get_doors())
+		door.set_open(!any_open)
+	for(var/datum/vehicle_part/door/door in get_doors())
+		if(door.open)
+			return TRUE
+	return FALSE
+
+/// Locks every shut door, or unlocks them if they are all locked. Open doors are left alone. Returns the new state: TRUE for locked.
+/obj/vehicle/sealed/modular/proc/toggle_locks()
+	var/all_locked = TRUE
+	var/lockable = FALSE
+	for(var/datum/vehicle_part/door/door in get_doors())
+		if(!door.is_functional())
+			continue
+		if(!door.locked)
+			all_locked = FALSE
+		if(!door.open)
+			lockable = TRUE
+	if(!lockable && !all_locked)
+		return FALSE
+	for(var/datum/vehicle_part/door/door in get_doors())
+		door.set_locked(!all_locked)
+	return !all_locked
+
+/// Doors swing shut once the vehicle gets going. Returns TRUE if any did.
+/obj/vehicle/sealed/modular/proc/close_doors_for_travel()
+	var/closed = FALSE
+	for(var/datum/vehicle_part/door/door in get_doors())
+		if(door.open)
+			closed = door.set_open(FALSE, TRUE) || closed
+	if(closed)
+		playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+	return closed
+
+//Actions
+
+/// Actions are granted before any part is installed, so they are decided from the declared parts
+/obj/vehicle/sealed/modular/proc/starting_parts_include(part_type)
+	for(var/list/source in list(starting_parts, extra_parts))
+		for(var/entry in source)
+			var/entry_type = islist(entry) ? entry[1] : entry
+			if(ispath(entry_type, part_type))
+				return TRUE
+	return FALSE
+
+//Boarding
+
+/// Whoever is inside can always get out, and unlock a door to do it
+/obj/vehicle/sealed/modular/mob_exit(mob/M, silent = FALSE, randomstep = FALSE)
+	if(!QDELETED(src) && is_occupant(M))
+		open_entry_door(TRUE)
+	return ..()
+
+/obj/vehicle/sealed/modular/mob_try_extract(mob/target, mob/user)
+	if(is_locked() && !has_open_entry())
+		to_chat(user, span_warning("[src]'s doors are locked."))
+		return FALSE
+	return ..()
+
+/obj/vehicle/sealed/modular/AltClick(mob/user)
+	if(is_occupant(user) || !length(get_doors()) || !user.canUseTopic(src, BE_CLOSE, ismonkey(user)))
+		return ..()
+	if(is_locked())
+		to_chat(user, span_warning("[src]'s doors are locked."))
+		return
+	to_chat(user, span_notice("You [toggle_doors() ? "open" : "close"] the doors of [src]."))
+
+/obj/vehicle/sealed/modular/proc/describe_cabin()
+	. = list()
+	var/list/doors = get_doors()
+	if(length(doors))
+		var/open_count = 0
+		var/broken_count = 0
+		for(var/datum/vehicle_part/door/door in doors)
+			if(!door.is_functional())
+				broken_count++
+			else if(door.open)
+				open_count++
+		if(broken_count)
+			. += span_warning("[broken_count] of its doors [broken_count == 1 ? "is" : "are"] hanging off.")
+		if(open_count)
+			. += span_notice("[open_count] of its doors [open_count == 1 ? "is" : "are"] open.")
+		else if(is_locked())
+			. += span_notice("Its doors are locked.")
+	var/broken_windows = 0
+	for(var/datum/vehicle_part/window/window in parts)
+		if(!window.is_functional())
+			broken_windows++
+	if(broken_windows)
+		. += span_warning("[broken_windows] of its windows [broken_windows == 1 ? "is" : "are"] smashed.")
+
+/datum/action/vehicle/sealed/modular/doors
+	name = "Open / Close Doors"
+	desc = "Open every door, or shut them all."
+
+/datum/action/vehicle/sealed/modular/doors/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(!length(modular_vehicle.get_doors()))
+		to_chat(owner, span_warning("[modular_vehicle] has no doors."))
+		return
+	if(modular_vehicle.is_locked())
+		to_chat(owner, span_warning("The doors are locked."))
+		return
+	to_chat(owner, span_notice("You [modular_vehicle.toggle_doors() ? "open" : "close"] the doors."))
+
+/datum/action/vehicle/sealed/modular/locks
+	name = "Lock / Unlock Doors"
+	desc = "Lock every shut door so nobody outside can get in, or unlock them."
+
+/datum/action/vehicle/sealed/modular/locks/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(!length(modular_vehicle.get_doors()))
+		to_chat(owner, span_warning("[modular_vehicle] has no doors."))
+		return
+	if(!modular_vehicle.toggle_locks())
+		to_chat(owner, span_warning("Shut the doors first."))
+		return
+	to_chat(owner, span_notice("The doors are now [modular_vehicle.is_locked() ? "locked" : "unlocked"]."))

@@ -67,6 +67,7 @@
 	icon = 'icons/mecha/pickuptruck.dmi'
 	icon_state = "pickuptruck"
 	enclosed = FALSE
+	wreck_type = /obj/structure/vehicle_wreck/pickup
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),
@@ -119,6 +120,7 @@
 	enclosed = FALSE
 	max_integrity = 200
 	armor = ARMOR_VALUE_HEAVY
+	wreck_type = /obj/structure/vehicle_wreck/jeep
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),
@@ -152,6 +154,7 @@
 	icon_state = "highwayman"
 	max_integrity = 250
 	armor = list("melee" = 30, "bullet" = 25, "laser" = 20, "energy" = 20, "bomb" = 40, "bio" = 0, "rad" = 100, "fire" = 100, "acid" = 100)
+	wreck_type = /obj/structure/vehicle_wreck/highwayman
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),
@@ -160,6 +163,10 @@
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
+		list(/datum/vehicle_part/door, 0, 1),
+		list(/datum/vehicle_part/door, 1, 1),
+		list(/datum/vehicle_part/window, 0, 1),
+		list(/datum/vehicle_part/window, 1, 1),
 	)
 
 /obj/vehicle/sealed/modular/car/corvega
@@ -167,6 +174,7 @@
 	icon = 'icons/mecha/corvega.dmi'
 	icon_state = "corvega"
 	max_integrity = 280
+	wreck_type = /obj/structure/vehicle_wreck/corvega
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),
@@ -176,6 +184,10 @@
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 0, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
+		list(/datum/vehicle_part/door, 0, 1),
+		list(/datum/vehicle_part/door, 1, 1),
+		list(/datum/vehicle_part/window, 0, 1),
+		list(/datum/vehicle_part/window, 1, 1),
 	)
 
 /obj/vehicle/sealed/modular/car/corvega/unequipped
@@ -230,6 +242,10 @@
 		list(/datum/vehicle_part/fuel_tank, 0, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 2),
+		list(/datum/vehicle_part/door, 0, 2),
+		list(/datum/vehicle_part/door, 1, 2),
+		list(/datum/vehicle_part/window, 0, 2),
+		list(/datum/vehicle_part/window, 1, 2),
 	)
 
 /obj/vehicle/sealed/modular/car/ambulance/unequipped
