@@ -299,6 +299,8 @@
 #define TRAIT_HIT_THE_DECK	"hit_the_deck" //Explosions hurt less while prone
 #define TRAIT_CHEM_RELIANT	"chem_reliant" //Chems hit harder and fade faster, but addiction is quicker
 #define TRAIT_CHEM_RESISTANT	"chem_resistant" //Chems are half as strong, but addiction is slower
+#define TRAIT_ADDICTIVE_PERSONALITY	"addictive_personality" //Addiction builds 50% faster
+#define TRAIT_SHELL_SHOCKED	"shell_shocked" //Explosions leave you staggered
 #define TRAIT_FIELD_SURGEON	"field_surgeon" //Surgery steps are faster
 #define TRAIT_DOCTRINE	"doctrine_of_the_apocalypse" //Healing others heals a little more and lifts their mood
 #define TRAIT_DODGER_RANK1	"dodger_rank1" //Chance to fully avoid melee attacks

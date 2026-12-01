@@ -3093,3 +3093,21 @@ GLOBAL_LIST_INIT(blood_oath_rivals, list(FACTION_LEGION = list(FACTION_NCR, FACT
 		return
 	H.emote("cough")
 	H.adjustStaminaLoss(6)
+
+/datum/quirk/modular/addictive_personality
+	name = "Addictive Personality"
+	desc = "You get hooked easily: addiction to drugs and chems builds 50% faster. Can't be taken with Chem Resistant, Iron Liver, Clean Living or Careful Dosing."
+	value = -2
+	trait_flags = list(TRAIT_ADDICTIVE_PERSONALITY)
+	gain_text = span_danger("One more won't hurt, right?")
+	lose_text = span_notice("The pull of a quick fix weakens.")
+	medical_record_text = "Patient shows a strong tendency toward substance dependence."
+
+/datum/quirk/modular/shell_shocked
+	name = "Shell-Shocked"
+	desc = "Explosions leave you reeling: any blast that reaches you also staggers you for several seconds. Can't be taken with Hit the Deck, Cool Under Fire or Steady Breather."
+	value = -2
+	trait_flags = list(TRAIT_SHELL_SHOCKED)
+	gain_text = span_danger("Every loud bang makes your hands shake.")
+	lose_text = span_notice("Loud noises stop haunting you.")
+	medical_record_text = "Patient displays signs of combat stress and explosion-related trauma."

@@ -354,6 +354,10 @@
 		brute_loss *= 0.7
 		burn_loss *= 0.7
 
+	if(HAS_TRAIT(src, TRAIT_SHELL_SHOCKED))
+		to_chat(src, span_userdanger("The blast rattles you to your bones!"))
+		Stagger(severity == EXPLODE_LIGHT ? 3 SECONDS : 5 SECONDS)
+
 	take_overall_damage(brute_loss,burn_loss)
 
 	//attempt to dismember bodyparts

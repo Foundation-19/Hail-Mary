@@ -151,6 +151,8 @@
 		"Headsman" = TRAIT_HEADSMAN,
 		"Concussive Blow" = TRAIT_CONCUSSIVE_BLOW,
 		"Pounce" = TRAIT_POUNCE,
+		"Addictive Personality" = TRAIT_ADDICTIVE_PERSONALITY,
+		"Shell-Shocked" = TRAIT_SHELL_SHOCKED,
 	)
 	for(var/quirk_name in expected)
 		var/trait = expected[quirk_name]

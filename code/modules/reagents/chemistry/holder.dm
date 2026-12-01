@@ -340,6 +340,8 @@
 							dependence_mult *= 2
 						if(HAS_TRAIT(C, TRAIT_CHEM_RESISTANT))
 							dependence_mult *= 0.5
+						if(HAS_TRAIT(C, TRAIT_ADDICTIVE_PERSONALITY))
+							dependence_mult *= 1.5
 						var/new_dependence = old_dependence + R.metabolization_rate / R.addiction_threshold * dependence_mult * stack_mult
 						dependence[R.type] = new_dependence
 						if(!is_type_in_list(R, cached_addictions))

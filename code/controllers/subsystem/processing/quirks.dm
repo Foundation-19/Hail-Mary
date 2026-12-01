@@ -108,7 +108,14 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 			list("Chem Reliant", "Careful Dosing"),
 			list("Chem Resistant", "Seasoned Chem-User"),
 			list("Chem Resistant", "Iron Liver"),
-			list("Blood Oath", "Loner")
+			list("Blood Oath", "Loner"),
+			list("Addictive Personality", "Chem Resistant"),
+			list("Addictive Personality", "Iron Liver"),
+			list("Addictive Personality", "Clean Living"),
+			list("Addictive Personality", "Careful Dosing"),
+			list("Shell-Shocked", "Hit the Deck"),
+			list("Shell-Shocked", "Cool Under Fire"),
+			list("Shell-Shocked", "Steady Breather")
 			)
 	return ..()
 
