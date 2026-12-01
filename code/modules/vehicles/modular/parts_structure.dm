@@ -1,0 +1,54 @@
+/datum/vehicle_part/frame
+	name = "frame"
+	desc = "The skeleton every other part bolts onto."
+	slot = VPART_SLOT_FRAME
+	part_flags = VPART_ESSENTIAL
+	max_integrity = 300
+	mass = 150
+
+/datum/vehicle_part/armor
+	name = "armor plating"
+	desc = "Plating that takes hits meant for whatever it covers."
+	slot = VPART_SLOT_ARMOR
+	max_integrity = 150
+	mass = 60
+
+/datum/vehicle_part/seat
+	name = "seat"
+	desc = "Somewhere to sit."
+	slot = VPART_SLOT_SEAT
+	max_integrity = 60
+	mass = 15
+	/// Control flags granted to whoever sits here
+	var/control_flags = NONE
+	var/datum/weakref/occupant_ref
+
+/datum/vehicle_part/seat/driver
+	name = "driver's seat"
+	control_flags = VEHICLE_CONTROL_DRIVE | VEHICLE_CONTROL_PERMISSION
+
+/datum/vehicle_part/seat/Destroy()
+	occupant_ref = null
+	return ..()
+
+/datum/vehicle_part/seat/proc/get_occupant()
+	return occupant_ref?.resolve()
+
+/datum/vehicle_part/seat/proc/is_free()
+	return !get_occupant()
+
+/datum/vehicle_part/seat/proc/is_driver_seat()
+	return !!(control_flags & VEHICLE_CONTROL_DRIVE)
+
+/datum/vehicle_part/seat/proc/seat_occupant(mob/M)
+	occupant_ref = WEAKREF(M)
+
+/datum/vehicle_part/seat/proc/clear_occupant()
+	occupant_ref = null
+
+/datum/vehicle_part/seat/on_remove(obj/vehicle/sealed/modular/V)
+	var/mob/occupant = get_occupant()
+	clear_occupant()
+	if(occupant && V?.is_occupant(occupant))
+		V.mob_exit(occupant)
+	return ..()

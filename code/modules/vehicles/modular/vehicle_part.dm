@@ -1,0 +1,83 @@
+/**
+ * A single component of a /obj/vehicle/sealed/modular.
+ *
+ * Parts sit on a logical grid (x_offset, y_offset) relative to the vehicle facing NORTH:
+ * x grows towards the vehicle's right, y grows towards its front. Each cell holds at most
+ * one part per slot, and every non-frame part needs a frame in its cell.
+ * Parts never touch the vehicle directly except through the hooks below, so new part
+ * types only need to override on_install/on_remove/on_break/on_repair.
+ */
+/datum/vehicle_part
+	var/name = "vehicle part"
+	var/desc = "A vehicle part."
+	var/slot
+	var/part_flags = NONE
+	var/max_integrity = 100
+	var/integrity
+	var/mass = 10
+	var/x_offset = 0
+	var/y_offset = 0
+	var/obj/vehicle/sealed/modular/vehicle
+
+/datum/vehicle_part/New(x = 0, y = 0)
+	. = ..()
+	x_offset = x
+	y_offset = y
+	integrity = max_integrity
+
+/datum/vehicle_part/Destroy()
+	vehicle = null
+	return ..()
+
+/datum/vehicle_part/proc/is_functional()
+	return integrity > 0
+
+/datum/vehicle_part/proc/get_integrity_ratio()
+	return max_integrity ? clamp(integrity / max_integrity, 0, 1) : 0
+
+/datum/vehicle_part/proc/get_mass()
+	return mass
+
+/// Applies damage, returns how much of it the part actually absorbed.
+/datum/vehicle_part/proc/take_damage(amount)
+	if(amount <= 0 || integrity <= 0)
+		return 0
+	var/absorbed = min(amount, integrity)
+	integrity -= absorbed
+	if(vehicle)
+		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_DAMAGED, src, absorbed)
+	if(integrity <= 0)
+		on_break()
+	return absorbed
+
+/// Restores integrity, returns how much was actually restored.
+/datum/vehicle_part/proc/repair(amount)
+	if(amount <= 0 || integrity >= max_integrity)
+		return 0
+	var/was_broken = !is_functional()
+	var/restored = min(amount, max_integrity - integrity)
+	integrity += restored
+	if(was_broken && is_functional())
+		on_repair()
+	return restored
+
+/datum/vehicle_part/proc/on_install(obj/vehicle/sealed/modular/V)
+	vehicle = V
+
+/datum/vehicle_part/proc/on_remove(obj/vehicle/sealed/modular/V)
+	vehicle = null
+
+/datum/vehicle_part/proc/on_break()
+	if(vehicle)
+		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_BROKEN, src)
+		vehicle.recalculate_stats()
+
+/datum/vehicle_part/proc/on_repair()
+	if(vehicle)
+		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_REPAIRED, src)
+		vehicle.recalculate_stats()
+
+/datum/vehicle_part/proc/get_condition_text()
+	if(!is_functional())
+		return "[name]: broken"
+	return "[name]: [round(get_integrity_ratio() * 100)]%"
