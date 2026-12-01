@@ -10,15 +10,17 @@
 	idle_fuel_rate = 0.1
 	fuel_per_move = 0.2
 	engine_sound = 'sound/f13machines/buggy_loop.ogg'
+	fuel_types = list(/datum/reagent/oil, /datum/reagent/fuel)
 
-/// The caravan is pulled by two brahmin; the fuel tank only keeps the cart's other parts working
-/datum/vehicle_part/engine/brahmin
+/// The caravan is pulled by two brahmin, which tire as they pull and need feeding
+/datum/vehicle_part/engine/animal/brahmin
 	name = "brahmin team"
 	desc = "Two brahmin in harness. Not an engine at all."
 	power_output = 235
 	mass = 100
-	idle_fuel_rate = 0.02
-	fuel_per_move = 0.05
+	max_energy = 150
+	energy = 150
+	energy_per_move = 1
 	engine_sound = 'sound/effects/footstep/gallop2.ogg'
 
 /obj/vehicle/sealed/modular/truck
@@ -74,6 +76,7 @@
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 3),
 		list(/datum/vehicle_part/armor, 1, 3),
+		list(/datum/vehicle_part/hitch, 0, 0),
 		list(/datum/vehicle_part/door, 0, 3),
 		list(/datum/vehicle_part/door, 1, 3),
 		list(/datum/vehicle_part/window, 0, 3),
@@ -100,11 +103,11 @@
  *
  * Grid, facing north:
  *   (0,1) driver seat + brahmin + armor   (1,1) seat
- *   (0,0) (empty bed)                     (1,0) fuel tank + trunk
+ *   (0,0) (empty bed)                     (1,0) trunk
  */
 /obj/vehicle/sealed/modular/truck/caravan
 	name = "\improper Truck caravan"
-	desc = "A vehicle, not very powerful or solid, running on fuel... Okay, that's a lie. It's pulled by two brahmin... The fuel is here to make sure that some component of the cart half works."
+	desc = "A cart pulled by two brahmin. Feed them to keep it going."
 	icon = 'icons/mecha/truckcaravan.dmi'
 	icon_state = "truckcaravan"
 	pixel_x = -20
@@ -121,8 +124,7 @@
 		list(/datum/vehicle_part/wheel, 1, 1),
 		list(/datum/vehicle_part/seat/driver, 0, 1),
 		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/engine/brahmin, 0, 1),
-		list(/datum/vehicle_part/fuel_tank, 1, 0),
+		list(/datum/vehicle_part/engine/animal/brahmin, 0, 1),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
 	)

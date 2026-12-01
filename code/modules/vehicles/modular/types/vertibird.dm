@@ -18,6 +18,7 @@
 	idle_fuel_rate = 0.1
 	fuel_per_move = 0.2
 	engine_sound = 'sound/f13machines/vertibird_loop.ogg'
+	fuel_types = list(/datum/reagent/oil, /datum/reagent/fuel)
 
 /// The slower troop-transport tune
 /datum/vehicle_part/engine/rotor/transport
@@ -33,6 +34,7 @@
 	idle_fuel_rate = 0.02
 	fuel_per_move = 0.05
 	engine_sound = 'sound/f13ambience/ambigen_15.ogg'
+	fuel_types = list(/datum/reagent/fuel, /datum/reagent/consumable/ethanol, /datum/reagent/oil)
 
 /// A vertibird is a 2x3 airframe: pilot and gunner or passenger seat up front, the rotors and fuel in the back
 #define VERTIBIRD_AIRFRAME \

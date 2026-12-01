@@ -49,6 +49,7 @@
 	integrity -= absorbed
 	if(vehicle)
 		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_DAMAGED, src, absorbed)
+		vehicle.show_part_damage(src, integrity <= 0)
 	if(integrity <= 0)
 		on_break()
 	return absorbed

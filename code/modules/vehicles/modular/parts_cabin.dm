@@ -199,6 +199,23 @@
 		return
 	to_chat(user, span_notice("You [toggle_doors() ? "open" : "close"] the doors of [src]."))
 
+/// Whether somebody outside can see who is inside: through a window, or an open door, or a cabin with no shell at all
+/obj/vehicle/sealed/modular/proc/can_see_inside()
+	if(!length(get_doors()) || has_open_entry())
+		return TRUE
+	for(var/datum/vehicle_part/window/window in parts)
+		if(window.is_functional())
+			return TRUE
+	return FALSE
+
+/obj/vehicle/sealed/modular/proc/describe_occupants()
+	if(!can_see_inside())
+		return span_notice("Its solid panels hide whoever is inside.")
+	var/list/names = list()
+	for(var/mob/living/rider in occupants)
+		names += "[rider]"
+	return span_notice("Inside, you can see [english_list(names)].")
+
 /obj/vehicle/sealed/modular/proc/describe_cabin()
 	. = list()
 	var/list/doors = get_doors()

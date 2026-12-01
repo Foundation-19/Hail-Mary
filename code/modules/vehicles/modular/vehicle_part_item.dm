@@ -67,6 +67,22 @@
 /obj/item/vehicle_part/window
 	part_type = /datum/vehicle_part/window
 
+/// A spare tow hitch, for crafting and mapping
+/obj/item/vehicle_part/hitch
+	part_type = /datum/vehicle_part/hitch
+
+/// A spare plow blade, for crafting and mapping
+/obj/item/vehicle_part/plow
+	part_type = /datum/vehicle_part/tool/plow
+
+/// A spare floodlight, for crafting and mapping
+/obj/item/vehicle_part/floodlight
+	part_type = /datum/vehicle_part/tool/floodlight
+
+/// A spare set of off-road tires, for crafting and mapping
+/obj/item/vehicle_part/offroad_wheel
+	part_type = /datum/vehicle_part/wheel/offroad
+
 /// What is left of a destroyed vehicle. Its surviving parts can be pulled out with a wrench.
 /obj/structure/vehicle_wreck
 	name = "vehicle wreck"

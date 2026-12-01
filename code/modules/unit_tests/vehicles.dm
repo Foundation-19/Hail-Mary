@@ -51,7 +51,7 @@
 	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
 
 	TEST_ASSERT(car.get_drive_blocker(), "A vehicle with its engine off could be driven")
-	tank.fuel_amount = 0
+	tank.drain()
 	TEST_ASSERT(!car.start_engine(), "Engine started with an empty tank")
 
 	TEST_ASSERT_EQUAL(car.add_fuel(/datum/reagent/fuel, 1000), tank.capacity, "Tank did not cap at its capacity")
@@ -62,7 +62,7 @@
 	car.burn_fuel(0, TRUE)
 	TEST_ASSERT(car.get_fuel_amount(/datum/reagent/fuel) < fuel_before, "Moving did not burn fuel")
 
-	tank.fuel_amount = 0
+	tank.drain()
 	car.burn_fuel(10)
 	TEST_ASSERT(!car.engine_on, "Engine kept running with no fuel")
 
@@ -162,7 +162,7 @@
 	TEST_ASSERT(car.install_part(new /datum/vehicle_part/cargo(1, 0)), "The trunk could not be installed")
 	var/datum/vehicle_part/cargo/trunk = car.get_cargo_part()
 	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
-	tank.fuel_amount = 0
+	tank.drain()
 	// The key a station spawns beside itself would otherwise litter the test area
 	for(var/obj/item/key/key in get_turf(station))
 		qdel(key)
@@ -183,9 +183,81 @@
 	TEST_ASSERT(trunk.insert(beaker, user, TRUE), "The trunk refused a container with no fuel")
 	TEST_ASSERT_EQUAL(beaker.loc, trunk.holder, "The container did not end up in the trunk")
 	beaker.reagents.add_reagent(/datum/reagent/fuel, 50)
-	tank.fuel_amount = 0
+	tank.drain()
 	TEST_ASSERT(car.try_refuel(beaker, user), "A container of fuel did not refuel the vehicle")
 	TEST_ASSERT(tank.fuel_amount > 0, "The poured fuel did not reach the tank")
+
+/// Siphoning takes a while, so it sits with the other tests that wait
+/datum/unit_test/modular_vehicle_siphon/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/reagent_containers/glass/beaker/beaker = allocate(/obj/item/reagent_containers/glass/beaker)
+	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	tank.drain()
+	TEST_ASSERT(!car.siphon_fuel(beaker, user), "An empty tank claimed to be siphoned")
+	car.add_fuel(/datum/reagent/fuel, 100)
+
+	TEST_ASSERT(car.start_engine(), "The engine would not start")
+	TEST_ASSERT(car.siphon_fuel(beaker, user) && beaker.reagents.total_volume <= 0, "Fuel was siphoned out of a running engine")
+	car.stop_engine()
+
+	beaker.reagents.add_reagent(/datum/reagent/water, beaker.reagents.maximum_volume)
+	TEST_ASSERT(car.siphon_fuel(beaker, user) && tank.fuel_amount == 100, "A full container still took fuel")
+	beaker.reagents.clear_reagents()
+
+	TEST_ASSERT(car.siphon_fuel(beaker, user), "A container was not dealt with when siphoning")
+	var/expected = min(100, beaker.reagents.maximum_volume)
+	TEST_ASSERT(abs(beaker.reagents.get_reagent_amount(/datum/reagent/fuel) - expected) < 0.01, "The siphon did not move the fuel into the container")
+	TEST_ASSERT_EQUAL(tank.fuel_amount, 100 - expected, "The tank kept fuel that was siphoned out")
+	tank.drain()
+	TEST_ASSERT(!car.siphon_fuel(beaker, user), "A drained tank was siphoned again")
+
+/datum/unit_test/modular_vehicle_fuel_types/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	var/obj/item/reagent_containers/glass/beaker/beaker = allocate(/obj/item/reagent_containers/glass/beaker)
+
+	tank.drain()
+	car.add_fuel(/datum/reagent/fuel, 100)
+	var/gas_delay = car.movedelay
+	TEST_ASSERT_EQUAL(engine.active_fuel, /datum/reagent/fuel, "The engine did not pick the best fuel it had")
+
+	tank.drain()
+	TEST_ASSERT_EQUAL(car.add_fuel(/datum/reagent/consumable/ethanol, 100), 100, "Ethanol did not fit in the tank")
+	TEST_ASSERT(car.movedelay > gas_delay, "A thinner fuel did not slow the vehicle")
+	TEST_ASSERT(car.start_engine(), "The engine would not start on ethanol")
+
+	TEST_ASSERT_EQUAL(car.add_fuel(/datum/reagent/fuel, 50), 50, "The tank did not take a second fuel")
+	TEST_ASSERT_EQUAL(tank.fuel_amount, 150, "A mixed tank miscounted its contents")
+	TEST_ASSERT_EQUAL(car.add_fuel(/datum/reagent/fuel, 1000), tank.capacity - 150, "A mixed tank went past its capacity")
+	TEST_ASSERT_EQUAL(engine.active_fuel, /datum/reagent/fuel, "The engine did not move to the better fuel once it was added")
+
+	// Fuel the engine can't burn, or vehicles don't know, is refused
+	TEST_ASSERT(!car.add_fuel(/datum/reagent/water, 10), "A reagent that isn't a fuel went into the tank")
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	beaker.reagents.add_reagent(/datum/reagent/oil, 30)
+	TEST_ASSERT(!car.try_refuel(beaker, user), "A petrol engine accepted oil")
+	TEST_ASSERT(abs(beaker.reagents.get_reagent_amount(/datum/reagent/oil) - 30) < 0.01, "Refusing oil still took it")
+
+	// A fuel running dry mid-burn is made up from the next one
+	tank.drain()
+	car.add_fuel(/datum/reagent/fuel, 0.05)
+	car.add_fuel(/datum/reagent/consumable/ethanol, 100)
+	TEST_ASSERT(car.burn_fuel(0, TRUE), "The engine stalled with fuel still in the tank")
+	TEST_ASSERT_EQUAL(car.get_fuel_amount(/datum/reagent/fuel), 0, "The preferred fuel was not burned first")
+	TEST_ASSERT(car.get_fuel_amount(/datum/reagent/consumable/ethanol) < 100, "The shortfall was not taken from the next fuel")
+
+	// An engine that likes oil burns it, and stalls only once every fuel is gone
+	engine.fuel_types = list(/datum/reagent/oil, /datum/reagent/fuel)
+	tank.drain()
+	car.add_fuel(/datum/reagent/oil, 20)
+	car.add_fuel(/datum/reagent/fuel, 20)
+	car.burn_fuel(0, TRUE)
+	TEST_ASSERT(car.get_fuel_amount(/datum/reagent/oil) < 20, "A diesel engine did not burn oil first")
+	TEST_ASSERT_EQUAL(car.get_fuel_amount(/datum/reagent/fuel), 20, "A diesel engine burned petrol while it still had oil")
+	tank.drain()
+	TEST_ASSERT(!car.burn_fuel(0, TRUE), "An engine with no fuel kept running")
 
 /datum/unit_test/modular_vehicle_hit_direction/Run()
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
@@ -661,6 +733,11 @@
 		list(/datum/vehicle_part/window, 0, 0),
 	)
 
+/// Solid panels all round: doors and no window
+/obj/vehicle/sealed/modular/unit_test/panelled
+	enclosed = FALSE
+	extra_parts = list(list(/datum/vehicle_part/door, 0, 0))
+
 /datum/unit_test/modular_vehicle_cabin/Run()
 	var/obj/vehicle/sealed/modular/unit_test/plain = allocate(/obj/vehicle/sealed/modular/unit_test)
 	TEST_ASSERT(plain.enclosed, "A vehicle without a cabin lost its declared enclosure")
@@ -720,3 +797,191 @@
 	TEST_ASSERT(real.enclosed, "The highwayman is not sealed with its doors shut")
 	TEST_ASSERT(/datum/action/vehicle/sealed/modular/doors in real.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "The driver of a car with doors cannot work them")
 	TEST_ASSERT(/datum/action/vehicle/sealed/modular/doors in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A cabin vehicle was not given door controls")
+
+	// Through a window, or an open door, you can tell who is inside. Solid panels hide them.
+	var/obj/vehicle/sealed/modular/unit_test/cabin/sedan = allocate(/obj/vehicle/sealed/modular/unit_test/cabin)
+	var/datum/vehicle_part/window/pane = sedan.get_part_at(0, 0, VPART_SLOT_WINDOW)
+	TEST_ASSERT(plain.can_see_inside(), "A vehicle with no cabin hid its occupants")
+	TEST_ASSERT(sedan.can_see_inside(), "A cabin with a window hid its occupants")
+	pane.take_damage(pane.max_integrity)
+	TEST_ASSERT(sedan.can_see_inside(), "A smashed window did not let people see in")
+	var/obj/vehicle/sealed/modular/unit_test/panelled/van = allocate(/obj/vehicle/sealed/modular/unit_test/panelled)
+	TEST_ASSERT(!van.can_see_inside(), "A shut cabin with no window showed its occupants")
+	TEST_ASSERT(findtext(van.describe_occupants(), "hide"), "Looking at a hidden cabin did not say so")
+	van.toggle_doors()
+	TEST_ASSERT(van.can_see_inside(), "An open door hid the occupants")
+
+/obj/vehicle/sealed/modular/unit_test/hauler
+	extra_parts = list(list(/datum/vehicle_part/hitch, 0, 0))
+
+/obj/vehicle/sealed/modular/unit_test/tooled
+	headlight_range = 4
+	extra_parts = list(
+		list(/datum/vehicle_part/tool/plow, 0, 1),
+		list(/datum/vehicle_part/tool/floodlight, 1, 1),
+	)
+
+/datum/unit_test/modular_vehicle_animals/Run()
+	var/obj/vehicle/sealed/modular/truck/caravan/wagon = allocate(/obj/vehicle/sealed/modular/truck/caravan)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/datum/vehicle_part/engine/animal/animals = wagon.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	TEST_ASSERT(istype(animals), "The caravan is not pulled by animals")
+	TEST_ASSERT(!length(wagon.get_usable_fuels()), "A wagon with no tank asked for fuel")
+
+	TEST_ASSERT(wagon.start_engine(), "Rested animals would not start pulling")
+	wagon.stop_engine()
+	var/rested_power = animals.get_rated_power()
+	animals.energy = animals.max_energy * 0.1
+	animals.last_energy_update = world.time
+	TEST_ASSERT_EQUAL(animals.get_rated_power(), rested_power * 0.5, "Tired animals did not slow down")
+	animals.energy = animals.start_threshold - 1
+	animals.last_energy_update = world.time
+	TEST_ASSERT(!wagon.start_engine(user), "Exhausted animals were made to set off")
+
+	animals.energy = 2
+	animals.last_energy_update = world.time
+	wagon.engine_on = TRUE
+	TEST_ASSERT(wagon.burn_fuel(0, TRUE), "The animals gave out on their last step too early")
+	TEST_ASSERT(!wagon.burn_fuel(0, TRUE) && !wagon.engine_on, "Animals with nothing left kept pulling")
+
+	var/obj/item/reagent_containers/food/snacks/feed = allocate(/obj/item/reagent_containers/food/snacks)
+	feed.reagents.add_reagent(/datum/reagent/consumable/nutriment, 10)
+	animals.energy = 10
+	animals.last_energy_update = world.time
+	TEST_ASSERT(wagon.try_feed_animals(feed, user), "The animals refused food")
+	TEST_ASSERT(QDELETED(feed) && animals.energy > 40, "Feeding did not restore the animals")
+	animals.energy = animals.max_energy
+	var/obj/item/reagent_containers/food/snacks/spare = allocate(/obj/item/reagent_containers/food/snacks)
+	spare.reagents.add_reagent(/datum/reagent/consumable/nutriment, 10)
+	TEST_ASSERT(wagon.try_feed_animals(spare, user) && !QDELETED(spare), "Food was wasted on animals that were not hungry")
+	TEST_ASSERT(findtext(jointext(wagon.examine(user), ""), "fresh"), "Examining the wagon did not describe the animals")
+
+/datum/unit_test/modular_vehicle_cargo_weight/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/cargo(1, 0)), "The trunk could not be installed")
+	var/datum/vehicle_part/cargo/trunk = car.get_cargo_part()
+	var/empty_mass = car.total_mass
+	var/empty_delay = car.movedelay
+	var/obj/item/reagent_containers/glass/beaker/load = allocate(/obj/item/reagent_containers/glass/beaker)
+	TEST_ASSERT(trunk.insert(load, user, TRUE), "The trunk refused a beaker")
+	TEST_ASSERT(trunk.get_mass() > trunk.mass, "What is in the trunk weighs nothing")
+	TEST_ASSERT(car.total_mass > empty_mass, "A loaded trunk did not make the vehicle heavier")
+	TEST_ASSERT(car.movedelay >= empty_delay, "A loaded trunk made the vehicle faster")
+	load.forceMove(get_turf(car))
+	TEST_ASSERT_EQUAL(car.total_mass, empty_mass, "Taking the load out did not lighten the vehicle")
+
+/datum/unit_test/modular_vehicle_tools/Run()
+	var/obj/vehicle/sealed/modular/unit_test/plain = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/obj/vehicle/sealed/modular/unit_test/tooled/car = allocate(/obj/vehicle/sealed/modular/unit_test/tooled)
+	TEST_ASSERT_EQUAL(plain.get_ram_multiplier(), 1, "A bare vehicle ram differently")
+	TEST_ASSERT_EQUAL(car.get_ram_multiplier(), 1.5, "A plow did not add to the ram")
+	TEST_ASSERT_EQUAL(car.get_recoil_multiplier(), 0.5, "A plow did not soak up the recoil")
+	TEST_ASSERT_EQUAL(car.get_headlight_range(), 7, "A floodlight did not extend the headlights")
+	car.headlights_on = TRUE
+	car.refresh_headlights()
+	TEST_ASSERT_EQUAL(car.light_range, 7, "The headlights ignored the floodlight")
+	var/datum/vehicle_part/tool/plow = car.get_part_at(0, 1, VPART_SLOT_TOOL)
+	var/datum/vehicle_part/tool/lamp = car.get_part_at(1, 1, VPART_SLOT_TOOL)
+	plow.take_damage(plow.max_integrity)
+	lamp.take_damage(lamp.max_integrity)
+	TEST_ASSERT(car.get_ram_multiplier() == 1 && car.get_recoil_multiplier() == 1, "A broken plow still worked")
+	TEST_ASSERT_EQUAL(car.light_range, 4, "A broken floodlight stayed lit")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/headlights in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A vehicle with lamps cannot work them")
+
+/datum/unit_test/modular_vehicle_terrain/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/turf/open/ground = get_turf(car)
+	TEST_ASSERT(istype(ground), "The test area is not open ground")
+	var/old_slowdown = ground.slowdown
+	ground.slowdown = 0
+	TEST_ASSERT_EQUAL(car.get_terrain_drag(ground), 1, "Flat ground slowed the vehicle")
+	ground.slowdown = 3
+	var/road_tyres = car.get_terrain_drag(ground)
+	TEST_ASSERT(road_tyres > 1, "Mud did not slow a vehicle on road tyres")
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		wheel.grip = 0.6
+	var/offroad = car.get_terrain_drag(ground)
+	TEST_ASSERT(offroad > 1 && offroad < road_tyres, "Grippy wheels did not help in the mud")
+	ground.slowdown = 1000
+	TEST_ASSERT(car.get_terrain_drag(ground) <= VEHICLE_MAX_TERRAIN_DRAG, "Deep terrain stopped the vehicle outright")
+	ground.slowdown = old_slowdown
+	var/datum/vehicle_part/wheel/offroad_wheel = new /datum/vehicle_part/wheel/offroad
+	var/datum/vehicle_part/wheel/road_wheel = new /datum/vehicle_part/wheel
+	TEST_ASSERT(offroad_wheel.grip > road_wheel.grip, "Off-road wheels grip no better than road wheels")
+	qdel(offroad_wheel)
+	qdel(road_wheel)
+
+/datum/unit_test/modular_vehicle_damage_effects/Run()
+	var/obj/vehicle/sealed/modular/unit_test/cabin/car = allocate(/obj/vehicle/sealed/modular/unit_test/cabin)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	var/turf/here = get_turf(car)
+	car.smoke_if_damaged()
+	TEST_ASSERT(!(locate(/obj/effect/temp_visual/small_smoke) in here), "A healthy engine smoked")
+	TEST_ASSERT(!findtext(jointext(car.examine(user), ""), "badly damaged"), "A healthy engine was called damaged")
+	engine.take_damage(engine.max_integrity * 0.7)
+	car.smoke_if_damaged()
+	TEST_ASSERT(locate(/obj/effect/temp_visual/small_smoke) in here, "A damaged engine did not smoke")
+	TEST_ASSERT(findtext(jointext(car.examine(user), ""), "badly damaged"), "A damaged engine was not mentioned")
+	car.show_part_damage(engine, TRUE)
+	for(var/obj/effect/temp_visual/small_smoke/smoke in here)
+		qdel(smoke)
+
+/datum/unit_test/modular_vehicle_ambulance_dirs/Run()
+	var/obj/vehicle/sealed/modular/car/ambulance/ambulance = allocate(/obj/vehicle/sealed/modular/car/ambulance)
+	for(var/facing in list(NORTH, EAST, SOUTH, WEST))
+		ambulance.setDir(facing)
+		var/angle = dir2angle(facing)
+		var/datum/vehicle_part/front = ambulance.get_exposed_part(turn(NORTH, -angle))
+		TEST_ASSERT(front.y_offset == 2, "Facing [dir2text(facing)], a hit on the front landed on row [front.y_offset]")
+		var/datum/vehicle_part/rear = ambulance.get_exposed_part(turn(SOUTH, -angle))
+		TEST_ASSERT(rear.y_offset == 0, "Facing [dir2text(facing)], a hit on the rear landed on row [rear.y_offset]")
+		var/datum/vehicle_part/right = ambulance.get_exposed_part(turn(EAST, -angle))
+		TEST_ASSERT(right.x_offset == 1, "Facing [dir2text(facing)], a hit on the right landed on column [right.x_offset]")
+		var/datum/vehicle_part/left = ambulance.get_exposed_part(turn(WEST, -angle))
+		TEST_ASSERT(left.x_offset == 0, "Facing [dir2text(facing)], a hit on the left landed on column [left.x_offset]")
+
+/datum/unit_test/modular_vehicle_towing/Run()
+	var/turf/start = run_loc_bottom_left
+	var/turf/middle = locate(start.x + 1, start.y, start.z)
+	var/turf/far = locate(start.x + 2, start.y, start.z)
+	var/obj/vehicle/sealed/modular/unit_test/hauler/truck = allocate(/obj/vehicle/sealed/modular/unit_test/hauler, middle)
+	var/obj/vehicle/sealed/modular/unit_test/trailer = allocate(/obj/vehicle/sealed/modular/unit_test, start)
+	var/obj/vehicle/sealed/modular/unit_test/bare = allocate(/obj/vehicle/sealed/modular/unit_test, far)
+	TEST_ASSERT(!bare.start_towing(trailer), "A vehicle with no hitch towed something")
+	TEST_ASSERT(bare.get_tow_blocker(trailer), "A hitchless vehicle gave no reason")
+	TEST_ASSERT(truck.get_tow_blocker(truck), "A vehicle was allowed to tow itself")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/hitch in truck.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A vehicle with a hitch cannot work it")
+
+	var/datum/vehicle_part/hitch/hitch = truck.get_hitch()
+	hitch.max_tow_mass = 1
+	TEST_ASSERT(truck.get_tow_blocker(trailer), "A hitch hauled something that was too heavy")
+	hitch.max_tow_mass = 1500
+
+	TEST_ASSERT(trailer.start_engine(), "The trailer would not start")
+	var/lone_mass = truck.total_mass
+	TEST_ASSERT(truck.start_towing(trailer), "The trailer could not be hitched")
+	TEST_ASSERT(truck.towing == trailer && trailer.towed_by == truck, "Hitching did not link the vehicles")
+	TEST_ASSERT(!trailer.engine_on, "A hitched vehicle kept its engine running")
+	TEST_ASSERT(trailer.get_drive_blocker() && !trailer.start_engine(), "A hitched vehicle could drive itself")
+	TEST_ASSERT(truck.total_mass > lone_mass + trailer.total_mass - 1, "The trailer weighed nothing to the tow vehicle")
+	TEST_ASSERT(!truck.start_towing(bare), "A vehicle towed two trailers")
+
+	// The trailer rolls into the tile the truck left, and the line snaps if it can't
+	truck.forceMove(far)
+	truck.pull_trailer(middle)
+	TEST_ASSERT(trailer.loc == middle && truck.towing == trailer, "The trailer did not follow the truck")
+	truck.pull_trailer(locate(start.x + 4, start.y, start.z))
+	TEST_ASSERT(!truck.towing && !trailer.towed_by, "A tow line that could not follow stayed hitched")
+	TEST_ASSERT_EQUAL(truck.total_mass, lone_mass, "Unhitching did not drop the trailer's weight")
+
+	truck.forceMove(middle)
+	trailer.forceMove(start)
+	TEST_ASSERT(truck.start_towing(trailer), "The trailer could not be hitched again")
+	hitch.take_damage(hitch.max_integrity)
+	TEST_ASSERT(!truck.towing, "A broken hitch kept hauling")
+	hitch.repair(hitch.max_integrity)
+	TEST_ASSERT(truck.start_towing(trailer), "A repaired hitch would not haul")
+	qdel(trailer)
+	TEST_ASSERT(!truck.towing, "A deleted trailer was still being towed")

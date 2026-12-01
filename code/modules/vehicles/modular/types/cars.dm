@@ -77,6 +77,7 @@
 		list(/datum/vehicle_part/engine/car/pickup, 0, 0),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
+		list(/datum/vehicle_part/hitch, 0, 0),
 	)
 
 /obj/vehicle/sealed/modular/car/pickup/unequipped
@@ -131,6 +132,7 @@
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
+		list(/datum/vehicle_part/hitch, 0, 0),
 	)
 
 /obj/vehicle/sealed/modular/car/jeep/unequipped

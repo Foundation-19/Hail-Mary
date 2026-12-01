@@ -63,6 +63,9 @@
 	var/landed = FALSE
 	/// Aircraft that are shot down take their crew with them
 	var/crash_on_destroy = FALSE
+	/// The vehicle hitched behind this one, and the one this one is hitched behind
+	var/obj/vehicle/sealed/modular/towing
+	var/obj/vehicle/sealed/modular/towed_by
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -104,6 +107,8 @@
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
+	stop_towing(TRUE)
+	towed_by?.stop_towing(TRUE)
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
 	. = ..()
@@ -116,7 +121,7 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
-	if(headlight_range)
+	if(headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/headlights, VEHICLE_CONTROL_DRIVE)
 	if(siren_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/siren, VEHICLE_CONTROL_DRIVE)
@@ -131,6 +136,8 @@
 	if(starting_parts_include(/datum/vehicle_part/door))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/doors, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/locks, VEHICLE_CONTROL_DRIVE)
+	if(starting_parts_include(/datum/vehicle_part/hitch))
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hitch, VEHICLE_CONTROL_DRIVE)
 
 /obj/vehicle/sealed/modular/examine(mob/user)
 	. = ..()
@@ -138,8 +145,30 @@
 		return
 	if(get_functional_engines().len)
 		. += span_notice("The engine is [engine_on ? "running" : "off"].")
+		for(var/datum/vehicle_part/engine/engine in get_functional_engines())
+			var/status = engine.get_status_text()
+			if(status)
+				. += span_notice("The [engine.name] looks [status].")
+		var/list/fuel_names = list()
+		for(var/fuel_type in get_usable_fuels())
+			var/datum/vehicle_fuel/fuel = get_vehicle_fuel(fuel_type)
+			if(fuel)
+				fuel_names += fuel.name
+		if(length(fuel_names))
+			. += span_notice("It burns [english_list(fuel_names, and_text = " or ")]. A container held in <b>grab intent</b> can siphon it out.")
 	else
 		. += span_warning("It has no working engine.")
+	for(var/datum/vehicle_part/engine/animal/animals in parts)
+		. += span_notice("It is pulled by [animals.name], who can be fed.")
+		break
+	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
+		if(engine.get_integrity_ratio() < VEHICLE_DAMAGE_SMOKE_FRACTION)
+			. += span_warning("The [engine.name] looks badly damaged.")
+			break
+	if(towing)
+		. += span_notice("It is hauling [towing].")
+	if(towed_by)
+		. += span_notice("It is hitched to [towed_by].")
 	var/list/conditions = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.slot != VPART_SLOT_FRAME)
@@ -149,6 +178,8 @@
 	if(wheel_count > functional_wheels)
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
 	. += describe_cabin()
+	if(occupant_amount() && !is_occupant(user))
+		. += describe_occupants()
 	var/damaged = obj_integrity < max_integrity
 	for(var/datum/vehicle_part/part in parts)
 		damaged ||= part.integrity < part.max_integrity
@@ -267,6 +298,7 @@
 			continue
 		if(istype(part, /datum/vehicle_part/engine))
 			var/datum/vehicle_part/engine/engine = part
+			engine.select_fuel()
 			total_power += engine.get_rated_power()
 		else if(istype(part, /datum/vehicle_part/wheel))
 			var/datum/vehicle_part/wheel/wheel = part
@@ -279,10 +311,13 @@
 				driver_seat_count++
 	max_occupants = seat_count
 	max_drivers = driver_seat_count
+	if(towing && !QDELETED(towing))
+		total_mass += towing.total_mass
 	movedelay = calculate_movedelay()
 	if(engine_on && !length(get_functional_engines()))
 		stop_engine()
 	update_enclosure()
+	refresh_headlights()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_STATS_UPDATED)
 
 /obj/vehicle/sealed/modular/proc/calculate_movedelay()
@@ -309,8 +344,14 @@
 /obj/vehicle/sealed/modular/proc/get_fuel_amount(fuel_type)
 	. = 0
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
-		if(tank.fuel_type == fuel_type && tank.is_functional())
-			. += tank.fuel_amount
+		if(tank.is_functional())
+			. += tank.get_fuel(fuel_type)
+
+/// Every reagent some engine on the vehicle can burn
+/obj/vehicle/sealed/modular/proc/get_usable_fuels()
+	. = list()
+	for(var/datum/vehicle_part/engine/engine in parts)
+		. |= engine.fuel_types
 
 /// Returns how much fuel was actually added.
 /obj/vehicle/sealed/modular/proc/add_fuel(fuel_type, amount)
@@ -328,26 +369,30 @@
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
 		if(. >= amount)
 			break
-		if(tank.fuel_type == fuel_type)
-			. += tank.remove_fuel(amount - .)
+		. += tank.remove_fuel(amount - ., fuel_type)
 
-/// Burns fuel for every working engine. Returns FALSE and stalls the engine if none could be fed.
+/**
+ * Runs every working engine for a stretch of time, or for one tile when per_move is set.
+ * Returns FALSE and stalls the vehicle if no engine could be fed.
+ */
 /obj/vehicle/sealed/modular/proc/burn_fuel(seconds, per_move = FALSE)
 	var/fed = FALSE
+	var/datum/vehicle_part/engine/stalled
 	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
-		var/needed = per_move ? engine.fuel_per_move : engine.idle_fuel_rate * seconds
-		if(consume_fuel(engine.fuel_type, needed) >= needed)
+		if(engine.run_cycle(seconds, per_move))
 			fed = TRUE
+		else
+			stalled ||= engine
 	if(!fed)
-		out_of_fuel()
+		out_of_fuel(stalled)
 	return fed
 
-/obj/vehicle/sealed/modular/proc/out_of_fuel()
+/obj/vehicle/sealed/modular/proc/out_of_fuel(datum/vehicle_part/engine/stalled)
 	if(!engine_on)
 		return
 	stop_engine()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_OUT_OF_FUEL)
-	visible_message(span_warning("[src] sputters and dies."))
+	visible_message(span_warning("[src] [stalled ? stalled.get_stall_text() : "sputters and dies"]."))
 
 //Maintenance
 
@@ -369,7 +414,13 @@
 		var/obj/item/fuel_nozzle/nozzle = I
 		nozzle.pump_into_vehicle(src, user)
 		return STOP_ATTACK_PROC_CHAIN
-	if(istype(I, /obj/item/reagent_containers) && try_refuel(I, user))
+	if(istype(I, /obj/item/reagent_containers))
+		var/obj/item/reagent_containers/container = I
+		if(user.a_intent == INTENT_GRAB && siphon_fuel(container, user))
+			return STOP_ATTACK_PROC_CHAIN
+		if(try_refuel(container, user))
+			return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/reagent_containers/food/snacks) && try_feed_animals(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	var/datum/vehicle_part/cargo/trunk = get_cargo_part()
 	if(trunk && !is_occupant(user) && trunk.insert(I, user))
@@ -552,6 +603,8 @@
 	return ..()
 
 /obj/vehicle/sealed/modular/attack_hand(mob/user)
+	if(user.a_intent == INTENT_GRAB && !is_occupant(user) && hitch_by_hand(user))
+		return
 	if(user.a_intent == INTENT_HELP && !is_occupant(user))
 		var/datum/vehicle_part/cargo/trunk = get_cargo_part()
 		if(trunk?.open_for(user))
@@ -573,7 +626,7 @@
 
 /obj/vehicle/sealed/modular/proc/toggle_headlights()
 	headlights_on = !headlights_on
-	set_light(headlights_on ? headlight_range : 0)
+	refresh_headlights()
 	playsound(src, headlights_on ? 'sound/f13items/flashlight_on.ogg' : 'sound/f13items/flashlight_off.ogg', 25, TRUE)
 
 //Abilities
@@ -619,27 +672,81 @@
 
 /// Returns TRUE if the container held fuel for this vehicle (whether or not any fit).
 /obj/vehicle/sealed/modular/proc/try_refuel(obj/item/reagent_containers/container, mob/user)
-	var/list/fuel_types = list()
-	for(var/datum/vehicle_part/fuel_tank/tank in parts)
-		fuel_types |= tank.fuel_type
-	for(var/fuel_type in fuel_types)
+	var/found = FALSE
+	for(var/fuel_type in get_usable_fuels())
 		var/available = container.reagents.get_reagent_amount(fuel_type)
 		if(available <= 0)
 			continue
+		found = TRUE
 		var/added = add_fuel(fuel_type, available)
 		if(!added)
 			to_chat(user, span_warning("[src]'s fuel tank is full."))
 			return TRUE
 		container.reagents.remove_reagent(fuel_type, added)
-		to_chat(user, span_notice("You pour [round(added)] units of fuel into [src]."))
-		return TRUE
+		var/datum/vehicle_fuel/fuel = get_vehicle_fuel(fuel_type)
+		to_chat(user, span_notice("You pour [round(added)] units of [fuel.name] into [src]."))
+	return found
+
+/// Feeds the vehicle's draft animals. Returns TRUE if it had animals and the item was food for them.
+/obj/vehicle/sealed/modular/proc/try_feed_animals(obj/item/reagent_containers/food/snacks/food, mob/user)
+	for(var/datum/vehicle_part/engine/animal/animals in parts)
+		if(animals.is_functional() && animals.feed(food, user))
+			return TRUE
 	return FALSE
+
+/**
+ * Draws fuel out of the tanks into an open container. Returns TRUE if the container was dealt with,
+ * so that a container with nothing to siphon into still falls through to the other interactions.
+ */
+/obj/vehicle/sealed/modular/proc/siphon_fuel(obj/item/reagent_containers/container, mob/user)
+	var/list/tanks = list()
+	for(var/datum/vehicle_part/fuel_tank/tank in parts)
+		if(tank.is_functional() && tank.fuel_amount > 0)
+			tanks += tank
+	if(!length(tanks))
+		return FALSE
+	if(is_occupant(user))
+		to_chat(user, span_warning("You can't reach the fuel tank from the inside."))
+		return TRUE
+	if(engine_on)
+		to_chat(user, span_warning("Switch the engine off before you siphon [src]'s fuel."))
+		return TRUE
+	if(!container.is_refillable())
+		to_chat(user, span_warning("[container] is closed."))
+		return TRUE
+	if(container.reagents.total_volume >= container.reagents.maximum_volume)
+		to_chat(user, span_warning("[container] is full."))
+		return TRUE
+	user.visible_message(span_notice("[user] starts siphoning fuel out of [src]."), span_notice("You start siphoning fuel out of [src]."))
+	if(!do_after(user, 40, target = src) || engine_on || QDELETED(container))
+		return TRUE
+	var/space = container.reagents.maximum_volume - container.reagents.total_volume
+	var/drawn = 0
+	for(var/datum/vehicle_part/fuel_tank/tank in tanks)
+		for(var/fuel_type in tank.fuel_stock.Copy())
+			if(space <= 0)
+				break
+			var/taken = tank.remove_fuel(space, fuel_type)
+			if(taken <= 0)
+				continue
+			container.reagents.add_reagent(fuel_type, taken)
+			space -= taken
+			drawn += taken
+	if(drawn <= 0)
+		to_chat(user, span_warning("There is nothing left to siphon."))
+		return TRUE
+	recalculate_stats()
+	to_chat(user, span_notice("You siphon [round(drawn)] units of fuel into [container]."))
+	return TRUE
 
 //Engine
 
 /obj/vehicle/sealed/modular/proc/start_engine(mob/user)
 	if(engine_on)
 		return TRUE
+	if(towed_by)
+		to_chat(user, span_warning("[src] is hitched to [towed_by]."))
+		return FALSE
 	if(key_type && !is_key(inserted_key))
 		to_chat(user, span_warning("[src] has no key inserted!"))
 		return FALSE
@@ -649,11 +756,12 @@
 		return FALSE
 	var/has_fuel = FALSE
 	for(var/datum/vehicle_part/engine/engine in engines)
-		if(get_fuel_amount(engine.fuel_type) > 0)
+		if(engine.can_start())
 			has_fuel = TRUE
 			break
 	if(!has_fuel)
-		to_chat(user, span_warning("[src] is out of fuel."))
+		var/datum/vehicle_part/engine/first = engines[1]
+		to_chat(user, span_warning("[src] [first.get_no_start_text()]."))
 		return FALSE
 	engine_on = TRUE
 	START_PROCESSING(SSobj, src)
@@ -674,11 +782,29 @@
 		return PROCESS_KILL
 	if(burn_fuel(wait * 0.1))
 		recalculate_stats()
+	smoke_if_damaged()
+
+/// A badly damaged engine trails smoke while it runs
+/obj/vehicle/sealed/modular/proc/smoke_if_damaged()
+	if(!isturf(loc))
+		return
+	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
+		if(engine.get_integrity_ratio() < VEHICLE_DAMAGE_SMOKE_FRACTION)
+			new /obj/effect/temp_visual/small_smoke(loc)
+			return
+
+/// Sparks fly when a part is hit, and a lot more when it gives out
+/obj/vehicle/sealed/modular/proc/show_part_damage(datum/vehicle_part/part, broke)
+	if(!isturf(loc) || (!broke && !prob(30)))
+		return
+	do_sparks(broke ? 4 : 1, FALSE, src)
 
 //Movement
 
 /// Returns why the vehicle cannot move, or null if it can.
 /obj/vehicle/sealed/modular/proc/get_drive_blocker()
+	if(towed_by)
+		return "[src] is hitched to [towed_by] and can't move on its own."
 	if(!engine_on)
 		return "The engine is off."
 	for(var/datum/vehicle_part/part in parts)
@@ -698,14 +824,48 @@
 		return FALSE
 	return ..()
 
+/// Tells the driver, now and then, that the ground ahead is slowing the vehicle
+/obj/vehicle/sealed/modular/proc/warn_bogged_down(turf/destination)
+	if(world.time <= last_blocker_message + 20)
+		return
+	last_blocker_message = world.time
+	for(var/mob/living/rider in occupants)
+		if(occupants[rider] & VEHICLE_CONTROL_DRIVE)
+			to_chat(rider, span_warning("[src] labours through the [destination.name]."))
+
+/// How many times longer a step onto that turf takes, from its slowdown and how well the wheels grip it
+/obj/vehicle/sealed/modular/proc/get_terrain_drag(turf/destination)
+	if(!wheel_count || !istype(destination, /turf/open))
+		return 1
+	var/turf/open/ground = destination
+	if(ground.slowdown <= 0)
+		return 1
+	var/total_grip = 0
+	var/wheels = 0
+	for(var/datum/vehicle_part/wheel/wheel in parts)
+		if(!wheel.is_functional())
+			continue
+		wheels++
+		total_grip += wheel.grip
+	var/grip = wheels ? clamp(total_grip / wheels, 0, 1) : 0
+	return clamp(1 + ground.slowdown * VEHICLE_TERRAIN_DRAG * (1 - grip), 1, VEHICLE_MAX_TERRAIN_DRAG)
+
 /obj/vehicle/sealed/modular/vehicle_move(direction)
 	var/facing = dir
+	var/turf/vacated = get_turf(src)
+	var/turf/destination = get_step(src, direction)
+	var/drag = get_terrain_drag(destination)
+	if(drag > 1 && lastmove + movedelay * drag > world.time)
+		if(lastmove + movedelay <= world.time)
+			warn_bogged_down(destination)
+		return FALSE
 	. = ..()
 	if(!.)
 		return
 	if(strafing)
 		setDir(facing)
 	burn_fuel(0, TRUE)
+	pull_trailer(vacated)
 	close_doors_for_travel()
 	var/list/engines = get_functional_engines()
 	if(length(engines) && world.time > last_enginesound_time + 20)
@@ -868,7 +1028,7 @@
 			break
 	if(!driver || driver.a_intent != INTENT_HARM)
 		return
-	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3)
+	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3) * get_ram_multiplier()
 	if(isliving(A))
 		var/mob/living/victim = A
 		next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
@@ -884,7 +1044,7 @@
 	else
 		return
 	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
-	take_damage(damage * 0.25, BRUTE, "melee", FALSE, get_dir(src, A))
+	take_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), BRUTE, "melee", FALSE, get_dir(src, A))
 
 //Actions
 

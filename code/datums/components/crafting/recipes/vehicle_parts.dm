@@ -333,6 +333,49 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/carpart/hitch
+	name = "Modular Tow Hitch"
+	result = /obj/item/vehicle_part/hitch
+	reqs = list(/obj/item/stack/sheet/metal = 4,
+	/obj/item/stack/crafting/metalparts = 4)
+	tools = list(TOOL_WORKBENCH)
+	time = 50
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/plow
+	name = "Modular Plow Blade"
+	result = /obj/item/vehicle_part/plow
+	reqs = list(/obj/item/stack/sheet/metal = 10,
+	/obj/item/stack/crafting/metalparts = 4,
+	/obj/item/stack/rods = 4)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/floodlight
+	name = "Modular Floodlight"
+	result = /obj/item/vehicle_part/floodlight
+	reqs = list(/obj/item/stack/sheet/glass = 2,
+	/obj/item/stack/sheet/metal = 2,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH)
+	time = 50
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/offroad_wheel
+	name = "Modular Off-road Wheel"
+	result = /obj/item/vehicle_part/offroad_wheel
+	reqs = list(/obj/item/stack/sheet/plastic = 4,
+	/obj/item/stack/sheet/metal = 2,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 //Core parts
 
 /datum/crafting_recipe/engine

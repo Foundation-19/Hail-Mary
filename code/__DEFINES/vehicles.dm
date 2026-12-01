@@ -20,6 +20,8 @@
 #define VPART_SLOT_HARDPOINT "hardpoint"
 #define VPART_SLOT_DOOR "door"
 #define VPART_SLOT_WINDOW "window"
+#define VPART_SLOT_HITCH "hitch"
+#define VPART_SLOT_TOOL "tool"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.
@@ -36,6 +38,10 @@
 #define VEHICLE_SALVAGE_INTEGRITY 0.5 //most integrity (as a fraction) a part keeps when salvaged from a wreck
 #define VEHICLE_LANDED_SLOWDOWN 8 //movedelay multiplier while an aircraft is on the ground
 #define VEHICLE_SMOKE_COOLDOWN 100
+#define VEHICLE_CARGO_ITEM_MASS 1 //mass of a trunk's contents per point of item weight class
+#define VEHICLE_TERRAIN_DRAG 0.35 //fraction of a turf's slowdown that becomes extra movedelay on a wheel with no grip
+#define VEHICLE_MAX_TERRAIN_DRAG 4 //most a rough surface can multiply the movedelay by
+#define VEHICLE_DAMAGE_SMOKE_FRACTION 0.5 //an engine below this fraction of its integrity smokes while running
 
 //Modular vehicle signals
 #define COMSIG_VEHICLE_PART_INSTALLED "vehicle_part_installed" //from base of /obj/vehicle/sealed/modular/install_part(): (datum/vehicle_part/part)

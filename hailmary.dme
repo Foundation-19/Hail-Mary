@@ -3815,6 +3815,7 @@
 #include "code\modules\vehicles\modular\parts_hardpoint.dm"
 #include "code\modules\vehicles\modular\parts_powertrain.dm"
 #include "code\modules\vehicles\modular\parts_structure.dm"
+#include "code\modules\vehicles\modular\parts_tools.dm"
 #include "code\modules\vehicles\modular\vehicle_part.dm"
 #include "code\modules\vehicles\modular\vehicle_part_item.dm"
 #include "code\modules\vehicles\modular\types\buggy.dm"
