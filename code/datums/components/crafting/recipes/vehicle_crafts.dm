@@ -2,7 +2,7 @@
 /datum/crafting_recipe/carbase/truckcaravan
 	name = "Carvan engineless Pickup"
 	result = /obj/vehicle/sealed/modular/truck/caravan/unequipped
-	reqs = list(/obj/structure/vehicle_wreck,
+	reqs = list(/obj/structure/vehicle_wreck/truck = 1,
 				/obj/item/stack/sheet/metal = 20,
 				/obj/item/stack/cable_coil = 8)
 	tools = list(TOOL_WELDER, TOOL_WRENCH)
@@ -15,7 +15,7 @@
 /datum/crafting_recipe/carbase/vertibird/armed
 	name = "Combat Vertibird"
 	result = /obj/vehicle/sealed/modular/vertibird/combat
-	reqs = list(/obj/vehicle/sealed/modular/vertibird,
+	reqs = list(/obj/vehicle/sealed/modular/vertibird = 1,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -25,11 +25,28 @@
 	subcategory = CAT_CARS
 	always_available = FALSE
 
+/// Every other kind of vertibird is a different aircraft, so only the exact type in reqs is taken
+/datum/crafting_recipe/carbase/vertibird/armed/New()
+	. = ..()
+	blacklist |= typesof(/obj/vehicle/sealed/modular/vertibird) - reqs[1]
+
+/datum/crafting_recipe/carbase/vertibird/armed/check_requirements(mob/user, list/collected_requirements)
+	. = ..()
+	if(!.)
+		return
+	for(var/obj/vehicle/sealed/modular/vehicle in collected_requirements[reqs[1]])
+		if(blacklist.Find(vehicle.type))
+			continue
+		var/blocker = vehicle.get_consume_blocker()
+		if(blocker)
+			to_chat(user, span_warning(blocker))
+			return FALSE
+
 //Vertibird NCR combat conversion
 /datum/crafting_recipe/carbase/vertibird/armed/ncr
 	name = "NCR Combat Vertibird"
 	result = /obj/vehicle/sealed/modular/vertibird/ncr/combat
-	reqs = list(/obj/vehicle/sealed/modular/vertibird/ncr,
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/ncr = 1,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -43,7 +60,7 @@
 /datum/crafting_recipe/carbase/vertibird/armed/brotherhood
 	name = "Brotherhood Combat Vertibird"
 	result = /obj/vehicle/sealed/modular/vertibird/brotherhood/combat
-	reqs = list(/obj/vehicle/sealed/modular/vertibird/brotherhood,
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/brotherhood = 1,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -57,7 +74,7 @@
 /datum/crafting_recipe/carbase/vertibird/armed/enclave
 	name = "Enclave Combat Vertibird"
 	result = /obj/vehicle/sealed/modular/vertibird/enclave/combat
-	reqs = list(/obj/vehicle/sealed/modular/vertibird/enclave,
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/enclave = 1,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -71,7 +88,7 @@
 /datum/crafting_recipe/carbase/vertibird/armed/balloon
 	name = "Legion Balloon"
 	result = /obj/vehicle/sealed/modular/vertibird/balloon/combat
-	reqs = list(/obj/vehicle/sealed/modular/vertibird/balloon,
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/balloon = 1,
 				/obj/item/stack/sheet/metal = 50,
 				/obj/item/stack/crafting/electronicparts = 25,
 				/obj/item/reagent_containers/pill/bitterdrink = 1,

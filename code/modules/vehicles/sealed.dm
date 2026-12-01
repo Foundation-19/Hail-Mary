@@ -1,6 +1,12 @@
 /obj/vehicle/sealed
 	enclosed = TRUE // you're in a sealed vehicle dont get dinked idiot
 	var/enter_delay = 20
+	/// How long somebody loaded against their will needs to force their way out
+	var/escape_delay = 60
+	/// How long it takes to haul somebody out from the outside
+	var/extract_delay = 30
+	/// Set while somebody is being loaded against their will, so they are never handed a seat that controls anything
+	var/mob/loading_mob
 	var/explodes_on_destroy = TRUE
 	flags_1 = BLOCK_FACE_ATOM_1
 
@@ -19,32 +25,155 @@
 		return ..()
 	if(M == dropping)
 		mob_try_enter(M)
+	else if(isliving(dropping))
+		mob_try_load(dropping, M)
 	return ..()
+
+/// Why this mob cannot get in right now, or null if it can. user is whoever is doing the work, which is M when boarding alone.
+/obj/vehicle/sealed/proc/get_enter_blocker(mob/M, mob/user)
+	if(QDELETED(src))
+		return "[src] is wrecked."
+	if(is_occupant(M))
+		return "[M] is already inside."
+	if(user.incapacitated())
+		return "You can't do that right now."
+	if(M.buckled)
+		return "[M] can't get in while buckled."
+	if(M.has_buckled_mobs())
+		return "[M] can't get in with other creatures attached."
+	if(occupant_amount() >= max_occupants)
+		return "[src] is full."
 
 /obj/vehicle/sealed/proc/mob_try_enter(mob/M)
 	if(!istype(M))
 		return FALSE
-	if(occupant_amount() >= max_occupants)
+	var/blocker = get_enter_blocker(M, M)
+	if(blocker)
+		to_chat(M, span_warning(blocker))
 		return FALSE
-	if(do_after(M, get_enter_delay(M), FALSE, src, TRUE))
-		mob_enter(M)
+	if(!do_after(M, get_enter_delay(M), FALSE, src, TRUE))
+		return FALSE
+	blocker = get_enter_blocker(M, M)
+	if(blocker)
+		to_chat(M, span_warning(blocker))
+		return FALSE
+	mob_enter(M)
+	return TRUE
+
+/// Same as get_enter_blocker, but judged for somebody who would be loaded as cargo and so can never take a controlling seat.
+/obj/vehicle/sealed/proc/get_load_blocker(mob/target, mob/user)
+	loading_mob = target
+	. = get_enter_blocker(target, user)
+	loading_mob = null
+
+/// Puts somebody who did not climb in by themselves into the vehicle. They must be helpless or held in an aggressive grab, and will have to resist to get out.
+/obj/vehicle/sealed/proc/mob_try_load(mob/living/target, mob/user)
+	if(!istype(user) || !istype(target) || target == user || is_occupant(user))
+		return FALSE
+	var/grabbed = target.pulledby == user && user.grab_state >= GRAB_AGGRESSIVE
+	if(!grabbed && !target.incapacitated())
+		to_chat(user, span_warning("[target] has to climb in alone, or you need a firm grip on [target.p_them()]."))
+		return FALSE
+	var/blocker = get_load_blocker(target, user)
+	if(blocker)
+		to_chat(user, span_warning(blocker))
+		return FALSE
+	user.visible_message(span_warning("[user] starts loading [target] into [src]."), span_notice("You start loading [target] into [src]."))
+	if(!do_after(user, get_enter_delay(target) * 1.5, FALSE, src, TRUE))
+		return FALSE
+	if(QDELETED(target) || !target.Adjacent(src) || get_load_blocker(target, user))
+		to_chat(user, span_warning("You can't get [target] into [src] after all."))
+		return FALSE
+	if(user.pulling == target)
+		user.stop_pulling()
+	loading_mob = target
+	var/loaded = mob_enter(target, TRUE)
+	loading_mob = null
+	if(!loaded)
+		to_chat(user, span_warning("There is no room for [target] in [src]."))
+		return FALSE
+	add_control_flags(target, VEHICLE_CONTROL_KIDNAPPED)
+	user.visible_message(span_warning("[user] loads [target] into [src]."), span_notice("You load [target] into [src]."))
+	return TRUE
+
+/// Lets somebody on the outside choose an occupant and haul them out.
+/obj/vehicle/sealed/proc/pull_out_occupant(mob/user)
+	if(is_occupant(user) || user.incapacitated() || !length(occupants))
+		return FALSE
+	var/mob/target
+	if(length(occupants) == 1)
+		target = occupants[1]
+	else
+		var/list/options = list()
+		for(var/mob/rider as anything in occupants)
+			options["[rider]"] = rider
+		var/choice = input(user, "Who do you want to pull out?", "Pull out") as null|anything in options
+		target = options[choice]
+	if(!target || !user.Adjacent(src))
+		return FALSE
+	return mob_try_extract(target, user)
+
+/obj/vehicle/sealed/proc/mob_try_extract(mob/target, mob/user)
+	if(!is_occupant(target) || is_occupant(user))
+		return FALSE
+	var/blocker = get_exit_blocker(target)
+	if(blocker)
+		to_chat(user, span_warning(blocker))
+		return FALSE
+	user.visible_message(span_warning("[user] starts pulling [target] out of [src]."), span_notice("You start pulling [target] out of [src]."))
+	if(!do_after(user, extract_delay, FALSE, src, TRUE) || !is_occupant(target))
+		return FALSE
+	if(!mob_exit(target, TRUE))
+		return FALSE
+	user.visible_message(span_warning("[user] pulls [target] out of [src]."), span_notice("You pull [target] out of [src]."))
+	return TRUE
+
+/obj/vehicle/sealed/attack_hand(mob/user)
+	if(user.a_intent == INTENT_GRAB && !is_occupant(user) && length(occupants))
+		pull_out_occupant(user)
 		return TRUE
-	return FALSE
+	return ..()
+
+/// Resisting is how anybody gets out of a vehicle without the climb out button, including people who were loaded against their will.
+/obj/vehicle/sealed/container_resist(mob/living/user)
+	mob_try_exit(user, user)
+
+/// Whoever leaves the vehicle by any means other than mob_exit() still has to be forgotten by it.
+/obj/vehicle/sealed/Exited(atom/movable/gone, atom/newloc)
+	. = ..()
+	if(occupants && ismob(gone) && !isnull(occupants[gone]))
+		remove_occupant(gone)
 
 /obj/vehicle/sealed/proc/get_enter_delay(mob/M)
 	return enter_delay
 
 /obj/vehicle/sealed/proc/mob_enter(mob/M, silent = FALSE)
-	if(!istype(M))
+	if(!istype(M) || is_occupant(M))
 		return FALSE
 	if(!silent)
 		M.visible_message(span_notice("[M] climbs into \the [src]!"))
+	M.stop_pulling()
 	M.forceMove(src)
 	add_occupant(M)
 	return TRUE
 
+/// Why this mob cannot get out right now, or null if it can
+/obj/vehicle/sealed/proc/get_exit_blocker(mob/M)
+	return null
+
 /obj/vehicle/sealed/proc/mob_try_exit(mob/M, mob/user, silent = FALSE, randomstep = FALSE)
-	mob_exit(M, silent, randomstep)
+	if(!is_occupant(M))
+		return FALSE
+	var/blocker = get_exit_blocker(M)
+	if(blocker)
+		if(user)
+			to_chat(user, span_warning(blocker))
+		return FALSE
+	if(M == user && (occupants[M] & VEHICLE_CONTROL_KIDNAPPED))
+		to_chat(user, span_notice("You start forcing your way out of [src]..."))
+		if(!do_after(user, escape_delay, FALSE, src, TRUE) || !is_occupant(M))
+			return FALSE
+	return mob_exit(M, silent, randomstep)
 
 /obj/vehicle/sealed/proc/mob_exit(mob/M, silent = FALSE, randomstep = FALSE)
 	if(!istype(M))

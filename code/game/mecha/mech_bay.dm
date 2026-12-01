@@ -319,6 +319,36 @@
 			return FALSE
 	. = ..()
 
+/// Pumps fuel from the station into a modular vehicle until its tank is full, the station runs dry or the user stops. Always returns TRUE, as the click is spent.
+/obj/item/fuel_nozzle/proc/pump_into_vehicle(obj/vehicle/sealed/modular/V, mob/user)
+	if(!main_station)
+		to_chat(user, span_warning("[src] isn't connected to anything."))
+		return TRUE
+	if(!main_station.on)
+		to_chat(user, span_notice("the fuel station is off!"))
+		return TRUE
+	if(dispensing)
+		return TRUE
+	var/fuel_type = main_station.reagent_id
+	dispensing = TRUE
+	var/pumped = 0
+	user.visible_message(span_notice("[user] starts pumping fuel into [V] with [src]."), span_notice("You start pumping fuel into [V] with [src]."))
+	while(main_station.reagents.get_reagent_amount(fuel_type) > 0)
+		if(!do_after(user, 10, target = V))
+			break
+		var/wanted = min(amount_per_transfer_from_this, main_station.reagents.get_reagent_amount(fuel_type))
+		var/added = V.add_fuel(fuel_type, wanted)
+		if(added <= 0)
+			to_chat(user, span_notice("[V] can't take any more fuel."))
+			break
+		main_station.reagents.remove_reagent(fuel_type, added)
+		pumped += added
+		playsound('sound/effects/bubbles.ogg', 5, 1, 5)
+	dispensing = FALSE
+	if(pumped)
+		user.visible_message(span_notice("[user] pumped fuel into [V]!"), span_notice("You pumped [round(pumped)] units of fuel into [V]."))
+	return TRUE
+
 /obj/item/fuel_nozzle/afterattack(atom/target, mob/user, proximity_flag, click_parameters)
 	. = ..()
 	if(target.is_refillable() || istype(target, /obj/item/reagent_containers/fuel_tank))

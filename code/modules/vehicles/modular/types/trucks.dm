@@ -26,6 +26,7 @@
 	pixel_x = -15
 	max_integrity = 600
 	armor = ARMOR_VALUE_HEAVY
+	wreck_type = /obj/structure/vehicle_wreck/truck
 	wreck_icon = 'icons/vehicles/medium_vehicles.dmi'
 	wreck_icon_state = "derelict"
 	horn_sound = 'sound/f13machines/klaxon.ogg'

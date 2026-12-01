@@ -94,6 +94,99 @@
 	TEST_ASSERT(!car.is_occupant(second), "Removing a seat did not eject its occupant")
 	TEST_ASSERT_EQUAL(car.max_occupants, 1, "Removing a seat did not lower max_occupants")
 
+// The tests below sleep, so they run before any test that destroys a real vehicle: a destroyed vehicle's explosion lands over the next ticks on the shared test area
+/// A vehicle whose surroundings give nowhere safe to step out onto
+/obj/vehicle/sealed/modular/unit_test/stranded
+
+/obj/vehicle/sealed/modular/unit_test/stranded/find_safe_exit()
+	return null
+
+/datum/unit_test/modular_vehicle_exit/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	car.enter_delay = 1
+	TEST_ASSERT(car.mob_try_enter(driver), "The driver could not climb in")
+	TEST_ASSERT(car.is_driver(driver), "The driver was not seated at the wheel")
+	car.container_resist(driver)
+	TEST_ASSERT(!car.is_occupant(driver), "Resisting did not get the driver out")
+	TEST_ASSERT_EQUAL(driver.loc, get_turf(car), "The driver did not leave onto the vehicle's turf")
+	TEST_ASSERT(CHECK_MOBILITY(driver, MOBILITY_STAND), "The driver was knocked down by getting out")
+
+	// Anything that moves an occupant out by other means must free the seat as well
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not climb in again")
+	driver.forceMove(get_turf(car))
+	TEST_ASSERT(!car.is_occupant(driver), "A mob moved out by force is still counted as an occupant")
+	var/datum/vehicle_part/seat/driver_seat = car.get_part_at(0, 0, VPART_SLOT_SEAT)
+	TEST_ASSERT(driver_seat.is_free(), "The seat of a mob moved out by force stayed taken")
+
+	var/obj/vehicle/sealed/modular/unit_test/stranded/stranded = allocate(/obj/vehicle/sealed/modular/unit_test/stranded)
+	TEST_ASSERT(stranded.mob_enter(driver, TRUE), "The driver could not board the stranded vehicle")
+	TEST_ASSERT(!stranded.mob_try_exit(driver, driver), "The driver stepped out with nothing solid below")
+	TEST_ASSERT(stranded.is_occupant(driver), "A blocked exit still removed the driver")
+	TEST_ASSERT(stranded.mob_exit(driver, TRUE), "A forced exit was blocked")
+
+/datum/unit_test/modular_vehicle_passengers/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human)
+	car.enter_delay = 1
+	car.escape_delay = 1
+	car.extract_delay = 1
+
+	TEST_ASSERT(!car.mob_try_load(victim, user), "A mob that could walk away was loaded")
+	victim.Unconscious(200)
+	TEST_ASSERT(car.mob_try_load(victim, user), "A helpless mob could not be loaded")
+	TEST_ASSERT(car.is_occupant(victim) && !car.is_driver(victim), "A loaded mob was given the driver's seat")
+	TEST_ASSERT(car.occupants[victim] & VEHICLE_CONTROL_KIDNAPPED, "A loaded mob was not marked as kidnapped")
+
+	victim.SetUnconscious(0)
+	car.container_resist(victim)
+	TEST_ASSERT(!car.is_occupant(victim), "A kidnapped mob could not resist its way out")
+
+	victim.Unconscious(200)
+	TEST_ASSERT(car.mob_try_load(victim, user), "The mob could not be loaded a second time")
+	TEST_ASSERT(car.mob_try_extract(victim, user), "An occupant could not be pulled out")
+	TEST_ASSERT(!car.is_occupant(victim), "A pulled out occupant is still inside")
+	TEST_ASSERT_EQUAL(victim.loc, get_turf(car), "A pulled out occupant did not land on the vehicle's turf")
+
+	// Only the driver's seat is left, and a loaded mob must never be handed it
+	car.remove_part(car.get_part_at(1, 0, VPART_SLOT_SEAT))
+	TEST_ASSERT(!car.mob_try_load(victim, user), "A loaded mob was put behind the wheel")
+	TEST_ASSERT(!car.is_occupant(victim), "A refused load still seated the mob")
+
+/datum/unit_test/modular_vehicle_fueling/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/structure/reagent_dispensers/fueltank/vehicle_gas_station/station = allocate(/obj/structure/reagent_dispensers/fueltank/vehicle_gas_station)
+	var/obj/item/fuel_nozzle/nozzle = station.deez_nozz
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/cargo(1, 0)), "The trunk could not be installed")
+	var/datum/vehicle_part/cargo/trunk = car.get_cargo_part()
+	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	tank.fuel_amount = 0
+	// The key a station spawns beside itself would otherwise litter the test area
+	for(var/obj/item/key/key in get_turf(station))
+		qdel(key)
+
+	TEST_ASSERT(!trunk.insert(nozzle, user, TRUE), "The trunk accepted a fuel pump's nozzle")
+	TEST_ASSERT_EQUAL(nozzle.loc, station, "The nozzle left the pump")
+
+	nozzle.amount_per_transfer_from_this = 200
+	station.on = FALSE
+	nozzle.pump_into_vehicle(car, user)
+	TEST_ASSERT_EQUAL(car.get_fuel_amount(/datum/reagent/fuel), 0, "A switched off pump still gave fuel")
+	station.on = TRUE
+	nozzle.pump_into_vehicle(car, user)
+	TEST_ASSERT_EQUAL(car.get_fuel_amount(/datum/reagent/fuel), tank.capacity, "The nozzle did not fill the vehicle's tank")
+
+	var/obj/item/reagent_containers/glass/beaker/beaker = allocate(/obj/item/reagent_containers/glass/beaker)
+	TEST_ASSERT(!car.try_refuel(beaker, user), "A container with no fuel was treated as a refill, so attackby would swallow it instead of storing it")
+	TEST_ASSERT(trunk.insert(beaker, user, TRUE), "The trunk refused a container with no fuel")
+	TEST_ASSERT_EQUAL(beaker.loc, trunk.holder, "The container did not end up in the trunk")
+	beaker.reagents.add_reagent(/datum/reagent/fuel, 50)
+	tank.fuel_amount = 0
+	TEST_ASSERT(car.try_refuel(beaker, user), "A container of fuel did not refuel the vehicle")
+	TEST_ASSERT(tank.fuel_amount > 0, "The poured fuel did not reach the tank")
+
 /datum/unit_test/modular_vehicle_hit_direction/Run()
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
 
@@ -398,3 +491,91 @@
 	var/ammo_before = gun.ammo
 	TEST_ASSERT(truck.gunner_click(gunner, target, ""), "The gunner's click was ignored")
 	TEST_ASSERT_EQUAL(gun.ammo, ammo_before - 1, "A burst did not use a round")
+
+/datum/unit_test/modular_vehicle_conversion/Run()
+	var/turf/here = run_loc_bottom_left
+	var/mob/living/carbon/human/crafter = allocate(/mob/living/carbon/human)
+	var/datum/component/personal_crafting/crafting = crafter.GetComponent(/datum/component/personal_crafting)
+	TEST_ASSERT(crafting, "The test crafter cannot craft")
+	var/datum/crafting_recipe/recipe = new /datum/crafting_recipe/carbase/vertibird/armed/ncr
+	allocate(/obj/item/stack/sheet/metal, here, 100)
+	allocate(/obj/item/stack/crafting/electronicparts, here, 50)
+	allocate(/obj/item/stack/sheet/prewar, here, 50)
+
+	var/obj/vehicle/sealed/modular/vertibird/ncr/combat/wrong_bird = allocate(/obj/vehicle/sealed/modular/vertibird/ncr/combat)
+	TEST_ASSERT(!crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "A combat vertibird was accepted for a combat conversion")
+	qdel(wrong_bird)
+
+	var/obj/vehicle/sealed/modular/vertibird/ncr/bird = allocate(/obj/vehicle/sealed/modular/vertibird/ncr)
+	TEST_ASSERT(crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "A plain NCR vertibird was not accepted")
+
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human)
+	ADD_TRAIT(pilot, TRAIT_PILOT, "unit_test")
+	TEST_ASSERT(bird.mob_enter(pilot, TRUE), "The pilot could not board")
+	TEST_ASSERT(!crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "A vertibird with its pilot inside was taken apart")
+	bird.mob_exit(pilot, TRUE)
+
+	var/obj/item/pen/cargo = new(here)
+	TEST_ASSERT(bird.get_cargo_part().insert(cargo, null, TRUE), "The cargo did not fit in the trunk")
+	TEST_ASSERT(!crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "A vertibird with cargo in its trunk was taken apart")
+	cargo.forceMove(here)
+	qdel(cargo)
+
+	var/obj/vehicle/sealed/modular/vertibird/ncr/combat/result = crafting.spawn_crafted(crafter, recipe, here)
+	TEST_ASSERT(istype(result, /obj/vehicle/sealed/modular/vertibird/ncr/combat), "The conversion did not make a combat vertibird")
+	TEST_ASSERT(QDELETED(bird), "The conversion kept the old vertibird")
+	qdel(result)
+
+/datum/unit_test/modular_vehicle_rebuild/Run()
+	var/turf/here = run_loc_bottom_left
+	var/mob/living/carbon/human/crafter = allocate(/mob/living/carbon/human)
+	var/datum/component/personal_crafting/crafting = crafter.GetComponent(/datum/component/personal_crafting)
+	var/datum/crafting_recipe/recipe = new /datum/crafting_recipe/carbase/truckcaravan
+	allocate(/obj/item/stack/sheet/metal, here, 20)
+	allocate(/obj/item/stack/cable_coil, here, 8)
+
+	var/obj/structure/vehicle_wreck/other_wreck = allocate(/obj/structure/vehicle_wreck)
+	TEST_ASSERT(!crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "Any old wreck was accepted for a truck rebuild")
+	qdel(other_wreck)
+
+	var/obj/vehicle/sealed/modular/truck/ncr/truck = allocate(/obj/vehicle/sealed/modular/truck/ncr)
+	var/obj/structure/vehicle_wreck/wreck = truck.create_wreck()
+	TEST_ASSERT(istype(wreck, /obj/structure/vehicle_wreck/truck), "A destroyed truck left the wrong kind of wreck")
+	TEST_ASSERT(crafting.check_contents(crafter, recipe, crafting.get_surroundings(crafter)), "A truck wreck was not accepted")
+
+	var/obj/vehicle/sealed/modular/truck/caravan/unequipped/result = crafting.spawn_crafted(crafter, recipe, here)
+	TEST_ASSERT(istype(result), "The rebuild did not make a caravan")
+	TEST_ASSERT(QDELETED(wreck), "The rebuild kept the wreck")
+	qdel(result)
+
+/// Every vehicle placed on a map has to exist, and none may still use the retired mech vehicles
+/datum/unit_test/map_vehicle_types/Run()
+	var/checked = 0
+	for(var/map_file in find_map_files("_maps/map_files/"))
+		var/text = file2text(map_file)
+		if(!text)
+			continue
+		if(findtext(text, "normalvehicle") || findtext(text, "combatvehicle"))
+			TEST_FAIL("[map_file] still places a retired mech vehicle")
+		var/pos = findtext(text, "/obj/vehicle/")
+		while(pos)
+			var/end = pos
+			while(end <= length(text) && is_path_character(text2ascii(text, end)))
+				end++
+			var/path_text = copytext(text, pos, end)
+			if(!ispath(text2path(path_text)))
+				TEST_FAIL("[map_file] places [path_text], which does not exist")
+			checked++
+			pos = findtext(text, "/obj/vehicle/", end)
+	TEST_ASSERT(checked, "No map placed any vehicle, the scan is not reading the maps")
+
+/datum/unit_test/map_vehicle_types/proc/is_path_character(code)
+	return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95 || code == 47
+
+/datum/unit_test/map_vehicle_types/proc/find_map_files(directory)
+	. = list()
+	for(var/entry in flist(directory))
+		if(copytext(entry, length(entry)) == "/")
+			. += find_map_files("[directory][entry]")
+		else if(copytext(entry, length(entry) - 3) == ".dmm")
+			. += "[directory][entry]"

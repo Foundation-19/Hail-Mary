@@ -9,6 +9,9 @@
 	name = "modular vehicle"
 	desc = "Built piece by piece."
 	default_driver_move = TRUE
+	move_resist = MOVE_FORCE_VERY_STRONG
+	move_force = MOVE_FORCE_VERY_STRONG
+	pull_force = MOVE_FORCE_VERY_STRONG
 	/// Part types to install on spawn. Entries are either a type or list(type, x, y)
 	var/list/starting_parts
 	/// Dropped from starting_parts, so a variant can leave out a seat or trunk without repeating the whole list. Entries are an exact part type or list(type, x, y)
@@ -26,6 +29,8 @@
 	var/last_enginesound_time = 0
 	var/last_blocker_message = 0
 	var/next_ram_time = 0
+	/// Kind of wreck left behind. Recipes can ask for a specific kind of wreck.
+	var/wreck_type = /obj/structure/vehicle_wreck
 	/// Look of the wreck left behind when the vehicle is destroyed
 	var/wreck_icon = 'icons/obj/structures/rubish.dmi'
 	var/wreck_icon_state = "car_rubish17"
@@ -107,7 +112,8 @@
 /obj/vehicle/sealed/modular/generate_actions()
 	. = ..()
 	initialize_controller_action_type(/datum/action/vehicle/sealed/modular/toggle_engine, VEHICLE_CONTROL_DRIVE)
-	initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
+	if(key_type)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range)
@@ -348,9 +354,11 @@
 		return STOP_ATTACK_PROC_CHAIN
 	if(try_load_hardpoint(I, user))
 		return STOP_ATTACK_PROC_CHAIN
-	if(istype(I, /obj/item/reagent_containers))
-		if(!try_refuel(I, user))
-			to_chat(user, span_warning("[I] has nothing [src] can burn."))
+	if(istype(I, /obj/item/fuel_nozzle))
+		var/obj/item/fuel_nozzle/nozzle = I
+		nozzle.pump_into_vehicle(src, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/reagent_containers) && try_refuel(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	var/datum/vehicle_part/cargo/trunk = get_cargo_part()
 	if(trunk && !is_occupant(user) && trunk.insert(I, user))
@@ -484,7 +492,7 @@
 	DumpMobs()
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
-	var/obj/structure/vehicle_wreck/wreck = new(drop_location())
+	var/obj/structure/vehicle_wreck/wreck = new wreck_type(drop_location())
 	wreck.name = "wrecked [initial(name)]"
 	wreck.icon = wreck_icon
 	wreck.icon_state = wreck_icon_state
@@ -543,6 +551,14 @@
 	for(var/datum/vehicle_part/cargo/trunk in parts)
 		if(trunk.is_functional())
 			return trunk
+
+/// Why this vehicle can't be taken apart by a recipe right now, or null if it can. Taking it apart destroys whatever is inside.
+/obj/vehicle/sealed/modular/proc/get_consume_blocker()
+	if(occupant_amount())
+		return "Everyone has to get out of [src] first."
+	for(var/datum/vehicle_part/cargo/trunk in parts)
+		if(length(trunk.holder?.contents))
+			return "Empty the trunk of [src] first."
 
 /obj/vehicle/sealed/modular/proc/toggle_headlights()
 	headlights_on = !headlights_on
@@ -693,20 +709,21 @@
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(!seat.is_functional() || !seat.is_free())
 			continue
+		if(M == loading_mob && (seat.control_flags & (VEHICLE_CONTROL_DRIVE | VEHICLE_CONTROL_EQUIPMENT)))
+			continue
 		if(driver_trait && seat.is_driver_seat() && !HAS_TRAIT(M, driver_trait))
 			continue
 		if(!chosen || seat.get_priority() > chosen.get_priority())
 			chosen = seat
 	return chosen
 
-/obj/vehicle/sealed/modular/mob_try_enter(mob/M)
-	if(!istype(M))
-		return FALSE
-	if(!find_seat_for(M))
-		if(driver_trait && !HAS_TRAIT(M, driver_trait))
-			to_chat(M, span_warning("You don't know how to pilot [src], and there is no other seat free."))
-		return FALSE
-	return ..()
+/obj/vehicle/sealed/modular/get_enter_blocker(mob/M, mob/user)
+	. = ..()
+	if(. || find_seat_for(M))
+		return
+	if(driver_trait && !HAS_TRAIT(M, driver_trait))
+		return "[M == user ? "You don't" : "[M] doesn't"] know how to pilot [src], and there is no other seat free."
+	return "There is no free seat in [src]."
 
 /obj/vehicle/sealed/modular/mob_enter(mob/M, silent = FALSE)
 	if(!find_seat_for(M))
@@ -719,6 +736,26 @@
 		return
 	chosen.seat_occupant(M)
 	add_control_flags(M, chosen.control_flags)
+
+/// The turf an occupant can step out onto without falling: the vehicle's own turf, else a solid open neighbour.
+/obj/vehicle/sealed/modular/proc/find_safe_exit()
+	var/turf/here = get_turf(src)
+	if(!here)
+		return null
+	if(!isgroundlessturf(here))
+		return here
+	for(var/turf/neighbour in orange(1, here))
+		if(!isgroundlessturf(neighbour) && !neighbour.density && !is_blocked_turf(neighbour, TRUE))
+			return neighbour
+	return null
+
+/obj/vehicle/sealed/modular/exit_location(M)
+	return find_safe_exit() || ..()
+
+/obj/vehicle/sealed/modular/get_exit_blocker(mob/M)
+	. = ..()
+	if(!. && !find_safe_exit())
+		return "There is nothing solid to step out onto. Land first."
 
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
 	. = ..()

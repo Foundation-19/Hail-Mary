@@ -171,6 +171,15 @@
 		if(M.machine_tool_behaviour)
 			.["tool_behaviour"] += M.machine_tool_behaviour
 			.["other"][M.type] += 1
+	// Vehicles and their wrecks can be ingredients, for conversions and rebuilds
+	for(var/atom/movable/AM in get_environment(a))
+		if(!istype(AM, /obj/vehicle/sealed/modular) && !istype(AM, /obj/structure/vehicle_wreck))
+			continue
+		if(.["instances"][AM.type])
+			.["instances"][AM.type] += AM
+		else
+			.["instances"][AM.type] = list(AM)
+		.["other"][AM.type] += 1
 
 /datum/component/personal_crafting/proc/check_tools(atom/a, datum/crafting_recipe/R, list/contents)
 	if(!R.tools.len)

@@ -22,6 +22,7 @@
 	STR.max_volume = storage_volume
 	STR.max_combined_w_class = storage_volume
 	STR.max_items = storage_items
+	STR.cant_hold = typecacheof(list(/obj/item/fuel_nozzle))
 
 /datum/vehicle_part/cargo/on_remove(obj/vehicle/sealed/modular/V)
 	spill(V)

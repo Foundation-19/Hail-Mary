@@ -61,6 +61,9 @@
 	anchored = FALSE
 	resistance_flags = INDESTRUCTIBLE
 
+/// The remains of a truck, which the caravan recipe is built around
+/obj/structure/vehicle_wreck/truck
+
 /obj/structure/vehicle_wreck/Destroy()
 	var/turf/drop_turf = get_turf(src)
 	for(var/obj/item/vehicle_part/salvage in contents)
