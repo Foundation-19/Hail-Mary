@@ -101,16 +101,46 @@ GLOBAL_VAR(test_log)
 
 		log_test("[path_prefix]_[name] was put in data/screenshots_new")
 
+/// Tests to run, honouring TEST_FOCUS and the optional "unit_tests" world param
+/// (comma separated substrings of the test path, e.g. -params "unit_tests=vehicle,geoclimate").
+/proc/get_unit_tests_to_run()
+	var/list/all_tests = subtypesof(/datum/unit_test)
+	var/list/filters = splittext(world.params["unit_tests"], ",")
+	var/list/selected = list()
+	var/any_focus = FALSE
+	for(var/I in all_tests)
+		var/datum/unit_test/test_type = I
+		if(initial(test_type.focus))
+			any_focus = TRUE
+		var/matches = !length(world.params["unit_tests"])
+		for(var/filter in filters)
+			if(length(filter) && findtext("[I]", filter))
+				matches = TRUE
+				break
+		if(matches)
+			selected += I
+	if(any_focus)
+		selected = list()
+		for(var/I in all_tests)
+			var/datum/unit_test/test_type = I
+			if(initial(test_type.focus))
+				selected += I
+	return selected
+
 /proc/RunUnitTests()
 	CHECK_TICK
 
-	for(var/I in subtypesof(/datum/unit_test))
+	for(var/I in get_unit_tests_to_run())
 		var/datum/unit_test/test = new I
 
 		GLOB.current_test = test
 		var/duration = REALTIMEOFDAY
 
-		test.Run()
+		// A runtime fails this test only; it must not silently abort the rest of the run.
+		try
+			test.Run()
+		catch(var/exception/e)
+			test.Fail("Runtime: [e.name] ([e.file]:[e.line])")
 
 		duration = REALTIMEOFDAY - duration
 		GLOB.current_test = null

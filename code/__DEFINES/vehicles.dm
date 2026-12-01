@@ -15,6 +15,7 @@
 #define VPART_SLOT_WHEEL "wheel"
 #define VPART_SLOT_SEAT "seat"
 #define VPART_SLOT_ARMOR "armor"
+#define VPART_SLOT_CARGO "cargo"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.

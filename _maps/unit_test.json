@@ -1,0 +1,22 @@
+{
+	"map_name": "Unit Test Station",
+	"map_path": "map_files/generic",
+	"map_file": "UnitTest.dmm",
+	"station_ruin_budget": 0,
+	"space_ruin_levels": 0,
+	"space_empty_levels": 0,
+	"traits": [
+		{
+			"Gravity": true,
+			"Baseturf": "/turf/open/floor/plasteel",
+			"Station": 1,
+			"No Parallax": true,
+			"Linkage": "Cross",
+			"Force X": 1,
+			"Force Y": 1,
+			"Force Z": 0,
+			"Name": "Unit Test"
+		}
+	],
+	"minetype": "none"
+}

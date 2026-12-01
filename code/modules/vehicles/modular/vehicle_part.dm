@@ -67,6 +67,10 @@
 /datum/vehicle_part/proc/on_remove(obj/vehicle/sealed/modular/V)
 	vehicle = null
 
+/// Called before the vehicle is deleted, while it still has a location. Parts holding items spill them here.
+/datum/vehicle_part/proc/on_vehicle_destroy(obj/vehicle/sealed/modular/V)
+	return
+
 /datum/vehicle_part/proc/on_break()
 	if(vehicle)
 		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_BROKEN, src)

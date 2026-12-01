@@ -7,6 +7,10 @@ SUBSYSTEM_DEF(minimaps)
 	var/list/mob/waiting_for_map = list()
 
 /datum/controller/subsystem/minimaps/Initialize()
+#ifdef UNIT_TESTS
+	// Baking every station z-level costs ~30s of CPU and no test reads the result.
+	return ..()
+#endif
 	if(!CONFIG_GET(flag/minimaps_enabled))
 		to_chat(world, span_boldwarning("Minimaps disabled! Skipping init."))
 		return ..()

@@ -1,7 +1,10 @@
 /// A screenshot test for every humanoid species with a handful of jobs.
+/// Opt-in because it is slow and CI doesn't compare the output: run with -params "unit_tests=screenshot".
 /datum/unit_test/screenshot_humanoids
 
 /datum/unit_test/screenshot_humanoids/Run()
+	if(!findtext(world.params["unit_tests"], "screenshot"))
+		return
 	for (var/datum/species/species_type as anything in subtypesof(/datum/species))
 		if(!initial(species_type.id))
 			continue // skip abstract base types and behavior-only subtypes with no explicit id

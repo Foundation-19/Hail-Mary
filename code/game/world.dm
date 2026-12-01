@@ -89,6 +89,8 @@ GLOBAL_LIST(topic_status_cache)
 	Master.sleep_offline_after_initializations = FALSE
 	SSticker.start_immediately = TRUE
 	CONFIG_SET(number/round_end_countdown, 0)
+	// The default 3 minute end-of-round grace period would idle the daemon after the tests finish.
+	CONFIG_SET(number/eorg_period, 0)
 	var/datum/callback/cb
 #ifdef UNIT_TESTS
 	cb = CALLBACK(GLOBAL_PROC,GLOBAL_PROC_REF(RunUnitTests))

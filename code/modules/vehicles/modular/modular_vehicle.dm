@@ -20,6 +20,12 @@
 	var/engine_on = FALSE
 	var/last_enginesound_time = 0
 	var/last_blocker_message = 0
+	/// Sound the horn action plays. No horn action is granted when null.
+	var/horn_sound
+	var/next_horn_time = 0
+	/// Light range of the headlights. No headlight action is granted when 0.
+	var/headlight_range = 0
+	var/headlights_on = FALSE
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -41,6 +47,8 @@
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
+	for(var/datum/vehicle_part/part in parts)
+		part.on_vehicle_destroy(src)
 	. = ..()
 	QDEL_LIST(parts)
 
@@ -48,6 +56,10 @@
 	. = ..()
 	initialize_controller_action_type(/datum/action/vehicle/sealed/modular/toggle_engine, VEHICLE_CONTROL_DRIVE)
 	initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
+	if(horn_sound)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
+	if(headlight_range)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/headlights, VEHICLE_CONTROL_DRIVE)
 
 /obj/vehicle/sealed/modular/examine(mob/user)
 	. = ..()
@@ -199,11 +211,36 @@
 	visible_message(span_warning("[src] sputters and dies."))
 
 /obj/vehicle/sealed/modular/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/reagent_containers) && user.a_intent != INTENT_HARM)
-		try_refuel(I, user)
-		return
+	if(user.a_intent != INTENT_HARM)
+		if(istype(I, /obj/item/reagent_containers) && try_refuel(I, user))
+			return
+		var/datum/vehicle_part/cargo/trunk = get_cargo_part()
+		if(trunk && !is_occupant(user))
+			if(trunk.insert(I, user))
+				return
+		else if(!trunk && istype(I, /obj/item/reagent_containers))
+			to_chat(user, span_warning("[I] has nothing [src] can burn."))
+			return
 	return ..()
 
+/obj/vehicle/sealed/modular/attack_hand(mob/user)
+	if(user.a_intent == INTENT_HELP && !is_occupant(user))
+		var/datum/vehicle_part/cargo/trunk = get_cargo_part()
+		if(trunk?.open_for(user))
+			return
+	return ..()
+
+/obj/vehicle/sealed/modular/proc/get_cargo_part()
+	for(var/datum/vehicle_part/cargo/trunk in parts)
+		if(trunk.is_functional())
+			return trunk
+
+/obj/vehicle/sealed/modular/proc/toggle_headlights()
+	headlights_on = !headlights_on
+	set_light(headlights_on ? headlight_range : 0)
+	playsound(src, headlights_on ? 'sound/f13items/flashlight_on.ogg' : 'sound/f13items/flashlight_off.ogg', 25, TRUE)
+
+/// Returns TRUE if the container held fuel for this vehicle (whether or not any fit).
 /obj/vehicle/sealed/modular/proc/try_refuel(obj/item/reagent_containers/container, mob/user)
 	var/list/fuel_types = list()
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
@@ -215,11 +252,11 @@
 		var/added = add_fuel(fuel_type, available)
 		if(!added)
 			to_chat(user, span_warning("[src]'s fuel tank is full."))
-			return
+			return TRUE
 		container.reagents.remove_reagent(fuel_type, added)
 		to_chat(user, span_notice("You pour [round(added)] units of fuel into [src]."))
-		return
-	to_chat(user, span_warning("[container] has nothing [src] can burn."))
+		return TRUE
+	return FALSE
 
 //Engine
 
@@ -392,3 +429,28 @@
 		to_chat(owner, span_notice("You switch off the engine."))
 	else if(modular_vehicle.start_engine(owner))
 		to_chat(owner, span_notice("You start the engine."))
+
+/datum/action/vehicle/sealed/modular/horn
+	name = "Horn"
+	desc = "Honk."
+
+/datum/action/vehicle/sealed/modular/horn/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(world.time < modular_vehicle.next_horn_time)
+		return
+	modular_vehicle.next_horn_time = world.time + 18
+	playsound(modular_vehicle, modular_vehicle.horn_sound, 50, TRUE)
+
+/datum/action/vehicle/sealed/modular/headlights
+	name = "Toggle Headlights"
+	desc = "Turn the headlights on or off."
+	button_icon_state = "car_rtd"
+
+/datum/action/vehicle/sealed/modular/headlights/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	modular_vehicle.toggle_headlights()
+	to_chat(owner, span_notice("You switch the headlights [modular_vehicle.headlights_on ? "on" : "off"]."))
