@@ -11,7 +11,7 @@
 	default_driver_move = TRUE
 	/// Part types to install on spawn. Entries are either a type or list(type, x, y)
 	var/list/starting_parts
-	/// Exact part types dropped from starting_parts, so a variant can leave out a seat or trunk without repeating the whole list
+	/// Dropped from starting_parts, so a variant can leave out a seat or trunk without repeating the whole list. Entries are an exact part type or list(type, x, y)
 	var/list/skip_part_types
 	/// Entries added after starting_parts, in the same format
 	var/list/extra_parts
@@ -35,6 +35,29 @@
 	/// Light range of the headlights. No headlight action is granted when 0.
 	var/headlight_range = 0
 	var/headlights_on = FALSE
+	/// Pixel offset of the wreck, for vehicles with oversized sprites
+	var/wreck_pixel_x = 0
+	var/wreck_pixel_y = 0
+	/// Trait a mob needs to take a driver's seat. Passengers need nothing.
+	var/driver_trait
+	/// Sound the siren action plays. No siren action is granted when null.
+	var/siren_sound
+	var/next_siren_time = 0
+	/// Lets the driver move without turning to face where they go
+	var/can_strafe = FALSE
+	var/strafing = FALSE
+	/// Lets the driver zoom out. Zooming holds the vehicle still.
+	var/can_zoom = FALSE
+	var/zoomed = FALSE
+	var/datum/weakref/zoomer_ref
+	/// Lets the driver drop a smoke screen
+	var/has_smoke = FALSE
+	var/next_smoke_time = 0
+	/// Lets the driver climb or descend a z-level. Landed vehicles crawl.
+	var/can_land = FALSE
+	var/landed = FALSE
+	/// Aircraft that are shot down take their crew with them
+	var/crash_on_destroy = FALSE
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -55,12 +78,24 @@
 		part_type = spec[1]
 		part_x = length(spec) >= 2 ? spec[2] : 0
 		part_y = length(spec) >= 3 ? spec[3] : 0
-	if(skippable && (part_type in skip_part_types))
+	if(skippable && is_part_skipped(part_type, part_x, part_y))
 		return
 	var/datum/vehicle_part/part = new part_type(part_x, part_y)
 	if(!install_part(part))
 		stack_trace("[type] could not install starting part [part_type] at [part_x],[part_y]")
 		qdel(part)
+
+/// A skip entry is either a part type, which skips every part of that exact type, or list(type, x, y), which skips only that cell.
+/obj/vehicle/sealed/modular/proc/is_part_skipped(part_type, part_x, part_y)
+	for(var/skip in skip_part_types)
+		if(!islist(skip))
+			if(skip == part_type)
+				return TRUE
+			continue
+		var/list/spec = skip
+		if(spec[1] == part_type && spec[2] == part_x && spec[3] == part_y)
+			return TRUE
+	return FALSE
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
@@ -77,6 +112,16 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/headlights, VEHICLE_CONTROL_DRIVE)
+	if(siren_sound)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/siren, VEHICLE_CONTROL_DRIVE)
+	if(can_strafe)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/strafe, VEHICLE_CONTROL_DRIVE)
+	if(can_zoom)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/zoom, VEHICLE_CONTROL_DRIVE)
+	if(has_smoke)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/smoke, VEHICLE_CONTROL_DRIVE)
+	if(can_land)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/landing, VEHICLE_CONTROL_DRIVE)
 
 /obj/vehicle/sealed/modular/examine(mob/user)
 	. = ..()
@@ -227,6 +272,8 @@
 	if(total_power <= 0 || total_mass <= 0)
 		return VEHICLE_MAX_MOVEDELAY
 	var/delay = VEHICLE_POWER_DELAY_CONSTANT / (total_power / total_mass)
+	if(landed)
+		delay *= VEHICLE_LANDED_SLOWDOWN
 	if(wheel_capacity > 0 && total_mass > wheel_capacity)
 		delay *= total_mass / wheel_capacity
 	// Each broken wheel drags the whole vehicle
@@ -442,6 +489,8 @@
 	wreck.icon = wreck_icon
 	wreck.icon_state = wreck_icon_state
 	wreck.dir = dir
+	wreck.pixel_x = wreck_pixel_x
+	wreck.pixel_y = wreck_pixel_y
 	var/list/removal_order = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.slot != VPART_SLOT_FRAME)
@@ -471,6 +520,18 @@
 		create_wreck()
 	return ..()
 
+/obj/vehicle/sealed/modular/obj_destruction(damage_flag)
+	if(!crash_on_destroy)
+		return ..()
+	for(var/mob/living/crew in occupants.Copy())
+		to_chat(crew, span_brass("[src] is going to crash!"))
+		mob_exit(crew, TRUE)
+		crew.dust()
+	playsound(src, 'sound/f13machines/vertibird_crash.ogg', 100, FALSE)
+	visible_message(span_userdanger("[src]'s reactor has gone critical, it's going to blow!"))
+	explosion(get_turf(src))
+	return ..()
+
 /obj/vehicle/sealed/modular/attack_hand(mob/user)
 	if(user.a_intent == INTENT_HELP && !is_occupant(user))
 		var/datum/vehicle_part/cargo/trunk = get_cargo_part()
@@ -487,6 +548,47 @@
 	headlights_on = !headlights_on
 	set_light(headlights_on ? headlight_range : 0)
 	playsound(src, headlights_on ? 'sound/f13items/flashlight_on.ogg' : 'sound/f13items/flashlight_off.ogg', 25, TRUE)
+
+//Abilities
+
+/obj/vehicle/sealed/modular/proc/toggle_strafe()
+	strafing = !strafing
+	return strafing
+
+/// Zooming out holds the vehicle still, so only the driver's view is changed.
+/obj/vehicle/sealed/modular/proc/set_zoom(mob/M, enable)
+	zoomed = enable
+	zoomer_ref = enable ? WEAKREF(M) : null
+	if(!M.client)
+		return
+	M.client.change_view(enable ? 16 : CONFIG_GET(string/default_view))
+	if(enable)
+		SEND_SOUND(M, sound('sound/mecha/imag_enh.ogg', volume = 50))
+
+/obj/vehicle/sealed/modular/proc/release_smoke()
+	if(world.time < next_smoke_time)
+		return FALSE
+	next_smoke_time = world.time + VEHICLE_SMOKE_COOLDOWN
+	var/datum/effect_system/smoke_spread/smoke = new
+	smoke.set_up(3, src)
+	smoke.start()
+	return TRUE
+
+/// Climbs or descends a z-level. Returns FALSE if there is no open air to move into.
+/obj/vehicle/sealed/modular/proc/toggle_landing(mob/user)
+	var/going_down = !landed
+	var/turf/destination = going_down ? SSmapping.get_turf_below(src) : SSmapping.get_turf_above(src)
+	var/move_dir = going_down ? DOWN : UP
+	if(!destination || !canZMove(move_dir, get_turf(src), destination) || !canZMove(going_down ? UP : DOWN, destination, get_turf(src)))
+		to_chat(user, span_warning("There is no open space to [going_down ? "land" : "take off"]."))
+		return FALSE
+	if(!do_after(user, 15, target = src))
+		return FALSE
+	zMove(move_dir, destination)
+	landed = going_down
+	recalculate_stats()
+	to_chat(user, span_notice(landed ? "You land." : "You take off."))
+	return TRUE
 
 /// Returns TRUE if the container held fuel for this vehicle (whether or not any fit).
 /obj/vehicle/sealed/modular/proc/try_refuel(obj/item/reagent_containers/container, mob/user)
@@ -557,6 +659,8 @@
 			return "The [part.name] is broken."
 	if(functional_wheels < min_functional_wheels)
 		return "There aren't enough working wheels."
+	if(zoomed)
+		return "You can't drive while zoomed out."
 
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
 	var/blocker = get_drive_blocker()
@@ -568,9 +672,12 @@
 	return ..()
 
 /obj/vehicle/sealed/modular/vehicle_move(direction)
+	var/facing = dir
 	. = ..()
 	if(!.)
 		return
+	if(strafing)
+		setDir(facing)
 	burn_fuel(0, TRUE)
 	var/list/engines = get_functional_engines()
 	if(length(engines) && world.time > last_enginesound_time + 20)
@@ -580,13 +687,34 @@
 
 //Seating
 
-/obj/vehicle/sealed/modular/auto_assign_occupant_flags(mob/M)
+/// The seat a mob would be given on boarding, or null if there is none it may use.
+/obj/vehicle/sealed/modular/proc/find_seat_for(mob/M)
 	var/datum/vehicle_part/seat/chosen
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(!seat.is_functional() || !seat.is_free())
 			continue
+		if(driver_trait && seat.is_driver_seat() && !HAS_TRAIT(M, driver_trait))
+			continue
 		if(!chosen || seat.get_priority() > chosen.get_priority())
 			chosen = seat
+	return chosen
+
+/obj/vehicle/sealed/modular/mob_try_enter(mob/M)
+	if(!istype(M))
+		return FALSE
+	if(!find_seat_for(M))
+		if(driver_trait && !HAS_TRAIT(M, driver_trait))
+			to_chat(M, span_warning("You don't know how to pilot [src], and there is no other seat free."))
+		return FALSE
+	return ..()
+
+/obj/vehicle/sealed/modular/mob_enter(mob/M, silent = FALSE)
+	if(!find_seat_for(M))
+		return FALSE
+	return ..()
+
+/obj/vehicle/sealed/modular/auto_assign_occupant_flags(mob/M)
+	var/datum/vehicle_part/seat/chosen = find_seat_for(M)
 	if(!chosen)
 		return
 	chosen.seat_occupant(M)
@@ -594,6 +722,8 @@
 
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
 	. = ..()
+	if(zoomed && zoomer_ref?.resolve() == M)
+		set_zoom(M, FALSE)
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
@@ -746,3 +876,70 @@
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
 	modular_vehicle.toggle_headlights()
 	to_chat(owner, span_notice("You switch the headlights [modular_vehicle.headlights_on ? "on" : "off"]."))
+
+/datum/action/vehicle/sealed/modular/siren
+	name = "Sirens"
+	desc = "Wail the sirens."
+
+/datum/action/vehicle/sealed/modular/siren/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(world.time < modular_vehicle.next_siren_time)
+		return
+	// Long enough for the siren clip to finish before it can be stacked
+	modular_vehicle.next_siren_time = world.time + 300
+	playsound(modular_vehicle, modular_vehicle.siren_sound, 50, TRUE)
+
+/datum/action/vehicle/sealed/modular/strafe
+	name = "Toggle Strafing"
+	desc = "Move without turning to face where you are going."
+	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
+	button_icon_state = "strafe"
+
+/datum/action/vehicle/sealed/modular/strafe/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	to_chat(owner, span_notice("Strafing [modular_vehicle.toggle_strafe() ? "on" : "off"]."))
+
+/datum/action/vehicle/sealed/modular/zoom
+	name = "Zoom"
+	desc = "Zoom your view out. You can't drive while zoomed."
+	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
+	button_icon_state = "mech_zoom_off"
+
+/datum/action/vehicle/sealed/modular/zoom/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	modular_vehicle.set_zoom(owner, !modular_vehicle.zoomed)
+	button_icon_state = "mech_zoom_[modular_vehicle.zoomed ? "on" : "off"]"
+	UpdateButtonIcon()
+
+/datum/action/vehicle/sealed/modular/smoke
+	name = "Smoke Screen"
+	desc = "Vent a cloud of smoke."
+	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
+	button_icon_state = "mech_smoke"
+
+/datum/action/vehicle/sealed/modular/smoke/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(!modular_vehicle.release_smoke())
+		to_chat(owner, span_warning("The smoke generator is still recharging."))
+
+/datum/action/vehicle/sealed/modular/landing
+	name = "Land / Take Off"
+	desc = "Descend to the ground below, or climb back up."
+	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
+	button_icon_state = "mech_overload_off"
+
+/datum/action/vehicle/sealed/modular/landing/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(modular_vehicle.toggle_landing(owner))
+		button_icon_state = "mech_overload_[modular_vehicle.landed ? "on" : "off"]"
+		UpdateButtonIcon()

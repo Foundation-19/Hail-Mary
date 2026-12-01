@@ -224,7 +224,7 @@
 /area/f13/baltimore/building/boat)
 "anQ" = (
 /obj/structure/lattice/catwalk,
-/obj/mecha/working/normalvehicle/vertibird/brotherhood,
+/obj/vehicle/sealed/modular/vertibird/brotherhood,
 /turf/open/transparent/openspace,
 /area/f13/baltimore/brotherhood/vertibird)
 "aoB" = (
@@ -8251,7 +8251,7 @@
 /area/f13/building/center)
 "hYV" = (
 /obj/structure/lattice/catwalk,
-/obj/mecha/working/normalvehicle/vertibird/brotherhood,
+/obj/vehicle/sealed/modular/vertibird/brotherhood,
 /turf/open/transparent/openspace,
 /area/f13/baltimore/brotherhood/lab)
 "hZr" = (
@@ -12589,7 +12589,7 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
 "lQo" = (
-/obj/mecha/working/normalvehicle/vertibird/loaded,
+/obj/vehicle/sealed/modular/vertibird,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/wasteland/citywasteland/town)
 "lQA" = (

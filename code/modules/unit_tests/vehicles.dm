@@ -278,3 +278,123 @@
 	TEST_ASSERT(buggy.remove_part(trunk), "The trunk could not be removed")
 	TEST_ASSERT_EQUAL(cargo_item.loc, get_turf(buggy), "Removing the trunk did not spill its contents")
 	TEST_ASSERT(!buggy.get_cargo_part(), "The trunk is still installed")
+
+/// Every vehicle that is not a buggy, with its seat count when fully equipped and the top speed the old vehicle had
+/datum/unit_test/modular_vehicle_catalog/proc/expectations()
+	return list(
+		/obj/vehicle/sealed/modular/car/pickup = list(4, 1.4),
+		/obj/vehicle/sealed/modular/car/pickup/blue = list(4, 1.4),
+		/obj/vehicle/sealed/modular/car/pickup/bos = list(3, 1.4),
+		/obj/vehicle/sealed/modular/car/pickup/bos/armed = list(3, 1.4),
+		/obj/vehicle/sealed/modular/car/pickup/mechanic = list(4, 1.4),
+		/obj/vehicle/sealed/modular/car/jeep = list(4, 1.35),
+		/obj/vehicle/sealed/modular/car/jeep/enclave = list(4, 1.35),
+		/obj/vehicle/sealed/modular/car/jeep/bos = list(4, 1.35),
+		/obj/vehicle/sealed/modular/car/highwayman = list(2, 0.7),
+		/obj/vehicle/sealed/modular/car/corvega = list(3, 0.75),
+		/obj/vehicle/sealed/modular/car/corvega/police = list(3, 0.75),
+		/obj/vehicle/sealed/modular/car/ambulance = list(6, 1.15),
+		/obj/vehicle/sealed/modular/truck/ncr = list(7, 0.9),
+		/obj/vehicle/sealed/modular/truck/ncr/mp = list(4, 0.9),
+		/obj/vehicle/sealed/modular/truck/caravan = list(2, 1.6),
+		/obj/vehicle/sealed/modular/vertibird = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/combat = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/ncr = list(5, 0.8),
+		/obj/vehicle/sealed/modular/vertibird/ncr/combat = list(5, 0.8),
+		/obj/vehicle/sealed/modular/vertibird/enclave = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/enclave/combat = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/brotherhood = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/brotherhood/combat = list(5, 0.6),
+		/obj/vehicle/sealed/modular/vertibird/balloon = list(4, 4),
+		/obj/vehicle/sealed/modular/vertibird/balloon/combat = list(3, 4),
+	)
+
+/datum/unit_test/modular_vehicle_catalog/Run()
+	var/list/expected = expectations()
+	var/list/families = typesof(/obj/vehicle/sealed/modular/car) + typesof(/obj/vehicle/sealed/modular/truck) + typesof(/obj/vehicle/sealed/modular/vertibird)
+	for(var/vehicle_type in families)
+		if(vehicle_type == /obj/vehicle/sealed/modular/car || vehicle_type == /obj/vehicle/sealed/modular/truck)
+			continue // abstract bases
+		var/obj/vehicle/sealed/modular/vehicle = allocate(vehicle_type)
+		var/stripped = ispath(vehicle_type, /obj/vehicle/sealed/modular/car/pickup/unequipped) || ispath(vehicle_type, /obj/vehicle/sealed/modular/car/pickup/blue/unequipped) \
+			|| ispath(vehicle_type, /obj/vehicle/sealed/modular/car/jeep/unequipped) || ispath(vehicle_type, /obj/vehicle/sealed/modular/car/corvega/unequipped) \
+			|| ispath(vehicle_type, /obj/vehicle/sealed/modular/car/ambulance/unequipped) || ispath(vehicle_type, /obj/vehicle/sealed/modular/truck/ncr/unequipped) \
+			|| ispath(vehicle_type, /obj/vehicle/sealed/modular/truck/caravan/unequipped) || ispath(vehicle_type, /obj/vehicle/sealed/modular/vertibird/unequipped)
+		TEST_ASSERT_EQUAL(vehicle.max_drivers, 1, "[vehicle_type] does not have exactly one driver seat")
+		TEST_ASSERT(vehicle.start_engine() || !vehicle.get_functional_engines().len, "[vehicle_type] could not start")
+		TEST_ASSERT(!vehicle.get_drive_blocker(), "[vehicle_type] cannot be driven: [vehicle.get_drive_blocker()]")
+		TEST_ASSERT(vehicle.movedelay >= VEHICLE_MIN_MOVEDELAY && vehicle.movedelay <= 4.5, "[vehicle_type] move delay [vehicle.movedelay] is out of range")
+		if(ispath(vehicle_type, /obj/vehicle/sealed/modular/vertibird))
+			TEST_ASSERT_EQUAL(vehicle.wheel_count, 0, "[vehicle_type] has wheels")
+		else
+			TEST_ASSERT(vehicle.functional_wheels >= 4, "[vehicle_type] has fewer than 4 wheels")
+		if(stripped)
+			TEST_ASSERT_EQUAL(vehicle.max_occupants, 1, "[vehicle_type] is not driver-only")
+			TEST_ASSERT(!vehicle.get_cargo_part(), "[vehicle_type] has a trunk")
+			continue
+		var/list/entry = expected[vehicle_type]
+		TEST_ASSERT(entry, "[vehicle_type] has no expectations in modular_vehicle_catalog")
+		TEST_ASSERT_EQUAL(vehicle.max_occupants, entry[1], "[vehicle_type] has the wrong number of seats")
+		TEST_ASSERT(abs(vehicle.movedelay - entry[2]) <= entry[2] * 0.15, "[vehicle_type] move delay [vehicle.movedelay] is not near the old [entry[2]]")
+
+/datum/unit_test/modular_vehicle_pilot_trait/Run()
+	var/obj/vehicle/sealed/modular/vertibird/bird = allocate(/obj/vehicle/sealed/modular/vertibird)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human)
+	ADD_TRAIT(pilot, TRAIT_PILOT, "unit_test")
+
+	TEST_ASSERT(bird.mob_enter(passenger, TRUE), "A passenger could not board")
+	TEST_ASSERT(!bird.is_driver(passenger), "Someone with no pilot training took the pilot's seat")
+	TEST_ASSERT(bird.mob_enter(pilot, TRUE), "The pilot could not board")
+	TEST_ASSERT(bird.is_driver(pilot), "The pilot did not take the pilot's seat")
+
+	var/obj/vehicle/sealed/modular/vertibird/unequipped/empty_bird = allocate(/obj/vehicle/sealed/modular/vertibird/unequipped)
+	var/mob/living/carbon/human/layman = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(!empty_bird.mob_enter(layman, TRUE), "A passenger boarded a vertibird that only has a pilot's seat")
+
+/datum/unit_test/modular_vehicle_abilities/Run()
+	var/obj/vehicle/sealed/modular/vertibird/ncr/bird = allocate(/obj/vehicle/sealed/modular/vertibird/ncr)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human)
+	ADD_TRAIT(pilot, TRAIT_PILOT, "unit_test")
+	TEST_ASSERT(bird.mob_enter(pilot, TRUE), "The pilot could not board")
+
+	TEST_ASSERT(bird.toggle_strafe(), "Strafing did not switch on")
+	TEST_ASSERT(!bird.toggle_strafe(), "Strafing did not switch off")
+
+	bird.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(bird.start_engine(pilot), "The vertibird did not start")
+	bird.set_zoom(pilot, TRUE)
+	TEST_ASSERT(bird.get_drive_blocker(), "A zoomed vehicle could be driven")
+	bird.mob_exit(pilot, TRUE)
+	TEST_ASSERT(!bird.zoomed, "Leaving the vehicle did not cancel the zoom")
+
+	TEST_ASSERT(bird.release_smoke(), "The smoke generator did not fire")
+	TEST_ASSERT(!bird.release_smoke(), "The smoke generator fired twice with no recharge")
+
+	var/obj/vehicle/sealed/modular/vertibird/plain_bird = allocate(/obj/vehicle/sealed/modular/vertibird)
+	TEST_ASSERT(!plain_bird.toggle_landing(pilot), "A vehicle landed with nothing below it")
+
+/datum/unit_test/modular_vehicle_crash/Run()
+	var/obj/vehicle/sealed/modular/vertibird/bird = allocate(/obj/vehicle/sealed/modular/vertibird)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human)
+	ADD_TRAIT(pilot, TRAIT_PILOT, "unit_test")
+	TEST_ASSERT(bird.mob_enter(pilot, TRUE), "The pilot could not board")
+	var/turf/crash_site = get_turf(bird)
+	bird.obj_destruction()
+	TEST_ASSERT(QDELETED(pilot) || pilot.stat == DEAD, "The crew survived the crash")
+	TEST_ASSERT(locate(/obj/structure/vehicle_wreck) in crash_site, "The crash left no wreck")
+	TEST_ASSERT(QDELETED(bird), "The vertibird survived the crash")
+
+/datum/unit_test/modular_vehicle_lmg/Run()
+	var/obj/vehicle/sealed/modular/car/pickup/bos/armed/truck = allocate(/obj/vehicle/sealed/modular/car/pickup/bos/armed)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(truck.mob_enter(driver, TRUE) && truck.mob_enter(gunner, TRUE), "The crew could not board")
+	TEST_ASSERT(truck.occupants[gunner] & VEHICLE_CONTROL_EQUIPMENT, "The gunner has no control of the machine gun")
+	var/datum/vehicle_part/hardpoint/lmg/gun = locate() in truck.parts
+	TEST_ASSERT(gun, "The armed truck has no machine gun")
+	var/turf/target = locate(truck.x + 3, truck.y, truck.z)
+	TEST_ASSERT(target, "No target turf to shoot at")
+	var/ammo_before = gun.ammo
+	TEST_ASSERT(truck.gunner_click(gunner, target, ""), "The gunner's click was ignored")
+	TEST_ASSERT_EQUAL(gun.ammo, ammo_before - 1, "A burst did not use a round")

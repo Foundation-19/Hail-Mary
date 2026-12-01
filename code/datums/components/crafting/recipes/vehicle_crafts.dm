@@ -1,8 +1,8 @@
 // Caravan
 /datum/crafting_recipe/carbase/truckcaravan
 	name = "Carvan engineless Pickup"
-	result = /obj/mecha/working/normalvehicle/truckcaravan
-	reqs = list(/obj/structure/mecha_wreckage/ncrtruck,
+	result = /obj/vehicle/sealed/modular/truck/caravan/unequipped
+	reqs = list(/obj/structure/vehicle_wreck,
 				/obj/item/stack/sheet/metal = 20,
 				/obj/item/stack/cable_coil = 8)
 	tools = list(TOOL_WELDER, TOOL_WRENCH)
@@ -14,8 +14,8 @@
 //Vertibird combat conversion
 /datum/crafting_recipe/carbase/vertibird/armed
 	name = "Combat Vertibird"
-	result = /obj/mecha/combat/combatvehicle/vertibird
-	reqs = list(/obj/mecha/working/normalvehicle/vertibird,
+	result = /obj/vehicle/sealed/modular/vertibird/combat
+	reqs = list(/obj/vehicle/sealed/modular/vertibird,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -26,10 +26,10 @@
 	always_available = FALSE
 
 //Vertibird NCR combat conversion
-/datum/crafting_recipe/carbase/vertibird/armed
+/datum/crafting_recipe/carbase/vertibird/armed/ncr
 	name = "NCR Combat Vertibird"
-	result = /obj/mecha/combat/combatvehicle/vertibird/ncr
-	reqs = list(/obj/mecha/working/normalvehicle/vertibird/ncr,
+	result = /obj/vehicle/sealed/modular/vertibird/ncr/combat
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/ncr,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -40,10 +40,10 @@
 	always_available = FALSE
 
 //Vertibird BOS combat conversion
-/datum/crafting_recipe/carbase/vertibird/armed
+/datum/crafting_recipe/carbase/vertibird/armed/brotherhood
 	name = "Brotherhood Combat Vertibird"
-	result = /obj/mecha/combat/combatvehicle/vertibird/brotherhood
-	reqs = list(/obj/mecha/working/normalvehicle/vertibird/brotherhood,
+	result = /obj/vehicle/sealed/modular/vertibird/brotherhood/combat
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/brotherhood,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -54,10 +54,10 @@
 	always_available = FALSE
 
 //Vertibird Enclave combat conversion
-/datum/crafting_recipe/carbase/vertibird/armed
+/datum/crafting_recipe/carbase/vertibird/armed/enclave
 	name = "Enclave Combat Vertibird"
-	result = /obj/mecha/combat/combatvehicle/vertibird/enclave
-	reqs = list(/obj/mecha/working/normalvehicle/vertibird/enclave,
+	result = /obj/vehicle/sealed/modular/vertibird/enclave/combat
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/enclave,
 				/obj/item/stack/sheet/metal = 100,
 				/obj/item/stack/crafting/electronicparts = 50,
 				/obj/item/stack/sheet/prewar = 50)
@@ -68,10 +68,10 @@
 	always_available = FALSE
 
 //Lebgion balloon combat conversion
-/datum/crafting_recipe/carbase/vertibird/armed
+/datum/crafting_recipe/carbase/vertibird/armed/balloon
 	name = "Legion Balloon"
-	result = /obj/mecha/combat/combatvehicle/vertibird/balloon
-	reqs = list(/obj/mecha/working/normalvehicle/vertibird/balloon,
+	result = /obj/vehicle/sealed/modular/vertibird/balloon/combat
+	reqs = list(/obj/vehicle/sealed/modular/vertibird/balloon,
 				/obj/item/stack/sheet/metal = 50,
 				/obj/item/stack/crafting/electronicparts = 25,
 				/obj/item/reagent_containers/pill/bitterdrink = 1,

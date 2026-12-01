@@ -213,14 +213,14 @@
 	name = "Cars beacon"
 	desc = "Hey you found your keys !"
 	var/list/cars = list(
-		"Fully Equipped Blue Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/blue/loaded,
-		"Fully Equipped Red Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/loaded,
+		"Fully Equipped Blue Pickup" = /obj/vehicle/sealed/modular/car/pickup/blue,
+		"Fully Equipped Red Pickup" = /obj/vehicle/sealed/modular/car/pickup,
 		"Fully Equipped Dune Buggy" = /obj/vehicle/sealed/modular/buggy/dune,
 		"Fully Equipped Blue Buggy" = /obj/vehicle/sealed/modular/buggy/blue,
 		"Fully Equipped Red Buggy" = /obj/vehicle/sealed/modular/buggy/red,
 		"Fully Equipped Olive Buggy" = /obj/vehicle/sealed/modular/buggy,
-		"Unequipped Jeep" = /obj/mecha/working/normalvehicle/jeep,
-		"Unequipped Corvega" = /obj/mecha/working/normalvehicle/corvega
+		"Unequipped Jeep" = /obj/vehicle/sealed/modular/car/jeep/unequipped,
+		"Unequipped Corvega" = /obj/vehicle/sealed/modular/car/corvega/unequipped
 	)
 
 /obj/item/choice_beacon/cars/generate_display_names()
@@ -230,9 +230,9 @@
 	name = "Cheap Cars beacon"
 	desc = "Hey you found your keys !... Its either a Cheap caravan, or a under equipped vehicle"
 	cars = list(
-		"Fully Equipped Caravan Truck" = /obj/mecha/working/normalvehicle/truckcaravan/loaded,
-		"Unequipped Blue Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/blue,
-		"Unequipped Red Pickup" = /obj/mecha/working/normalvehicle/pickuptruck,
+		"Fully Equipped Caravan Truck" = /obj/vehicle/sealed/modular/truck/caravan,
+		"Unequipped Blue Pickup" = /obj/vehicle/sealed/modular/car/pickup/blue/unequipped,
+		"Unequipped Red Pickup" = /obj/vehicle/sealed/modular/car/pickup/unequipped,
 		"Unequipped Dune Buggy" = /obj/vehicle/sealed/modular/buggy/dune/unequipped,
 		"Unequipped Blue Buggy" = /obj/vehicle/sealed/modular/buggy/blue/unequipped,
 		"Unequipped Red Buggy" = /obj/vehicle/sealed/modular/buggy/red/unequipped,
@@ -243,9 +243,9 @@
 	name = "Nice Cars beacon"
 	desc = "Hey you found your keys !"
 	cars = list(
-		"Fully Equipped Jeep" = /obj/mecha/working/normalvehicle/jeep/loaded,
-		"Fully Equipped Corvega" = /obj/mecha/working/normalvehicle/corvega/loaded,
-		"Fully Equipped Highwayman Eco" = /obj/mecha/working/normalvehicle/highwayman/loaded
+		"Fully Equipped Jeep" = /obj/vehicle/sealed/modular/car/jeep,
+		"Fully Equipped Corvega" = /obj/vehicle/sealed/modular/car/corvega,
+		"Fully Equipped Highwayman Eco" = /obj/vehicle/sealed/modular/car/highwayman
 	)
 
 /obj/item/choice_beacon/box

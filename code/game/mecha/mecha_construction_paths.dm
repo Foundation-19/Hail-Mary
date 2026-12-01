@@ -2716,7 +2716,7 @@
 	)
 
 /datum/component/construction/mecha/normalvehicle/pickuptruck
-	result = /obj/mecha/working/normalvehicle/pickuptruck/loaded
+	result = /obj/vehicle/sealed/modular/car/pickup
 	base_icon = "car"
 	steps = list(
 		//1
@@ -3071,7 +3071,7 @@
 	)
 
 /datum/component/construction/mecha/normalvehicle/jeep
-	result = /obj/mecha/working/normalvehicle/jeep/loaded
+	result = /obj/vehicle/sealed/modular/car/jeep
 	base_icon = "car"
 	steps = list(
 		//1
@@ -3424,7 +3424,7 @@
 	)
 
 /datum/component/construction/mecha/normalvehicle/corvega
-	result = /obj/mecha/working/normalvehicle/corvega/loaded
+	result = /obj/vehicle/sealed/modular/car/corvega
 	base_icon = "car"
 	steps = list(
 		//1
@@ -3777,7 +3777,7 @@
 	)
 
 /datum/component/construction/mecha/normalvehicle/highwayman
-	result = /obj/mecha/working/normalvehicle/highwayman/loaded
+	result = /obj/vehicle/sealed/modular/car/highwayman
 	base_icon = "car"
 	steps = list(
 		//1

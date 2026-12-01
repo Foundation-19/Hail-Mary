@@ -20855,7 +20855,7 @@
 	},
 /area/f13/ncr)
 "cPA" = (
-/obj/mecha/working/normalvehicle/ncrtruck/mp/loaded,
+/obj/vehicle/sealed/modular/truck/ncr/mp,
 /turf/open/indestructible/ground/outside/road{
 	icon_state = "verticalleftborderright0"
 	},
@@ -28356,7 +28356,7 @@
 /turf/open/floor/plasteel/f13/vault_floor/red/white,
 /area/f13/building/powered)
 "fYH" = (
-/obj/mecha/working/normalvehicle/ambulance{
+/obj/vehicle/sealed/modular/car/ambulance/unequipped{
 	dir = 4
 	},
 /turf/open/indestructible/ground/outside/sidewalk{
@@ -57742,7 +57742,7 @@
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/wasteland)
 "sRQ" = (
-/obj/mecha/working/normalvehicle/jeep/loaded,
+/obj/vehicle/sealed/modular/car/jeep,
 /turf/open/indestructible/ground/outside/dirt{
 	dir = 9;
 	icon_state = "dirt"
@@ -59217,7 +59217,7 @@
 /turf/open/floor/f13/wood,
 /area/f13/building)
 "tAK" = (
-/obj/mecha/working/normalvehicle/ambulance{
+/obj/vehicle/sealed/modular/car/ambulance/unequipped{
 	dir = 1
 	},
 /turf/open/indestructible/ground/outside/road{
@@ -65384,7 +65384,7 @@
 /obj/effect/decal/cleanable/dirt{
 	color = "#363636"
 	},
-/obj/mecha/working/normalvehicle/pickuptruck/mechanic/loaded,
+/obj/vehicle/sealed/modular/car/pickup/mechanic,
 /turf/open/floor/f13{
 	icon_state = "floorrusty"
 	},
@@ -67494,7 +67494,7 @@
 /turf/open/floor/f13,
 /area/f13/building)
 "xoZ" = (
-/obj/mecha/working/normalvehicle/ncrtruck/loaded,
+/obj/vehicle/sealed/modular/truck/ncr,
 /turf/open/indestructible/ground/outside/road{
 	icon_state = "verticalinnermain1"
 	},

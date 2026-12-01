@@ -32,6 +32,12 @@
 	name = "gunner's seat"
 	control_flags = VEHICLE_CONTROL_EQUIPMENT | VEHICLE_CONTROL_PERMISSION
 
+/// A stretcher for the sick and wounded. It carries a patient like any other seat does.
+/datum/vehicle_part/seat/patient
+	name = "stretcher"
+	desc = "Somewhere to lie down. It is bolted to the floor."
+	mass = 25
+
 /datum/vehicle_part/seat/Destroy()
 	occupant_ref = null
 	return ..()

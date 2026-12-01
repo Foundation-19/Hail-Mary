@@ -113,3 +113,15 @@
 	max_ammo = 40
 	ammo_caliber = CALIBER_SHOTGUN
 	rounds_per_casing = 2
+
+/// The belt-fed machine gun fitted to the armed pickup and the combat vertibirds. One round is a three-shot burst.
+/datum/vehicle_part/hardpoint/lmg
+	name = "mounted machine gun"
+	desc = "A vehicle-mounted light machine gun that fires in short bursts."
+	projectile_type = /obj/item/projectile/bullet/lmg
+	fire_sound = 'sound/weapons/sound_weapons_mech_autocannon.ogg'
+	projectiles_per_shot = 3
+	variance = 6
+	cooldown = 10
+	max_ammo = 100
+	ammo_caliber = CALIBER_556

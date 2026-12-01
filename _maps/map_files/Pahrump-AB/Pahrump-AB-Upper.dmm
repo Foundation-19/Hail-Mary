@@ -5313,7 +5313,7 @@
 /turf/open/floor/f13/wood,
 /area/f13/radiation)
 "jJY" = (
-/obj/mecha/working/normalvehicle/vertibird/ncr/loaded,
+/obj/vehicle/sealed/modular/vertibird/ncr,
 /turf/open/floor/f13,
 /area/f13/ncr/rooftop)
 "jLb" = (
