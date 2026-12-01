@@ -27,6 +27,11 @@
 	name = "driver's seat"
 	control_flags = VEHICLE_CONTROL_DRIVE | VEHICLE_CONTROL_PERMISSION
 
+/// Rides with the vehicle's hardpoints and fires them by clicking
+/datum/vehicle_part/seat/gunner
+	name = "gunner's seat"
+	control_flags = VEHICLE_CONTROL_EQUIPMENT | VEHICLE_CONTROL_PERMISSION
+
 /datum/vehicle_part/seat/Destroy()
 	occupant_ref = null
 	return ..()
@@ -40,15 +45,32 @@
 /datum/vehicle_part/seat/proc/is_driver_seat()
 	return !!(control_flags & VEHICLE_CONTROL_DRIVE)
 
+/// New occupants are given the most useful free seat: driver first, then gunner, then the rest.
+/datum/vehicle_part/seat/proc/get_priority()
+	if(control_flags & VEHICLE_CONTROL_DRIVE)
+		return 2
+	return (control_flags & VEHICLE_CONTROL_EQUIPMENT) ? 1 : 0
+
 /datum/vehicle_part/seat/proc/seat_occupant(mob/M)
 	occupant_ref = WEAKREF(M)
 
 /datum/vehicle_part/seat/proc/clear_occupant()
 	occupant_ref = null
 
-/datum/vehicle_part/seat/on_remove(obj/vehicle/sealed/modular/V)
+/// Throws whoever is sitting here out of the vehicle
+/datum/vehicle_part/seat/proc/eject_occupant()
 	var/mob/occupant = get_occupant()
 	clear_occupant()
-	if(occupant && V?.is_occupant(occupant))
-		V.mob_exit(occupant)
+	if(occupant && vehicle?.is_occupant(occupant))
+		vehicle.mob_exit(occupant)
+	return occupant
+
+/datum/vehicle_part/seat/on_break()
+	var/mob/occupant = eject_occupant()
+	if(occupant)
+		to_chat(occupant, span_warning("Your seat gives way and you tumble out!"))
+	return ..()
+
+/datum/vehicle_part/seat/on_remove(obj/vehicle/sealed/modular/V)
+	eject_occupant()
 	return ..()

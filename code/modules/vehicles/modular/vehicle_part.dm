@@ -18,6 +18,9 @@
 	var/x_offset = 0
 	var/y_offset = 0
 	var/obj/vehicle/sealed/modular/vehicle
+	/// Look of the item this part turns into when it is taken off the vehicle
+	var/item_icon = 'icons/obj/stock_parts.dmi'
+	var/item_icon_state = "complex_gearwork"
 
 /datum/vehicle_part/New(x = 0, y = 0)
 	. = ..()
@@ -80,6 +83,10 @@
 	if(vehicle)
 		SEND_SIGNAL(vehicle, COMSIG_VEHICLE_PART_REPAIRED, src)
 		vehicle.recalculate_stats()
+
+/// Wraps this part in a carryable item. The item takes ownership of the part, so it must not be on a vehicle.
+/datum/vehicle_part/proc/create_item(atom/location)
+	return new /obj/item/vehicle_part(location, src)
 
 /datum/vehicle_part/proc/get_condition_text()
 	if(!is_functional())

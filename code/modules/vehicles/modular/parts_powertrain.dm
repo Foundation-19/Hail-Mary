@@ -13,6 +13,8 @@
 	/// Fuel burned per tile moved
 	var/fuel_per_move = 0.1
 	var/engine_sound = 'sound/vehicles/carrev.ogg'
+	item_icon = 'icons/trash.dmi'
+	item_icon_state = "engine"
 
 /// Damaged engines lose power proportionally
 /datum/vehicle_part/engine/proc/get_rated_power()

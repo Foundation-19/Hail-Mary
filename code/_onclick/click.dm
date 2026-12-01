@@ -86,6 +86,11 @@
 		M.click_action(A,src,params)
 		return TRUE
 
+	if(istype(loc, /obj/vehicle/sealed/modular))
+		var/obj/vehicle/sealed/modular/gunner_vehicle = loc
+		if(gunner_vehicle.gunner_click(src, A, params))
+			return TRUE
+
 	if(restrained())
 		DelayNextAction(CLICK_CD_HANDCUFFED)
 		return RestrainedClickOn(A)

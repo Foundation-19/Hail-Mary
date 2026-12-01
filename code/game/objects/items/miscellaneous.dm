@@ -215,10 +215,10 @@
 	var/list/cars = list(
 		"Fully Equipped Blue Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/blue/loaded,
 		"Fully Equipped Red Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/loaded,
-		"Fully Equipped Dune Buggy" = /obj/mecha/working/normalvehicle/buggy/dune/loaded,
-		"Fully Equipped Blue Buggy" = /obj/mecha/working/normalvehicle/buggy/blue/loaded,
-		"Fully Equipped Red Buggy" = /obj/mecha/working/normalvehicle/buggy/red/loaded,
-		"Fully Equipped Olive Buggy" = /obj/mecha/working/normalvehicle/buggy/loaded,
+		"Fully Equipped Dune Buggy" = /obj/vehicle/sealed/modular/buggy/dune,
+		"Fully Equipped Blue Buggy" = /obj/vehicle/sealed/modular/buggy/blue,
+		"Fully Equipped Red Buggy" = /obj/vehicle/sealed/modular/buggy/red,
+		"Fully Equipped Olive Buggy" = /obj/vehicle/sealed/modular/buggy,
 		"Unequipped Jeep" = /obj/mecha/working/normalvehicle/jeep,
 		"Unequipped Corvega" = /obj/mecha/working/normalvehicle/corvega
 	)
@@ -233,10 +233,10 @@
 		"Fully Equipped Caravan Truck" = /obj/mecha/working/normalvehicle/truckcaravan/loaded,
 		"Unequipped Blue Pickup" = /obj/mecha/working/normalvehicle/pickuptruck/blue,
 		"Unequipped Red Pickup" = /obj/mecha/working/normalvehicle/pickuptruck,
-		"Unequipped Dune Buggy" = /obj/mecha/working/normalvehicle/buggy/dune,
-		"Unequipped Blue Buggy" = /obj/mecha/working/normalvehicle/buggy/blue,
-		"Unequipped Red Buggy" = /obj/mecha/working/normalvehicle/buggy/red,
-		"Unequipped Olive Buggy" = /obj/mecha/working/normalvehicle/buggy
+		"Unequipped Dune Buggy" = /obj/vehicle/sealed/modular/buggy/dune/unequipped,
+		"Unequipped Blue Buggy" = /obj/vehicle/sealed/modular/buggy/blue/unequipped,
+		"Unequipped Red Buggy" = /obj/vehicle/sealed/modular/buggy/red/unequipped,
+		"Unequipped Olive Buggy" = /obj/vehicle/sealed/modular/buggy/unequipped
 	)
 
 /obj/item/choice_beacon/cars/nice

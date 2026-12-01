@@ -11,15 +11,24 @@
 	default_driver_move = TRUE
 	/// Part types to install on spawn. Entries are either a type or list(type, x, y)
 	var/list/starting_parts
+	/// Exact part types dropped from starting_parts, so a variant can leave out a seat or trunk without repeating the whole list
+	var/list/skip_part_types
+	/// Entries added after starting_parts, in the same format
+	var/list/extra_parts
 	var/list/datum/vehicle_part/parts
 	var/total_mass = 0
 	var/total_power = 0
 	var/functional_wheels = 0
+	var/wheel_count = 0
 	var/wheel_capacity = 0
 	var/min_functional_wheels = 2
 	var/engine_on = FALSE
 	var/last_enginesound_time = 0
 	var/last_blocker_message = 0
+	var/next_ram_time = 0
+	/// Look of the wreck left behind when the vehicle is destroyed
+	var/wreck_icon = 'icons/obj/structures/rubish.dmi'
+	var/wreck_icon_state = "car_rubish17"
 	/// Sound the horn action plays. No horn action is granted when null.
 	var/horn_sound
 	var/next_horn_time = 0
@@ -31,19 +40,27 @@
 	. = ..()
 	parts = list()
 	for(var/entry in starting_parts)
-		var/part_type = entry
-		var/part_x = 0
-		var/part_y = 0
-		if(islist(entry))
-			var/list/spec = entry
-			part_type = spec[1]
-			part_x = length(spec) >= 2 ? spec[2] : 0
-			part_y = length(spec) >= 3 ? spec[3] : 0
-		var/datum/vehicle_part/part = new part_type(part_x, part_y)
-		if(!install_part(part))
-			stack_trace("[type] could not install starting part [part_type] at [part_x],[part_y]")
-			qdel(part)
+		install_spec(entry, TRUE)
+	for(var/entry in extra_parts)
+		install_spec(entry, FALSE)
 	recalculate_stats()
+
+/// Builds and installs one starting_parts entry
+/obj/vehicle/sealed/modular/proc/install_spec(entry, skippable)
+	var/part_type = entry
+	var/part_x = 0
+	var/part_y = 0
+	if(islist(entry))
+		var/list/spec = entry
+		part_type = spec[1]
+		part_x = length(spec) >= 2 ? spec[2] : 0
+		part_y = length(spec) >= 3 ? spec[3] : 0
+	if(skippable && (part_type in skip_part_types))
+		return
+	var/datum/vehicle_part/part = new part_type(part_x, part_y)
+	if(!install_part(part))
+		stack_trace("[type] could not install starting part [part_type] at [part_x],[part_y]")
+		qdel(part)
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
@@ -65,12 +82,24 @@
 	. = ..()
 	if(!length(parts))
 		return
+	if(get_functional_engines().len)
+		. += span_notice("The engine is [engine_on ? "running" : "off"].")
+	else
+		. += span_warning("It has no working engine.")
 	var/list/conditions = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.slot != VPART_SLOT_FRAME)
 			conditions += part.get_condition_text()
 	if(length(conditions))
 		. += span_notice("Parts: [conditions.Join(", ")].")
+	if(wheel_count > functional_wheels)
+		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
+	var/damaged = obj_integrity < max_integrity
+	for(var/datum/vehicle_part/part in parts)
+		damaged ||= part.integrity < part.max_integrity
+	if(damaged)
+		. += span_notice("It could be patched up with a <b>welding tool</b>.")
+	. += span_notice("A <b>wrench</b> takes parts off, and spare parts can be bolted on by hand.")
 
 //Part management
 
@@ -105,11 +134,11 @@
 	recalculate_stats()
 	return TRUE
 
-/// Returns TRUE if the part was removed. Frames cannot be removed while other parts sit on them.
-/obj/vehicle/sealed/modular/proc/remove_part(datum/vehicle_part/part, delete = FALSE)
+/// Returns TRUE if the part was removed. Frames cannot be removed while other parts sit on them, unless forced.
+/obj/vehicle/sealed/modular/proc/remove_part(datum/vehicle_part/part, delete = FALSE, force = FALSE)
 	if(!(part in parts))
 		return FALSE
-	if(part.slot == VPART_SLOT_FRAME && length(get_parts_at(part.x_offset, part.y_offset)) > 1)
+	if(!force && part.slot == VPART_SLOT_FRAME && length(get_parts_at(part.x_offset, part.y_offset)) > 1)
 		return FALSE
 	parts -= part
 	part.on_remove(src)
@@ -119,17 +148,60 @@
 		qdel(part)
 	return TRUE
 
+/**
+ * Finds where a part could be fitted: a free spot on a frame, or failing that a broken part of
+ * the same slot to swap out. Frames can only replace broken frames. Returns list(x, y, replaced_part)
+ * or null when there is nowhere to put it.
+ */
+/obj/vehicle/sealed/modular/proc/find_install_spot(datum/vehicle_part/part)
+	var/list/frames = get_parts_by_slot(VPART_SLOT_FRAME)
+	if(part.slot == VPART_SLOT_FRAME)
+		for(var/datum/vehicle_part/frame in frames)
+			if(!frame.is_functional())
+				return list(frame.x_offset, frame.y_offset, frame)
+		return null
+	for(var/datum/vehicle_part/frame in frames)
+		if(!get_part_at(frame.x_offset, frame.y_offset, part.slot))
+			return list(frame.x_offset, frame.y_offset, null)
+	for(var/datum/vehicle_part/frame in frames)
+		var/datum/vehicle_part/existing = get_part_at(frame.x_offset, frame.y_offset, part.slot)
+		if(existing && !existing.is_functional())
+			return list(frame.x_offset, frame.y_offset, existing)
+	return null
+
+/**
+ * Fits a part into the spot find_install_spot picked. A part that gets swapped out is returned
+ * so the caller can hand it back to the player. Returns FALSE if nothing could be fitted.
+ */
+/obj/vehicle/sealed/modular/proc/fit_part(datum/vehicle_part/part)
+	var/list/spot = find_install_spot(part)
+	if(!spot)
+		return FALSE
+	var/datum/vehicle_part/replaced = spot[3]
+	if(replaced)
+		remove_part(replaced, FALSE, TRUE)
+	part.x_offset = spot[1]
+	part.y_offset = spot[2]
+	if(!install_part(part))
+		if(replaced)
+			install_part(replaced)
+		return FALSE
+	return replaced || TRUE
+
 //Stats
 
 /obj/vehicle/sealed/modular/proc/recalculate_stats()
 	total_mass = 0
 	total_power = 0
 	functional_wheels = 0
+	wheel_count = 0
 	wheel_capacity = 0
 	var/seat_count = 0
 	var/driver_seat_count = 0
 	for(var/datum/vehicle_part/part in parts)
 		total_mass += part.get_mass()
+		if(istype(part, /datum/vehicle_part/wheel))
+			wheel_count++
 		if(!part.is_functional())
 			continue
 		if(istype(part, /datum/vehicle_part/engine))
@@ -157,6 +229,9 @@
 	var/delay = VEHICLE_POWER_DELAY_CONSTANT / (total_power / total_mass)
 	if(wheel_capacity > 0 && total_mass > wheel_capacity)
 		delay *= total_mass / wheel_capacity
+	// Each broken wheel drags the whole vehicle
+	if(functional_wheels > 0 && wheel_count > functional_wheels)
+		delay *= wheel_count / functional_wheels
 	return clamp(delay, VEHICLE_MIN_MOVEDELAY, VEHICLE_MAX_MOVEDELAY)
 
 /obj/vehicle/sealed/modular/proc/get_functional_engines()
@@ -210,17 +285,190 @@
 	SEND_SIGNAL(src, COMSIG_VEHICLE_OUT_OF_FUEL)
 	visible_message(span_warning("[src] sputters and dies."))
 
+//Maintenance
+
 /obj/vehicle/sealed/modular/attackby(obj/item/I, mob/user, params)
-	if(user.a_intent != INTENT_HARM)
-		if(istype(I, /obj/item/reagent_containers) && try_refuel(I, user))
-			return
-		var/datum/vehicle_part/cargo/trunk = get_cargo_part()
-		if(trunk && !is_occupant(user))
-			if(trunk.insert(I, user))
-				return
-		else if(!trunk && istype(I, /obj/item/reagent_containers))
+	if(user.a_intent == INTENT_HARM)
+		return ..()
+	if(I.tool_behaviour == TOOL_WELDER)
+		repair_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(I.tool_behaviour == TOOL_WRENCH)
+		unbolt_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/vehicle_part))
+		bolt_on(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(try_load_hardpoint(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/reagent_containers))
+		if(!try_refuel(I, user))
 			to_chat(user, span_warning("[I] has nothing [src] can burn."))
-			return
+		return STOP_ATTACK_PROC_CHAIN
+	var/datum/vehicle_part/cargo/trunk = get_cargo_part()
+	if(trunk && !is_occupant(user) && trunk.insert(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
+
+/// The part that most needs welding: the most damaged one, or the hull once every part is sound.
+/obj/vehicle/sealed/modular/proc/get_repair_target()
+	var/datum/vehicle_part/worst
+	for(var/datum/vehicle_part/part in parts)
+		if(part.integrity >= part.max_integrity)
+			continue
+		if(!worst || part.get_integrity_ratio() < worst.get_integrity_ratio())
+			worst = part
+	return worst
+
+/// Welds the most damaged part, or the hull when every part is sound. Returns how much was restored.
+/obj/vehicle/sealed/modular/proc/apply_repair(amount)
+	var/datum/vehicle_part/target = get_repair_target()
+	if(target)
+		return target.repair(amount)
+	. = min(amount, max_integrity - obj_integrity)
+	if(. > 0)
+		obj_integrity += .
+		update_icon()
+	else
+		. = 0
+
+/obj/vehicle/sealed/modular/proc/repair_with(obj/item/welder, mob/user)
+	if(!get_repair_target() && obj_integrity >= max_integrity)
+		to_chat(user, span_notice("[src] doesn't need any repairs."))
+		return
+	if(!welder.tool_start_check(user, 1))
+		return
+	user.visible_message(span_notice("[user] starts welding [src] back together."), span_notice("You start welding [src] back together."))
+	if(!welder.use_tool(src, user, 30, amount = 1, volume = 50))
+		return
+	if(!apply_repair(VEHICLE_REPAIR_AMOUNT))
+		return
+	to_chat(user, span_notice("You patch up [src]."))
+
+/// Bolts a loose part onto the vehicle, swapping out a broken part of the same kind if the slots are full.
+/obj/vehicle/sealed/modular/proc/bolt_on(obj/item/vehicle_part/item, mob/user)
+	if(!item.part)
+		return FALSE
+	if(is_occupant(user))
+		to_chat(user, span_warning("You can't work on [src] from the inside."))
+		return FALSE
+	var/list/spot = find_install_spot(item.part)
+	if(!spot)
+		to_chat(user, span_warning("There is nowhere on [src] to fit [item]."))
+		return FALSE
+	user.visible_message(span_notice("[user] starts fitting [item] onto [src]."), span_notice("You start fitting [item] onto [src]."))
+	if(!do_after(user, 30, target = src) || QDELETED(item) || !item.part)
+		return FALSE
+	if(!user.transferItemToLoc(item, src))
+		return FALSE
+	var/datum/vehicle_part/fitted = item.part
+	item.part = null
+	var/result = fit_part(fitted)
+	if(!result)
+		item.part = fitted
+		item.forceMove(drop_location())
+		to_chat(user, span_warning("[item] doesn't fit onto [src] any more."))
+		return FALSE
+	if(istype(result, /datum/vehicle_part))
+		var/datum/vehicle_part/old_part = result
+		var/obj/item/vehicle_part/old_item = old_part.create_item(drop_location())
+		to_chat(user, span_notice("You swap out the broken [old_item.name]."))
+	qdel(item)
+	to_chat(user, span_notice("You fit [fitted.name] onto [src]."))
+	return TRUE
+
+/// Lets a wrench pick one part to take off. Frames are only offered once nothing sits on them.
+/obj/vehicle/sealed/modular/proc/unbolt_with(obj/item/wrench, mob/user)
+	if(is_occupant(user))
+		to_chat(user, span_warning("You can't work on [src] from the inside."))
+		return
+	var/list/options = list()
+	for(var/datum/vehicle_part/part in parts)
+		if(part.slot == VPART_SLOT_FRAME && length(get_parts_at(part.x_offset, part.y_offset)) > 1)
+			continue
+		if(istype(part, /datum/vehicle_part/seat))
+			var/datum/vehicle_part/seat/seat = part
+			if(seat.get_occupant())
+				continue
+		options["[part.name] at [part.x_offset],[part.y_offset] ([part.get_condition_text()])"] = part
+	if(!length(options))
+		to_chat(user, span_warning("There is nothing that can be taken off [src] right now."))
+		return
+	var/choice = input(user, "Which part do you want to take off?", "Unbolt") as null|anything in options
+	var/datum/vehicle_part/chosen = options[choice]
+	if(!chosen || QDELETED(src) || !(chosen in parts) || !user.Adjacent(src))
+		return
+	user.visible_message(span_notice("[user] starts unbolting [chosen.name] from [src]."), span_notice("You start unbolting [chosen.name] from [src]."))
+	if(!wrench.use_tool(src, user, 40, volume = 50) || !(chosen in parts))
+		return
+	if(!remove_part(chosen))
+		to_chat(user, span_warning("[chosen.name] is stuck fast."))
+		return
+	var/obj/item/vehicle_part/item = chosen.create_item(drop_location())
+	user.put_in_hands(item)
+	to_chat(user, span_notice("You take [item] off [src]."))
+
+//Weapons
+
+/obj/vehicle/sealed/modular/proc/try_load_hardpoint(obj/item/I, mob/user)
+	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		if(weapon.reload(I, user))
+			return TRUE
+	return FALSE
+
+/// Fires every working hardpoint at the target for a gunner clicking from inside. Returns TRUE if the click was used.
+/obj/vehicle/sealed/modular/proc/gunner_click(mob/user, atom/target, params)
+	if(!(occupants[user] & VEHICLE_CONTROL_EQUIPMENT))
+		return FALSE
+	if(target == src || target == user || (target in src))
+		return FALSE
+	var/fired = FALSE
+	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		fired = weapon.fire(user, target, params) || fired
+	return TRUE
+
+//Wreckage
+
+/**
+ * Turns the vehicle into a wreck. Working parts come out at half condition at best, broken parts
+ * mostly don't survive, and frames are only recovered once everything on them is gone.
+ */
+/obj/vehicle/sealed/modular/proc/create_wreck()
+	DumpMobs()
+	for(var/datum/vehicle_part/part in parts)
+		part.on_vehicle_destroy(src)
+	var/obj/structure/vehicle_wreck/wreck = new(drop_location())
+	wreck.name = "wrecked [initial(name)]"
+	wreck.icon = wreck_icon
+	wreck.icon_state = wreck_icon_state
+	wreck.dir = dir
+	var/list/removal_order = list()
+	for(var/datum/vehicle_part/part in parts)
+		if(part.slot != VPART_SLOT_FRAME)
+			removal_order += part
+	removal_order += get_parts_by_slot(VPART_SLOT_FRAME)
+	for(var/datum/vehicle_part/part in removal_order)
+		var/keep = TRUE
+		if(!part.is_functional())
+			keep = prob(VEHICLE_SALVAGE_BROKEN_CHANCE)
+		var/was_functional = part.is_functional()
+		if(!remove_part(part, FALSE, TRUE))
+			continue
+		if(!keep)
+			qdel(part)
+			continue
+		if(was_functional)
+			part.integrity = min(part.integrity, max(1, round(part.max_integrity * VEHICLE_SALVAGE_INTEGRITY)))
+		else
+			part.integrity = 0
+		wreck.add_salvage(part)
+	if(!length(wreck.get_salvage()))
+		qdel(wreck)
+	return wreck
+
+/obj/vehicle/sealed/modular/deconstruct(disassembled = TRUE)
+	if(!disassembled && !QDELETED(src))
+		create_wreck()
 	return ..()
 
 /obj/vehicle/sealed/modular/attack_hand(mob/user)
@@ -337,7 +585,7 @@
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(!seat.is_functional() || !seat.is_free())
 			continue
-		if(!chosen || (seat.is_driver_seat() && !chosen.is_driver_seat()))
+		if(!chosen || seat.get_priority() > chosen.get_priority())
 			chosen = seat
 	if(!chosen)
 		return
@@ -349,6 +597,8 @@
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
+	if(engine_on && !driver_amount())
+		stop_engine()
 
 //Damage
 
@@ -408,8 +658,50 @@
 
 /obj/vehicle/sealed/modular/take_damage(damage_amount, damage_type = BRUTE, damage_flag = 0, sound_effect = 1, attack_dir, armour_penetration = 0, atom/attacked_by)
 	. = ..()
-	if(. && attack_dir)
+	if(!. || QDELETED(src))
+		return
+	if(attack_dir)
 		damage_part_from_direction(., attack_dir)
+		return
+	// Hits with no direction (explosions, fire) still rattle something loose
+	var/list/working = list()
+	for(var/datum/vehicle_part/part in parts)
+		if(part.is_functional() && part.slot != VPART_SLOT_FRAME)
+			working += part
+	if(length(working))
+		var/datum/vehicle_part/victim = pick(working)
+		victim.take_damage(. * 0.5)
+
+//Ramming
+
+/obj/vehicle/sealed/modular/Bump(atom/A)
+	. = ..()
+	if(!engine_on || world.time < next_ram_time || QDELETED(A) || isturf(A))
+		return
+	var/mob/living/driver
+	for(var/mob/living/rider in occupants)
+		if(occupants[rider] & VEHICLE_CONTROL_DRIVE)
+			driver = rider
+			break
+	if(!driver || driver.a_intent != INTENT_HARM)
+		return
+	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3)
+	if(isliving(A))
+		var/mob/living/victim = A
+		next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
+		victim.apply_damage(damage, BRUTE)
+		victim.DefaultCombatKnockdown(20)
+		log_combat(driver, victim, "rammed", src)
+		visible_message(span_danger("[src] slams into [victim]!"))
+	else if(isstructure(A) || ismachinery(A))
+		next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
+		var/obj/target = A
+		target.take_damage(damage * 2, BRUTE, "melee", FALSE)
+		visible_message(span_danger("[src] crashes into [A]!"))
+	else
+		return
+	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
+	take_damage(damage * 0.25, BRUTE, "melee", FALSE, get_dir(src, A))
 
 //Actions
 

@@ -64,14 +64,32 @@
 		list(/datum/vehicle_part/armor, 0, 1),
 	)
 
+/// Stripped-down buggies are sold with the driver's seat only: no passenger seat and no trunk
+#define BUGGY_UNEQUIPPED_SKIPS list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo/buggy)
+/// Armed buggies swap the passenger seat for a gunner's seat and a mounted weapon, and carry no trunk
+#define BUGGY_ARMED_SKIPS list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo/buggy)
+#define BUGGY_ARMED_EXTRAS list(list(/datum/vehicle_part/seat/gunner, 1, 1), list(/datum/vehicle_part/hardpoint/scattershot, 1, 1))
+
+/obj/vehicle/sealed/modular/buggy/unequipped
+	skip_part_types = BUGGY_UNEQUIPPED_SKIPS
+
 /obj/vehicle/sealed/modular/buggy/dune
 	icon_state = "buggydune"
+
+/obj/vehicle/sealed/modular/buggy/dune/unequipped
+	skip_part_types = BUGGY_UNEQUIPPED_SKIPS
 
 /obj/vehicle/sealed/modular/buggy/red
 	icon_state = "buggyred"
 
+/obj/vehicle/sealed/modular/buggy/red/unequipped
+	skip_part_types = BUGGY_UNEQUIPPED_SKIPS
+
 /obj/vehicle/sealed/modular/buggy/blue
 	icon_state = "buggyblue"
+
+/obj/vehicle/sealed/modular/buggy/blue/unequipped
+	skip_part_types = BUGGY_UNEQUIPPED_SKIPS
 
 /obj/vehicle/sealed/modular/buggy/flamme
 	icon_state = "buggyflame"
@@ -81,6 +99,14 @@
 	desc = "A light vehicle, not very powerful or solid, running on fuel. This one has been recolored by the Rangers."
 	icon = 'icons/mecha/hanlonbuggy.dmi'
 	icon_state = "hanlonbuggy"
+
+/obj/vehicle/sealed/modular/buggy/ranger/armed
+	name = "\improper Vet Ranger buggy with gunner"
+	desc = "A light vehicle painted in Ranger colors, with a scattershot cannon bolted on for the passenger to use."
+	icon = 'icons/mecha/buggyrangergun.dmi'
+	icon_state = "rangergun"
+	skip_part_types = BUGGY_ARMED_SKIPS
+	extra_parts = BUGGY_ARMED_EXTRAS
 
 /obj/vehicle/sealed/modular/buggy/legion
 	name = "\improper Legion chariot"
@@ -107,3 +133,15 @@
 		list(/datum/vehicle_part/armor, 0, 1),
 		list(/datum/vehicle_part/armor, 1, 1),
 	)
+
+/obj/vehicle/sealed/modular/buggy/legion/armed
+	name = "\improper Legion chariot with gunner"
+	desc = "A Legion chariot with a scattershot cannon bolted on for the passenger to use."
+	icon = 'icons/mecha/buggy-legiongun.dmi'
+	icon_state = "legiongun"
+	skip_part_types = BUGGY_ARMED_SKIPS
+	extra_parts = BUGGY_ARMED_EXTRAS
+
+#undef BUGGY_UNEQUIPPED_SKIPS
+#undef BUGGY_ARMED_SKIPS
+#undef BUGGY_ARMED_EXTRAS

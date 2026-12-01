@@ -26201,7 +26201,7 @@
 /turf/open/floor/f13/wood,
 /area/f13/building)
 "fdT" = (
-/obj/mecha/working/normalvehicle/buggy/ranger/loaded,
+/obj/vehicle/sealed/modular/buggy/ranger,
 /turf/open/indestructible/ground/outside/road{
 	icon_state = "verticalinnermain1"
 	},
@@ -39045,7 +39045,7 @@
 /obj/effect/decal/marking{
 	icon_state = "dottedverticalcorroded"
 	},
-/obj/mecha/combat/combatvehicle/buggy/rangerarmed/loaded,
+/obj/vehicle/sealed/modular/buggy/ranger/armed,
 /turf/open/indestructible/ground/outside/road{
 	icon_state = "horizontalbottombordertop0"
 	},
@@ -65820,7 +65820,7 @@
 /turf/open/floor/plasteel/f13/vault_floor/dark,
 /area/f13/building/hospital)
 "wBw" = (
-/obj/mecha/working/normalvehicle/buggy/loaded,
+/obj/vehicle/sealed/modular/buggy,
 /turf/open/indestructible/ground/outside/road{
 	icon_state = "verticalleftborderright0"
 	},

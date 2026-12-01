@@ -1,0 +1,124 @@
+/// A vehicle part taken off a vehicle, or found loose. Use it on a vehicle to bolt it back on.
+/obj/item/vehicle_part
+	name = "vehicle part"
+	desc = "A part for a vehicle."
+	icon = 'icons/obj/stock_parts.dmi'
+	icon_state = "complex_gearwork"
+	w_class = WEIGHT_CLASS_BULKY
+	/// Spawns a fresh part of this type when no part is handed over
+	var/part_type
+	var/datum/vehicle_part/part
+
+/obj/item/vehicle_part/Initialize(mapload, datum/vehicle_part/stored_part)
+	. = ..()
+	if(stored_part)
+		part = stored_part
+	else if(part_type)
+		part = new part_type
+	if(part)
+		name = part.name
+		desc = part.desc
+		icon = part.item_icon
+		icon_state = part.item_icon_state
+		w_class = part.mass >= 100 ? WEIGHT_CLASS_HUGE : WEIGHT_CLASS_BULKY
+
+/obj/item/vehicle_part/Destroy()
+	QDEL_NULL(part)
+	return ..()
+
+/obj/item/vehicle_part/examine(mob/user)
+	. = ..()
+	if(part)
+		. += span_notice("[part.get_condition_text()].")
+		if(part.integrity < part.max_integrity)
+			. += span_notice("It could be repaired with a <b>welding tool</b>.")
+
+/obj/item/vehicle_part/attackby(obj/item/I, mob/user, params)
+	if(part && I.tool_behaviour == TOOL_WELDER && user.a_intent != INTENT_HARM)
+		repair_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
+
+/obj/item/vehicle_part/proc/repair_with(obj/item/welder, mob/user)
+	if(part.integrity >= part.max_integrity)
+		to_chat(user, span_notice("[src] doesn't need any repairs."))
+		return
+	if(!welder.tool_start_check(user, 1))
+		return
+	user.visible_message(span_notice("[user] starts welding [src] back into shape."), span_notice("You start welding [src] back into shape."))
+	if(!welder.use_tool(src, user, 30, amount = 1, volume = 50) || !part)
+		return
+	part.repair(VEHICLE_REPAIR_AMOUNT)
+	to_chat(user, span_notice("You weld [src]. [part.get_condition_text()]."))
+
+/// What is left of a destroyed vehicle. Its surviving parts can be pulled out with a wrench.
+/obj/structure/vehicle_wreck
+	name = "vehicle wreck"
+	desc = "The burnt-out remains of a vehicle."
+	icon = 'icons/obj/structures/rubish.dmi'
+	icon_state = "car_rubish17"
+	density = TRUE
+	anchored = FALSE
+	resistance_flags = INDESTRUCTIBLE
+
+/obj/structure/vehicle_wreck/Destroy()
+	var/turf/drop_turf = get_turf(src)
+	for(var/obj/item/vehicle_part/salvage in contents)
+		salvage.forceMove(drop_turf)
+	return ..()
+
+/obj/structure/vehicle_wreck/ex_act(severity, target)
+	return
+
+/obj/structure/vehicle_wreck/examine(mob/user)
+	. = ..()
+	var/list/salvage = get_salvage()
+	if(!length(salvage))
+		return
+	var/list/names = list()
+	for(var/obj/item/vehicle_part/item in salvage)
+		names += item.name
+	. += span_notice("Salvageable with a <b>wrench</b>: [names.Join(", ")].")
+
+/obj/structure/vehicle_wreck/proc/get_salvage()
+	. = list()
+	for(var/obj/item/vehicle_part/item in contents)
+		. += item
+
+/// Takes ownership of a part that has been removed from its vehicle.
+/obj/structure/vehicle_wreck/proc/add_salvage(datum/vehicle_part/part)
+	return part.create_item(src)
+
+/// Moves one part out of the wreck. The wreck is cleared away once nothing is left in it.
+/obj/structure/vehicle_wreck/proc/salvage_part(obj/item/vehicle_part/item)
+	if(!(item in contents))
+		return FALSE
+	item.forceMove(drop_location())
+	if(!length(get_salvage()))
+		visible_message(span_notice("There is nothing left worth taking from [src]."))
+		qdel(src)
+	return TRUE
+
+/obj/structure/vehicle_wreck/attackby(obj/item/I, mob/user, params)
+	if(I.tool_behaviour == TOOL_WRENCH && user.a_intent != INTENT_HARM)
+		salvage_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
+
+/obj/structure/vehicle_wreck/proc/salvage_with(obj/item/wrench, mob/user)
+	var/list/options = list()
+	for(var/obj/item/vehicle_part/item in get_salvage())
+		options["[item.name] ([item.part.get_condition_text()])"] = item
+	if(!length(options))
+		to_chat(user, span_warning("There is nothing left to salvage."))
+		return
+	var/choice = input(user, "Which part do you want to pull out?", "Salvage") as null|anything in options
+	var/obj/item/vehicle_part/chosen = options[choice]
+	if(!chosen || QDELETED(src) || !(chosen in contents) || !user.Adjacent(src))
+		return
+	user.visible_message(span_notice("[user] starts pulling [chosen] out of [src]."), span_notice("You start pulling [chosen] out of [src]."))
+	if(!wrench.use_tool(src, user, 40, volume = 50) || !(chosen in contents))
+		return
+	user.visible_message(span_notice("[user] pulls [chosen] out of [src]."), span_notice("You pull [chosen] out of [src]."))
+	salvage_part(chosen)
+	user.put_in_hands(chosen)

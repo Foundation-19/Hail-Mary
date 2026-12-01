@@ -39,7 +39,11 @@
 /datum/component/construction/mecha/spawn_result()
 	if(!result)
 		return
-	// Remove default mech power cell, as we replace it with a new one.
+	if(ispath(result, /obj/vehicle))
+		var/obj/vehicle/built = new result(drop_location())
+		SSblackbox.record_feedback("tally", "mechas_created", 1, built.name)
+		QDEL_NULL(parent)
+		return
 	var/obj/mecha/M = new result(drop_location())
 	QDEL_NULL(M.fuel_holder)
 
@@ -4126,7 +4130,7 @@
 	)
 
 /datum/component/construction/mecha/normalvehicle/buggy
-	result = /obj/mecha/working/normalvehicle/buggy/loaded
+	result = /obj/vehicle/sealed/modular/buggy
 	base_icon = "car"
 	steps = list(
 		//1

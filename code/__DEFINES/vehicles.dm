@@ -3,6 +3,7 @@
 #define VEHICLE_CONTROL_PERMISSION 1
 #define VEHICLE_CONTROL_DRIVE 2
 #define VEHICLE_CONTROL_KIDNAPPED 4 //Can't leave vehicle voluntarily, has to resist.
+#define VEHICLE_CONTROL_EQUIPMENT 8 //Can fire the vehicle's hardpoints.
 
 
 //Car trait flags
@@ -16,6 +17,7 @@
 #define VPART_SLOT_SEAT "seat"
 #define VPART_SLOT_ARMOR "armor"
 #define VPART_SLOT_CARGO "cargo"
+#define VPART_SLOT_HARDPOINT "hardpoint"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.
@@ -25,6 +27,11 @@
 #define VEHICLE_MIN_MOVEDELAY 0.5
 #define VEHICLE_MAX_MOVEDELAY 10
 #define VEHICLE_FUEL_MASS 0.1 //mass of one unit of fuel
+#define VEHICLE_REPAIR_AMOUNT 25 //integrity restored by one welder pass
+#define VEHICLE_RAM_COOLDOWN 15
+#define VEHICLE_RAM_DAMAGE 12 //damage dealt to whatever is rammed, before the vehicle's mass factor
+#define VEHICLE_SALVAGE_BROKEN_CHANCE 25 //percent chance a broken part survives a wrecked vehicle
+#define VEHICLE_SALVAGE_INTEGRITY 0.5 //most integrity (as a fraction) a part keeps when salvaged from a wreck
 
 //Modular vehicle signals
 #define COMSIG_VEHICLE_PART_INSTALLED "vehicle_part_installed" //from base of /obj/vehicle/sealed/modular/install_part(): (datum/vehicle_part/part)
@@ -36,3 +43,4 @@
 #define COMSIG_VEHICLE_ENGINE_STARTED "vehicle_engine_started"
 #define COMSIG_VEHICLE_ENGINE_STOPPED "vehicle_engine_stopped"
 #define COMSIG_VEHICLE_OUT_OF_FUEL "vehicle_out_of_fuel"
+#define COMSIG_VEHICLE_HARDPOINT_FIRED "vehicle_hardpoint_fired" //from /datum/vehicle_part/hardpoint/fire(): (datum/vehicle_part/hardpoint/weapon, atom/target)
