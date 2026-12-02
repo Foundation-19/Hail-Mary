@@ -968,21 +968,20 @@
 /obj/vehicle/sealed/modular/vehicle_move(direction)
 	var/facing = dir
 	var/turf/vacated = get_turf(src)
-	var/steered = steers_by_wheel() && !inertia_step
+	var/steered = steers_by_wheel()
 	var/pedal_down = !inertia_step && !cruise_speed
-	var/stationary = get_speed_fraction() <= 0
 	var/turn_angle = 0
-	var/heading = facing
+	var/list/steer
 	if(steered)
-		var/travel = get_travel_dir()
-		var/angle = get_steer_angle(direction, travel)
-		if(abs(angle) > 90)
+		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheel unwinds
+		if(!inertia_step && abs(get_heading_error(dir2angle(direction), get_travel_angle())) > 90)
 			brake_input(get_driver())
 			return FALSE
-		var/swing = turn_wheel(angle)
-		turn_angle = abs(swing) * 45
-		direction = swing ? turn(travel, -45 * swing) : travel
-		heading = gear == VGEAR_REVERSE ? turn(direction, 180) : direction
+		if(lastmove + movedelay > world.time)
+			return FALSE
+		steer = plan_steer_step(inertia_step ? null : direction)
+		direction = steer[1]
+		turn_angle = steer[5]
 	var/turf/destination = get_step(src, direction)
 	var/top_delay = movedelay
 	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
@@ -1004,14 +1003,18 @@
 		if(lastmove == last_attempt)
 			return
 		if(steered || inertia_step || strafing)
-			setDir(stationary && turn_angle ? heading : facing)
+			setDir(facing)
 		if(has_transmission)
 			crash_stop()
 		return
-	if(strafing || inertia_step)
+	if(steered)
+		nose_angle = steer[2]
+		steer_err_x = steer[3]
+		steer_err_y = steer[4]
+		setDir(angle2dir(nose_angle))
+		lean_to_nose(step_delay)
+	else if(strafing || inertia_step)
 		setDir(facing)
-	else if(steered)
-		setDir(heading)
 	finish_drive_step(direction, step_delay, next_frac, turn_angle)
 	if(!inertia_step || cruise_speed)
 		burn_fuel(0, TRUE)

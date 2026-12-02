@@ -9,7 +9,11 @@
  * its own momentum: in gear the engine drags it down, in Neutral it coasts, and the brake (a key pointing back the way
  * it is going) stops it quicker. Cruise control holds a speed with no key held.
  *
- * Steering works like a car's. The vehicle turns 45 degrees a tile toward the key, and can't turn on the spot. A key
+ * Steering works like a car's. A key points the way the driver wants to go, and the driver winds the wheel toward it a
+ * little more with each tile, less the nearer the nose gets, and lets it back as the nose comes round. The nose swings
+ * by the wheel's angle every tile, so the vehicle drives a smooth arc rather than snapping between directions; the
+ * wheel is worth less at speed and in the mud, and the vehicle can't turn on the spot. Tiles are laid along the exact
+ * heading, so a nose between two directions alternates between them, and the sprite leans the rest of the way. A key
  * pointing back the way it came brakes instead of reversing, so back up by shifting into Reverse. Reversing keeps the
  * nose where it is.
  *
@@ -44,8 +48,13 @@
 	var/last_travel_dir
 	/// Where the steering wheel is, from -VEHICLE_WHEEL_LOCK (full left) to VEHICLE_WHEEL_LOCK (full right)
 	var/steer_wheel = 0
-	/// Turn built up under the wheel that hasn't yet swung the vehicle to its next 45 degree heading
-	var/steer_accum = 0
+	/// Exactly where the nose points, in degrees clockwise from north. The vehicle's dir is this rounded to the nearest of the eight directions
+	var/nose_angle
+	/// How far the path actually driven has fallen behind the path the nose asked for, in tiles
+	var/steer_err_x = 0
+	var/steer_err_y = 0
+	/// How readily this vehicle turns: long, heavy ones swing their noses round more slowly
+	var/steer_agility = 1
 	/// Everyone shoving the vehicle along in Neutral, and when each last put a shoulder to it
 	var/list/pushers
 	var/rev_until = 0
@@ -621,29 +630,74 @@
 /obj/vehicle/sealed/modular/proc/get_steer_angle(direction, reference)
 	return ((dir2angle(direction) - dir2angle(reference) + 540) % 360) - 180
 
-/// Moves the wheel toward the angle a key points at (clockwise is positive), taking up the slack at VEHICLE_WHEEL_RATE and letting go straight away.
-/// Returns 1 or -1 if enough turn has built up to swing the vehicle round 45 degrees to the right or left, otherwise 0.
-/obj/vehicle/sealed/modular/proc/turn_wheel(angle)
-	var/target = round(clamp(angle, -90, 90) / 90 * VEHICLE_WHEEL_LOCK)
-	if(abs(target) < abs(steer_wheel) && target * steer_wheel >= 0)
+/// How far round from one heading to another, in degrees from -180 to 180, with clockwise as positive
+/obj/vehicle/sealed/modular/proc/get_heading_error(target, reference)
+	var/error = SIMPLIFY_DEGREES(target - reference)
+	return error > 180 ? error - 360 : error
+
+/// Exactly where the nose points. If something else turned the vehicle, the nose is taken to point straight along the direction it was left facing.
+/obj/vehicle/sealed/modular/proc/get_nose_angle()
+	if(isnull(nose_angle) || angle2dir(nose_angle) != dir)
+		nose_angle = dir2angle(dir) || 0
+		steer_err_x = 0
+		steer_err_y = 0
+	return nose_angle
+
+/// The exact heading the vehicle travels along: the way the nose points in Drive, the opposite in Reverse
+/obj/vehicle/sealed/modular/proc/get_travel_angle()
+	return SIMPLIFY_DEGREES(get_nose_angle() + (gear == VGEAR_REVERSE ? 180 : 0))
+
+/// How far the nose swings in a tile at the wheel's full lock, given how fast the vehicle is going and how well the wheels grip
+/obj/vehicle/sealed/modular/proc/get_yaw_per_tile()
+	return VEHICLE_YAW_PER_TILE * steer_agility * (1 - VEHICLE_STEER_SPEED_LOCK * get_speed_fraction()) * (0.4 + 0.6 * get_drive_traction())
+
+/// Moves the wheel toward a notch. The driver takes up the slack at VEHICLE_WHEEL_RATE and eases off at once;
+/// with their hands off, the wheel straightens by itself at VEHICLE_WHEEL_RETURN.
+/obj/vehicle/sealed/modular/proc/move_wheel(target, hands_off = FALSE)
+	if(hands_off)
+		steer_wheel += clamp(target - steer_wheel, -VEHICLE_WHEEL_RETURN, VEHICLE_WHEEL_RETURN)
+	else if(abs(target) < abs(steer_wheel) && target * steer_wheel >= 0)
 		steer_wheel = target
 	else
 		steer_wheel += clamp(target - steer_wheel, -VEHICLE_WHEEL_RATE, VEHICLE_WHEEL_RATE)
-	if(!steer_wheel || steer_accum * steer_wheel < 0)
-		steer_accum = 0
-	if(!steer_wheel)
-		return 0
-	steer_accum += steer_wheel
-	if(abs(steer_accum) < VEHICLE_WHEEL_LOCK)
-		return 0
-	var/swing = steer_accum > 0 ? 1 : -1
-	steer_accum -= swing * VEHICLE_WHEEL_LOCK
-	return swing
 
-/// Straightens the wheel
+/**
+ * Turns the wheel and works out where the next tile goes, without moving anything. The key is the direction the driver
+ * is holding, or null with their hands off the wheel. Returns list(direction, new nose angle, error x, error y, yaw).
+ *
+ * The wheel is wound toward the key in proportion to how far off it the vehicle is travelling, so a held key brings
+ * the nose round in a smooth arc and the wheel unwinds as it gets there. The nose swings by the wheel's angle, and the
+ * tile is whichever of the eight directions keeps the vehicle closest to the path that heading asked for.
+ */
+/obj/vehicle/sealed/modular/proc/plan_steer_step(key_direction)
+	var/nose = get_nose_angle()
+	if(isnull(key_direction))
+		move_wheel(0, TRUE)
+	else
+		var/off_key = get_heading_error(dir2angle(key_direction), get_travel_angle())
+		move_wheel(round(clamp(off_key / VEHICLE_WHEEL_FULL_ANGLE, -1, 1) * VEHICLE_WHEEL_LOCK, 1))
+	var/yaw = get_yaw_per_tile() * steer_wheel / VEHICLE_WHEEL_LOCK
+	nose = SIMPLIFY_DEGREES(nose + yaw)
+	var/travel = SIMPLIFY_DEGREES(nose + (gear == VGEAR_REVERSE ? 180 : 0))
+	var/err_x = steer_err_x + sin(travel)
+	var/err_y = steer_err_y + cos(travel)
+	var/step_dir = angle2dir(90 - ATAN2(err_x, err_y))
+	// A diagonal tile is a unit of distance along its diagonal, not a unit along each axis
+	var/step_x = (step_dir & EAST) ? 1 : ((step_dir & WEST) ? -1 : 0)
+	var/step_y = (step_dir & NORTH) ? 1 : ((step_dir & SOUTH) ? -1 : 0)
+	var/step_len = (step_x && step_y) ? 0.7071 : 1
+	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw))
+
+/// Straightens the wheel and forgets the line the vehicle was being kept to
 /obj/vehicle/sealed/modular/proc/centre_wheel()
 	steer_wheel = 0
-	steer_accum = 0
+	steer_err_x = 0
+	steer_err_y = 0
+
+/// Points the sprite along the exact nose angle: the dir is the nearest of the eight directions, and the sprite leans the rest of the way
+/obj/vehicle/sealed/modular/proc/lean_to_nose(time = 2)
+	var/lean = get_heading_error(get_nose_angle(), dir2angle(dir) || 0)
+	animate(src, transform = turn(matrix(), lean), time = time, flags = ANIMATION_PARALLEL)
 
 //Driving
 
@@ -669,8 +723,6 @@
 	last_travel_dir = direction
 	if(!inertia_step && !cruise_speed)
 		pedal = get_pedal_after_step()
-	if(inertia_step)
-		centre_wheel()
 	update_cruise_pedal()
 	schedule_coast(step_delay + VEHICLE_KEY_GRACE)
 	if(standing_start && isturf(loc))

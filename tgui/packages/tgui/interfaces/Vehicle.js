@@ -414,11 +414,12 @@ const GEAR_BUTTONS = [
   { gear: 'drive', label: 'D' },
 ];
 
-const WHEEL_NOTCH_WIDTH = 3;
+const WHEEL_NOTCH_WIDTH = 2;
 
-// (L------|------R): the wheel sits as a marker either side of the centre bar
+// (L--------|--------R): the wheel sits as a marker either side of the
+// centre bar
 const SteeringGauge = props => {
-  const { wheel = 0, lock = 4 } = props;
+  const { wheel = 0, lock = 8 } = props;
   const cells = [];
   for (let i = 0; i < (lock * 2 + 1) * WHEEL_NOTCH_WIDTH; i++) {
     cells.push('-');

@@ -34,6 +34,7 @@
 	wreck_icon_state = "derelict"
 	horn_sound = 'sound/f13machines/klaxon.ogg'
 	headlight_range = 5
+	steer_agility = 0.75
 
 /**
  * The NCR's troop truck.

@@ -1551,7 +1551,7 @@
 
 /// Real steps: the pedal, steering by angle, braking, reversing without turning round and rolling on
 /datum/unit_test/modular_vehicle_driving/Run()
-	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 4, run_loc_bottom_left.z)
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
 	car.add_fuel(/datum/reagent/fuel, 100)
@@ -1565,21 +1565,33 @@
 	TEST_ASSERT(car.speed_frac > 0 && car.pedal > 0, "Pulling away did not build any speed or press the pedal")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Going straight turned the vehicle")
 
-	// A key off to the side turns the wheel a little at a time, and the nose follows in 45 degree steps rather than snapping
+	// A key off to one side winds the wheel a little further with each tile, and the nose swings round in a smooth arc
 	car.lastmove = world.time - 1000
-	TEST_ASSERT(car.vehicle_move(EAST), "The vehicle would not steer")
-	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose swung round before the wheel had turned far enough")
+	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not steer")
 	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "The wheel did not turn a step toward the key")
-	TEST_ASSERT_EQUAL(car.x, here.x, "The vehicle slid sideways before the wheel had turned")
-	car.lastmove = world.time - 1000
-	TEST_ASSERT(car.vehicle_move(EAST), "The vehicle would not keep steering")
-	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A held sideways key did not swing the nose round")
-	TEST_ASSERT_EQUAL(car.x, here.x + 1, "A held sideways key did not carry the vehicle across")
-	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_LOCK, "A key at right angles did not put the wheel on full lock")
+	TEST_ASSERT(car.get_nose_angle() > 0 && car.get_nose_angle() < 20, "The first tile of steering did not swing the nose a little")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose snapped round before the wheel had turned far")
+	var/tiles = 1
+	while(car.dir != NORTHEAST && tiles < 10)
+		var/before = car.get_nose_angle()
+		car.lastmove = world.time - 1000
+		TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not keep steering")
+		TEST_ASSERT(car.get_nose_angle() > before && car.get_nose_angle() - before < VEHICLE_YAW_PER_TILE, "The nose did not swing smoothly")
+		tiles++
+	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A held key did not bring the nose round")
+	TEST_ASSERT(tiles >= 2, "The nose snapped round in a single tile")
+	// The wheel unwinds as the nose comes round to the key, which it settles on instead of overshooting
+	for(var/i in 1 to 8)
+		var/list/plan = car.plan_steer_step(NORTHEAST)
+		car.nose_angle = plan[2]
+		car.steer_err_x = plan[3]
+		car.steer_err_y = plan[4]
+		TEST_ASSERT(car.nose_angle < 55, "The nose overshot the key")
+	TEST_ASSERT(abs(car.steer_wheel) <= 1, "The wheel stayed wound after the nose came round")
+	TEST_ASSERT(abs(car.get_nose_angle() - 45) < 10, "The nose did not settle on the key")
+	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "Settling on the key turned the vehicle")
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not drive straight on")
-	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "A key straight ahead did not straighten the wheel")
-	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "Driving straight on turned the vehicle")
 
 	// The opposite key is the brake
 	var/old_x = car.x
