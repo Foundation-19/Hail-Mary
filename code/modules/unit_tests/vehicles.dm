@@ -542,6 +542,9 @@
 
 	TEST_ASSERT(bird.release_smoke(), "The smoke generator did not fire")
 	TEST_ASSERT(!bird.release_smoke(), "The smoke generator fired twice with no recharge")
+	// The screen is opaque and spreads on timers, so left alone it drifts into the tests that run after this one
+	for(var/obj/effect/particle_effect/smoke/cloud in range(7, bird))
+		qdel(cloud)
 
 	var/obj/vehicle/sealed/modular/vertibird/plain_bird = allocate(/obj/vehicle/sealed/modular/vertibird)
 	TEST_ASSERT(!plain_bird.toggle_landing(pilot), "A vehicle landed with nothing below it")
