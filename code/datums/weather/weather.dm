@@ -191,6 +191,10 @@
 	var/ground_contamination_rate = 0
 	/// Tame animals out in this weather go looking for cover
 	var/animals_seek_shelter = FALSE
+	/// Extra drag, in turf slowdown, this weather puts on a vehicle's wheels that lack grip
+	var/vehicle_drag = 0
+	/// Extra wear, as a multiple of the usual, that vehicle parts pick up under this weather
+	var/vehicle_wear = 0
 
 /// Every weather in full force over this atom right now
 /proc/get_active_weathers(atom/A)

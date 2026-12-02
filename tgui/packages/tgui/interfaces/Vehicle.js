@@ -1,0 +1,576 @@
+import { useBackend, useLocalState } from '../backend';
+import {
+  Box,
+  Button,
+  Flex,
+  Icon,
+  LabeledList,
+  NoticeBox,
+  ProgressBar,
+  Section,
+  Stack,
+  Tabs,
+  Tooltip,
+} from '../components';
+import { Window } from '../layouts';
+
+const SLOT_ICONS = {
+  frame: 'th-large',
+  engine: 'cogs',
+  fuel_tank: 'gas-pump',
+  wheel: 'circle-notch',
+  seat: 'chair',
+  armor: 'shield-alt',
+  cargo: 'box-open',
+  hardpoint: 'crosshairs',
+  door: 'door-open',
+  window: 'border-all',
+  hitch: 'link',
+  tool: 'wrench',
+  battery: 'car-battery',
+};
+
+const INTEGRITY_RANGES = {
+  good: [0.6, Infinity],
+  average: [0.3, 0.6],
+  bad: [-Infinity, 0.3],
+};
+
+const WEAR_RANGES_PERCENT = {
+  bad: [60, Infinity],
+  average: [30, 60],
+  good: [-Infinity, 30],
+};
+
+const scaleRanges = max => ({
+  good: INTEGRITY_RANGES.good.map(v => v * max),
+  average: INTEGRITY_RANGES.average.map(v => v * max),
+  bad: INTEGRITY_RANGES.bad.map(v => v * max),
+});
+
+const partRatio = part => (
+  part.maxIntegrity ? part.integrity / part.maxIntegrity : 0
+);
+
+const partColor = part => {
+  if (part.broken) {
+    return 'bad';
+  }
+  const ratio = partRatio(part);
+  if (ratio < 0.3) {
+    return 'bad';
+  }
+  return ratio < 0.6 ? 'average' : 'good';
+};
+
+const partHint = part => {
+  const hints = [];
+  if (part.broken) {
+    hints.push('Broken: weld it back together, or swap it for a spare.');
+  } else if (part.integrity < part.maxIntegrity) {
+    hints.push('Damaged: repair with a welding tool.');
+  }
+  if (part.worn && part.wear >= 10) {
+    hints.push('Worn: tune it up with a screwdriver.');
+  }
+  return hints.length ? hints.join(' ') : 'In good order.';
+};
+
+export const Vehicle = (props, context) => {
+  const { data } = useBackend(context);
+  const [tab, setTab] = useLocalState(context, 'vehicleTab', 'dashboard');
+  const { name, isOccupant, driveBlocker, needsService } = data;
+  const broken = data.parts.filter(part => part.broken).length;
+  return (
+    <Window
+      theme="fallout"
+      width={640}
+      height={620}
+      title={name}>
+      <Window.Content scrollable>
+        <Stack vertical>
+          <Stack.Item>
+            <Tabs>
+              <Tabs.Tab
+                icon="tachometer-alt"
+                selected={tab === 'dashboard'}
+                onClick={() => setTab('dashboard')}>
+                Dashboard
+              </Tabs.Tab>
+              <Tabs.Tab
+                icon="th"
+                selected={tab === 'chassis'}
+                onClick={() => setTab('chassis')}>
+                Chassis
+              </Tabs.Tab>
+              <Tabs.Tab
+                icon="sliders-h"
+                selected={tab === 'systems'}
+                onClick={() => setTab('systems')}>
+                Systems
+              </Tabs.Tab>
+              <Tabs.Tab
+                icon="tools"
+                selected={tab === 'maintenance'}
+                onClick={() => setTab('maintenance')}>
+                Maintenance
+                {(broken > 0 || needsService) && (
+                  <Icon
+                    ml={1}
+                    name="exclamation-triangle"
+                    color={broken > 0 ? 'bad' : 'average'} />
+                )}
+              </Tabs.Tab>
+            </Tabs>
+          </Stack.Item>
+          {!isOccupant && (
+            <Stack.Item>
+              <NoticeBox info>
+                You are looking over the vehicle from outside. Get in to
+                work the controls.
+              </NoticeBox>
+            </Stack.Item>
+          )}
+          {!!driveBlocker && !!isOccupant && (
+            <Stack.Item>
+              <NoticeBox warning>{driveBlocker}</NoticeBox>
+            </Stack.Item>
+          )}
+          <Stack.Item>
+            {tab === 'dashboard' && <Dashboard />}
+            {tab === 'chassis' && <Chassis />}
+            {tab === 'systems' && <Systems />}
+            {tab === 'maintenance' && <Maintenance />}
+          </Stack.Item>
+        </Stack>
+      </Window.Content>
+    </Window>
+  );
+};
+
+const Dashboard = (props, context) => {
+  const { data } = useBackend(context);
+  const {
+    engineOn,
+    speed,
+    mass,
+    power,
+    wheelCapacity,
+    wheels,
+    wheelCount,
+    wheelWear,
+    hullIntegrity,
+    hullMax,
+    fuels,
+    fuelAmount,
+    fuelCapacity,
+    usesElectrics,
+    batteryCharge,
+    batteryCapacity,
+    weather,
+    terrain,
+    terrainDrag,
+    towing,
+    towedBy,
+    occupants,
+    seats,
+  } = data;
+  return (
+    <Stack vertical>
+      <Stack.Item>
+        <Section title="Status">
+          <LabeledList>
+            <LabeledList.Item label="Engine">
+              <Box color={engineOn ? 'good' : 'bad'}>
+                <Icon name={engineOn ? 'power-off' : 'ban'} mr={1} />
+                {engineOn ? 'Running' : 'Off'}
+              </Box>
+            </LabeledList.Item>
+            <LabeledList.Item label="Speed">
+              {speed} tiles/s
+            </LabeledList.Item>
+            <LabeledList.Item label="Hull">
+              <ProgressBar
+                value={hullIntegrity}
+                minValue={0}
+                maxValue={hullMax}
+                ranges={scaleRanges(hullMax)}>
+                {Math.round(hullIntegrity)} / {hullMax}
+              </ProgressBar>
+            </LabeledList.Item>
+            <LabeledList.Item label="Fuel">
+              {fuelCapacity > 0 ? (
+                <ProgressBar
+                  value={fuelAmount}
+                  minValue={0}
+                  maxValue={fuelCapacity}
+                  color={fuelAmount < fuelCapacity * 0.15 ? 'bad' : 'good'}>
+                  {fuelAmount} / {fuelCapacity}
+                  {fuels.length > 0
+                    && ` (${fuels.map(f => `${f.amount} ${f.name}`)
+                      .join(', ')})`}
+                </ProgressBar>
+              ) : <Box color="label">No fuel tank</Box>}
+            </LabeledList.Item>
+            {!!usesElectrics && (
+              <LabeledList.Item label="Battery">
+                {batteryCapacity > 0 ? (
+                  <ProgressBar
+                    value={batteryCharge}
+                    minValue={0}
+                    maxValue={batteryCapacity}
+                    color={batteryCharge < batteryCapacity * 0.15
+                      ? 'bad' : 'good'}>
+                    {Math.round(batteryCharge)} / {batteryCapacity}
+                  </ProgressBar>
+                ) : <Box color="bad">No working battery</Box>}
+              </LabeledList.Item>
+            )}
+          </LabeledList>
+        </Section>
+      </Stack.Item>
+      <Stack.Item>
+        <Section title="Running Gear">
+          <LabeledList>
+            <LabeledList.Item label="Load">
+              <ProgressBar
+                value={mass}
+                minValue={0}
+                maxValue={Math.max(wheelCapacity, mass, 1)}
+                ranges={{
+                  good: [-Infinity, 0.8 * Math.max(wheelCapacity, 1)],
+                  average: [0.8 * Math.max(wheelCapacity, 1), wheelCapacity],
+                  bad: [wheelCapacity, Infinity],
+                }}>
+                {mass} / {wheelCapacity} kg
+              </ProgressBar>
+            </LabeledList.Item>
+            <LabeledList.Item label="Engine power">{power}</LabeledList.Item>
+            <LabeledList.Item label="Wheels">
+              <Box color={wheels < wheelCount ? 'average' : 'good'}>
+                {wheels} of {wheelCount} working
+              </Box>
+            </LabeledList.Item>
+            <LabeledList.Item label="Tyre wear">
+              <ProgressBar
+                value={wheelWear}
+                minValue={0}
+                maxValue={100}
+                ranges={WEAR_RANGES_PERCENT} />
+            </LabeledList.Item>
+            <LabeledList.Item label="Ground">
+              {terrain}
+              {terrainDrag > 1 && (
+                <Box as="span" color="average" ml={1}>
+                  (x{terrainDrag} slower)
+                </Box>
+              )}
+            </LabeledList.Item>
+            {weather.length > 0 && (
+              <LabeledList.Item label="Weather">
+                <Box color="average">{weather.join(', ')}</Box>
+              </LabeledList.Item>
+            )}
+            {(!!towing || !!towedBy) && (
+              <LabeledList.Item label="Towing">
+                {towing ? `Hauling ${towing}` : `Hitched to ${towedBy}`}
+              </LabeledList.Item>
+            )}
+          </LabeledList>
+        </Section>
+      </Stack.Item>
+      <Stack.Item>
+        <Section title={`Occupants (${occupants.length}/${seats})`}>
+          {occupants.length === 0 && <Box color="label">Nobody inside.</Box>}
+          {occupants.map(rider => (
+            <Box key={rider.name}>
+              <Icon
+                name={rider.driver ? 'user-cog' : 'user'}
+                mr={1} />
+              {rider.name}
+              {!!rider.driver && ' (driver)'}
+              {!!rider.gunner && !rider.driver && ' (gunner)'}
+            </Box>
+          ))}
+        </Section>
+      </Stack.Item>
+    </Stack>
+  );
+};
+
+const Chassis = (props, context) => {
+  const { data } = useBackend(context);
+  const { parts } = data;
+  if (!parts.length) {
+    return <NoticeBox>Nothing is bolted to this vehicle.</NoticeBox>;
+  }
+  const xs = parts.map(part => part.x);
+  const ys = parts.map(part => part.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const rows = [];
+  // The front of the vehicle is drawn at the top
+  for (let y = maxY; y >= minY; y--) {
+    const cells = [];
+    for (let x = minX; x <= maxX; x++) {
+      cells.push(parts.filter(part => part.x === x && part.y === y));
+    }
+    rows.push(cells);
+  }
+  return (
+    <Section title="Chassis (front at the top)">
+      <Box textAlign="center">
+        {rows.map((cells, rowIndex) => (
+          <Flex key={rowIndex} justify="center">
+            {cells.map((cell, cellIndex) => (
+              <Flex.Item key={cellIndex} m={0.5}>
+                <ChassisCell parts={cell} />
+              </Flex.Item>
+            ))}
+          </Flex>
+        ))}
+      </Box>
+    </Section>
+  );
+};
+
+const ChassisCell = props => {
+  const { parts } = props;
+  if (!parts.length) {
+    return <Box width="130px" height="96px" />;
+  }
+  const worst = parts.reduce((a, b) => (partRatio(a) <= partRatio(b) ? a : b));
+  return (
+    <Box
+      width="130px"
+      minHeight="96px"
+      p={0.5}
+      style={{
+        'border': '2px solid rgba(255, 255, 255, 0.25)',
+        'border-radius': '4px',
+        'background-color': 'rgba(0, 0, 0, 0.35)',
+      }}>
+      {parts.map(part => (
+        <Tooltip
+          key={part.ref}
+          content={`${part.name}: ${part.integrity}/${part.maxIntegrity}`
+            + `${part.worn ? `, ${part.wear}% worn` : ''}`}>
+          <Box
+            inline
+            m={0.3}
+            px={0.7}
+            py={0.3}
+            color={partColor(part)}
+            style={{
+              'border': '1px solid currentColor',
+              'border-radius': '3px',
+            }}>
+            <Icon name={SLOT_ICONS[part.slot] || 'cog'} />
+          </Box>
+        </Tooltip>
+      ))}
+      <Box fontSize="10px" color={partColor(worst)} mt={0.5}>
+        {worst.broken ? `${worst.name} broken` : `${Math.round(
+          partRatio(worst) * 100)}% integrity`}
+      </Box>
+    </Box>
+  );
+};
+
+const Systems = (props, context) => {
+  const { act, data } = useBackend(context);
+  const {
+    isDriver,
+    isOccupant,
+    engineOn,
+    hasHeadlights,
+    headlightsOn,
+    usesElectrics,
+    electricDraw,
+    hasDoors,
+    doorsOpen,
+    doorsLocked,
+    towing,
+    canHitch,
+    turrets,
+  } = data;
+  return (
+    <Stack vertical>
+      <Stack.Item>
+        <Section title="Controls">
+          <LabeledList>
+            <LabeledList.Item label="Engine">
+              <Button
+                icon="power-off"
+                selected={engineOn}
+                disabled={!isDriver}
+                content={engineOn ? 'Switch off' : 'Start'}
+                onClick={() => act('engine')} />
+            </LabeledList.Item>
+            {!!hasHeadlights && (
+              <LabeledList.Item label="Headlights">
+                <Button
+                  icon="lightbulb"
+                  selected={headlightsOn}
+                  disabled={!isDriver}
+                  content={headlightsOn ? 'On' : 'Off'}
+                  onClick={() => act('headlights')} />
+                {!!usesElectrics && headlightsOn && (
+                  <Box as="span" color="label" ml={1}>
+                    drawing {electricDraw}/s
+                  </Box>
+                )}
+              </LabeledList.Item>
+            )}
+            {!!hasDoors && (
+              <LabeledList.Item label="Doors">
+                <Button
+                  icon={doorsOpen ? 'door-open' : 'door-closed'}
+                  disabled={doorsLocked}
+                  content={doorsOpen ? 'Close' : 'Open'}
+                  onClick={() => act('doors')} />
+                <Button
+                  icon={doorsLocked ? 'lock' : 'lock-open'}
+                  selected={doorsLocked}
+                  disabled={!isOccupant}
+                  content={doorsLocked ? 'Locked' : 'Unlocked'}
+                  onClick={() => act('locks')} />
+              </LabeledList.Item>
+            )}
+            {!!canHitch && (
+              <LabeledList.Item label="Tow hitch">
+                <Button
+                  icon="link"
+                  selected={!!towing}
+                  disabled={!isDriver}
+                  content={towing ? 'Unhitch' : 'Hitch nearby'}
+                  onClick={() => act('hitch')} />
+              </LabeledList.Item>
+            )}
+          </LabeledList>
+        </Section>
+      </Stack.Item>
+      <Stack.Item>
+        <Section title="Turrets">
+          {turrets.length === 0 && (
+            <Box color="label">No auto-turrets fitted.</Box>
+          )}
+          {turrets.map(turret => (
+            <LabeledList key={turret.ref}>
+              <LabeledList.Item label={turret.name}>
+                <Button
+                  icon="crosshairs"
+                  color={turret.armed ? 'bad' : 'default'}
+                  selected={turret.armed}
+                  disabled={!isDriver || turret.broken}
+                  content={turret.armed ? 'Armed' : 'Safe'}
+                  onClick={() => act('turret', { ref: turret.ref })} />
+                <Box as="span" color="label" ml={1}>
+                  {turret.broken
+                    ? 'wrecked'
+                    : `${turret.ammo}/${turret.maxAmmo} rounds`}
+                </Box>
+              </LabeledList.Item>
+            </LabeledList>
+          ))}
+          {turrets.length > 0 && (
+            <Box color="label" mt={1}>
+              Armed turrets shoot hostile creatures on their own, and spend
+              battery charge with every shot.
+            </Box>
+          )}
+        </Section>
+      </Stack.Item>
+    </Stack>
+  );
+};
+
+const Maintenance = (props, context) => {
+  const { data } = useBackend(context);
+  const { parts, needsService, weatherWear, weather } = data;
+  const list = parts
+    .filter(part => part.slot !== 'frame')
+    .sort((a, b) => partRatio(a) - partRatio(b));
+  return (
+    <Stack vertical>
+      {needsService && (
+        <Stack.Item>
+          <NoticeBox warning>
+            Some parts are worn. Use a screwdriver on the vehicle to tune up
+            the worst of them.
+          </NoticeBox>
+        </Stack.Item>
+      )}
+      {weather.length > 0 && (
+        <Stack.Item>
+          <NoticeBox warning>
+            The {weather.join(', ')} is wearing the parts down
+            {weatherWear > 0 && ` ${Math.round(weatherWear * 100)}% faster`}.
+          </NoticeBox>
+        </Stack.Item>
+      )}
+      <Stack.Item>
+        <Section title="Parts, worst first">
+          {list.map(part => (
+            <Box key={part.ref} mb={1}>
+              <Flex align="center">
+                <Flex.Item grow={1}>
+                  <Icon name={SLOT_ICONS[part.slot] || 'cog'} mr={1} />
+                  <b>{part.name}</b>
+                  <Box as="span" color="label" ml={1}>
+                    ({part.x}, {part.y})
+                  </Box>
+                </Flex.Item>
+                <Flex.Item width="55%">
+                  <ProgressBar
+                    value={part.integrity}
+                    minValue={0}
+                    maxValue={part.maxIntegrity}
+                    ranges={scaleRanges(part.maxIntegrity)}>
+                    {part.broken
+                      ? 'Broken'
+                      : `${part.integrity} / ${part.maxIntegrity}`}
+                  </ProgressBar>
+                </Flex.Item>
+              </Flex>
+              {!!part.worn && (
+                <Flex align="center">
+                  <Flex.Item grow={1} color="label" pl={3}>
+                    Wear
+                  </Flex.Item>
+                  <Flex.Item width="55%">
+                    <ProgressBar
+                      value={part.wear}
+                      minValue={0}
+                      maxValue={100}
+                      ranges={WEAR_RANGES_PERCENT}>
+                      {part.wear}%
+                    </ProgressBar>
+                  </Flex.Item>
+                </Flex>
+              )}
+              {part.meterLabel && (
+                <Flex align="center">
+                  <Flex.Item grow={1} color="label" pl={3}>
+                    {part.meterLabel}
+                  </Flex.Item>
+                  <Flex.Item width="55%">
+                    <ProgressBar
+                      value={part.meter}
+                      minValue={0}
+                      maxValue={Math.max(part.meterMax, 1)} />
+                  </Flex.Item>
+                </Flex>
+              )}
+              <Box color="label" pl={3} fontSize="11px">
+                {partHint(part)}
+              </Box>
+            </Box>
+          ))}
+        </Section>
+      </Stack.Item>
+    </Stack>
+  );
+};

@@ -378,6 +378,65 @@
 
 //Core parts
 
+/datum/crafting_recipe/carpart/battery
+	name = "Modular Battery"
+	result = /obj/item/vehicle_part/battery
+	reqs = list(/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/crafting/metalparts = 2,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH)
+	time = 50
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/heavy_battery
+	name = "Modular Heavy Battery"
+	result = /obj/item/vehicle_part/heavy_battery
+	reqs = list(/obj/item/vehicle_part/battery = 2,
+	/obj/item/stack/crafting/goodparts = 2,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/electric_motor
+	name = "Modular Electric Motor"
+	result = /obj/item/vehicle_part/electric_motor
+	reqs = list(/obj/item/stack/crafting/metalparts = 6,
+	/obj/item/stack/crafting/goodparts = 4,
+	/obj/item/stack/cable_coil = 10)
+	tools = list(TOOL_WORKBENCH, TOOL_SCREWDRIVER)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/turret
+	name = "Modular Auto-Turret"
+	result = /obj/item/vehicle_part/turret
+	reqs = list(/obj/item/stack/sheet/metal = 8,
+	/obj/item/stack/crafting/metalparts = 6,
+	/obj/item/stack/crafting/goodparts = 4,
+	/obj/item/stack/cable_coil = 10)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
+	time = 100
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/light_turret
+	name = "Modular Light Auto-Turret"
+	result = /obj/item/vehicle_part/light_turret
+	reqs = list(/obj/item/stack/sheet/metal = 4,
+	/obj/item/stack/crafting/metalparts = 4,
+	/obj/item/stack/crafting/goodparts = 2,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 70
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+//Core parts
+
 /datum/crafting_recipe/engine
 	name = "Repaired Engine"
 	result = /obj/item/vehiclecorepart/engine

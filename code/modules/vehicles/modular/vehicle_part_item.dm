@@ -32,12 +32,27 @@
 		. += span_notice("[part.get_condition_text()].")
 		if(part.integrity < part.max_integrity)
 			. += span_notice("It could be repaired with a <b>welding tool</b>.")
+		if(part.wear > 0)
+			. += span_notice("It could be tuned up with a <b>screwdriver</b>.")
 
 /obj/item/vehicle_part/attackby(obj/item/I, mob/user, params)
 	if(part && I.tool_behaviour == TOOL_WELDER && user.a_intent != INTENT_HARM)
 		repair_with(I, user)
 		return STOP_ATTACK_PROC_CHAIN
+	if(part && I.tool_behaviour == TOOL_SCREWDRIVER && user.a_intent != INTENT_HARM)
+		service_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
 	return ..()
+
+/obj/item/vehicle_part/proc/service_with(obj/item/screwdriver, mob/user)
+	if(part.wear <= 0)
+		to_chat(user, span_notice("[src] isn't worn."))
+		return
+	user.visible_message(span_notice("[user] starts servicing [src]."), span_notice("You start servicing [src]."))
+	if(!screwdriver.use_tool(src, user, 30, volume = 50) || !part)
+		return
+	part.service(VEHICLE_SERVICE_AMOUNT)
+	to_chat(user, span_notice("You tune up [src], which is now [round(part.get_wear_ratio() * 100)]% worn."))
 
 /obj/item/vehicle_part/proc/repair_with(obj/item/welder, mob/user)
 	if(part.integrity >= part.max_integrity)
@@ -82,6 +97,26 @@
 /// A spare set of off-road tires, for crafting and mapping
 /obj/item/vehicle_part/offroad_wheel
 	part_type = /datum/vehicle_part/wheel/offroad
+
+/// A spare battery, for crafting and mapping
+/obj/item/vehicle_part/battery
+	part_type = /datum/vehicle_part/battery
+
+/// A spare heavy battery, for crafting and mapping
+/obj/item/vehicle_part/heavy_battery
+	part_type = /datum/vehicle_part/battery/heavy
+
+/// A spare electric motor, for crafting and mapping
+/obj/item/vehicle_part/electric_motor
+	part_type = /datum/vehicle_part/engine/electric
+
+/// A spare auto-turret, for crafting and mapping
+/obj/item/vehicle_part/turret
+	part_type = /datum/vehicle_part/hardpoint/turret
+
+/// A spare light auto-turret, for crafting and mapping
+/obj/item/vehicle_part/light_turret
+	part_type = /datum/vehicle_part/hardpoint/turret/light
 
 /// What is left of a destroyed vehicle. Its surviving parts can be pulled out with a wrench.
 /obj/structure/vehicle_wreck

@@ -19,7 +19,7 @@
 
 /datum/unit_test/modular_vehicle_parts/Run()
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
-	TEST_ASSERT_EQUAL(length(car.parts), 14, "Starting parts were not all installed")
+	TEST_ASSERT_EQUAL(length(car.parts), 15, "Starting parts were not all installed")
 	TEST_ASSERT_EQUAL(car.functional_wheels, 4, "Wheels were not counted")
 	TEST_ASSERT_EQUAL(car.max_occupants, 2, "Seats did not set max_occupants")
 	TEST_ASSERT_EQUAL(car.max_drivers, 1, "Driver seats did not set max_drivers")
@@ -1006,3 +1006,233 @@
 	TEST_ASSERT(truck.start_towing(trailer), "A repaired hitch would not haul")
 	qdel(trailer)
 	TEST_ASSERT(!truck.towing, "A deleted trailer was still being towed")
+
+/datum/unit_test/modular_vehicle_wear/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+	for(var/datum/vehicle_part/wheel/tyre in car.parts)
+		tyre.grip = 0.6
+	car.add_fuel(/datum/reagent/fuel, 100)
+	var/power_fresh = engine.get_rated_power()
+	var/grip_fresh = wheel.get_grip()
+	var/delay_fresh = car.movedelay
+
+	var/fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
+	engine.run_cycle(10)
+	var/fresh_burn = fuel_before - car.get_fuel_amount(/datum/reagent/fuel)
+	TEST_ASSERT(engine.add_wear(VEHICLE_WEAR_MAX * 0.5), "Half an engine's life of wear did not cross a band")
+	TEST_ASSERT(!engine.add_wear(0.01), "Wear that stayed inside a band was reported as a change")
+	fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
+	engine.run_cycle(10)
+	TEST_ASSERT(fuel_before - car.get_fuel_amount(/datum/reagent/fuel) > fresh_burn, "A worn engine did not burn more fuel")
+	TEST_ASSERT(engine.get_rated_power() < power_fresh, "A worn engine kept all its power")
+	TEST_ASSERT(findtext(engine.get_condition_text(), "worn"), "A worn engine did not say so")
+
+	for(var/datum/vehicle_part/wheel/tyre in car.parts)
+		tyre.add_wear(VEHICLE_WEAR_MAX)
+	car.recalculate_stats()
+	TEST_ASSERT(wheel.get_grip() < grip_fresh, "Bald tyres kept their grip")
+	TEST_ASSERT(car.movedelay > delay_fresh, "Bald tyres and a worn engine did not slow the vehicle")
+
+	TEST_ASSERT(car.get_service_target(), "A worn vehicle had nothing to service")
+	var/datum/vehicle_part/target = car.get_service_target()
+	var/before = target.wear
+	target.service(VEHICLE_SERVICE_AMOUNT)
+	TEST_ASSERT(target.wear < before, "Servicing a part did not take its wear off")
+	for(var/datum/vehicle_part/part in car.parts)
+		part.service(VEHICLE_WEAR_MAX)
+	TEST_ASSERT(!car.get_service_target(), "A fully serviced vehicle still wanted servicing")
+
+	car.wear_down_wheels(get_turf(car))
+	TEST_ASSERT(wheel.wear > 0, "Driving did not wear the wheels")
+	var/datum/vehicle_part/frame/chassis = car.get_part_at(0, 0, VPART_SLOT_FRAME)
+	TEST_ASSERT(!chassis.add_wear(50) && chassis.wear == 0, "Something that cannot wear down picked up wear")
+
+/datum/unit_test/modular_vehicle_battery/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/datum/vehicle_part/battery/battery = car.get_part_at(0, 1, VPART_SLOT_BATTERY)
+	TEST_ASSERT(istype(battery), "A car with an engine was not given a battery")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), battery.max_charge, "The battery did not start full")
+	car.add_fuel(/datum/reagent/fuel, 100)
+
+	TEST_ASSERT(car.start_engine(), "The engine would not start with a full battery")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), battery.max_charge - VEHICLE_BATTERY_START_COST, "Starting the engine did not cost the battery anything")
+	car.run_electrics(2)
+	TEST_ASSERT(car.get_battery_charge() > battery.max_charge - VEHICLE_BATTERY_START_COST, "A running engine did not charge the battery")
+	car.stop_engine()
+
+	car.draw_power(battery.max_charge)
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), 0, "The battery could not be drained")
+	TEST_ASSERT(!car.start_engine(), "The engine started with a flat battery")
+	TEST_ASSERT_EQUAL(car.add_power(30), 30, "The battery did not take charge")
+	TEST_ASSERT(car.start_engine(), "The engine did not start once the battery had charge again")
+	car.stop_engine()
+
+	battery.charge = 1
+	car.headlights_on = TRUE
+	car.run_electrics(10)
+	TEST_ASSERT(!car.headlights_on, "The headlights stayed on with a flat battery")
+	car.add_power(100)
+	car.headlights_on = TRUE
+	var/charge_before = car.get_battery_charge()
+	car.run_electrics(10)
+	TEST_ASSERT(car.headlights_on && car.get_battery_charge() < charge_before, "Running the headlights did not drain the battery")
+	car.headlights_on = FALSE
+
+	battery.take_damage(battery.max_integrity)
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), 0, "A broken battery still gave charge")
+	TEST_ASSERT(!car.start_engine(), "The engine started on a broken battery")
+	battery.repair(battery.max_integrity)
+
+	var/obj/vehicle/sealed/modular/truck/caravan/wagon = allocate(/obj/vehicle/sealed/modular/truck/caravan)
+	TEST_ASSERT(!length(wagon.get_parts_by_slot(VPART_SLOT_BATTERY)) && !wagon.uses_electrics, "A wagon pulled by animals was given a battery")
+	TEST_ASSERT(wagon.start_engine(), "The wagon needed a battery to get going")
+
+/datum/unit_test/modular_vehicle_electric_motor/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/datum/vehicle_part/engine/petrol = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	TEST_ASSERT(car.remove_part(petrol), "The petrol engine could not be taken out")
+	var/datum/vehicle_part/engine/electric/motor = new(0, 1)
+	TEST_ASSERT(car.install_part(motor), "The electric motor could not be installed")
+	TEST_ASSERT(car.total_power > 0, "An electric motor produced no power")
+
+	var/datum/vehicle_part/battery/battery = car.get_part_at(0, 1, VPART_SLOT_BATTERY)
+	battery.charge = 1
+	TEST_ASSERT(!car.start_engine(), "The motor started with next to no charge")
+	battery.charge = 50
+	TEST_ASSERT(car.start_engine(), "The motor would not start on a charged battery")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), 50, "Starting an electric motor cost charge it should not")
+	TEST_ASSERT(car.burn_fuel(0, TRUE), "The motor stalled with plenty of charge")
+	TEST_ASSERT(car.get_battery_charge() < 50, "Driving the motor did not use the battery")
+	car.run_electrics(10)
+	TEST_ASSERT(car.get_battery_charge() < 50, "A motor charged its own battery")
+	battery.charge = 0
+	TEST_ASSERT(!car.burn_fuel(0, TRUE) && !car.engine_on, "The motor kept going on an empty battery")
+
+/// A car with one of the powered gun mounts bolted on
+/obj/vehicle/sealed/modular/unit_test/turreted
+	extra_parts = list(list(/datum/vehicle_part/hardpoint/turret, 0, 0))
+
+/datum/unit_test/modular_vehicle_turret/Run()
+	var/turf/here = run_loc_bottom_left
+	var/obj/vehicle/sealed/modular/unit_test/turreted/car = allocate(/obj/vehicle/sealed/modular/unit_test/turreted, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/hostile/ally = allocate(/mob/living/simple_animal/hostile, locate(here.x + 1, here.y, here.z))
+	var/mob/living/simple_animal/hostile/enemy = allocate(/mob/living/simple_animal/hostile, locate(here.x + 3, here.y, here.z))
+	driver.faction += "vehicle_test"
+	ally.faction += "vehicle_test"
+	var/datum/vehicle_part/hardpoint/turret/turret = locate() in car.parts
+	TEST_ASSERT(istype(turret), "The turret was not installed")
+	TEST_ASSERT(turret.auto_fire && !turret.armed, "A new turret was armed or took gunner orders")
+
+	TEST_ASSERT(!turret.scan_and_fire(), "A turret that was not armed fired")
+	turret.set_armed(TRUE)
+	TEST_ASSERT(car.needs_processing(), "An armed turret did not keep the vehicle ticking")
+	TEST_ASSERT(!turret.scan_and_fire(), "A turret fired with nobody at the controls")
+
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.is_driver(driver), "The driver could not take the wheel")
+	TEST_ASSERT(turret.find_target(driver) == enemy, "The turret did not leave out the driver's friends")
+	var/ammo_before = turret.ammo
+	var/charge_before = car.get_battery_charge()
+	TEST_ASSERT(turret.scan_and_fire(), "An armed turret did not fire on a hostile")
+	TEST_ASSERT(turret.ammo < ammo_before, "The turret did not spend ammo")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), charge_before - VEHICLE_TURRET_SHOT_DRAW, "The turret did not spend charge")
+
+	turret.next_fire_time = 0
+	enemy.death()
+	TEST_ASSERT(!turret.scan_and_fire(), "The turret kept shooting at a dead animal")
+
+	var/mob/living/simple_animal/hostile/another = allocate(/mob/living/simple_animal/hostile, locate(here.x + 2, here.y, here.z))
+	turret.next_fire_time = 0
+	car.draw_power(car.get_battery_capacity())
+	TEST_ASSERT(!turret.scan_and_fire() && !turret.armed, "A turret kept firing on a flat battery")
+	TEST_ASSERT(!car.needs_processing(), "A disarmed turret kept the vehicle ticking")
+	turret.set_armed(TRUE)
+	car.add_power(50)
+	turret.take_damage(turret.max_integrity)
+	turret.next_fire_time = 0
+	TEST_ASSERT(!turret.scan_and_fire(), "A wrecked turret fired")
+	qdel(another)
+	// Rounds still in flight would carry on into the tests that come after this one
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// The console has to describe the whole vehicle accurately
+/datum/unit_test/modular_vehicle_console/Run()
+	var/obj/vehicle/sealed/modular/unit_test/turreted/car = allocate(/obj/vehicle/sealed/modular/unit_test/turreted)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not take the wheel")
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	engine.add_wear(40)
+
+	var/list/data = car.ui_data(driver)
+	TEST_ASSERT(data["isDriver"] && data["isOccupant"], "The console did not know the driver is driving")
+	TEST_ASSERT_EQUAL(length(data["parts"]), length(car.parts), "The console did not list every part")
+	TEST_ASSERT_EQUAL(length(data["turrets"]), 1, "The console did not list the turret")
+	TEST_ASSERT_EQUAL(data["batteryCharge"], car.get_battery_capacity(), "The console misreported the battery")
+	TEST_ASSERT(data["needsService"], "The console did not notice the worn engine")
+	var/found_engine = FALSE
+	for(var/list/entry in data["parts"])
+		if(entry["ref"] == REF(engine))
+			found_engine = TRUE
+			TEST_ASSERT_EQUAL(entry["wear"], 40, "The console misreported the engine's wear")
+	TEST_ASSERT(found_engine, "The engine was missing from the console")
+
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
+	var/list/outside = car.ui_data(bystander)
+	TEST_ASSERT(!outside["isDriver"] && !outside["isOccupant"], "The console gave a bystander the driver's controls")
+
+/// Weather and the ground change how a vehicle drives
+/datum/unit_test/modular_vehicle_weather/Run()
+	var/turf/here = run_loc_bottom_left
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+	var/clear_drag = car.get_terrain_drag(here)
+	car.wear_down_wheels(here)
+	var/clear_wear = wheel.wear
+	TEST_ASSERT_EQUAL(car.get_weather_effects()["drag"], 0, "Clear skies dragged the vehicle")
+
+	var/datum/weather/storm = allocate(/datum/weather, list(here.z))
+	storm.name = "unit test storm"
+	storm.vehicle_drag = 1
+	storm.vehicle_wear = 2
+	storm.set_impacted_areas(list(here.loc))
+	storm.stage = MAIN_STAGE
+	var/datum/weather_cell/cell = new(list(here.z), here.x, here.y, 10, 10, 0, 0)
+	cell.scale = 1
+	storm.cells = list("[here.z]" = cell)
+	storm.unique_cells = list(cell)
+	START_PROCESSING(SSweather, storm)
+
+	wheel.service(VEHICLE_WEAR_MAX)
+	car.weather_effects = null
+	var/list/effects = car.get_weather_effects()
+	TEST_ASSERT_EQUAL(effects["drag"], 1, "The storm's drag was not felt")
+	TEST_ASSERT_EQUAL(effects["wear"], 2, "The storm's wear was not felt")
+	TEST_ASSERT("unit test storm" in effects["names"], "The storm was not named")
+	TEST_ASSERT(car.get_terrain_drag(here) > clear_drag, "A storm did not slow the vehicle")
+	car.wear_down_wheels(here)
+	TEST_ASSERT(wheel.wear > clear_wear, "A storm did not wear the wheels faster")
+	TEST_ASSERT(findtext(jointext(car.examine(allocate(/mob/living/carbon/human)), ""), "unit test storm"), "Examining the vehicle did not mention the storm")
+
+	STOP_PROCESSING(SSweather, storm)
+	car.weather_effects = null
+	TEST_ASSERT_EQUAL(car.get_weather_effects()["drag"], 0, "The storm kept dragging the vehicle after it passed")
+
+/// Hooking up a cell takes a while, so it sits with the other tests that wait
+/datum/unit_test/modular_vehicle_charge_cell/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, here)
+	var/obj/item/stock_parts/cell/cell = allocate(/obj/item/stock_parts/cell, here)
+	cell.charge = cell.maxcharge
+	car.draw_power(car.get_battery_capacity())
+	var/start_time = world.time
+	TEST_ASSERT(car.charge_from_cell(cell, user), "A cell used on a vehicle was not dealt with")
+	TEST_ASSERT(world.time > start_time, "Hooking up a cell took no time")
+	TEST_ASSERT(car.get_battery_charge() > 0, "A power cell put no charge in the battery")
+	TEST_ASSERT(cell.charge < cell.maxcharge, "The cell did not give up any charge")
+	var/charge_before = car.get_battery_charge()
+	cell.charge = 0
+	TEST_ASSERT(car.charge_from_cell(cell, user) && car.get_battery_charge() == charge_before, "A flat cell charged the battery")

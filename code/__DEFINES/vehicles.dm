@@ -22,6 +22,7 @@
 #define VPART_SLOT_WINDOW "window"
 #define VPART_SLOT_HITCH "hitch"
 #define VPART_SLOT_TOOL "tool"
+#define VPART_SLOT_BATTERY "battery"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.
@@ -43,6 +44,28 @@
 #define VEHICLE_MAX_TERRAIN_DRAG 4 //most a rough surface can multiply the movedelay by
 #define VEHICLE_DAMAGE_SMOKE_FRACTION 0.5 //an engine below this fraction of its integrity smokes while running
 #define VEHICLE_WINDOW_SIGHT_RANGE 7 //how far away somebody can still make out who is behind a window
+
+//Modular vehicle wear. Wear is separate from damage: welding mends integrity, a service with a screwdriver mends wear.
+#define VEHICLE_WEAR_MAX 100
+#define VEHICLE_ENGINE_WEAR_PER_SECOND 0.03 //wear an engine picks up for each second it runs
+#define VEHICLE_WHEEL_WEAR_PER_MOVE 0.05 //wear a wheel picks up for each tile, before terrain and weather
+#define VEHICLE_WEAR_POWER_LOSS 0.5 //share of its power a fully worn engine loses
+#define VEHICLE_WEAR_FUEL_PENALTY 0.5 //extra fuel a fully worn engine burns
+#define VEHICLE_WEAR_GRIP_LOSS 0.6 //share of its grip a fully worn wheel loses
+#define VEHICLE_WEAR_ROLLING_DRAG 0.4 //extra movedelay when every wheel is fully worn
+#define VEHICLE_SERVICE_AMOUNT 25 //wear removed by one pass with a screwdriver
+#define VEHICLE_WEAR_NOTICE_FRACTION 0.1 //a part has to be this worn before it is mentioned
+
+//Modular vehicle electrics, in battery units. One unit is VEHICLE_CELL_UNIT_CHARGE of a power cell.
+#define VEHICLE_BATTERY_START_COST 10
+#define VEHICLE_ALTERNATOR_RATE 1.5 //charge per second a running combustion engine puts back
+#define VEHICLE_HEADLIGHT_DRAW 0.4 //charge per second the headlights take, plus whatever extra lamps ask for
+#define VEHICLE_CELL_UNIT_CHARGE 20
+#define VEHICLE_WEATHER_CACHE_TIME 20 //deciseconds the weather over a vehicle is remembered for
+
+//Mounted turrets
+#define VEHICLE_TURRET_RANGE 7
+#define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes
 
 //Modular vehicle signals
 #define COMSIG_VEHICLE_PART_INSTALLED "vehicle_part_installed" //from base of /obj/vehicle/sealed/modular/install_part(): (datum/vehicle_part/part)

@@ -1,0 +1,214 @@
+//The vehicle console: one window to read every system on a vehicle and to run the ones you have the controls for
+
+/// People inside a vehicle can always reach its console, whatever the distance to the object they are in. Everyone else has to stand next to it.
+GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
+
+/datum/ui_state/vehicle/can_use_topic(src_object, mob/user)
+	var/obj/vehicle/sealed/modular/vehicle = src_object
+	if(istype(vehicle) && vehicle.is_occupant(user))
+		return user.shared_ui_interaction(src_object)
+	return user.default_can_use_topic(src_object)
+
+/obj/vehicle/sealed/modular/ui_state(mob/user)
+	return GLOB.vehicle_state
+
+/obj/vehicle/sealed/modular/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Vehicle", name)
+		ui.open()
+
+/// Whether this mob is sitting at the controls
+/obj/vehicle/sealed/modular/proc/has_headlights()
+	return headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight)
+
+/obj/vehicle/sealed/modular/ui_data(mob/user)
+	var/list/data = list()
+	data["name"] = name
+	data["isOccupant"] = is_occupant(user)
+	data["isDriver"] = is_driver(user)
+	data["engineOn"] = engine_on
+	data["driveBlocker"] = get_drive_blocker()
+	data["hasHeadlights"] = !!has_headlights()
+	data["headlightsOn"] = headlights_on
+	data["usesElectrics"] = uses_electrics
+	data["batteryCharge"] = round(get_battery_charge(), 0.1)
+	data["batteryCapacity"] = get_battery_capacity()
+	data["electricDraw"] = headlights_on ? round(get_lighting_draw(), 0.1) : 0
+	data["hullIntegrity"] = obj_integrity
+	data["hullMax"] = max_integrity
+	data["mass"] = round(total_mass)
+	data["power"] = round(total_power)
+	data["wheelCapacity"] = round(wheel_capacity)
+	data["speed"] = movedelay > 0 ? round(10 / movedelay, 0.1) : 0
+	data["wheels"] = functional_wheels
+	data["wheelCount"] = wheel_count
+	data["minWheels"] = min_functional_wheels
+	data["wheelWear"] = round(average_wheel_wear * 100)
+
+	var/list/doors = get_doors()
+	var/open_doors = 0
+	for(var/datum/vehicle_part/door/door in doors)
+		if(door.is_functional() && door.open)
+			open_doors++
+	data["hasDoors"] = length(doors) > 0
+	data["doorsOpen"] = open_doors
+	data["doorsLocked"] = is_locked()
+
+	var/fuel_total = 0
+	var/fuel_capacity = 0
+	var/list/fuels = list()
+	for(var/datum/vehicle_part/fuel_tank/tank in parts)
+		fuel_capacity += tank.capacity
+		for(var/fuel_type in tank.fuel_stock)
+			var/datum/vehicle_fuel/fuel = get_vehicle_fuel(fuel_type)
+			fuels += list(list("name" = fuel ? fuel.name : "fuel", "amount" = round(tank.fuel_stock[fuel_type])))
+			fuel_total += tank.fuel_stock[fuel_type]
+	data["fuels"] = fuels
+	data["fuelAmount"] = round(fuel_total)
+	data["fuelCapacity"] = fuel_capacity
+
+	var/list/weather = get_weather_effects()
+	data["weather"] = weather["names"]
+	data["weatherDrag"] = round(weather["drag"], 0.01)
+	data["weatherWear"] = round(weather["wear"], 0.01)
+	var/turf/here = get_turf(src)
+	data["terrain"] = here ? here.name : "nowhere"
+	data["terrainDrag"] = round(here ? get_terrain_drag(here) : 1, 0.01)
+
+	data["towing"] = towing ? towing.name : null
+	data["towedBy"] = towed_by ? towed_by.name : null
+	data["canHitch"] = !!get_hitch()
+
+	var/list/riders = list()
+	for(var/mob/living/rider in occupants)
+		riders += list(list("name" = rider.name, "driver" = !!(occupants[rider] & VEHICLE_CONTROL_DRIVE), "gunner" = !!(occupants[rider] & VEHICLE_CONTROL_EQUIPMENT)))
+	data["occupants"] = riders
+	data["seats"] = max_occupants
+
+	var/list/part_list = list()
+	var/list/turrets = list()
+	for(var/datum/vehicle_part/part in parts)
+		var/list/entry = list(
+			"ref" = REF(part),
+			"name" = part.name,
+			"slot" = part.slot,
+			"x" = part.x_offset,
+			"y" = part.y_offset,
+			"integrity" = round(part.integrity),
+			"maxIntegrity" = part.max_integrity,
+			"wear" = round(part.get_wear_ratio() * 100),
+			"worn" = part.wears_down,
+			"broken" = !part.is_functional(),
+		)
+		if(istype(part, /datum/vehicle_part/battery))
+			var/datum/vehicle_part/battery/battery = part
+			entry["meterLabel"] = "Charge"
+			entry["meter"] = round(battery.charge)
+			entry["meterMax"] = battery.max_charge
+		else if(istype(part, /datum/vehicle_part/fuel_tank))
+			var/datum/vehicle_part/fuel_tank/tank = part
+			entry["meterLabel"] = "Fuel"
+			entry["meter"] = round(tank.fuel_amount)
+			entry["meterMax"] = tank.capacity
+		else if(istype(part, /datum/vehicle_part/hardpoint))
+			var/datum/vehicle_part/hardpoint/weapon = part
+			entry["meterLabel"] = "Ammo"
+			entry["meter"] = weapon.ammo
+			entry["meterMax"] = weapon.max_ammo
+			if(istype(part, /datum/vehicle_part/hardpoint/turret))
+				var/datum/vehicle_part/hardpoint/turret/turret = part
+				turrets += list(list("ref" = REF(part), "name" = part.name, "armed" = turret.armed, "broken" = !part.is_functional(), "ammo" = turret.ammo, "maxAmmo" = turret.max_ammo))
+		else if(istype(part, /datum/vehicle_part/cargo))
+			var/datum/vehicle_part/cargo/trunk = part
+			entry["meterLabel"] = "Items"
+			entry["meter"] = length(trunk.holder?.contents)
+			entry["meterMax"] = trunk.storage_items
+		part_list += list(entry)
+	data["parts"] = part_list
+	data["turrets"] = turrets
+	data["needsService"] = !!get_service_target()
+	return data
+
+/obj/vehicle/sealed/modular/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	var/mob/user = usr
+	if(!istype(user))
+		return
+	var/inside = is_occupant(user)
+	switch(action)
+		if("engine")
+			if(!is_driver(user))
+				return
+			if(engine_on)
+				stop_engine()
+				to_chat(user, span_notice("You switch off the engine."))
+			else if(start_engine(user))
+				to_chat(user, span_notice("You start the engine."))
+			return TRUE
+		if("headlights")
+			if(!is_driver(user) || !has_headlights())
+				return
+			toggle_headlights()
+			return TRUE
+		if("doors")
+			if(!length(get_doors()))
+				return
+			if(is_locked())
+				to_chat(user, span_warning("The doors are locked."))
+				return
+			if(!inside && get_dist(user, src) > 1)
+				return
+			toggle_doors()
+			return TRUE
+		if("locks")
+			if(!inside || !length(get_doors()))
+				return
+			if(!toggle_locks() && !is_locked())
+				to_chat(user, span_warning("Shut the doors first."))
+			return TRUE
+		if("hitch")
+			if(!is_driver(user))
+				return
+			if(towing)
+				stop_towing()
+				return TRUE
+			var/error = hitch_nearby()
+			if(error)
+				to_chat(user, span_warning(error))
+			return TRUE
+		if("turret")
+			if(!is_driver(user))
+				return
+			var/datum/vehicle_part/hardpoint/turret/turret = locate(params["ref"])
+			if(!istype(turret) || !(turret in parts))
+				return
+			if(!turret.is_functional())
+				to_chat(user, span_warning("The [turret.name] is wrecked."))
+				return TRUE
+			turret.set_armed(!turret.armed)
+			playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+			return TRUE
+
+/// Opens the console from the right-click menu for people standing next to the vehicle
+/obj/vehicle/sealed/modular/verb/inspect_systems()
+	set name = "Inspect Systems"
+	set category = "Object"
+	set src in oview(1)
+	var/mob/living/user = usr
+	if(!istype(user) || user.incapacitated() || is_occupant(user))
+		return
+	ui_interact(user)
+
+/datum/action/vehicle/sealed/modular/console
+	name = "Vehicle Console"
+	desc = "Read the vehicle's gauges, parts and weapons."
+	button_icon_state = "car_rtd"
+
+/datum/action/vehicle/sealed/modular/console/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	modular_vehicle.ui_interact(owner)

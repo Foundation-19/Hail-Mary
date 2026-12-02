@@ -66,6 +66,15 @@
 	/// The vehicle hitched behind this one, and the one this one is hitched behind
 	var/obj/vehicle/sealed/modular/towing
 	var/obj/vehicle/sealed/modular/towed_by
+	/// Whether the vehicle has a battery and electrics at all. Cleared on its own for rigs with nothing that uses one, like animal carts.
+	var/uses_electrics = TRUE
+	/// Battery fitted at the first engine that wants one, when the vehicle has none of its own
+	var/default_battery = /datum/vehicle_part/battery
+	/// What the weather does to the vehicle, remembered for a moment
+	var/list/weather_effects
+	var/weather_effects_time = 0
+	/// Mean wear of the wheels, 0 to 1
+	var/average_wheel_wear = 0
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -74,6 +83,7 @@
 		install_spec(entry, TRUE)
 	for(var/entry in extra_parts)
 		install_spec(entry, FALSE)
+	install_default_battery()
 	recalculate_stats()
 
 /// Builds and installs one starting_parts entry
@@ -116,6 +126,7 @@
 
 /obj/vehicle/sealed/modular/generate_actions()
 	. = ..()
+	initialize_passenger_action_type(/datum/action/vehicle/sealed/modular/console)
 	initialize_controller_action_type(/datum/action/vehicle/sealed/modular/toggle_engine, VEHICLE_CONTROL_DRIVE)
 	if(key_type)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
@@ -169,6 +180,16 @@
 		. += span_notice("It is hauling [towing].")
 	if(towed_by)
 		. += span_notice("It is hitched to [towed_by].")
+	if(uses_electrics)
+		if(get_battery_capacity())
+			. += span_notice("The battery is [round(get_battery_charge() / get_battery_capacity() * 100)]% charged.")
+		else
+			. += span_warning("It has no working battery.")
+	var/list/weather = get_weather_effects()
+	if(length(weather["names"]))
+		. += span_warning("It is being hammered by the [english_list(weather["names"])].")
+	if(get_service_target())
+		. += span_notice("Its worn parts could be tuned up with a <b>screwdriver</b>.")
 	var/list/conditions = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.slot != VPART_SLOT_FRAME)
@@ -290,10 +311,12 @@
 	wheel_capacity = 0
 	var/seat_count = 0
 	var/driver_seat_count = 0
+	var/wheel_wear = 0
 	for(var/datum/vehicle_part/part in parts)
 		total_mass += part.get_mass()
 		if(istype(part, /datum/vehicle_part/wheel))
 			wheel_count++
+			wheel_wear += part.get_wear_ratio()
 		if(!part.is_functional())
 			continue
 		if(istype(part, /datum/vehicle_part/engine))
@@ -311,6 +334,7 @@
 				driver_seat_count++
 	max_occupants = seat_count
 	max_drivers = driver_seat_count
+	average_wheel_wear = wheel_count ? wheel_wear / wheel_count : 0
 	if(towing && !QDELETED(towing))
 		total_mass += towing.total_mass
 	movedelay = calculate_movedelay()
@@ -331,6 +355,8 @@
 	// Each broken wheel drags the whole vehicle
 	if(functional_wheels > 0 && wheel_count > functional_wheels)
 		delay *= wheel_count / functional_wheels
+	// Bald tyres roll hard
+	delay *= 1 + average_wheel_wear * VEHICLE_WEAR_ROLLING_DRAG
 	return clamp(delay, VEHICLE_MIN_MOVEDELAY, VEHICLE_MAX_MOVEDELAY)
 
 /obj/vehicle/sealed/modular/proc/get_functional_engines()
@@ -404,6 +430,12 @@
 		return STOP_ATTACK_PROC_CHAIN
 	if(I.tool_behaviour == TOOL_WRENCH)
 		unbolt_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(I.tool_behaviour == TOOL_SCREWDRIVER)
+		service_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/stock_parts/cell) && user.a_intent != INTENT_GRAB)
+		charge_from_cell(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/vehicle_part))
 		bolt_on(I, user)
@@ -541,6 +573,8 @@
 		return FALSE
 	var/fired = FALSE
 	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		if(weapon.auto_fire)
+			continue
 		fired = weapon.fire(user, target, params) || fired
 	return TRUE
 
@@ -639,6 +673,11 @@
 		if(!match || match.type != part.type)
 			continue
 		part.integrity = clamp(round(part.max_integrity * match.get_integrity_ratio()), 0, part.max_integrity)
+		part.wear = match.wear
+		if(istype(part, /datum/vehicle_part/battery))
+			var/datum/vehicle_part/battery/battery = part
+			var/datum/vehicle_part/battery/old_battery = match
+			battery.charge = clamp(old_battery.charge, 0, battery.max_charge)
 		if(istype(part, /datum/vehicle_part/fuel_tank))
 			var/datum/vehicle_part/fuel_tank/tank = part
 			var/datum/vehicle_part/fuel_tank/old_tank = match
@@ -648,8 +687,12 @@
 	recalculate_stats()
 
 /obj/vehicle/sealed/modular/proc/toggle_headlights()
+	if(!headlights_on && uses_electrics && get_battery_charge() <= 0)
+		tell_occupants(span_warning("The headlights stay dark: the battery is flat."))
+		return
 	headlights_on = !headlights_on
 	refresh_headlights()
+	update_processing()
 	playsound(src, headlights_on ? 'sound/f13items/flashlight_on.ogg' : 'sound/f13items/flashlight_off.ogg', 25, TRUE)
 
 //Abilities
@@ -787,25 +830,50 @@
 		to_chat(user, span_warning("[src] [first.get_no_start_text()]."))
 		return FALSE
 	engine_on = TRUE
-	START_PROCESSING(SSobj, src)
+	update_processing()
 	var/datum/vehicle_part/engine/lead_engine = engines[1]
+	if(lead_engine.needs_ignition)
+		draw_power(VEHICLE_BATTERY_START_COST)
 	playsound(src, lead_engine.engine_sound, 75, TRUE)
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STARTED)
 	return TRUE
+
+/// Whether anything on the vehicle needs it to keep ticking
+/obj/vehicle/sealed/modular/proc/needs_processing()
+	if(engine_on || headlights_on)
+		return TRUE
+	for(var/datum/vehicle_part/hardpoint/turret/turret in parts)
+		if(turret.armed)
+			return TRUE
+	return FALSE
+
+/obj/vehicle/sealed/modular/proc/update_processing()
+	if(needs_processing())
+		START_PROCESSING(SSobj, src)
+	else
+		STOP_PROCESSING(SSobj, src)
 
 /obj/vehicle/sealed/modular/proc/stop_engine()
 	if(!engine_on)
 		return
 	engine_on = FALSE
-	STOP_PROCESSING(SSobj, src)
+	update_processing()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STOPPED)
 
 /obj/vehicle/sealed/modular/process(wait)
-	if(!engine_on)
+	if(!needs_processing())
 		return PROCESS_KILL
-	if(burn_fuel(wait * 0.1))
+	var/seconds = wait * 0.1
+	var/restat = FALSE
+	if(engine_on)
+		restat = burn_fuel(seconds)
+		restat = wear_down_engines(seconds) || restat
+		smoke_if_damaged()
+	run_electrics(seconds)
+	for(var/datum/vehicle_part/hardpoint/turret/turret in parts)
+		turret.scan_and_fire()
+	if(restat)
 		recalculate_stats()
-	smoke_if_damaged()
 
 /// A badly damaged engine trails smoke while it runs
 /obj/vehicle/sealed/modular/proc/smoke_if_damaged()
@@ -861,7 +929,9 @@
 	if(!wheel_count || !istype(destination, /turf/open))
 		return 1
 	var/turf/open/ground = destination
-	if(ground.slowdown <= 0)
+	var/list/weather = get_weather_effects()
+	var/slowdown = max(0, ground.slowdown) + weather["drag"]
+	if(slowdown <= 0)
 		return 1
 	var/total_grip = 0
 	var/wheels = 0
@@ -869,9 +939,9 @@
 		if(!wheel.is_functional())
 			continue
 		wheels++
-		total_grip += wheel.grip
+		total_grip += wheel.get_grip()
 	var/grip = wheels ? clamp(total_grip / wheels, 0, 1) : 0
-	return clamp(1 + ground.slowdown * VEHICLE_TERRAIN_DRAG * (1 - grip), 1, VEHICLE_MAX_TERRAIN_DRAG)
+	return clamp(1 + slowdown * VEHICLE_TERRAIN_DRAG * (1 - grip), 1, VEHICLE_MAX_TERRAIN_DRAG)
 
 /obj/vehicle/sealed/modular/vehicle_move(direction)
 	var/facing = dir
@@ -888,6 +958,7 @@
 	if(strafing)
 		setDir(facing)
 	burn_fuel(0, TRUE)
+	wear_down_wheels(get_turf(src))
 	pull_trailer(vacated)
 	close_doors_for_travel()
 	var/list/engines = get_functional_engines()

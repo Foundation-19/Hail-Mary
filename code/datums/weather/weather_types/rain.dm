@@ -33,6 +33,8 @@
 	visibility_mult = 0.85
 	wetness_rate = 3
 	extinguishes_fires = TRUE
+	vehicle_drag = 0.8
+	vehicle_wear = 0.3
 	cloud_shadow = 1
 	cloud_cover_goal = 0.9
 	cloud_weight = 0.6

@@ -47,6 +47,12 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	part_flags = VPART_ESSENTIAL
 	max_integrity = 120
 	mass = 120
+	wears_down = TRUE
+	wear_penalty = VEHICLE_WEAR_POWER_LOSS
+	/// Whether the engine turns over on battery power. Engines that don't can start with a dead battery.
+	var/needs_ignition = TRUE
+	/// Whether running the engine puts charge back in the battery
+	var/charges_battery = TRUE
 	/// Rated output, compared against total vehicle mass to get the move delay
 	var/power_output = 60
 	/// Reagents this engine can burn, best first. It burns the first one the vehicle has any of.
@@ -61,12 +67,12 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	item_icon = 'icons/trash.dmi'
 	item_icon_state = "engine"
 
-/// Damaged engines lose power proportionally, and a thinner fuel costs more
+/// Damaged and worn engines lose power proportionally, and a thinner fuel costs more
 /datum/vehicle_part/engine/proc/get_rated_power()
 	if(!is_functional())
 		return 0
 	var/datum/vehicle_fuel/fuel = get_vehicle_fuel(active_fuel || (length(fuel_types) ? fuel_types[1] : null))
-	return power_output * get_integrity_ratio() * (fuel ? fuel.power_mult : 1)
+	return power_output * get_integrity_ratio() * get_wear_efficiency() * (fuel ? fuel.power_mult : 1)
 
 /// The first fuel this engine burns that the vehicle has any of, or null
 /datum/vehicle_part/engine/proc/get_usable_fuel()
@@ -81,10 +87,16 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /// Whether the engine has what it needs to be started
 /datum/vehicle_part/engine/proc/can_start()
-	return !!get_usable_fuel()
+	return !!get_usable_fuel() && (!needs_ignition || vehicle?.has_ignition_power())
+
+/// Whether this engine is part of the vehicle's electrical system, and so wants a battery fitted
+/datum/vehicle_part/engine/proc/uses_battery()
+	return TRUE
 
 /// What the vehicle says when this engine can't be started
 /datum/vehicle_part/engine/proc/get_no_start_text()
+	if(needs_ignition && get_usable_fuel() && !vehicle?.has_ignition_power())
+		return "clicks, but the battery is too flat to turn it over"
 	return "is out of fuel"
 
 /// What the vehicle says when this engine gives out
@@ -99,7 +111,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 /datum/vehicle_part/engine/proc/run_cycle(seconds, per_move = FALSE)
 	if(!vehicle)
 		return FALSE
-	var/base = per_move ? fuel_per_move : idle_fuel_rate * seconds
+	var/base = (per_move ? fuel_per_move : idle_fuel_rate * seconds) * (1 + get_wear_ratio() * VEHICLE_WEAR_FUEL_PENALTY)
 	if(base <= 0)
 		return TRUE
 	var/owed = 1
@@ -145,6 +157,9 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	name = "draft animal"
 	desc = "Not an engine at all. It needs feeding, not fuel."
 	fuel_types = list()
+	wears_down = FALSE
+	needs_ignition = FALSE
+	charges_battery = FALSE
 	var/max_energy = 100
 	var/energy = 100
 	/// Energy spent per tile pulled
@@ -181,6 +196,9 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /datum/vehicle_part/engine/animal/get_usable_fuel()
 	return null
+
+/datum/vehicle_part/engine/animal/uses_battery()
+	return FALSE
 
 /datum/vehicle_part/engine/animal/can_start()
 	return is_functional() && update_energy() >= start_threshold
@@ -297,10 +315,16 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	slot = VPART_SLOT_WHEEL
 	max_integrity = 50
 	mass = 20
+	wears_down = TRUE
+	wear_penalty = VEHICLE_WEAR_GRIP_LOSS
 	/// Total vehicle mass this wheel can carry before the vehicle slows down
 	var/max_load = 600
 	/// How much of a rough surface's drag this wheel shrugs off, from 0 (none) to 1 (all of it)
 	var/grip = 0
+
+/// Treads wear smooth, and smooth treads let go of the ground
+/datum/vehicle_part/wheel/proc/get_grip()
+	return grip * get_wear_efficiency()
 
 /// Fat treads that bite into mud, sand and shallows, at the cost of weight
 /datum/vehicle_part/wheel/offroad

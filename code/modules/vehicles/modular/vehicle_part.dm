@@ -18,6 +18,12 @@
 	var/x_offset = 0
 	var/y_offset = 0
 	var/obj/vehicle/sealed/modular/vehicle
+	/// Whether use grinds this part down. Worn parts work worse, and a service sets them right.
+	var/wears_down = FALSE
+	/// 0 to VEHICLE_WEAR_MAX
+	var/wear = 0
+	/// Share of its performance a fully worn part loses
+	var/wear_penalty = 0.5
 	/// Look of the item this part turns into when it is taken off the vehicle
 	var/item_icon = 'icons/obj/stock_parts.dmi'
 	var/item_icon_state = "complex_gearwork"
@@ -37,6 +43,28 @@
 
 /datum/vehicle_part/proc/get_integrity_ratio()
 	return max_integrity ? clamp(integrity / max_integrity, 0, 1) : 0
+
+/datum/vehicle_part/proc/get_wear_ratio()
+	return clamp(wear / VEHICLE_WEAR_MAX, 0, 1)
+
+/// Multiplier on whatever this part does, 1 when new
+/datum/vehicle_part/proc/get_wear_efficiency()
+	return 1 - get_wear_ratio() * wear_penalty
+
+/// Returns TRUE when the part crossed into a new tenth of wear, which is when the vehicle should work its stats out again.
+/datum/vehicle_part/proc/add_wear(amount)
+	if(!wears_down || amount <= 0 || !is_functional())
+		return FALSE
+	var/before = round(wear / (VEHICLE_WEAR_MAX * 0.1))
+	wear = min(VEHICLE_WEAR_MAX, wear + amount)
+	return round(wear / (VEHICLE_WEAR_MAX * 0.1)) != before
+
+/// Returns how much wear was taken off
+/datum/vehicle_part/proc/service(amount)
+	if(amount <= 0 || wear <= 0)
+		return 0
+	. = min(amount, wear)
+	wear -= .
 
 /datum/vehicle_part/proc/get_mass()
 	return mass
@@ -92,4 +120,6 @@
 /datum/vehicle_part/proc/get_condition_text()
 	if(!is_functional())
 		return "[name]: broken"
+	if(get_wear_ratio() >= VEHICLE_WEAR_NOTICE_FRACTION)
+		return "[name]: [round(get_integrity_ratio() * 100)]%, [round(get_wear_ratio() * 100)]% worn"
 	return "[name]: [round(get_integrity_ratio() * 100)]%"

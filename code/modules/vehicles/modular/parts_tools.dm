@@ -36,6 +36,8 @@
 	var/recoil_mult = 1
 	/// Extra range the headlights reach
 	var/light_bonus = 0
+	/// Battery charge per second it asks for while the headlights are on
+	var/power_draw = 0
 
 /// A heavy blade that shoves things out of the way, and takes the impact so the vehicle doesn't have to
 /datum/vehicle_part/tool/plow
@@ -53,6 +55,7 @@
 	mass = 15
 	max_integrity = 50
 	light_bonus = 3
+	power_draw = 0.6
 
 //Vehicle side
 
@@ -79,7 +82,8 @@
 
 /// Changes the light to match the lamps that are still working
 /obj/vehicle/sealed/modular/proc/refresh_headlights()
-	var/wanted = headlights_on ? get_headlight_range() : 0
+	var/powered = !uses_electrics || get_battery_charge() > 0
+	var/wanted = headlights_on && powered ? get_headlight_range() : 0
 	if(light_range != wanted)
 		set_light(wanted)
 
