@@ -172,9 +172,16 @@
 		var/dir_to_move = get_dir(trailer.loc, newloc)
 		step(trailer, dir_to_move)
 
+/// The occupant a bullet reaches instead of the vehicle itself, or null if it hits the bodywork
+/obj/vehicle/proc/get_bullet_occupant(obj/item/projectile/Proj)
+	RETURN_TYPE(/mob)
+	if(!enclosed && length(occupants) && !Proj.force_hit && (Proj.def_zone == BODY_ZONE_HEAD || Proj.def_zone == BODY_ZONE_CHEST)) //allows bullets to hit drivers
+		return occupants[1]
+
 /obj/vehicle/bullet_act(obj/item/projectile/Proj) //wrapper
-	if (!enclosed && length(occupants) && !Proj.force_hit && (Proj.def_zone == BODY_ZONE_HEAD || Proj.def_zone == BODY_ZONE_CHEST)) //allows bullets to hit drivers
-		occupants[1].bullet_act(Proj) // driver dinkage
+	var/mob/victim = get_bullet_occupant(Proj)
+	if(victim)
+		victim.bullet_act(Proj) // driver dinkage
 		return BULLET_ACT_HIT
 	. = ..()
 

@@ -34,6 +34,7 @@
 	idle_fuel_rate = 0.02
 	fuel_per_move = 0.05
 	engine_sound = 'sound/f13ambience/ambigen_15.ogg'
+	engine_sound_length = 70
 	fuel_types = list(/datum/reagent/fuel, /datum/reagent/consumable/ethanol, /datum/reagent/oil)
 
 /// A vertibird is a 2x3 airframe: pilot and gunner or passenger seat up front, the rotors and fuel in the back
@@ -60,6 +61,7 @@
 	desc = "A real useable, and working vertibird, maintained with luck, sweat, and ducktape. This one seems to be more focused toward combat."
 	icon = 'icons/mecha/vb-vertibird.dmi'
 	icon_state = "vb"
+	has_transmission = FALSE
 	pixel_x = -138
 	pixel_y = -138
 	layer = ABOVE_MOB_LAYER

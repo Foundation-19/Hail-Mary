@@ -56,6 +56,8 @@
 
 	TEST_ASSERT_EQUAL(car.add_fuel(/datum/reagent/fuel, 1000), tank.capacity, "Tank did not cap at its capacity")
 	TEST_ASSERT(car.start_engine(), "Engine did not start with fuel")
+	TEST_ASSERT(car.get_drive_blocker(), "A vehicle sitting in Park could be driven")
+	car.set_gear(VGEAR_DRIVE)
 	TEST_ASSERT(!car.get_drive_blocker(), "A running vehicle was blocked from driving: [car.get_drive_blocker()]")
 
 	var/fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
@@ -295,6 +297,7 @@
 		TEST_ASSERT_EQUAL(length(buggy.get_parts_by_slot(VPART_SLOT_HARDPOINT)), armed ? 1 : 0, "[buggy_type] has the wrong number of weapons")
 		TEST_ASSERT(buggy.movedelay >= 0.8 && buggy.movedelay <= 1.5, "[buggy_type] move delay [buggy.movedelay] is outside the old buggy range")
 		TEST_ASSERT(buggy.start_engine(), "[buggy_type] could not start")
+		buggy.set_gear(VGEAR_DRIVE)
 		TEST_ASSERT(!buggy.get_drive_blocker(), "[buggy_type] cannot be driven: [buggy.get_drive_blocker()]")
 
 /datum/unit_test/modular_vehicle_repair/Run()
@@ -396,7 +399,7 @@
 	TEST_ASSERT(!car.is_occupant(passenger), "A broken seat kept its occupant")
 
 	car.mob_exit(driver, TRUE)
-	TEST_ASSERT(!car.engine_on, "The engine kept running with nobody driving")
+	TEST_ASSERT(car.engine_on && car.gear == VGEAR_PARK, "The engine did not keep idling in Park once the driver left")
 
 	var/obj/vehicle/sealed/modular/unit_test/area_car = allocate(/obj/vehicle/sealed/modular/unit_test)
 	area_car.take_damage(40, BRUTE, "melee", FALSE)
@@ -487,6 +490,7 @@
 			|| ispath(vehicle_type, /obj/vehicle/sealed/modular/truck/caravan/unequipped) || ispath(vehicle_type, /obj/vehicle/sealed/modular/vertibird/unequipped)
 		TEST_ASSERT_EQUAL(vehicle.max_drivers, 1, "[vehicle_type] does not have exactly one driver seat")
 		TEST_ASSERT(vehicle.start_engine() || !vehicle.get_functional_engines().len, "[vehicle_type] could not start")
+		vehicle.set_gear(VGEAR_DRIVE)
 		TEST_ASSERT(!vehicle.get_drive_blocker(), "[vehicle_type] cannot be driven: [vehicle.get_drive_blocker()]")
 		TEST_ASSERT(vehicle.movedelay >= VEHICLE_MIN_MOVEDELAY && vehicle.movedelay <= 4.5, "[vehicle_type] move delay [vehicle.movedelay] is out of range")
 		if(ispath(vehicle_type, /obj/vehicle/sealed/modular/vertibird))
@@ -1364,3 +1368,158 @@
 
 	car.mob_exit(wearer, TRUE)
 	TEST_ASSERT(glow.shining && length(glow.affected_turfs), "A hard hat did not light up again once its wearer got out")
+
+/datum/unit_test/modular_vehicle_drivetrain/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_PARK, "A new vehicle did not start in Park")
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not board")
+	TEST_ASSERT(car.start_engine(driver), "The engine did not start")
+	TEST_ASSERT(car.get_drive_blocker(), "A vehicle in Park could be driven")
+	TEST_ASSERT_EQUAL(car.get_rpm(), VEHICLE_IDLE_RPM, "A parked engine was not idling")
+
+	TEST_ASSERT(car.set_gear(VGEAR_NEUTRAL, driver) && car.get_drive_blocker(), "A vehicle in Neutral could be driven")
+	TEST_ASSERT(car.set_gear(VGEAR_REVERSE, driver) && !car.get_drive_blocker(), "A vehicle in Reverse could not be driven")
+	TEST_ASSERT(car.set_gear(VGEAR_DRIVE, driver) && !car.get_drive_blocker(), "A vehicle in Drive could not be driven")
+
+	// Rolling quickly, the lever can't go to Park or Reverse
+	car.speed_frac = 0.8
+	car.last_drive_time = world.time
+	car.last_drive_delay = 0
+	TEST_ASSERT(!car.set_gear(VGEAR_PARK, driver) && car.gear == VGEAR_DRIVE, "A rolling vehicle was put in Park")
+	TEST_ASSERT(!car.set_gear(VGEAR_REVERSE, driver) && car.gear == VGEAR_DRIVE, "A rolling vehicle was put in Reverse")
+	TEST_ASSERT(car.get_rpm() > VEHICLE_IDLE_RPM && car.get_rpm() <= VEHICLE_REDLINE_RPM, "Revs did not climb with speed")
+	TEST_ASSERT(car.set_gear(VGEAR_NEUTRAL, driver), "A rolling vehicle could not be put in Neutral")
+	car.last_drive_time = world.time - 100
+	TEST_ASSERT_EQUAL(car.get_speed_fraction(), 0, "A vehicle that stopped moving kept its speed")
+	TEST_ASSERT_EQUAL(car.get_rpm(), VEHICLE_IDLE_RPM, "A stopped engine was not idling")
+
+	// Throttle limits the speed asked for, and Reverse is slower than Drive
+	TEST_ASSERT_EQUAL(car.set_throttle(5), 1, "Throttle went past full")
+	TEST_ASSERT_EQUAL(car.set_throttle(0), 0.25, "Throttle went below a quarter")
+	car.set_throttle(0.5)
+	car.set_gear(VGEAR_DRIVE)
+	TEST_ASSERT_EQUAL(car.get_speed_target(), 0.5, "Half throttle did not ask for half speed")
+	car.set_throttle(1)
+	car.set_gear(VGEAR_REVERSE)
+	TEST_ASSERT_EQUAL(car.get_speed_target(), VEHICLE_REVERSE_SPEED_CAP, "Reverse was not slower than Drive")
+	car.set_gear(VGEAR_PARK)
+	TEST_ASSERT_EQUAL(car.get_speed_target(), 0, "A parked vehicle asked for speed")
+
+	// An automatic box climbs through its gears with speed
+	car.set_gear(VGEAR_DRIVE)
+	car.last_drive_time = world.time
+	car.speed_frac = 0.1
+	TEST_ASSERT_EQUAL(car.get_auto_gear(), 1, "An automatic box was not in first at a crawl")
+	car.speed_frac = 0.6
+	TEST_ASSERT_EQUAL(car.get_auto_gear(), 3, "An automatic box did not climb to third")
+	car.speed_frac = 0
+
+	// A manual box stalls in too tall a gear from rest, and wears the engine when dropped too low at speed
+	TEST_ASSERT(car.toggle_manual(driver), "The gearbox did not switch to manual")
+	TEST_ASSERT(car.set_manual_gear(4, driver) && car.stalls_on_pull_away(), "A manual box in top gear from rest would not stall")
+	TEST_ASSERT(car.set_manual_gear(1, driver) && !car.stalls_on_pull_away(), "A manual box in first gear from rest would stall")
+	car.speed_frac = 0.9
+	car.last_drive_time = world.time
+	car.set_manual_gear(2, driver)
+	TEST_ASSERT(world.time < car.rev_until && car.get_rpm() >= VEHICLE_REDLINE_RPM * 0.75, "Dropping a gear at speed did not scream the engine")
+	car.speed_frac = 0
+	car.toggle_manual(driver)
+
+	car.engine_noise(TRUE)
+	car.idle_shudder()
+
+	// With nobody at the wheel the lever drops into Park, and the engine keeps idling
+	car.set_gear(VGEAR_DRIVE)
+	car.mob_exit(driver, TRUE)
+	TEST_ASSERT(car.engine_on && car.gear == VGEAR_PARK, "The driver leaving did not park the vehicle with the engine idling")
+
+	var/obj/vehicle/sealed/modular/car/pickup/pickup = allocate(/obj/vehicle/sealed/modular/car/pickup, here)
+	TEST_ASSERT(pickup.has_transmission, "A pickup has no gearbox")
+	var/obj/vehicle/sealed/modular/vertibird/bird = allocate(/obj/vehicle/sealed/modular/vertibird, here)
+	TEST_ASSERT(!bird.has_transmission && !bird.set_gear(VGEAR_PARK), "A vertibird was given a gearbox")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/shift_up in pickup.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A geared vehicle has no shift control")
+	TEST_ASSERT(!(/datum/action/vehicle/sealed/modular/shift_up in bird.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]), "A vertibird was given a shift control")
+
+/datum/unit_test/modular_vehicle_engine_switch/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/near = locate(here.x + 1, here.y, here.z)
+	var/turf/far = locate(here.x + 4, here.y, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/neighbour = allocate(/mob/living/carbon/human, near)
+	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human, far)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	car.mob_enter(driver, TRUE)
+	car.mob_enter(rider, TRUE)
+	car.start_engine(driver)
+	TEST_ASSERT(!car.get_engine_stop_blocker(driver), "The driver could not switch the engine off")
+	TEST_ASSERT(car.get_engine_stop_blocker(rider), "A passenger could switch the engine off")
+	TEST_ASSERT(car.get_engine_stop_blocker(stranger), "Somebody across the road could switch the engine off")
+	TEST_ASSERT(!car.get_engine_stop_blocker(neighbour), "Somebody standing next to the vehicle could not switch the engine off")
+
+/datum/unit_test/modular_vehicle_windows/Run()
+	var/obj/vehicle/sealed/modular/unit_test/cabin/car = allocate(/obj/vehicle/sealed/modular/unit_test/cabin)
+	var/mob/living/carbon/human/outsider = allocate(/mob/living/carbon/human)
+	var/datum/vehicle_part/window/window = car.get_part_at(0, 0, VPART_SLOT_WINDOW)
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/windows in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A vehicle with windows cannot roll them")
+	TEST_ASSERT(car.enclosed && !window.open, "A new cabin did not start sealed with its windows up")
+
+	TEST_ASSERT(car.toggle_windows() && window.open, "Rolling the windows did not lower them")
+	TEST_ASSERT(!car.enclosed && car.has_open_entry(), "A lowered window left the cabin sealed")
+	TEST_ASSERT(!car.get_enter_blocker(outsider, outsider), "A lowered window did not let somebody reach in")
+	TEST_ASSERT(!car.toggle_windows() && !window.open, "Rolling the windows again did not raise them")
+	TEST_ASSERT(car.enclosed && !car.has_open_entry(), "Raising the windows did not seal the cabin")
+
+	window.take_damage(window.max_integrity)
+	TEST_ASSERT(!window.set_open(TRUE) && !window.open, "A smashed window could be rolled down")
+	TEST_ASSERT(window.is_open() && !car.enclosed, "A smashed window did not count as open")
+
+/// Shots out of a vehicle need an open window or door on the shooter's own side, and shots in reach whoever is exposed
+/datum/unit_test/modular_vehicle_combat/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 4, run_loc_bottom_left.z)
+	var/turf/left_side = locate(here.x - 2, here.y, here.z)
+	var/turf/right_side = locate(here.x + 2, here.y, here.z)
+	var/turf/ahead = locate(here.x, here.y + 2, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/cabin/car = allocate(/obj/vehicle/sealed/modular/unit_test/cabin, here)
+	car.setDir(NORTH)
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(rider, TRUE), "The rider could not board")
+	car.close_doors_for_travel()
+	var/datum/vehicle_part/seat/seat = car.get_seat_of(rider)
+	var/datum/vehicle_part/window/window = car.get_part_at(0, 0, VPART_SLOT_WINDOW)
+	TEST_ASSERT(seat && seat.is_driver_seat(), "The rider was not at the wheel")
+	TEST_ASSERT_EQUAL(car.get_seat_side(seat), -1, "The driver of a left-hand seat was not on the left")
+
+	TEST_ASSERT(!car.is_seat_exposed(seat), "A sealed seat was exposed")
+	TEST_ASSERT(car.get_fire_blocker(rider, ahead), "Somebody shot out of a sealed cabin")
+
+	window.set_open(TRUE)
+	TEST_ASSERT(car.is_seat_exposed(seat), "A seat behind a lowered window was not exposed")
+	TEST_ASSERT(!car.get_fire_blocker(rider, left_side), "A shooter could not fire out of their own window")
+	TEST_ASSERT(!car.get_fire_blocker(rider, ahead), "A shooter could not fire straight ahead through their window")
+	TEST_ASSERT(car.get_fire_blocker(rider, right_side), "A shooter fired through the cabin to the far side")
+
+	var/obj/item/projectile/shot = allocate(/obj/item/projectile)
+	shot.def_zone = BODY_ZONE_CHEST
+	shot.Angle = 90 // travelling east, so it came from the left
+	var/hit_from_left = FALSE
+	for(var/attempt in 1 to 40)
+		hit_from_left ||= (car.get_bullet_occupant(shot) == rider)
+	TEST_ASSERT(hit_from_left, "A rolled down window never let a shot reach the driver")
+	shot.Angle = 270 // from the right, through solid panels
+	for(var/attempt in 1 to 40)
+		TEST_ASSERT(car.get_bullet_occupant(shot) != rider, "A shot reached the driver through the far side of the cabin")
+	window.set_open(FALSE)
+	shot.Angle = 90
+	for(var/attempt in 1 to 40)
+		TEST_ASSERT(car.get_bullet_occupant(shot) != rider, "A shot reached the driver through a raised window")
+
+	var/obj/vehicle/sealed/modular/unit_test/open_frame = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(open_frame.mob_enter(gunner, TRUE), "The gunner could not board the open frame")
+	TEST_ASSERT(!open_frame.get_fire_blocker(gunner, ahead), "A vehicle with no shell restricted fire")
+	qdel(shot)

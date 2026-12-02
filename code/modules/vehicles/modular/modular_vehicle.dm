@@ -26,7 +26,6 @@
 	var/wheel_capacity = 0
 	var/min_functional_wheels = 2
 	var/engine_on = FALSE
-	var/last_enginesound_time = 0
 	var/last_blocker_message = 0
 	var/next_ram_time = 0
 	/// Kind of wreck left behind. Recipes can ask for a specific kind of wreck.
@@ -130,6 +129,11 @@
 	initialize_controller_action_type(/datum/action/vehicle/sealed/modular/toggle_engine, VEHICLE_CONTROL_DRIVE)
 	if(key_type)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
+	if(has_transmission)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/shift_up, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/shift_down, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/rev, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/throttle, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight))
@@ -147,6 +151,8 @@
 	if(starting_parts_include(/datum/vehicle_part/door))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/doors, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/locks, VEHICLE_CONTROL_DRIVE)
+	if(starting_parts_include(/datum/vehicle_part/window))
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/windows, VEHICLE_CONTROL_DRIVE)
 	if(starting_parts_include(/datum/vehicle_part/hitch))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hitch, VEHICLE_CONTROL_DRIVE)
 
@@ -156,6 +162,9 @@
 		return
 	if(get_functional_engines().len)
 		. += span_notice("The engine is [engine_on ? "running" : "off"].")
+		var/gear_text = describe_gear()
+		if(gear_text)
+			. += gear_text
 		for(var/datum/vehicle_part/engine/engine in get_functional_engines())
 			var/status = engine.get_status_text()
 			if(status)
@@ -859,6 +868,8 @@
 	if(!engine_on)
 		return
 	engine_on = FALSE
+	speed_frac = 0
+	rev_until = 0
 	update_processing()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STOPPED)
 
@@ -871,6 +882,8 @@
 		restat = burn_fuel(seconds)
 		restat = wear_down_engines(seconds) || restat
 		smoke_if_damaged()
+		engine_noise()
+		idle_shudder()
 	run_electrics(seconds)
 	for(var/datum/vehicle_part/hardpoint/turret/turret in parts)
 		turret.scan_and_fire()
@@ -900,6 +913,10 @@
 		return "[src] is hitched to [towed_by] and can't move on its own."
 	if(!engine_on)
 		return "The engine is off."
+	if(has_transmission && gear == VGEAR_PARK)
+		return "[src] is in Park. Shift into Drive or Reverse first."
+	if(has_transmission && gear == VGEAR_NEUTRAL)
+		return "[src] is in Neutral. Shift into Drive or Reverse first."
 	for(var/datum/vehicle_part/part in parts)
 		if((part.part_flags & VPART_ESSENTIAL) && !part.is_functional())
 			return "The [part.name] is broken."
@@ -949,25 +966,31 @@
 	var/facing = dir
 	var/turf/vacated = get_turf(src)
 	var/turf/destination = get_step(src, direction)
+	var/top_delay = movedelay
+	var/next_frac = has_transmission ? get_next_speed_frac() : 1
+	var/step_delay = begin_drive_step(get_driver(), top_delay)
+	if(!step_delay)
+		return FALSE
+	movedelay = step_delay
 	var/drag = get_terrain_drag(destination)
 	if(drag > 1 && lastmove + movedelay * drag > world.time)
 		if(lastmove + movedelay <= world.time)
 			warn_bogged_down(destination)
+		movedelay = top_delay
 		return FALSE
 	. = ..()
+	if(movedelay == step_delay)
+		movedelay = top_delay
 	if(!.)
 		return
 	if(strafing)
 		setDir(facing)
+	finish_drive_step(direction, step_delay, next_frac)
 	burn_fuel(0, TRUE)
 	wear_down_wheels(get_turf(src))
 	pull_trailer(vacated)
 	close_doors_for_travel()
-	var/list/engines = get_functional_engines()
-	if(length(engines) && world.time > last_enginesound_time + 20)
-		last_enginesound_time = world.time
-		var/datum/vehicle_part/engine/lead_engine = engines[1]
-		playsound(src, lead_engine.engine_sound, 100, TRUE)
+	engine_noise()
 
 //Seating
 
@@ -1042,8 +1065,7 @@
 	if(zoomed && zoomer_ref?.resolve() == M && !is_driver(M))
 		set_zoom(M, FALSE)
 	if(engine_on && !driver_amount())
-		stop_engine()
-		tell_occupants(span_warning("The engine cuts out with nobody at the wheel."))
+		park_unattended()
 	to_chat(M, span_notice("You move to the [seat.name]."))
 	return TRUE
 
@@ -1074,8 +1096,8 @@
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
-	if(engine_on && !driver_amount())
-		stop_engine()
+	if(!driver_amount())
+		park_unattended()
 
 //Crewed mounts
 

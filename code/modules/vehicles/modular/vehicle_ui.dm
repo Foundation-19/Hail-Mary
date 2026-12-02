@@ -55,6 +55,31 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["doorsOpen"] = open_doors
 	data["doorsLocked"] = is_locked()
 
+	var/list/window_list = list()
+	for(var/datum/vehicle_part/window/window in get_windows())
+		window_list += list(list(
+			"ref" = REF(window),
+			"name" = window.name,
+			"open" = window.is_functional() && window.open,
+			"broken" = !window.is_functional(),
+		))
+	data["windows"] = window_list
+
+	data["hasTransmission"] = has_transmission
+	if(has_transmission)
+		data["gear"] = gear
+		data["gearLabel"] = get_gear_label()
+		data["gearName"] = get_gear_name()
+		data["manual"] = manual_mode
+		data["manualGear"] = manual_gear
+		data["gearCount"] = length(gear_caps)
+		data["speedFraction"] = round(get_speed_fraction(), 0.01)
+	data["throttle"] = throttle
+	data["rpm"] = get_rpm()
+	data["redline"] = VEHICLE_REDLINE_RPM
+	data["idleRpm"] = VEHICLE_IDLE_RPM
+	data["canStopFromOutside"] = engine_on && !is_occupant(user) && !get_engine_stop_blocker(user)
+
 	var/fuel_total = 0
 	var/fuel_capacity = 0
 	var/list/fuels = list()
@@ -166,13 +191,54 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	var/inside = is_occupant(user)
 	switch(action)
 		if("engine")
-			if(!is_driver(user))
+			if(!engine_on && !is_driver(user))
 				return
 			if(engine_on)
+				var/stop_blocker = get_engine_stop_blocker(user)
+				if(stop_blocker)
+					to_chat(user, span_warning(stop_blocker))
+					return TRUE
 				stop_engine()
 				to_chat(user, span_notice("You switch off the engine."))
 			else if(start_engine(user))
 				to_chat(user, span_notice("You start the engine."))
+			return TRUE
+		if("gear")
+			if(!is_driver(user))
+				return
+			var/wanted_gear = params["gear"]
+			if(wanted_gear in list(VGEAR_PARK, VGEAR_REVERSE, VGEAR_NEUTRAL, VGEAR_DRIVE))
+				set_gear(wanted_gear, user)
+			return TRUE
+		if("manual_gear")
+			if(!is_driver(user))
+				return
+			set_manual_gear(text2num(params["number"]), user)
+			return TRUE
+		if("manual")
+			if(!is_driver(user))
+				return
+			toggle_manual(user)
+			return TRUE
+		if("throttle")
+			if(!is_driver(user))
+				return
+			set_throttle(text2num(params["value"]))
+			return TRUE
+		if("rev")
+			if(!is_driver(user))
+				return
+			rev_engine(user)
+			return TRUE
+		if("windows")
+			if(!inside || !length(get_windows()))
+				return
+			var/datum/vehicle_part/window/single = params["ref"] ? locate(params["ref"]) : null
+			if(istype(single) && (single in parts))
+				if(!single.set_open(!single.open))
+					to_chat(user, span_warning("The [single.name] is smashed."))
+			else
+				toggle_windows()
 			return TRUE
 		if("headlights")
 			if(!is_driver(user) || !has_headlights())

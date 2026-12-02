@@ -11,6 +11,7 @@
 	idle_fuel_rate = 0.04
 	fuel_per_move = 0.08
 	engine_sound = 'sound/f13machines/buggy_loop.ogg'
+	engine_sound_length = 65
 
 /// The Legion chariot: the "engine" is a horse, which tires as it pulls and needs feeding
 /datum/vehicle_part/engine/animal/horse
@@ -115,6 +116,7 @@
 	desc = "A light vehicle, not very powerful or solid, pulled by a horse. Feed the horse to keep it going."
 	icon = 'icons/mecha/buggy-legion.dmi'
 	icon_state = "legionbuggy"
+	has_transmission = FALSE
 	pixel_x = -18
 	max_integrity = 250
 	armor = ARMOR_VALUE_MEDIUM

@@ -407,6 +407,109 @@ const ChassisCell = props => {
   );
 };
 
+const GEAR_BUTTONS = [
+  { gear: 'park', label: 'P' },
+  { gear: 'reverse', label: 'R' },
+  { gear: 'neutral', label: 'N' },
+  { gear: 'drive', label: 'D' },
+];
+
+const THROTTLE_STEPS = [0.25, 0.5, 0.75, 1];
+
+const Drivetrain = (props, context) => {
+  const { act, data } = useBackend(context);
+  const {
+    isDriver,
+    hasTransmission,
+    gear,
+    gearLabel,
+    gearName,
+    manual,
+    manualGear,
+    gearCount,
+    throttle,
+    rpm,
+    redline,
+    idleRpm,
+  } = data;
+  const gears = [];
+  for (let number = 1; number <= (gearCount || 0); number++) {
+    gears.push(number);
+  }
+  return (
+    <Section title="Drivetrain">
+      <LabeledList>
+        <LabeledList.Item label="Revs">
+          <ProgressBar
+            value={rpm}
+            minValue={0}
+            maxValue={redline}
+            ranges={{
+              good: [0, redline * 0.7],
+              average: [redline * 0.7, redline * 0.9],
+              bad: [redline * 0.9, redline],
+            }}>
+            {rpm} rpm{rpm <= idleRpm ? ' (idle)' : ''}
+          </ProgressBar>
+        </LabeledList.Item>
+        {!!hasTransmission && (
+          <LabeledList.Item label="Gearbox">
+            <Box as="span" bold mr={1}>
+              {gearLabel}
+            </Box>
+            {GEAR_BUTTONS.map(entry => (
+              <Button
+                key={entry.gear}
+                content={entry.label}
+                selected={gear === entry.gear}
+                disabled={!isDriver}
+                onClick={() => act('gear', { gear: entry.gear })} />
+            ))}
+            <Button
+              ml={1}
+              icon="cogs"
+              selected={manual}
+              disabled={!isDriver}
+              content={manual ? 'Manual' : 'Automatic'}
+              onClick={() => act('manual')} />
+          </LabeledList.Item>
+        )}
+        {!!hasTransmission && !!manual && (
+          <LabeledList.Item label="Gear">
+            {gears.map(number => (
+              <Button
+                key={number}
+                content={number}
+                selected={gear === 'drive' && manualGear === number}
+                disabled={!isDriver}
+                onClick={() => act('manual_gear', { number })} />
+            ))}
+            <Box as="span" color="label" ml={1}>
+              {gearName}. Pull away in a low gear.
+            </Box>
+          </LabeledList.Item>
+        )}
+        <LabeledList.Item label="Throttle">
+          {THROTTLE_STEPS.map(step => (
+            <Button
+              key={step}
+              content={`${step * 100}%`}
+              selected={throttle === step}
+              disabled={!isDriver}
+              onClick={() => act('throttle', { value: step })} />
+          ))}
+          <Button
+            ml={1}
+            icon="tachometer-alt"
+            content="Rev"
+            disabled={!isDriver}
+            onClick={() => act('rev')} />
+        </LabeledList.Item>
+      </LabeledList>
+    </Section>
+  );
+};
+
 const Systems = (props, context) => {
   const { act, data } = useBackend(context);
   const {
@@ -420,6 +523,9 @@ const Systems = (props, context) => {
     hasDoors,
     doorsOpen,
     doorsLocked,
+    windows,
+    canStopFromOutside,
+    hasTransmission,
     towing,
     canHitch,
     turrets,
@@ -433,7 +539,9 @@ const Systems = (props, context) => {
               <Button
                 icon="power-off"
                 selected={engineOn}
-                disabled={!isDriver}
+                disabled={engineOn
+                  ? !(isDriver || canStopFromOutside)
+                  : !isDriver}
                 content={engineOn ? 'Switch off' : 'Start'}
                 onClick={() => act('engine')} />
             </LabeledList.Item>
@@ -467,6 +575,28 @@ const Systems = (props, context) => {
                   onClick={() => act('locks')} />
               </LabeledList.Item>
             )}
+            {windows.length > 0 && (
+              <LabeledList.Item label="Windows">
+                {windows.map((window, index) => (
+                  <Button
+                    key={window.ref}
+                    icon={window.broken ? 'times' : 'window-maximize'}
+                    selected={window.open}
+                    disabled={!isOccupant || window.broken}
+                    content={
+                      window.broken
+                        ? `${index + 1}: smashed`
+                        : `${index + 1}: ${window.open ? 'down' : 'up'}`
+                    }
+                    onClick={() => act('windows', { ref: window.ref })} />
+                ))}
+                <Button
+                  icon="exchange-alt"
+                  disabled={!isOccupant}
+                  content="All"
+                  onClick={() => act('windows')} />
+              </LabeledList.Item>
+            )}
             {!!canHitch && (
               <LabeledList.Item label="Tow hitch">
                 <Button
@@ -480,6 +610,11 @@ const Systems = (props, context) => {
           </LabeledList>
         </Section>
       </Stack.Item>
+      {!!engineOn && !!hasTransmission && (
+        <Stack.Item>
+          <Drivetrain />
+        </Stack.Item>
+      )}
       <Stack.Item>
         <Section title="Turrets">
           {turrets.length === 0 && (

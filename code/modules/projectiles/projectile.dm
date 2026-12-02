@@ -828,7 +828,7 @@
 		return FALSE
 	if(!ignore_source_check && firer)
 		var/mob/M = firer
-		if((target == firer) || ((target == firer.loc) && ismecha(firer.loc)) || (target in firer.buckled_mobs) || (istype(M) && (M.buckled == target)))
+		if((target == firer) || ((target == firer.loc) && (ismecha(firer.loc) || istype(firer.loc, /obj/vehicle/sealed))) || (target in firer.buckled_mobs) || (istype(M) && (M.buckled == target)))
 			if(!ricochets) //if it has ricocheted, it can hit the firer.
 				return FALSE
 	if(!ignore_loc && (loc != target.loc))

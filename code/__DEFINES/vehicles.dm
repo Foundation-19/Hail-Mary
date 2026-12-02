@@ -63,6 +63,29 @@
 #define VEHICLE_CELL_UNIT_CHARGE 20
 #define VEHICLE_WEATHER_CACHE_TIME 20 //deciseconds the weather over a vehicle is remembered for
 
+//Modular vehicle drivetrain
+#define VGEAR_PARK "park"
+#define VGEAR_REVERSE "reverse"
+#define VGEAR_NEUTRAL "neutral"
+#define VGEAR_DRIVE "drive"
+#define VEHICLE_IDLE_RPM 800
+#define VEHICLE_REDLINE_RPM 6000
+#define VEHICLE_REVERSE_SPEED_CAP 0.35 //most of its top speed a vehicle manages backwards
+#define VEHICLE_LAUNCH_FRACTION 0.4 //share of the target speed a vehicle pulls away at before it builds up speed
+#define VEHICLE_ACCEL_STEP 0.15 //speed fraction gained with each tile while accelerating
+#define VEHICLE_COAST_TIME 6 //deciseconds without a move before a vehicle counts as stopped
+#define VEHICLE_STALL_GEAR_CAP 0.55 //a manual gearbox stalls if the vehicle pulls away from rest in a gear taller than this
+#define VEHICLE_SHIFT_SPEED_LIMIT 0.25 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
+#define VEHICLE_OVERREV_SPEED_RATIO 1.6 //downshifting into a gear this far below the current speed over-revs the engine
+#define VEHICLE_OVERREV_WEAR 3
+#define VEHICLE_REV_TIME 10 //deciseconds an engine stays revved after the rev action
+#define VEHICLE_TOP_GEAR_RPM_RELIEF 1.45 //the top gear is an overdrive: the engine turns this much slower for the same speed
+#define VEHICLE_AUTO_SHIFT_POINT 0.85 //an automatic gearbox changes up once the vehicle passes this share of the gear's top speed
+#define VEHICLE_DRIVER_AIM_GRACE 10 //deciseconds after a move that the driver still counts as steering with both hands
+
+//Modular vehicle combat
+#define VEHICLE_EXPOSED_HIT_CHANCE 65 //percent of the shots that line up with an open window or door that find the person behind it
+
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
 #define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes

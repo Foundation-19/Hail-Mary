@@ -10,6 +10,7 @@
 	idle_fuel_rate = 0.1
 	fuel_per_move = 0.2
 	engine_sound = 'sound/f13machines/buggy_loop.ogg'
+	engine_sound_length = 65
 	fuel_types = list(/datum/reagent/oil, /datum/reagent/fuel)
 
 /// The caravan is pulled by two brahmin, which tire as they pull and need feeding
@@ -118,6 +119,7 @@
 	desc = "A cart pulled by two brahmin. Feed them to keep it going."
 	icon = 'icons/mecha/truckcaravan.dmi'
 	icon_state = "truckcaravan"
+	has_transmission = FALSE
 	pixel_x = -20
 	enclosed = FALSE
 	max_integrity = 250

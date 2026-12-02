@@ -64,6 +64,10 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	/// Fuel burned per tile moved
 	var/fuel_per_move = 0.1
 	var/engine_sound = 'sound/vehicles/carrev.ogg'
+	/// How long engine_sound plays in deciseconds, so the idle loop can follow itself without gaps
+	var/engine_sound_length = 19
+	/// Whether the engine can be heard turning over. Draft animals can't.
+	var/idle_sound = TRUE
 	item_icon = 'icons/trash.dmi'
 	item_icon_state = "engine"
 
@@ -160,6 +164,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	wears_down = FALSE
 	needs_ignition = FALSE
 	charges_battery = FALSE
+	idle_sound = FALSE
 	var/max_energy = 100
 	var/energy = 100
 	/// Energy spent per tile pulled

@@ -8,6 +8,7 @@
 /datum/vehicle_part/engine/car
 	name = "car engine"
 	engine_sound = 'sound/f13machines/buggy_loop.ogg'
+	engine_sound_length = 65
 
 /datum/vehicle_part/engine/car/pickup
 	name = "pickup engine"

@@ -52,6 +52,7 @@
 	return ..()
 
 /// A pane of glass. Shattered windows leave the cabin open to fire, and let a hand reach in to unlock the doors.
+/// A window can be rolled down too: it opens the cabin up just the same, and lets whoever sits behind it shoot out, or be shot at.
 /datum/vehicle_part/window
 	name = "window"
 	desc = "Glass, for seeing out of. Not much good at stopping anything."
@@ -60,8 +61,29 @@
 	mass = 8
 	item_icon = 'icons/obj/stack_objects.dmi'
 	item_icon_state = "sheet-glass"
+	var/open = FALSE
+
+/// A smashed window is as open as a rolled down one
+/datum/vehicle_part/window/proc/is_open()
+	return open || !is_functional()
+
+/// Returns TRUE if the window changed state. Smashed windows can't be moved.
+/datum/vehicle_part/window/proc/set_open(state, silent = FALSE)
+	if(!is_functional() || open == !!state)
+		return FALSE
+	open = !!state
+	if(!silent && vehicle)
+		playsound(vehicle, 'sound/machines/click.ogg', 40, TRUE)
+	vehicle?.recalculate_stats()
+	return TRUE
+
+/datum/vehicle_part/window/get_condition_text()
+	. = ..()
+	if(is_functional())
+		. += open ? " (rolled down)" : " (up)"
 
 /datum/vehicle_part/window/on_break()
+	open = FALSE
 	if(vehicle)
 		playsound(vehicle, 'sound/effects/Glassbr1.ogg', 60, TRUE)
 		vehicle.visible_message(span_warning("A window of [vehicle] shatters!"))
@@ -75,6 +97,12 @@
 	for(var/datum/vehicle_part/door/door in parts)
 		. += door
 
+/// Every window on the vehicle
+/obj/vehicle/sealed/modular/proc/get_windows()
+	. = list()
+	for(var/datum/vehicle_part/window/window in parts)
+		. += window
+
 /// A cabin has doors or windows. Vehicles without either keep whatever enclosed setting they were declared with.
 /obj/vehicle/sealed/modular/proc/update_enclosure()
 	var/shell_parts = FALSE
@@ -85,17 +113,17 @@
 			sealed = FALSE
 	for(var/datum/vehicle_part/window/window in parts)
 		shell_parts = TRUE
-		if(!window.is_functional())
+		if(window.is_open())
 			sealed = FALSE
 	enclosed = shell_parts ? sealed : initial(enclosed)
 
-/// Whether somebody on the outside can climb in or pull somebody out: a door is open, or a window is smashed
+/// Whether somebody on the outside can climb in or pull somebody out: a door is open, or a window is smashed or rolled down
 /obj/vehicle/sealed/modular/proc/has_open_entry()
 	for(var/datum/vehicle_part/door/door in parts)
 		if(door.is_open())
 			return TRUE
 	for(var/datum/vehicle_part/window/window in parts)
-		if(!window.is_functional())
+		if(window.is_open())
 			return TRUE
 	return FALSE
 
@@ -245,11 +273,44 @@
 		else if(is_locked())
 			. += span_notice("Its doors are locked.")
 	var/broken_windows = 0
+	var/lowered_windows = 0
 	for(var/datum/vehicle_part/window/window in parts)
 		if(!window.is_functional())
 			broken_windows++
+		else if(window.open)
+			lowered_windows++
 	if(broken_windows)
 		. += span_warning("[broken_windows] of its windows [broken_windows == 1 ? "is" : "are"] smashed.")
+	if(lowered_windows)
+		. += span_notice("[lowered_windows] of its windows [lowered_windows == 1 ? "is" : "are"] rolled down.")
+
+/// Rolls every window down, or every one up if any is down. Returns TRUE if any window is down afterwards.
+/obj/vehicle/sealed/modular/proc/toggle_windows()
+	var/any_open = FALSE
+	for(var/datum/vehicle_part/window/window in get_windows())
+		if(window.is_functional() && window.open)
+			any_open = TRUE
+			break
+	for(var/datum/vehicle_part/window/window in get_windows())
+		window.set_open(!any_open, TRUE)
+	playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+	for(var/datum/vehicle_part/window/window in get_windows())
+		if(window.open)
+			return TRUE
+	return FALSE
+
+/datum/action/vehicle/sealed/modular/windows
+	name = "Roll Windows"
+	desc = "Roll every window down, or back up. A lowered window lets you shoot out, and lets others shoot in."
+
+/datum/action/vehicle/sealed/modular/windows/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	if(!length(modular_vehicle.get_windows()))
+		to_chat(owner, span_warning("[modular_vehicle] has no windows."))
+		return
+	to_chat(owner, span_notice("You roll the windows [modular_vehicle.toggle_windows() ? "down" : "up"]."))
 
 /datum/action/vehicle/sealed/modular/doors
 	name = "Open / Close Doors"
