@@ -288,6 +288,9 @@
 
 /obj/item/fuel_nozzle/attack_obj(obj/O, mob/living/carbon/user)
 	if(istype(O, /obj/mecha))
+		if(!main_station?.on)
+			to_chat(user, span_notice("the fuel station is off!"))
+			return TRUE
 		var/obj/mecha/car = O
 		if(car.get_fuel_tank())
 			var/obj/item/reagent_containers/fuel_tank/F = car.get_fuel_tank()

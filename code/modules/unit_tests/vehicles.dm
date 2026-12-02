@@ -593,9 +593,23 @@
 	cargo.forceMove(here)
 	qdel(cargo)
 
+	bird.obj_integrity = bird.max_integrity * 0.5
+	var/datum/vehicle_part/old_engine = bird.get_parts_by_slot(VPART_SLOT_ENGINE)[1]
+	old_engine.take_damage(old_engine.max_integrity * 0.4)
+	var/engine_ratio = old_engine.get_integrity_ratio()
+	var/datum/vehicle_part/fuel_tank/old_tank = bird.get_parts_by_slot(VPART_SLOT_FUEL_TANK)[1]
+	old_tank.drain()
+	old_tank.add_fuel(/datum/reagent/fuel, 123, TRUE)
+	var/tank_fuel = old_tank.fuel_amount
+
 	var/obj/vehicle/sealed/modular/vertibird/ncr/combat/result = crafting.spawn_crafted(crafter, recipe, here)
 	TEST_ASSERT(istype(result, /obj/vehicle/sealed/modular/vertibird/ncr/combat), "The conversion did not make a combat vertibird")
 	TEST_ASSERT(QDELETED(bird), "The conversion kept the old vertibird")
+	TEST_ASSERT_EQUAL(round(result.obj_integrity / result.max_integrity, 0.01), 0.5, "The conversion repaired the hull")
+	var/datum/vehicle_part/new_engine = result.get_parts_by_slot(VPART_SLOT_ENGINE)[1]
+	TEST_ASSERT_EQUAL(round(new_engine.get_integrity_ratio(), 0.01), round(engine_ratio, 0.01), "The conversion repaired the engine")
+	var/datum/vehicle_part/fuel_tank/new_tank = result.get_parts_by_slot(VPART_SLOT_FUEL_TANK)[1]
+	TEST_ASSERT_EQUAL(new_tank.fuel_amount, tank_fuel, "The conversion lost or refilled the fuel")
 	qdel(result)
 
 /datum/unit_test/modular_vehicle_rebuild/Run()
@@ -803,6 +817,13 @@
 	var/datum/vehicle_part/window/pane = sedan.get_part_at(0, 0, VPART_SLOT_WINDOW)
 	TEST_ASSERT(plain.can_see_inside(), "A vehicle with no cabin hid its occupants")
 	TEST_ASSERT(sedan.can_see_inside(), "A cabin with a window hid its occupants")
+	TEST_ASSERT(sedan.can_see_inside(outsider), "Somebody next to a windowed cabin could not see in")
+	outsider.forceMove(locate(sedan.x + VEHICLE_WINDOW_SIGHT_RANGE + 1, sedan.y, sedan.z))
+	TEST_ASSERT(!sedan.can_see_inside(outsider), "Somebody far away could make out who was behind the glass")
+	outsider.forceMove(get_turf(sedan))
+	ADD_TRAIT(outsider, TRAIT_BLIND, "unit_test")
+	TEST_ASSERT(!sedan.can_see_inside(outsider), "A blind person saw who was inside")
+	REMOVE_TRAIT(outsider, TRAIT_BLIND, "unit_test")
 	pane.take_damage(pane.max_integrity)
 	TEST_ASSERT(sedan.can_see_inside(), "A smashed window did not let people see in")
 	var/obj/vehicle/sealed/modular/unit_test/panelled/van = allocate(/obj/vehicle/sealed/modular/unit_test/panelled)

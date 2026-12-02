@@ -191,16 +191,27 @@
 		return FALSE
 	return ..()
 
-/obj/vehicle/sealed/modular/AltClick(mob/user)
-	if(is_occupant(user) || !length(get_doors()) || !user.canUseTopic(src, BE_CLOSE, ismonkey(user)))
-		return ..()
+/// Doors are worked from the right-click menu, so Alt-click keeps listing the tile
+/obj/vehicle/sealed/modular/verb/toggle_doors_from_outside()
+	set name = "Open / Close Doors"
+	set category = "Object"
+	set src in oview(1)
+	var/mob/living/user = usr
+	if(!istype(user) || user.incapacitated() || is_occupant(user))
+		return
+	if(!length(get_doors()))
+		to_chat(user, span_warning("[src] has no doors."))
+		return
 	if(is_locked())
 		to_chat(user, span_warning("[src]'s doors are locked."))
 		return
 	to_chat(user, span_notice("You [toggle_doors() ? "open" : "close"] the doors of [src]."))
 
-/// Whether somebody outside can see who is inside: through a window, or an open door, or a cabin with no shell at all
-/obj/vehicle/sealed/modular/proc/can_see_inside()
+/// Whether somebody outside can see who is inside: through a window, or an open door, or a cabin with no shell at all.
+/// A viewer has to be close enough to make out faces and able to see at all.
+/obj/vehicle/sealed/modular/proc/can_see_inside(mob/viewer)
+	if(viewer && (get_dist(viewer, src) > VEHICLE_WINDOW_SIGHT_RANGE || viewer.is_blind()))
+		return FALSE
 	if(!length(get_doors()) || has_open_entry())
 		return TRUE
 	for(var/datum/vehicle_part/window/window in parts)
@@ -208,8 +219,8 @@
 			return TRUE
 	return FALSE
 
-/obj/vehicle/sealed/modular/proc/describe_occupants()
-	if(!can_see_inside())
+/obj/vehicle/sealed/modular/proc/describe_occupants(mob/viewer)
+	if(!can_see_inside(viewer))
 		return span_notice("Its solid panels hide whoever is inside.")
 	var/list/names = list()
 	for(var/mob/living/rider in occupants)

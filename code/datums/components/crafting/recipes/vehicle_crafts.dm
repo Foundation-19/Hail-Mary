@@ -78,6 +78,9 @@
 /datum/crafting_recipe/carbase/vertibird/armed/New()
 	. = ..()
 	blacklist |= typesof(/obj/vehicle/sealed/modular/vertibird) - reqs[1]
+	// The aircraft is passed to the result instead of being scrapped, so its condition carries over
+	parts = list()
+	parts[reqs[1]] = 1
 
 /datum/crafting_recipe/carbase/vertibird/armed/check_requirements(mob/user, list/collected_requirements)
 	. = ..()

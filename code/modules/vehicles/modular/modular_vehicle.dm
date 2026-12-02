@@ -179,7 +179,7 @@
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
 	. += describe_cabin()
 	if(occupant_amount() && !is_occupant(user))
-		. += describe_occupants()
+		. += describe_occupants(user)
 	var/damaged = obj_integrity < max_integrity
 	for(var/datum/vehicle_part/part in parts)
 		damaged ||= part.integrity < part.max_integrity
@@ -623,6 +623,29 @@
 	for(var/datum/vehicle_part/cargo/trunk in parts)
 		if(length(trunk.holder?.contents))
 			return "Empty the trunk of [src] first."
+
+/// A vehicle handed to a recipe as a part is converted, not dismantled: its wear and fuel carry over and it is consumed.
+/obj/vehicle/sealed/modular/CheckParts(list/parts_list, datum/crafting_recipe/R)
+	for(var/obj/vehicle/sealed/modular/old in parts_list)
+		parts_list -= old
+		inherit_condition(old)
+		qdel(old)
+	return ..()
+
+/obj/vehicle/sealed/modular/proc/inherit_condition(obj/vehicle/sealed/modular/old)
+	obj_integrity = clamp(round(max_integrity * old.obj_integrity / old.max_integrity), 1, max_integrity)
+	for(var/datum/vehicle_part/part in parts)
+		var/datum/vehicle_part/match = old.get_part_at(part.x_offset, part.y_offset, part.slot)
+		if(!match || match.type != part.type)
+			continue
+		part.integrity = clamp(round(part.max_integrity * match.get_integrity_ratio()), 0, part.max_integrity)
+		if(istype(part, /datum/vehicle_part/fuel_tank))
+			var/datum/vehicle_part/fuel_tank/tank = part
+			var/datum/vehicle_part/fuel_tank/old_tank = match
+			tank.drain()
+			for(var/fuel_type in old_tank.fuel_stock)
+				tank.add_fuel(fuel_type, old_tank.fuel_stock[fuel_type], TRUE)
+	recalculate_stats()
 
 /obj/vehicle/sealed/modular/proc/toggle_headlights()
 	headlights_on = !headlights_on
