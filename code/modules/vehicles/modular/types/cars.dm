@@ -24,7 +24,7 @@
 
 /datum/vehicle_part/engine/car/corvega
 	name = "corvega engine"
-	power_output = 520
+	power_output = 615
 	fuel_per_move = 0.14
 
 /datum/vehicle_part/engine/car/ambulance
@@ -43,8 +43,8 @@
 	list(/datum/vehicle_part/wheel, 0, 1), \
 	list(/datum/vehicle_part/wheel, 1, 1)
 
-/// Stripped cars are sold with the driver's seat only: no other seats and no trunk
-#define CAR_UNEQUIPPED_SKIPS list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo)
+/// Stripped cars are sold without the rear seats and the trunk. The cab keeps its driver's and passenger's seats.
+#define CAR_UNEQUIPPED_SKIPS list(list(/datum/vehicle_part/seat, 0, 0), list(/datum/vehicle_part/seat, 1, 0), /datum/vehicle_part/cargo)
 
 /obj/vehicle/sealed/modular/car
 	name = "car"
@@ -59,8 +59,8 @@
  * The pickup truck is the standard four-seater.
  *
  * Grid, facing north:
- *   (0,1) driver seat + armor   (1,1) seat
- *   (0,0) seat + engine         (1,0) seat + fuel tank
+ *   (0,1) driver seat + armor   (1,1) seat + engine
+ *   (0,0) seat + hitch          (1,0) seat + fuel tank
  */
 /obj/vehicle/sealed/modular/car/pickup
 	name = "\improper pickup truck"
@@ -74,7 +74,7 @@
 		list(/datum/vehicle_part/seat, 1, 1),
 		list(/datum/vehicle_part/seat, 0, 0),
 		list(/datum/vehicle_part/seat, 1, 0),
-		list(/datum/vehicle_part/engine/car/pickup, 0, 0),
+		list(/datum/vehicle_part/engine/car/pickup, 1, 1),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
 		list(/datum/vehicle_part/hitch, 0, 0),
@@ -112,7 +112,7 @@
 	max_integrity = 150
 	armor = ARMOR_VALUE_HEAVY
 
-/// Same grid as the pickup, with a trunk
+/// Same grid as the pickup, with a trunk over the rear axle
 /obj/vehicle/sealed/modular/car/jeep
 	name = "\improper jeep"
 	desc = "An old vehicle, running on fuel."
@@ -128,7 +128,7 @@
 		list(/datum/vehicle_part/seat, 1, 1),
 		list(/datum/vehicle_part/seat, 0, 0),
 		list(/datum/vehicle_part/seat, 1, 0),
-		list(/datum/vehicle_part/engine/car/jeep, 0, 0),
+		list(/datum/vehicle_part/engine/car/jeep, 1, 1),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
@@ -148,7 +148,7 @@
 	icon = 'icons/mecha/jeepbos.dmi'
 	icon_state = "jeepbos"
 
-/// Two seats and a trunk, and fast
+/// A two-seat coupe with the engine up front and the trunk behind, and fast
 /obj/vehicle/sealed/modular/car/highwayman
 	name = "\improper highwayman eco"
 	desc = "A fast vehicle, running on fuel. YUP! IT'S THE HIGHWAYMAN! Kinda. It's not the original, but a budget version."
@@ -161,7 +161,7 @@
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),
 		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/engine/car/highwayman, 0, 0),
+		list(/datum/vehicle_part/engine/car/highwayman, 1, 1),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
@@ -171,6 +171,13 @@
 		list(/datum/vehicle_part/window, 1, 1),
 	)
 
+/**
+ * A four-seat sedan: engine up front, fuel tank and trunk at the back.
+ *
+ * Grid, facing north:
+ *   (0,1) driver seat + armor   (1,1) seat + engine
+ *   (0,0) seat + trunk          (1,0) seat + fuel tank
+ */
 /obj/vehicle/sealed/modular/car/corvega
 	name = "\improper Corvega"
 	icon = 'icons/mecha/corvega.dmi'
@@ -182,14 +189,19 @@
 		list(/datum/vehicle_part/seat/driver, 0, 1),
 		list(/datum/vehicle_part/seat, 1, 1),
 		list(/datum/vehicle_part/seat, 0, 0),
-		list(/datum/vehicle_part/engine/car/corvega, 1, 0),
+		list(/datum/vehicle_part/seat, 1, 0),
+		list(/datum/vehicle_part/engine/car/corvega, 1, 1),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 0, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
 		list(/datum/vehicle_part/door, 0, 1),
 		list(/datum/vehicle_part/door, 1, 1),
+		list(/datum/vehicle_part/door, 0, 0),
+		list(/datum/vehicle_part/door, 1, 0),
 		list(/datum/vehicle_part/window, 0, 1),
 		list(/datum/vehicle_part/window, 1, 1),
+		list(/datum/vehicle_part/window, 0, 0),
+		list(/datum/vehicle_part/window, 1, 0),
 	)
 
 /obj/vehicle/sealed/modular/car/corvega/unequipped
@@ -205,10 +217,10 @@
  * A long car with room for stretchers.
  *
  * Grid, facing north (x right, y front):
- *   (0,2) driver seat + armor   (1,2) seat
- *   (0,1) seat                  (1,1) seat
+ *   (0,2) driver seat + armor   (1,2) seat + engine
+ *   (0,1) attendant seat        (1,1) attendant seat
  *   (0,0) stretcher + tank      (1,0) stretcher + trunk
- * The engine sits under the cab at (1,2), and there is a wheel on every cell.
+ * with a wheel on both sides of the front and rear axles, and doors on the cab and the rear bay.
  *
  * The old ambulance carried two sleeper machines. Those were a mech equipment item that healed
  * whoever was inside, so they are not carried over: patients just lie on the stretchers.
@@ -230,8 +242,6 @@
 		list(/datum/vehicle_part/frame, 1, 2),
 		list(/datum/vehicle_part/wheel, 0, 0),
 		list(/datum/vehicle_part/wheel, 1, 0),
-		list(/datum/vehicle_part/wheel, 0, 1),
-		list(/datum/vehicle_part/wheel, 1, 1),
 		list(/datum/vehicle_part/wheel, 0, 2),
 		list(/datum/vehicle_part/wheel, 1, 2),
 		list(/datum/vehicle_part/seat/driver, 0, 2),
@@ -246,12 +256,17 @@
 		list(/datum/vehicle_part/armor, 0, 2),
 		list(/datum/vehicle_part/door, 0, 2),
 		list(/datum/vehicle_part/door, 1, 2),
+		list(/datum/vehicle_part/door, 0, 0),
+		list(/datum/vehicle_part/door, 1, 0),
 		list(/datum/vehicle_part/window, 0, 2),
 		list(/datum/vehicle_part/window, 1, 2),
+		list(/datum/vehicle_part/window, 0, 1),
+		list(/datum/vehicle_part/window, 1, 1),
 	)
 
+/// Stripped ambulances are sold without the attendants' seats, the stretchers and the trunk. The cab keeps both seats.
 /obj/vehicle/sealed/modular/car/ambulance/unequipped
-	skip_part_types = list(/datum/vehicle_part/seat, /datum/vehicle_part/seat/patient, /datum/vehicle_part/cargo)
+	skip_part_types = list(list(/datum/vehicle_part/seat, 0, 1), list(/datum/vehicle_part/seat, 1, 1), /datum/vehicle_part/seat/patient, /datum/vehicle_part/cargo)
 
 #undef VPARTS_CHASSIS_2X2
 #undef CAR_UNEQUIPPED_SKIPS

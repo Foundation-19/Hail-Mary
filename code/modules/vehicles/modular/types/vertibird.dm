@@ -90,8 +90,9 @@
 		list(/datum/vehicle_part/cargo, 1, 0),
 	)
 
+/// Stripped birds are sold without the cabin seats and the trunk. The cockpit keeps the pilot's and the copilot's seats.
 /obj/vehicle/sealed/modular/vertibird/unequipped
-	skip_part_types = list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo)
+	skip_part_types = list(list(/datum/vehicle_part/seat, 0, 1), list(/datum/vehicle_part/seat, 1, 1), list(/datum/vehicle_part/seat, 0, 0), /datum/vehicle_part/cargo)
 
 /obj/vehicle/sealed/modular/vertibird/combat
 	name = "\improper Combat Vertibird"

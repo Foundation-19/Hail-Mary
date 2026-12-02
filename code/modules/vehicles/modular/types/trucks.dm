@@ -42,7 +42,7 @@
  *   (0,2) seat                           (1,2) seat
  *   (0,1) seat                           (1,1) seat
  *   (0,0) seat                           (1,0) fuel tank + trunk
- * with a wheel on both sides of the front, middle and rear.
+ * with a wheel on both sides of the front axle and on both sides of the two rear axles, as on a 6x4 troop truck.
  */
 /obj/vehicle/sealed/modular/truck/ncr
 	name = "\improper NCR Truck"
@@ -83,8 +83,16 @@
 		list(/datum/vehicle_part/window, 1, 3),
 	)
 
+/// Stripped trucks are sold without the troop benches and the trunk. The cab keeps both seats.
 /obj/vehicle/sealed/modular/truck/ncr/unequipped
-	skip_part_types = list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo)
+	skip_part_types = list(
+		list(/datum/vehicle_part/seat, 0, 2),
+		list(/datum/vehicle_part/seat, 1, 2),
+		list(/datum/vehicle_part/seat, 0, 1),
+		list(/datum/vehicle_part/seat, 1, 1),
+		list(/datum/vehicle_part/seat, 0, 0),
+		/datum/vehicle_part/cargo,
+	)
 
 /// The MP version has fewer seats, so it is a little lighter and so a little faster
 /obj/vehicle/sealed/modular/truck/ncr/mp
@@ -129,5 +137,6 @@
 		list(/datum/vehicle_part/armor, 0, 1),
 	)
 
+/// A stripped wagon has no cargo box, but the bench still seats two
 /obj/vehicle/sealed/modular/truck/caravan/unequipped
-	skip_part_types = list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo)
+	skip_part_types = list(/datum/vehicle_part/cargo)

@@ -66,8 +66,8 @@
 		list(/datum/vehicle_part/armor, 0, 1),
 	)
 
-/// Stripped-down buggies are sold with the driver's seat only: no passenger seat and no trunk
-#define BUGGY_UNEQUIPPED_SKIPS list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo/buggy)
+/// Stripped-down buggies are sold without a trunk. The two seats stay.
+#define BUGGY_UNEQUIPPED_SKIPS list(/datum/vehicle_part/cargo/buggy)
 /// Armed buggies swap the passenger seat for a gunner's seat and a mounted weapon, and carry no trunk
 #define BUGGY_ARMED_SKIPS list(/datum/vehicle_part/seat, /datum/vehicle_part/cargo/buggy)
 #define BUGGY_ARMED_EXTRAS list(list(/datum/vehicle_part/seat/gunner, 1, 1), list(/datum/vehicle_part/hardpoint/scattershot, 1, 1))
@@ -129,7 +129,7 @@
 		list(/datum/vehicle_part/wheel, 1, 1),
 		list(/datum/vehicle_part/seat/driver, 0, 1),
 		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/engine/animal/horse, 0, 0),
+		list(/datum/vehicle_part/engine/animal/horse, 0, 1),
 		list(/datum/vehicle_part/cargo/buggy, 1, 0),
 		list(/datum/vehicle_part/armor, 0, 1),
 		list(/datum/vehicle_part/armor, 1, 1),

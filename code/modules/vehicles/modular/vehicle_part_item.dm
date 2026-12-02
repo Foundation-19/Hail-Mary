@@ -118,6 +118,10 @@
 /obj/item/vehicle_part/light_turret
 	part_type = /datum/vehicle_part/hardpoint/turret/light
 
+/// A spare crewed gun mount, for crafting and mapping
+/obj/item/vehicle_part/crewed_mount
+	part_type = /datum/vehicle_part/hardpoint/turret/crewed
+
 /// What is left of a destroyed vehicle. Its surviving parts can be pulled out with a wrench.
 /obj/structure/vehicle_wreck
 	name = "vehicle wreck"

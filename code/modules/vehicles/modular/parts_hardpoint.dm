@@ -165,8 +165,9 @@
 /datum/vehicle_part/hardpoint/turret/proc/find_target(mob/living/commander)
 	var/mob/living/simple_animal/hostile/best
 	var/best_distance = INFINITY
-	for(var/mob/living/simple_animal/hostile/enemy in view(scan_range, vehicle))
-		if(enemy.stat == DEAD || commander.faction_check_mob(enemy))
+	// range() and not view(): the sensor does not care how well lit the target's tile is
+	for(var/mob/living/simple_animal/hostile/enemy in range(scan_range, vehicle))
+		if(enemy.stat == DEAD || commander.faction_check_mob(enemy) || !can_see(vehicle, enemy, scan_range))
 			continue
 		var/distance = get_dist(vehicle, enemy)
 		if(distance < best_distance)
@@ -184,11 +185,110 @@
 	var/mob/living/simple_animal/hostile/target = find_target(commander)
 	if(!target)
 		return FALSE
+	if(!pay_for_shot())
+		return FALSE
+	return fire(commander, target, null)
+
+/// Takes whatever a shot costs. Returns FALSE, with the turret safed, if it can't be paid.
+/datum/vehicle_part/hardpoint/turret/proc/pay_for_shot()
 	if(vehicle.uses_electrics && vehicle.draw_power(VEHICLE_TURRET_SHOT_DRAW) < VEHICLE_TURRET_SHOT_DRAW - 0.001)
 		set_armed(FALSE)
 		vehicle.tell_occupants(span_warning("The [name] powers down: the battery has nothing left to give."))
 		return FALSE
-	return fire(commander, target, null)
+	return TRUE
+
+/**
+ * A gun mount worked by a creature instead of a computer. A hostile mob strapped in here
+ * fights on its own faction's side, shooting with its own weapon when it has one, needing
+ * neither a driver nor battery charge. It bails out if the mount is wrecked, or when it dies.
+ */
+/datum/vehicle_part/hardpoint/turret/crewed
+	name = "crewed gun mount"
+	desc = "A swivel mount with a harness for a gunner. Drag a friendly creature onto the vehicle to man it."
+	max_integrity = 70
+	mass = 35
+	projectiles_per_shot = 1
+	variance = 0
+	cooldown = 15
+	var/mob/living/simple_animal/hostile/crew
+	var/crew_ai_status
+
+/datum/vehicle_part/hardpoint/turret/crewed/Destroy()
+	release_crew()
+	return ..()
+
+/datum/vehicle_part/hardpoint/turret/crewed/get_condition_text()
+	. = ..()
+	return "[.], [crew ? "manned by [crew]" : "unmanned"]"
+
+/datum/vehicle_part/hardpoint/turret/crewed/proc/has_crew()
+	return crew && !QDELETED(crew) && crew.stat != DEAD && crew.loc == vehicle
+
+/datum/vehicle_part/hardpoint/turret/crewed/can_fire()
+	return ..() && has_crew()
+
+/datum/vehicle_part/hardpoint/turret/crewed/get_commander()
+	return has_crew() ? crew : null
+
+/datum/vehicle_part/hardpoint/turret/crewed/pay_for_shot()
+	return TRUE
+
+/// Straps the creature in. Returns FALSE if it can't man the mount.
+/datum/vehicle_part/hardpoint/turret/crewed/proc/mount_crew(mob/living/simple_animal/hostile/gunner)
+	if(!vehicle || !is_functional() || has_crew() || !istype(gunner) || gunner.stat == DEAD || gunner.client)
+		return FALSE
+	release_crew()
+	crew = gunner
+	crew_ai_status = gunner.AIStatus
+	gunner.forceMove(vehicle)
+	gunner.toggle_ai(AI_OFF)
+	if(gunner.projectiletype)
+		projectile_type = gunner.projectiletype
+		fire_sound = gunner.projectilesound
+	RegisterSignal(gunner, COMSIG_MOB_DEATH, .proc/on_crew_lost)
+	RegisterSignal(gunner, COMSIG_PARENT_QDELETING, .proc/on_crew_lost)
+	set_armed(TRUE)
+	return TRUE
+
+/datum/vehicle_part/hardpoint/turret/crewed/proc/on_crew_lost(datum/source)
+	SIGNAL_HANDLER
+	if(source == crew)
+		release_crew()
+
+/// Unstraps the gunner, setting them down at the location or beside the vehicle
+/datum/vehicle_part/hardpoint/turret/crewed/proc/release_crew(atom/location)
+	if(!crew)
+		return
+	var/mob/living/simple_animal/hostile/gunner = crew
+	crew = null
+	UnregisterSignal(gunner, list(COMSIG_MOB_DEATH, COMSIG_PARENT_QDELETING))
+	projectile_type = initial(projectile_type)
+	fire_sound = initial(fire_sound)
+	if(!QDELETED(gunner))
+		if(gunner.loc == vehicle && vehicle)
+			gunner.forceMove(location || get_turf(vehicle) || vehicle.drop_location())
+		if(gunner.stat != DEAD && !isnull(crew_ai_status))
+			gunner.toggle_ai(crew_ai_status)
+	crew_ai_status = null
+	set_armed(FALSE)
+
+/datum/vehicle_part/hardpoint/turret/crewed/scan_and_fire()
+	if(crew && !has_crew())
+		release_crew()
+		return FALSE
+	ammo = max(ammo, 1)
+	return ..()
+
+/datum/vehicle_part/hardpoint/turret/crewed/on_break()
+	release_crew()
+	return ..()
+
+/datum/vehicle_part/hardpoint/turret/crewed/on_remove(obj/vehicle/sealed/modular/V)
+	release_crew(get_turf(V))
+	return ..()
+
+/datum/vehicle_part/hardpoint/turret/crewed/on_vehicle_destroy(obj/vehicle/sealed/modular/V)
+	release_crew(get_turf(V))
 
 /// A lighter mount that a cheap rig can carry
 /datum/vehicle_part/hardpoint/turret/light

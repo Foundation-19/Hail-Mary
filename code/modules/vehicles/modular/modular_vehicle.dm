@@ -1009,6 +1009,44 @@
 	chosen.seat_occupant(M)
 	add_control_flags(M, chosen.control_flags)
 
+/// Why an occupant can't slide over into this seat, or null if they can.
+/obj/vehicle/sealed/modular/proc/get_seat_blocker(mob/M, datum/vehicle_part/seat/seat)
+	if(!is_occupant(M))
+		return "You are not inside [src]."
+	if(!(seat in parts))
+		return "That seat is not part of [src]."
+	if(seat.get_occupant() == M)
+		return "You are already sitting there."
+	if(!seat.is_functional())
+		return "The [seat.name] is wrecked."
+	if(!seat.is_free())
+		return "[seat.get_occupant()] is sitting in the [seat.name]."
+	if(driver_trait && seat.is_driver_seat() && !HAS_TRAIT(M, driver_trait))
+		return "You don't know how to pilot [src]."
+	var/mob/living/living_mob = M
+	if(istype(living_mob) && living_mob.incapacitated())
+		return "You can't move right now."
+
+/// Moves an occupant over to another free seat, handing them that seat's controls. Returns TRUE if they moved.
+/obj/vehicle/sealed/modular/proc/change_seat(mob/M, datum/vehicle_part/seat/seat)
+	var/error = get_seat_blocker(M, seat)
+	if(error)
+		to_chat(M, span_warning(error))
+		return FALSE
+	for(var/datum/vehicle_part/seat/old_seat in parts)
+		if(old_seat.get_occupant() == M)
+			old_seat.clear_occupant()
+	remove_control_flags(M, ALL)
+	seat.seat_occupant(M)
+	add_control_flags(M, seat.control_flags)
+	if(zoomed && zoomer_ref?.resolve() == M && !is_driver(M))
+		set_zoom(M, FALSE)
+	if(engine_on && !driver_amount())
+		stop_engine()
+		tell_occupants(span_warning("The engine cuts out with nobody at the wheel."))
+	to_chat(M, span_notice("You move to the [seat.name]."))
+	return TRUE
+
 /// The turf an occupant can step out onto without falling: the vehicle's own turf, else a solid open neighbour.
 /obj/vehicle/sealed/modular/proc/find_safe_exit()
 	var/turf/here = get_turf(src)
@@ -1038,6 +1076,78 @@
 			seat.clear_occupant()
 	if(engine_on && !driver_amount())
 		stop_engine()
+
+//Crewed mounts
+
+/// The first gun mount a creature could be strapped into
+/obj/vehicle/sealed/modular/proc/get_free_crew_mount()
+	for(var/datum/vehicle_part/hardpoint/turret/crewed/mount in parts)
+		if(mount.is_functional() && !mount.crew)
+			return mount
+
+/// Straps a creature into a free gun mount without any fuss, for mapping and spawners. Returns TRUE if it took.
+/obj/vehicle/sealed/modular/proc/mount_crew(mob/living/simple_animal/hostile/gunner)
+	var/datum/vehicle_part/hardpoint/turret/crewed/mount = get_free_crew_mount()
+	return mount ? mount.mount_crew(gunner) : FALSE
+
+/// Why this creature can't be strapped in, or null if it can.
+/obj/vehicle/sealed/modular/proc/get_crew_blocker(mob/living/simple_animal/gunner, mob/user)
+	if(!istype(gunner, /mob/living/simple_animal/hostile) || gunner.client)
+		return "[gunner] can't man a gun mount."
+	if(gunner.stat == DEAD)
+		return "[gunner] is in no state to man a gun mount."
+	if(!gunner.faction_check_mob(user))
+		return "[gunner] would never fight for you."
+	if(is_occupant(user) || user.incapacitated())
+		return "You can't do that right now."
+	var/has_mount = FALSE
+	for(var/datum/vehicle_part/hardpoint/turret/crewed/mount in parts)
+		has_mount = TRUE
+		break
+	if(!has_mount)
+		return "[src] has no gun mount with a harness."
+	if(!get_free_crew_mount())
+		return "Every gun mount on [src] is manned or wrecked."
+
+/obj/vehicle/sealed/modular/proc/mount_crew_by(mob/living/simple_animal/gunner, mob/user)
+	var/blocker = get_crew_blocker(gunner, user)
+	if(blocker)
+		to_chat(user, span_warning(blocker))
+		return FALSE
+	user.visible_message(span_notice("[user] starts strapping [gunner] into a gun mount on [src]."), span_notice("You start strapping [gunner] into a gun mount on [src]."))
+	if(!do_after(user, 40, FALSE, src, TRUE) || QDELETED(gunner) || !gunner.Adjacent(src) || get_crew_blocker(gunner, user))
+		return FALSE
+	var/datum/vehicle_part/hardpoint/turret/crewed/mount = get_free_crew_mount()
+	if(!mount?.mount_crew(gunner))
+		to_chat(user, span_warning("[gunner] can't be fitted into the mount."))
+		return FALSE
+	user.visible_message(span_notice("[user] straps [gunner] in behind the guns of [src]."), span_notice("You strap [gunner] in behind the guns of [src]."))
+	return TRUE
+
+/// Unstraps a gunner. Anybody next to the vehicle or inside it may do so.
+/obj/vehicle/sealed/modular/proc/dismount_crew(datum/vehicle_part/hardpoint/turret/crewed/mount, mob/user)
+	if(!(mount in parts) || !mount.crew)
+		return FALSE
+	var/mob/gunner = mount.crew
+	mount.release_crew()
+	user.visible_message(span_notice("[user] unstraps [gunner] from [src]."), span_notice("You unstrap [gunner] from [src]."))
+	return TRUE
+
+/obj/vehicle/sealed/modular/MouseDrop_T(atom/dropping, mob/M)
+	if(isanimal(dropping) && istype(M) && dropping != M && M.Adjacent(src) && get_free_crew_mount())
+		var/mob/living/simple_animal/gunner = dropping
+		if(!gunner.client)
+			mount_crew_by(gunner, M)
+			return
+	return ..()
+
+/obj/vehicle/sealed/modular/attack_hand(mob/user)
+	if(user.a_intent == INTENT_GRAB && !is_occupant(user) && !length(occupants))
+		for(var/datum/vehicle_part/hardpoint/turret/crewed/mount in parts)
+			if(mount.crew)
+				dismount_crew(mount, user)
+				return TRUE
+	return ..()
 
 //Damage
 

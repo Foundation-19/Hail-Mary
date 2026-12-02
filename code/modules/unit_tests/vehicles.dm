@@ -289,7 +289,7 @@
 			|| ispath(buggy_type, /obj/vehicle/sealed/modular/buggy/red/unequipped) || ispath(buggy_type, /obj/vehicle/sealed/modular/buggy/blue/unequipped)
 		var/armed = ispath(buggy_type, /obj/vehicle/sealed/modular/buggy/ranger/armed) || ispath(buggy_type, /obj/vehicle/sealed/modular/buggy/legion/armed)
 		TEST_ASSERT_EQUAL(buggy.functional_wheels, 4, "[buggy_type] does not have 4 wheels")
-		TEST_ASSERT_EQUAL(buggy.max_occupants, stripped ? 1 : 2, "[buggy_type] has the wrong number of seats")
+		TEST_ASSERT_EQUAL(buggy.max_occupants, 2, "[buggy_type] has the wrong number of seats")
 		TEST_ASSERT_EQUAL(buggy.max_drivers, 1, "[buggy_type] does not have exactly one driver seat")
 		TEST_ASSERT_EQUAL(!!buggy.get_cargo_part(), !(stripped || armed), "[buggy_type] has the wrong trunk setup")
 		TEST_ASSERT_EQUAL(length(buggy.get_parts_by_slot(VPART_SLOT_HARDPOINT)), armed ? 1 : 0, "[buggy_type] has the wrong number of weapons")
@@ -456,8 +456,8 @@
 		/obj/vehicle/sealed/modular/car/jeep/enclave = list(4, 1.35),
 		/obj/vehicle/sealed/modular/car/jeep/bos = list(4, 1.35),
 		/obj/vehicle/sealed/modular/car/highwayman = list(2, 0.7),
-		/obj/vehicle/sealed/modular/car/corvega = list(3, 0.75),
-		/obj/vehicle/sealed/modular/car/corvega/police = list(3, 0.75),
+		/obj/vehicle/sealed/modular/car/corvega = list(4, 0.75),
+		/obj/vehicle/sealed/modular/car/corvega/police = list(4, 0.75),
 		/obj/vehicle/sealed/modular/car/ambulance = list(6, 1.15),
 		/obj/vehicle/sealed/modular/truck/ncr = list(7, 0.9),
 		/obj/vehicle/sealed/modular/truck/ncr/mp = list(4, 0.9),
@@ -494,7 +494,7 @@
 		else
 			TEST_ASSERT(vehicle.functional_wheels >= 4, "[vehicle_type] has fewer than 4 wheels")
 		if(stripped)
-			TEST_ASSERT_EQUAL(vehicle.max_occupants, 1, "[vehicle_type] is not driver-only")
+			TEST_ASSERT_EQUAL(vehicle.max_occupants, 2, "[vehicle_type] does not keep the driver's and the passenger's seats")
 			TEST_ASSERT(!vehicle.get_cargo_part(), "[vehicle_type] has a trunk")
 			continue
 		var/list/entry = expected[vehicle_type]
@@ -515,7 +515,10 @@
 
 	var/obj/vehicle/sealed/modular/vertibird/unequipped/empty_bird = allocate(/obj/vehicle/sealed/modular/vertibird/unequipped)
 	var/mob/living/carbon/human/layman = allocate(/mob/living/carbon/human)
-	TEST_ASSERT(!empty_bird.mob_enter(layman, TRUE), "A passenger boarded a vertibird that only has a pilot's seat")
+	TEST_ASSERT(empty_bird.mob_enter(layman, TRUE), "A passenger could not take the copilot's seat of a stripped vertibird")
+	TEST_ASSERT(!empty_bird.is_driver(layman), "Someone with no pilot training took the pilot's seat of a stripped vertibird")
+	var/mob/living/carbon/human/stowaway = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(!empty_bird.mob_enter(stowaway, TRUE), "A third person boarded a stripped vertibird that only has two seats")
 
 /datum/unit_test/modular_vehicle_abilities/Run()
 	var/obj/vehicle/sealed/modular/vertibird/ncr/bird = allocate(/obj/vehicle/sealed/modular/vertibird/ncr)
@@ -949,6 +952,42 @@
 	for(var/obj/effect/temp_visual/small_smoke/smoke in here)
 		qdel(smoke)
 
+/// Every vehicle has to be built like something that could exist: wheels on axles, an engine up front, the tank behind it
+/datum/unit_test/modular_vehicle_layout/Run()
+	var/checked = 0
+	for(var/vehicle_type in typesof(/obj/vehicle/sealed/modular))
+		if(ispath(vehicle_type, /obj/vehicle/sealed/modular/unit_test))
+			continue
+		var/obj/vehicle/sealed/modular/vehicle = allocate(vehicle_type)
+		if(!length(vehicle.parts))
+			continue // abstract base
+		var/flies = ispath(vehicle_type, /obj/vehicle/sealed/modular/vertibird)
+		var/front = 0
+		for(var/datum/vehicle_part/frame in vehicle.get_parts_by_slot(VPART_SLOT_FRAME))
+			front = max(front, frame.y_offset)
+		for(var/datum/vehicle_part/part in vehicle.parts)
+			TEST_ASSERT(vehicle.get_part_at(part.x_offset, part.y_offset, VPART_SLOT_FRAME), "[vehicle_type] has a [part.name] hanging off the frame at [part.x_offset],[part.y_offset]")
+
+		TEST_ASSERT_EQUAL(vehicle.max_drivers, 1, "[vehicle_type] does not have exactly one driver seat")
+		TEST_ASSERT(vehicle.max_occupants >= 2, "[vehicle_type] only has room for [vehicle.max_occupants] person")
+		TEST_ASSERT(length(vehicle.get_functional_engines()), "[vehicle_type] has no engine")
+
+		if(flies)
+			TEST_ASSERT_EQUAL(vehicle.wheel_count, 0, "[vehicle_type] has wheels")
+		else
+			TEST_ASSERT(vehicle.wheel_count == 4 || vehicle.wheel_count == 6, "[vehicle_type] has [vehicle.wheel_count] wheels")
+			TEST_ASSERT(vehicle.total_mass <= vehicle.wheel_capacity, "[vehicle_type] weighs [vehicle.total_mass] on wheels rated for [vehicle.wheel_capacity]")
+			for(var/datum/vehicle_part/wheel/wheel in vehicle.get_parts_by_slot(VPART_SLOT_WHEEL))
+				TEST_ASSERT(vehicle.get_part_at(1 - wheel.x_offset, wheel.y_offset, VPART_SLOT_WHEEL), "[vehicle_type] has a wheel at [wheel.x_offset],[wheel.y_offset] with none across from it")
+		var/rear_engined = ispath(vehicle_type, /obj/vehicle/sealed/modular/buggy) && !ispath(vehicle_type, /obj/vehicle/sealed/modular/buggy/legion)
+		if(!flies && !rear_engined)
+			for(var/datum/vehicle_part/engine/engine in vehicle.get_parts_by_slot(VPART_SLOT_ENGINE))
+				TEST_ASSERT_EQUAL(engine.y_offset, front, "[vehicle_type] has its engine at row [engine.y_offset] instead of up front")
+		for(var/datum/vehicle_part/fuel_tank/tank in vehicle.get_parts_by_slot(VPART_SLOT_FUEL_TANK))
+			TEST_ASSERT(tank.y_offset < front, "[vehicle_type] has its fuel tank in the front row")
+		checked++
+	TEST_ASSERT(checked >= 30, "Only [checked] vehicle types were checked")
+
 /datum/unit_test/modular_vehicle_ambulance_dirs/Run()
 	var/obj/vehicle/sealed/modular/car/ambulance/ambulance = allocate(/obj/vehicle/sealed/modular/car/ambulance)
 	for(var/facing in list(NORTH, EAST, SOUTH, WEST))
@@ -1158,6 +1197,54 @@
 	for(var/obj/item/projectile/shot in world)
 		qdel(shot)
 
+/// A car with a harness for a creature to man a gun
+/obj/vehicle/sealed/modular/unit_test/crewed
+	extra_parts = list(list(/datum/vehicle_part/hardpoint/turret/crewed, 0, 0))
+
+/datum/unit_test/modular_vehicle_crewed_mount/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/crewed/car = allocate(/obj/vehicle/sealed/modular/unit_test/crewed, here)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, locate(here.x - 1, here.y, here.z))
+	var/mob/living/simple_animal/hostile/gunner = allocate(/mob/living/simple_animal/hostile, locate(here.x - 1, here.y + 1, here.z))
+	var/mob/living/simple_animal/hostile/enemy = allocate(/mob/living/simple_animal/hostile, locate(here.x + 3, here.y, here.z))
+	user.faction += "vehicle_test"
+	gunner.faction = list("vehicle_test")
+	var/ai_before = gunner.AIStatus
+	var/datum/vehicle_part/hardpoint/turret/crewed/mount = locate() in car.parts
+	TEST_ASSERT(istype(mount), "The crewed mount was not installed")
+	TEST_ASSERT(!mount.armed && !mount.scan_and_fire(), "An empty mount fired")
+	TEST_ASSERT(car.get_crew_blocker(enemy, user), "A creature that is not on the user's side could be strapped in")
+
+	TEST_ASSERT(!car.get_crew_blocker(gunner, user), "A friendly creature was refused the mount")
+	TEST_ASSERT(car.mount_crew(gunner), "The creature could not be strapped in")
+	TEST_ASSERT(gunner.loc == car && mount.has_crew() && mount.armed, "A manned mount was not ready to fire")
+	TEST_ASSERT(car.needs_processing(), "A manned mount did not keep the vehicle ticking")
+	TEST_ASSERT(!car.get_free_crew_mount(), "A manned mount was offered up again")
+	TEST_ASSERT_EQUAL(car.ui_data(user)["turrets"][1]["crew"], "[gunner]", "The console did not name the gunner")
+
+	var/charge_before = car.get_battery_charge()
+	TEST_ASSERT(mount.scan_and_fire(), "A gunner did not fire on a hostile with nobody driving")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), charge_before, "A gunner drew on the battery")
+
+	TEST_ASSERT(car.dismount_crew(mount, user), "The gunner could not be unstrapped")
+	TEST_ASSERT(!mount.crew && isturf(gunner.loc) && !mount.armed, "An unstrapped gunner was left in the vehicle")
+	TEST_ASSERT_EQUAL(gunner.AIStatus, ai_before, "An unstrapped gunner did not get its wits back")
+
+	TEST_ASSERT(car.mount_crew(gunner), "The gunner could not be strapped in a second time")
+	mount.next_fire_time = 0
+	gunner.death()
+	TEST_ASSERT(!mount.crew && isturf(gunner.loc), "A dead gunner stayed in the harness")
+	TEST_ASSERT(!mount.armed && !mount.scan_and_fire(), "A mount with a dead gunner fired")
+
+	var/mob/living/simple_animal/hostile/relief = allocate(/mob/living/simple_animal/hostile, locate(here.x - 1, here.y + 1, here.z))
+	relief.faction = list("vehicle_test")
+	TEST_ASSERT(car.mount_crew(relief), "A fresh gunner could not take over the mount")
+	mount.take_damage(mount.max_integrity)
+	TEST_ASSERT(!mount.crew && isturf(relief.loc), "A wrecked mount kept its gunner")
+	// Rounds still in flight would carry on into the tests that come after this one
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
 /// The console has to describe the whole vehicle accurately
 /datum/unit_test/modular_vehicle_console/Run()
 	var/obj/vehicle/sealed/modular/unit_test/turreted/car = allocate(/obj/vehicle/sealed/modular/unit_test/turreted)
@@ -1236,3 +1323,44 @@
 	var/charge_before = car.get_battery_charge()
 	cell.charge = 0
 	TEST_ASSERT(car.charge_from_cell(cell, user) && car.get_battery_charge() == charge_before, "A flat cell charged the battery")
+
+/datum/unit_test/modular_vehicle_seat_swap/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human)
+	var/datum/vehicle_part/seat/driver_seat = car.get_part_at(0, 0, VPART_SLOT_SEAT)
+	var/datum/vehicle_part/seat/back_seat = car.get_part_at(1, 0, VPART_SLOT_SEAT)
+	TEST_ASSERT(car.mob_enter(first, TRUE) && car.mob_enter(second, TRUE), "The crew could not board")
+	TEST_ASSERT(car.is_driver(first) && !car.is_driver(second), "The crew did not start in the expected seats")
+	TEST_ASSERT(!car.change_seat(second, driver_seat), "A passenger took a seat somebody was already in")
+	TEST_ASSERT(car.get_seat_blocker(first, back_seat), "A taken seat did not give a reason")
+
+	car.mob_exit(second, TRUE)
+	TEST_ASSERT(car.change_seat(first, back_seat), "The driver could not slide into the free seat")
+	TEST_ASSERT(!car.is_driver(first) && back_seat.get_occupant() == first, "The old driver kept the controls after changing seats")
+	TEST_ASSERT(driver_seat.is_free(), "The driver's seat was not freed")
+	TEST_ASSERT(car.change_seat(first, driver_seat) && car.is_driver(first), "The occupant could not take the wheel again")
+	TEST_ASSERT(!car.change_seat(first, driver_seat), "Sitting in your own seat counted as a move")
+
+	back_seat.integrity = 0
+	TEST_ASSERT(car.get_seat_blocker(first, back_seat), "A wrecked seat could be sat in")
+	var/list/seat_data = car.ui_data(first)["seatList"]
+	TEST_ASSERT_EQUAL(length(seat_data), 2, "The console did not list every seat")
+
+/// A light worn into a vehicle can't keep lighting the ground it boarded from
+/datum/unit_test/modular_vehicle_worn_light/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, here)
+	var/obj/item/clothing/head/hardhat/hat = allocate(/obj/item/clothing/head/hardhat, wearer)
+	hat.set_light_on(TRUE)
+	var/datum/component/overlay_lighting/glow = hat.GetComponent(/datum/component/overlay_lighting)
+	TEST_ASSERT(glow, "The hard hat has no light component")
+	TEST_ASSERT(glow.shining && length(glow.affected_turfs), "A worn hard hat did not light up its surroundings")
+
+	TEST_ASSERT(car.mob_enter(wearer, TRUE), "The wearer could not board")
+	TEST_ASSERT(!glow.shining, "A hard hat kept shining from inside a vehicle")
+	TEST_ASSERT(!length(glow.affected_turfs), "A hard hat left the boarding spot lit")
+
+	car.mob_exit(wearer, TRUE)
+	TEST_ASSERT(glow.shining && length(glow.affected_turfs), "A hard hat did not light up again once its wearer got out")

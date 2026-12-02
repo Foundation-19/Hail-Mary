@@ -172,8 +172,6 @@ const Dashboard = (props, context) => {
     terrainDrag,
     towing,
     towedBy,
-    occupants,
-    seats,
   } = data;
   return (
     <Stack vertical>
@@ -280,21 +278,51 @@ const Dashboard = (props, context) => {
         </Section>
       </Stack.Item>
       <Stack.Item>
-        <Section title={`Occupants (${occupants.length}/${seats})`}>
-          {occupants.length === 0 && <Box color="label">Nobody inside.</Box>}
-          {occupants.map(rider => (
-            <Box key={rider.name}>
-              <Icon
-                name={rider.driver ? 'user-cog' : 'user'}
-                mr={1} />
-              {rider.name}
-              {!!rider.driver && ' (driver)'}
-              {!!rider.gunner && !rider.driver && ' (gunner)'}
-            </Box>
-          ))}
-        </Section>
+        <Seats />
       </Stack.Item>
     </Stack>
+  );
+};
+
+const SEAT_ICONS = {
+  driver: 'user-cog',
+  gunner: 'crosshairs',
+  passenger: 'chair',
+};
+
+const Seats = (props, context) => {
+  const { act, data } = useBackend(context);
+  const { seatList, inSeat, occupants } = data;
+  return (
+    <Section title={`Seats (${occupants.length}/${seatList.length})`}>
+      {seatList.length === 0 && <Box color="label">No seats.</Box>}
+      {seatList.map(seat => (
+        <Flex key={seat.ref} align="center" mb={0.5}>
+          <Flex.Item grow={1}>
+            <Icon name={SEAT_ICONS[seat.role] || 'chair'} mr={1} />
+            {seat.name}
+            {' '}
+            <Box as="span" color={seat.broken ? 'bad' : 'label'}>
+              {seat.broken ? '(wrecked)' : (
+                seat.occupant ? `- ${seat.occupant}${seat.you ? ' (you)' : ''}`
+                  : '- empty')}
+            </Box>
+          </Flex.Item>
+          {!!inSeat && !seat.you && (
+            <Flex.Item>
+              <Tooltip content={seat.blocker || `Move to the ${seat.name}`}>
+                <Button
+                  icon="exchange-alt"
+                  disabled={!!seat.blocker}
+                  onClick={() => act('seat', { ref: seat.ref })}>
+                  Take seat
+                </Button>
+              </Tooltip>
+            </Flex.Item>
+          )}
+        </Flex>
+      ))}
+    </Section>
   );
 };
 
@@ -468,17 +496,27 @@ const Systems = (props, context) => {
                   content={turret.armed ? 'Armed' : 'Safe'}
                   onClick={() => act('turret', { ref: turret.ref })} />
                 <Box as="span" color="label" ml={1}>
-                  {turret.broken
-                    ? 'wrecked'
-                    : `${turret.ammo}/${turret.maxAmmo} rounds`}
+                  {turret.broken && 'wrecked'}
+                  {!turret.broken && turret.crewed && (
+                    turret.crew ? `manned by ${turret.crew}` : 'unmanned')}
+                  {!turret.broken && !turret.crewed
+                    && `${turret.ammo}/${turret.maxAmmo} rounds`}
                 </Box>
+                {!!turret.crew && (
+                  <Button
+                    ml={1}
+                    icon="sign-out-alt"
+                    content="Dismount"
+                    onClick={() => act('dismount', { ref: turret.ref })} />
+                )}
               </LabeledList.Item>
             </LabeledList>
           ))}
           {turrets.length > 0 && (
             <Box color="label" mt={1}>
-              Armed turrets shoot hostile creatures on their own, and spend
-              battery charge with every shot.
+              Armed turrets shoot hostile creatures on their own. Computer
+              turrets spend battery charge with every shot; crewed mounts are
+              worked by a friendly creature dragged onto the vehicle.
             </Box>
           )}
         </Section>

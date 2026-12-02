@@ -46,6 +46,11 @@
 		if(ismecha(source))
 			var/obj/mecha/mechasound = source
 			listeners += mechasound?.occupant
+		else if(istype(source, /obj/vehicle/sealed))
+			// hearers() skips mobs inside the vehicle, who are the ones sitting right next to the engine and horn
+			var/obj/vehicle/sealed/vehicle_source = source
+			for(var/mob/occupant as anything in vehicle_source.occupants)
+				listeners |= occupant
 
 	else
 		if(above_turf && istransparentturf(above_turf))

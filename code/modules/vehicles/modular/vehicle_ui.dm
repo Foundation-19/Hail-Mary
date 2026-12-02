@@ -86,6 +86,21 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["occupants"] = riders
 	data["seats"] = max_occupants
 
+	var/list/seat_list = list()
+	for(var/datum/vehicle_part/seat/seat in parts)
+		var/mob/seated = seat.get_occupant()
+		seat_list += list(list(
+			"ref" = REF(seat),
+			"name" = seat.name,
+			"role" = seat.is_driver_seat() ? "driver" : ((seat.control_flags & VEHICLE_CONTROL_EQUIPMENT) ? "gunner" : "passenger"),
+			"occupant" = seated?.name,
+			"you" = !!seated && seated == user,
+			"broken" = !seat.is_functional(),
+			"blocker" = is_occupant(user) ? get_seat_blocker(user, seat) : null,
+		))
+	data["seatList"] = seat_list
+	data["inSeat"] = is_occupant(user)
+
 	var/list/part_list = list()
 	var/list/turrets = list()
 	for(var/datum/vehicle_part/part in parts)
@@ -118,7 +133,18 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			entry["meterMax"] = weapon.max_ammo
 			if(istype(part, /datum/vehicle_part/hardpoint/turret))
 				var/datum/vehicle_part/hardpoint/turret/turret = part
-				turrets += list(list("ref" = REF(part), "name" = part.name, "armed" = turret.armed, "broken" = !part.is_functional(), "ammo" = turret.ammo, "maxAmmo" = turret.max_ammo))
+				var/datum/vehicle_part/hardpoint/turret/crewed/crewed_mount = turret
+				var/is_crewed = istype(crewed_mount)
+				turrets += list(list(
+					"ref" = REF(part),
+					"name" = part.name,
+					"armed" = turret.armed,
+					"broken" = !part.is_functional(),
+					"ammo" = turret.ammo,
+					"maxAmmo" = turret.max_ammo,
+					"crewed" = is_crewed,
+					"crew" = is_crewed && crewed_mount.crew ? "[crewed_mount.crew]" : null,
+				))
 		else if(istype(part, /datum/vehicle_part/cargo))
 			var/datum/vehicle_part/cargo/trunk = part
 			entry["meterLabel"] = "Items"
@@ -179,6 +205,12 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			if(error)
 				to_chat(user, span_warning(error))
 			return TRUE
+		if("seat")
+			var/datum/vehicle_part/seat/seat = locate(params["ref"])
+			if(!inside || !istype(seat) || !(seat in parts))
+				return
+			change_seat(user, seat)
+			return TRUE
 		if("turret")
 			if(!is_driver(user))
 				return
@@ -188,8 +220,18 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			if(!turret.is_functional())
 				to_chat(user, span_warning("The [turret.name] is wrecked."))
 				return TRUE
+			var/datum/vehicle_part/hardpoint/turret/crewed/crewed_mount = turret
+			if(istype(crewed_mount) && !crewed_mount.has_crew())
+				to_chat(user, span_warning("Nobody is manning the [turret.name]."))
+				return TRUE
 			turret.set_armed(!turret.armed)
 			playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+			return TRUE
+		if("dismount")
+			var/datum/vehicle_part/hardpoint/turret/crewed/mount = locate(params["ref"])
+			if(!istype(mount) || !(mount in parts) || (!inside && get_dist(user, src) > 1))
+				return
+			dismount_crew(mount, user)
 			return TRUE
 
 /// Opens the console from the right-click menu for people standing next to the vehicle
