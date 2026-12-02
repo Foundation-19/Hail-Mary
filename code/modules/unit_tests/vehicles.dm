@@ -1163,8 +1163,9 @@
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
 	var/mob/living/simple_animal/hostile/ally = allocate(/mob/living/simple_animal/hostile, locate(here.x + 1, here.y, here.z))
 	var/mob/living/simple_animal/hostile/enemy = allocate(/mob/living/simple_animal/hostile, locate(here.x + 3, here.y, here.z))
-	driver.faction += "vehicle_test"
-	ally.faction += "vehicle_test"
+	driver.faction = list("vehicle_test")
+	ally.faction = list("vehicle_test")
+	enemy.faction = list("vehicle_test_enemy")
 	var/datum/vehicle_part/hardpoint/turret/turret = locate() in car.parts
 	TEST_ASSERT(istype(turret), "The turret was not installed")
 	TEST_ASSERT(turret.auto_fire && !turret.armed, "A new turret was armed or took gunner orders")
@@ -1175,7 +1176,14 @@
 	TEST_ASSERT(!turret.scan_and_fire(), "A turret fired with nobody at the controls")
 
 	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.is_driver(driver), "The driver could not take the wheel")
-	TEST_ASSERT(turret.find_target(driver) == enemy, "The turret did not leave out the driver's friends")
+	var/mob/living/simple_animal/hostile/found = turret.find_target(driver)
+	var/list/in_range_hostiles = list()
+	for(var/mob/living/simple_animal/hostile/nearby in range(turret.scan_range, car))
+		in_range_hostiles += "[nearby.type]@[nearby.x],[nearby.y] stat=[nearby.stat] faction=[nearby.faction.Join("/")]"
+	TEST_ASSERT(found == enemy, "The turret did not leave out the driver's friends: picked [found ? "[found.type]@[found.x],[found.y]" : "nothing"]; \
+		can_see=[can_see(car, enemy, turret.scan_range)] dist=[get_dist(car, enemy)] scan_range=[turret.scan_range] enemy stat=[enemy.stat] \
+		enemy loc=[enemy.loc] car loc=[car.loc] driver faction=[driver.faction.Join("/")] faction_check=[driver.faction_check_mob(enemy)] \
+		hostiles in range: [in_range_hostiles.Join("; ")]")
 	var/ammo_before = turret.ammo
 	var/charge_before = car.get_battery_charge()
 	TEST_ASSERT(turret.scan_and_fire(), "An armed turret did not fire on a hostile")
