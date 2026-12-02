@@ -360,6 +360,7 @@
 	return clamp(delay, VEHICLE_MIN_MOVEDELAY, VEHICLE_MAX_MOVEDELAY)
 
 /obj/vehicle/sealed/modular/proc/get_functional_engines()
+	RETURN_TYPE(/list)
 	. = list()
 	for(var/datum/vehicle_part/engine/engine in parts)
 		if(engine.is_functional())
@@ -646,6 +647,7 @@
 	return ..()
 
 /obj/vehicle/sealed/modular/proc/get_cargo_part()
+	RETURN_TYPE(/datum/vehicle_part/cargo)
 	for(var/datum/vehicle_part/cargo/trunk in parts)
 		if(trunk.is_functional())
 			return trunk
