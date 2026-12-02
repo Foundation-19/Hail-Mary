@@ -74,7 +74,14 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		data["manualGear"] = manual_gear
 		data["gearCount"] = length(gear_caps)
 		data["speedFraction"] = round(get_speed_fraction(), 0.01)
-	data["throttle"] = throttle
+		data["pedal"] = round(pedal, 0.01)
+		data["braking"] = world.time < brake_until
+		data["cruise"] = round(cruise_speed, 0.01)
+		data["cruiseResume"] = round(cruise_resume, 0.01)
+		data["canCruise"] = !get_cruise_blocker()
+		data["cruiseMin"] = VEHICLE_CRUISE_MIN
+		data["driveline"] = describe_driveline()
+		data["traction"] = round(get_drive_traction() * 100)
 	data["rpm"] = get_rpm()
 	data["redline"] = VEHICLE_REDLINE_RPM
 	data["idleRpm"] = VEHICLE_IDLE_RPM
@@ -220,10 +227,20 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 				return
 			toggle_manual(user)
 			return TRUE
-		if("throttle")
+		if("cruise")
 			if(!is_driver(user))
 				return
-			set_throttle(text2num(params["value"]))
+			switch(params["mode"])
+				if("set")
+					set_cruise(user)
+				if("cancel")
+					cancel_cruise(user, "You switch cruise control off.")
+				if("up")
+					adjust_cruise(VEHICLE_CRUISE_STEP, user)
+				if("down")
+					adjust_cruise(-VEHICLE_CRUISE_STEP, user)
+				if("resume")
+					resume_cruise(user)
 			return TRUE
 		if("rev")
 			if(!is_driver(user))

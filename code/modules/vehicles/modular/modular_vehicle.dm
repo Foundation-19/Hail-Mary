@@ -116,6 +116,9 @@
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
+	if(coast_timer)
+		deltimer(coast_timer)
+		coast_timer = null
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
 	for(var/datum/vehicle_part/part in parts)
@@ -133,7 +136,7 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/shift_up, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/shift_down, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/rev, VEHICLE_CONTROL_DRIVE)
-		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/throttle, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/cruise, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight))
@@ -868,8 +871,11 @@
 	if(!engine_on)
 		return
 	engine_on = FALSE
-	speed_frac = 0
 	rev_until = 0
+	rpm = 0
+	rpm_time = 0
+	pedal = 0
+	cancel_cruise()
 	update_processing()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STOPPED)
 
@@ -928,6 +934,9 @@
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
 	var/blocker = get_drive_blocker()
 	if(blocker)
+		if(has_transmission && last_travel_dir && get_speed_fraction() > 0 && abs(get_steer_angle(direction, last_travel_dir)) > 90)
+			brake_input(user)
+			return FALSE
 		if(world.time > last_blocker_message + 20)
 			last_blocker_message = world.time
 			to_chat(user, span_warning(blocker))
@@ -952,23 +961,30 @@
 	var/slowdown = max(0, ground.slowdown) + weather["drag"]
 	if(slowdown <= 0)
 		return 1
-	var/total_grip = 0
-	var/wheels = 0
-	for(var/datum/vehicle_part/wheel/wheel in parts)
-		if(!wheel.is_functional())
-			continue
-		wheels++
-		total_grip += wheel.get_grip()
-	var/grip = wheels ? clamp(total_grip / wheels, 0, 1) : 0
+	var/grip = get_drive_grip()
 	return clamp(1 + slowdown * VEHICLE_TERRAIN_DRAG * (1 - grip), 1, VEHICLE_MAX_TERRAIN_DRAG)
 
 /obj/vehicle/sealed/modular/vehicle_move(direction)
 	var/facing = dir
 	var/turf/vacated = get_turf(src)
+	var/steered = steers_by_wheel() && !inertia_step
+	var/pedal_down = !inertia_step && !cruise_speed
+	var/stationary = get_speed_fraction() <= 0
+	var/turn_angle = 0
+	var/heading = facing
+	if(steered)
+		var/travel = get_travel_dir()
+		var/angle = get_steer_angle(direction, travel)
+		if(abs(angle) > 90)
+			brake_input(get_driver())
+			return FALSE
+		turn_angle = abs(clamp(angle, -45, 45))
+		direction = turn(travel, -clamp(angle, -45, 45))
+		heading = gear == VGEAR_REVERSE ? turn(direction, 180) : direction
 	var/turf/destination = get_step(src, direction)
 	var/top_delay = movedelay
-	var/next_frac = has_transmission ? get_next_speed_frac() : 1
-	var/step_delay = begin_drive_step(get_driver(), top_delay)
+	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
+	var/step_delay = begin_drive_step(get_driver(), top_delay, next_frac)
 	if(!step_delay)
 		return FALSE
 	movedelay = step_delay
@@ -978,15 +994,25 @@
 			warn_bogged_down(destination)
 		movedelay = top_delay
 		return FALSE
+	var/last_attempt = lastmove
 	. = ..()
 	if(movedelay == step_delay)
 		movedelay = top_delay
 	if(!.)
+		if(lastmove == last_attempt)
+			return
+		if(steered || inertia_step || strafing)
+			setDir(stationary && turn_angle ? heading : facing)
+		if(has_transmission)
+			crash_stop()
 		return
-	if(strafing)
+	if(strafing || inertia_step)
 		setDir(facing)
-	finish_drive_step(direction, step_delay, next_frac)
-	burn_fuel(0, TRUE)
+	else if(steered)
+		setDir(heading)
+	finish_drive_step(direction, step_delay, next_frac, turn_angle)
+	if(!inertia_step || cruise_speed)
+		burn_fuel(0, TRUE)
 	wear_down_wheels(get_turf(src))
 	pull_trailer(vacated)
 	close_doors_for_travel()

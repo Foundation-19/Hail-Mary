@@ -1,9 +1,18 @@
 /**
- * Gearbox, throttle and engine revs for modular vehicles.
+ * Gearbox, pedal, brakes, revs and cruise control for modular vehicles.
  *
  * The lever moves through Park, Reverse, Neutral and Drive. A vehicle can't be driven in Park or Neutral,
- * and an idling engine keeps running either way. Speed builds up tile by tile toward whatever the throttle
- * and the gear allow, so a vehicle pulls away slowly and runs at its full top speed only once it has got going.
+ * and an idling engine keeps running either way.
+ *
+ * Holding a move key presses the accelerator. The pedal opens a little further with each tile, the way a carburettor's
+ * pump feeds the manifold, and the engine's revs lag behind it like a flywheel. Let go and the vehicle keeps rolling on
+ * its own momentum: in gear the engine drags it down, in Neutral it coasts, and the brake (a key pointing back the way
+ * it is going) stops it quicker. Cruise control holds a speed with no key held.
+ *
+ * Steering works like a car's. The vehicle turns 45 degrees a tile toward the key, and can't turn on the spot. A key
+ * pointing back the way it came brakes instead of reversing, so back up by shifting into Reverse. Reversing keeps the
+ * nose where it is.
+ *
  * Automatic boxes pick their own gear. Manual boxes leave it to the driver, can stall if they pull away in a tall gear,
  * and are punished for dropping into a gear far too low for the speed.
  *
@@ -18,39 +27,100 @@
 	var/manual_gear = 1
 	/// Share of the top speed each forward gear can reach, lowest gear first
 	var/list/gear_caps = list(0.25, 0.5, 0.75, 1)
-	/// How far down the pedal is pressed, as a share of the speed the gear allows
-	var/throttle = 1
+	/// How hard each forward gear pulls, lowest first: short gears accelerate and drag the vehicle down harder, tall ones are lazy
+	var/list/gear_pull = list(1.6, 1.25, 1, 0.8)
+	/// How far down the accelerator is, from 0 to 1
+	var/pedal = 0
+	var/brake_until = 0
+	/// The speed share cruise control is holding, or 0 when it is off
+	var/cruise_speed = 0
+	/// The speed cruise control was last holding, for resuming
+	var/cruise_resume = 0
 	/// Share of its top speed the vehicle was last doing
 	var/speed_frac = 0
 	var/last_drive_time = 0
 	var/last_drive_delay = 0
+	/// The direction of the last step, which a rolling vehicle carries on in
+	var/last_travel_dir
 	var/rev_until = 0
+	/// Engine revs, which chase whatever the pedal and wheels ask for rather than jumping to it
+	var/rpm = 0
+	var/rpm_time = 0
+	var/coast_timer
+	/// Set while the rolling loop is making the step, so the move isn't treated as the driver's
+	var/inertia_step = FALSE
 	var/next_engine_noise = 0
 	var/next_reverse_beep = 0
 
-/// The share of its top speed the vehicle is doing right now, which falls to nothing a moment after it stops moving
+/// The share of its top speed the vehicle is doing right now. A vehicle that nothing is moving any more counts as stopped.
 /obj/vehicle/sealed/modular/proc/get_speed_fraction()
-	if(!has_transmission || world.time > last_drive_time + last_drive_delay + VEHICLE_COAST_TIME)
+	if(!has_transmission)
+		return 0
+	if(!coast_timer && world.time > last_drive_time + last_drive_delay + VEHICLE_COAST_TIME)
 		return 0
 	return speed_frac
 
-/// The speed share the throttle and gear are asking for
-/obj/vehicle/sealed/modular/proc/get_speed_target()
+/// How far down the pedal goes with the next tile of driving
+/obj/vehicle/sealed/modular/proc/get_pedal_after_step()
+	if(pedal < VEHICLE_PEDAL_START)
+		return VEHICLE_PEDAL_START
+	return min(1, pedal + VEHICLE_PEDAL_RISE)
+
+/// Share of its top speed the gear lets a vehicle reach going forward
+/obj/vehicle/sealed/modular/proc/get_forward_cap()
+	return manual_mode ? gear_caps[manual_gear] : 1
+
+/// The speed share the pedal, cruise control and gear are asking for
+/obj/vehicle/sealed/modular/proc/get_speed_target(pedal_down = TRUE)
 	switch(gear)
 		if(VGEAR_REVERSE)
-			return min(throttle, VEHICLE_REVERSE_SPEED_CAP)
+			return pedal_down ? get_pedal_after_step() * VEHICLE_REVERSE_SPEED_CAP : 0
 		if(VGEAR_DRIVE)
-			return min(throttle, manual_mode ? gear_caps[manual_gear] : 1)
+			var/cap = get_forward_cap()
+			if(cruise_speed)
+				return min(cruise_speed, cap)
+			return pedal_down ? get_pedal_after_step() * cap : 0
 	return 0
 
-/// The speed share the next tile is driven at: a push off from standstill, then a steady build up
-/obj/vehicle/sealed/modular/proc/get_next_speed_frac()
-	var/target = get_speed_target()
-	if(target <= 0)
-		return 1
+/// How hard the gear pulls: low gears pull hard and drag the vehicle down hard
+/obj/vehicle/sealed/modular/proc/get_gear_pull()
+	switch(gear)
+		if(VGEAR_REVERSE)
+			return 1.2
+		if(VGEAR_DRIVE)
+			return gear_pull[get_gear_number()]
+	return 1
+
+/// How much of its full pull the engine has at these revs: weak near idle, strongest through the middle, tailing off toward the redline
+/obj/vehicle/sealed/modular/proc/get_torque_factor()
+	var/revs = get_rpm()
+	if(revs < 1500)
+		return 0.6 + 0.4 * max(0, revs - VEHICLE_IDLE_RPM) / (1500 - VEHICLE_IDLE_RPM)
+	if(revs > 4500)
+		return 1 - 0.3 * (revs - 4500) / (VEHICLE_REDLINE_RPM - 4500)
+	return 1
+
+/// Share of its top speed the vehicle sheds with each tile of not being driven
+/obj/vehicle/sealed/modular/proc/get_decel()
+	var/loss = VEHICLE_ROLL_DRAG * clamp(300 / max(total_mass, 1), 0.5, 1.5)
+	if(engine_on && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
+		loss += VEHICLE_ENGINE_BRAKE * get_gear_pull()
+	var/braking = world.time < brake_until
+	if(braking || !driver_amount())
+		var/turf/ground = get_turf(src)
+		loss += VEHICLE_BRAKE_STEP * (braking ? 1 : 0.5) / (ground ? get_terrain_drag(ground) : 1)
+	return loss
+
+/// The speed share the next tile is driven at: a push off from standstill, a build up while the pedal asks for more, and a slow down when it asks for less
+/obj/vehicle/sealed/modular/proc/get_next_speed_frac(pedal_down = TRUE)
+	var/target = get_speed_target(pedal_down)
 	var/current = get_speed_fraction()
-	var/next_frac = current <= 0 ? min(target, VEHICLE_LAUNCH_FRACTION) : min(target, current + VEHICLE_ACCEL_STEP)
-	return max(next_frac, 0.1)
+	var/traction = get_drive_traction()
+	if(target > current)
+		if(current <= 0)
+			return min(target, VEHICLE_LAUNCH_FRACTION * (0.5 + 0.5 * traction))
+		return min(target, current + VEHICLE_ACCEL_STEP * get_gear_pull() * get_torque_factor() * (0.25 + 0.75 * traction))
+	return max(target, current - get_decel())
 
 /// The gear an automatic box would be in at this speed
 /obj/vehicle/sealed/modular/proc/get_auto_gear()
@@ -94,26 +164,49 @@
 			return "N"
 	return manual_mode ? "[manual_gear]" : "D[get_auto_gear()]"
 
-/// Engine revs per minute: nothing when off, idling in Park or Neutral, climbing with speed through each gear
-/obj/vehicle/sealed/modular/proc/get_rpm()
-	if(!engine_on)
-		return 0
-	var/rpm = VEHICLE_IDLE_RPM
+/// The revs the engine is being pulled toward: the wheels turn it in gear, the pedal opens it up, and a rev holds it high
+/obj/vehicle/sealed/modular/proc/get_target_rpm()
+	var/target = VEHICLE_IDLE_RPM
 	var/speed = get_speed_fraction()
 	if(has_transmission && speed > 0 && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
 		var/load = speed / get_gear_cap()
 		if(gear == VGEAR_DRIVE && get_gear_number() == length(gear_caps))
 			load /= VEHICLE_TOP_GEAR_RPM_RELIEF
-		rpm += (VEHICLE_REDLINE_RPM * 0.92 - VEHICLE_IDLE_RPM) * load
+		target += (VEHICLE_REDLINE_RPM * 0.92 - VEHICLE_IDLE_RPM) * load
+	target = max(target, VEHICLE_IDLE_RPM + (VEHICLE_REDLINE_RPM * 0.55 - VEHICLE_IDLE_RPM) * pedal)
 	if(world.time < rev_until)
-		rpm = max(rpm, VEHICLE_REDLINE_RPM * 0.75)
+		target = max(target, VEHICLE_REDLINE_RPM * 0.75)
+	return clamp(target, VEHICLE_IDLE_RPM, VEHICLE_REDLINE_RPM)
+
+/// Lets the revs catch up with the time that has passed. They climb fast and drop slower, like a flywheel.
+/obj/vehicle/sealed/modular/proc/settle_rpm()
+	var/seconds = rpm_time ? clamp((world.time - rpm_time) * 0.1, 0, 2) : 2
+	rpm_time = world.time
+	var/target = get_target_rpm()
+	if(rpm < target)
+		rpm = min(target, rpm + VEHICLE_RPM_RISE * seconds)
+	else
+		rpm = max(target, rpm - VEHICLE_RPM_FALL * seconds)
+
+/// Engine revs per minute: nothing when off, idling in Park or Neutral, climbing with the pedal and with speed through each gear
+/obj/vehicle/sealed/modular/proc/get_rpm()
+	if(!engine_on)
+		return 0
+	settle_rpm()
 	return clamp(round(rpm), VEHICLE_IDLE_RPM, VEHICLE_REDLINE_RPM)
 
-/// With nobody at the wheel the lever drops into Park. The engine is left idling.
+/// With nobody at the wheel the lever drops into Park, or into Neutral to roll to a stop if the vehicle is going too fast for that. The engine is left idling.
 /obj/vehicle/sealed/modular/proc/park_unattended()
-	speed_frac = 0
-	if(has_transmission)
-		gear = VGEAR_PARK
+	cancel_cruise()
+	pedal = 0
+	if(!has_transmission)
+		speed_frac = 0
+		return
+	if(get_speed_fraction() > VEHICLE_SHIFT_SPEED_LIMIT)
+		gear = VGEAR_NEUTRAL
+		return
+	gear = VGEAR_PARK
+	come_to_rest()
 
 /// Why the engine can't be switched off from where this mob is, or null if it can
 /obj/vehicle/sealed/modular/proc/get_engine_stop_blocker(mob/user)
@@ -139,13 +232,19 @@
 /obj/vehicle/sealed/modular/proc/get_shift_blocker(new_gear)
 	if(!has_transmission)
 		return "[src] has no gearbox."
+	if(new_gear == VGEAR_REVERSE && towing)
+		return "You can't back up with [towing] in tow."
 	var/speed = get_speed_fraction()
 	if(speed <= VEHICLE_SHIFT_SPEED_LIMIT)
 		return null
 	if(new_gear == VGEAR_PARK)
 		return "You can't put it in Park while it is still rolling!"
-	if(new_gear == VGEAR_REVERSE || (new_gear == VGEAR_DRIVE && gear == VGEAR_REVERSE))
+	if(new_gear == VGEAR_REVERSE || (new_gear == VGEAR_DRIVE && (gear == VGEAR_REVERSE || is_rolling_backwards())))
 		return "The gearbox grinds. Slow down before changing direction!"
+
+/// Whether the vehicle is rolling tail first
+/obj/vehicle/sealed/modular/proc/is_rolling_backwards()
+	return last_travel_dir && abs(get_steer_angle(last_travel_dir, dir)) > 90
 
 /// Puts the lever in a gear. Returns TRUE if it went in.
 /obj/vehicle/sealed/modular/proc/set_gear(new_gear, mob/user, silent = FALSE)
@@ -157,6 +256,7 @@
 			to_chat(user, span_warning(error))
 		playsound(src, 'sound/effects/bang.ogg', 25, TRUE)
 		return FALSE
+	cancel_cruise(user)
 	gear = new_gear
 	if(new_gear == VGEAR_DRIVE)
 		manual_gear = get_auto_gear()
@@ -176,6 +276,7 @@
 	var/speed = get_speed_fraction()
 	if(!set_gear(VGEAR_DRIVE, user, TRUE) && gear != VGEAR_DRIVE)
 		return FALSE
+	cancel_cruise(user)
 	var/over_revved = speed > gear_caps[number] * VEHICLE_OVERREV_SPEED_RATIO
 	manual_gear = number
 	playsound(src, 'sound/machines/click.ogg', 30, TRUE)
@@ -221,6 +322,7 @@
 	if(!has_transmission)
 		return FALSE
 	manual_mode = !manual_mode
+	cancel_cruise(user)
 	if(manual_mode && gear == VGEAR_DRIVE)
 		manual_gear = get_auto_gear()
 	playsound(src, 'sound/machines/click.ogg', 30, TRUE)
@@ -228,17 +330,138 @@
 		to_chat(user, span_notice("The gearbox is now [manual_mode ? "manual. Pull away in a low gear or it will stall" : "automatic"]."))
 	return manual_mode
 
-/// Sets the pedal to one of four positions
-/obj/vehicle/sealed/modular/proc/set_throttle(value)
-	throttle = clamp(round(value, 0.25), 0.25, 1)
-	return throttle
+//Brakes, cruise control and rolling
 
-/// Pedal positions in turn, wrapping from full back to a quarter
-/obj/vehicle/sealed/modular/proc/cycle_throttle(mob/user)
-	set_throttle(throttle >= 1 ? 0.25 : throttle + 0.25)
+/// The driver stands on the brake: the pedal comes up and cruise control lets go
+/obj/vehicle/sealed/modular/proc/brake_input(mob/user)
+	pedal = 0
+	brake_until = world.time + VEHICLE_BRAKE_HOLD
+	cancel_cruise(user, "You touch the brake and cruise control lets go.")
+	if(user && get_speed_fraction() <= 0 && gear == VGEAR_DRIVE && world.time > last_blocker_message + 20)
+		last_blocker_message = world.time
+		to_chat(user, span_notice("The vehicle stays put. Shift into Reverse to back up."))
+
+/// Why cruise control can't be set right now, or null if it can
+/obj/vehicle/sealed/modular/proc/get_cruise_blocker()
+	if(!has_transmission)
+		return "[src] has no cruise control."
+	if(!engine_on)
+		return "The engine is off."
+	if(gear != VGEAR_DRIVE)
+		return "Cruise control only works in Drive."
+	if(get_speed_fraction() < VEHICLE_CRUISE_MIN)
+		return "You need to be going faster before cruise control can hold the speed."
+
+/// Holds the speed the vehicle is doing now. Returns TRUE if cruise control took it.
+/obj/vehicle/sealed/modular/proc/set_cruise(mob/user)
+	var/error = get_cruise_blocker()
+	if(error)
+		if(user)
+			to_chat(user, span_warning(error))
+		return FALSE
+	cruise_speed = clamp(round(get_speed_fraction(), VEHICLE_CRUISE_STEP), VEHICLE_CRUISE_MIN, get_forward_cap())
+	cruise_resume = cruise_speed
+	update_cruise_pedal()
 	if(user)
-		to_chat(user, span_notice("Throttle set to [round(throttle * 100)]%."))
-	return throttle
+		to_chat(user, span_notice("Cruise control is holding [round(cruise_speed * 100)]% speed. Touch the brake to cancel."))
+	return TRUE
+
+/// Raises or lowers the speed cruise control is holding
+/obj/vehicle/sealed/modular/proc/adjust_cruise(step, mob/user)
+	if(!cruise_speed)
+		if(user)
+			to_chat(user, span_warning("Cruise control isn't on."))
+		return FALSE
+	cruise_speed = clamp(round(cruise_speed + step, VEHICLE_CRUISE_STEP), VEHICLE_CRUISE_MIN, get_forward_cap())
+	cruise_resume = cruise_speed
+	if(user)
+		to_chat(user, span_notice("Cruise control is holding [round(cruise_speed * 100)]% speed."))
+	return TRUE
+
+/// Takes cruise control back up to the speed it was last holding, pulling away if need be
+/obj/vehicle/sealed/modular/proc/resume_cruise(mob/user)
+	if(cruise_speed)
+		return FALSE
+	var/error
+	if(!cruise_resume)
+		error = "There is no speed to resume."
+	else if(!has_transmission || !engine_on || gear != VGEAR_DRIVE)
+		error = "Cruise control only works with the engine running and the lever in Drive."
+	else if(get_drive_blocker())
+		error = get_drive_blocker()
+	if(error)
+		if(user)
+			to_chat(user, span_warning(error))
+		return FALSE
+	cruise_speed = min(cruise_resume, get_forward_cap())
+	last_travel_dir ||= dir
+	update_cruise_pedal()
+	if(!coast_timer)
+		schedule_coast(1)
+	if(user)
+		to_chat(user, span_notice("Cruise control resumes [round(cruise_speed * 100)]% speed."))
+	return TRUE
+
+/// Lets go of cruise control. Returns TRUE if it was on.
+/obj/vehicle/sealed/modular/proc/cancel_cruise(mob/user, reason)
+	if(!cruise_speed)
+		return FALSE
+	cruise_speed = 0
+	if(user && reason)
+		to_chat(user, span_notice(reason))
+	return TRUE
+
+/// While cruise control is working the pedal sits part way down, and nearer the floor while it is still getting up to speed
+/obj/vehicle/sealed/modular/proc/update_cruise_pedal()
+	if(cruise_speed)
+		pedal = get_speed_fraction() < cruise_speed - 0.02 ? 0.6 : 0.25
+
+/// Starts the loop that carries a vehicle on after the driver lets off the keys, or carries on the one that is running
+/obj/vehicle/sealed/modular/proc/schedule_coast(wait)
+	if(coast_timer)
+		deltimer(coast_timer)
+	coast_timer = addtimer(CALLBACK(src, PROC_REF(coast_tick)), max(1, ROUND_UP(wait)), TIMER_STOPPABLE)
+
+/// The vehicle has stopped dead: nothing is rolling it on
+/obj/vehicle/sealed/modular/proc/come_to_rest()
+	if(coast_timer)
+		deltimer(coast_timer)
+		coast_timer = null
+	speed_frac = 0
+	pedal = 0
+
+/// The vehicle has run into something
+/obj/vehicle/sealed/modular/proc/crash_stop()
+	cancel_cruise(get_driver(), "Cruise control cuts out.")
+	come_to_rest()
+
+/// Called when no key has moved the vehicle for a moment. Lets it roll on a tile, slowing as it goes, or holds it at its cruise speed.
+/obj/vehicle/sealed/modular/proc/coast_tick()
+	coast_timer = null
+	pedal = 0
+	if(QDELETED(src))
+		return
+	var/mob/living/driver = get_driver()
+	if(cruise_speed && (!driver || driver.incapacitated() || !engine_on || gear != VGEAR_DRIVE))
+		cancel_cruise(driver, "Cruise control cuts out.")
+	if(!isturf(loc) || !last_travel_dir || towed_by || zoomed || functional_wheels < min_functional_wheels)
+		come_to_rest()
+		return
+	var/next_frac = get_next_speed_frac(FALSE)
+	if(next_frac < VEHICLE_MIN_ROLL_SPEED)
+		come_to_rest()
+		return
+	update_cruise_pedal()
+	var/needed = lastmove + (movedelay / next_frac) * get_terrain_drag(get_step(src, last_travel_dir))
+	if(world.time < needed)
+		schedule_coast(needed - world.time)
+		return
+	var/attempted_from = lastmove
+	inertia_step = TRUE
+	var/moved = vehicle_move(last_travel_dir)
+	inertia_step = FALSE
+	if(!moved && lastmove == attempted_from)
+		schedule_coast(1)
 
 /// Stamps on the pedal with nothing in gear, or just to hear it
 /obj/vehicle/sealed/modular/proc/rev_engine(mob/user)
@@ -300,31 +523,58 @@
 	animate(pixel_y = -2, time = 1, flags = ANIMATION_RELATIVE)
 	animate(pixel_y = 1, time = 1, flags = ANIMATION_RELATIVE)
 
+//Steering
+
+/// Whether the vehicle is steered like a car, turning a little with each tile, rather than stepping any way the keys point
+/obj/vehicle/sealed/modular/proc/steers_by_wheel()
+	return has_transmission && !strafing && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE)
+
+/// The way the vehicle would roll if nothing turned the wheel: ahead in Drive, back the way it came in Reverse
+/obj/vehicle/sealed/modular/proc/get_travel_dir()
+	return gear == VGEAR_REVERSE ? turn(dir, 180) : dir
+
+/// How far round from the reference direction a key points, from -180 to 179, with clockwise as positive
+/obj/vehicle/sealed/modular/proc/get_steer_angle(direction, reference)
+	return ((dir2angle(direction) - dir2angle(reference) + 540) % 360) - 180
+
+/// The direction the next tile is driven in when the driver pushes a key, or 0 if the key points back the way it is going and so only brakes
+/obj/vehicle/sealed/modular/proc/get_steered_travel(direction)
+	var/travel = get_travel_dir()
+	var/angle = get_steer_angle(direction, travel)
+	if(abs(angle) > 90)
+		return 0
+	return turn(travel, -clamp(angle, -45, 45))
+
 //Driving
 
-/// Called just before a step with the delay at top speed. Returns the delay this step should take, or 0 if the step should not happen at all.
-/obj/vehicle/sealed/modular/proc/begin_drive_step(mob/driver, top_delay)
+/// Called just before a step with the delay at top speed and the speed share the step is made at. Returns the delay this step should take, or 0 if the step should not happen at all.
+/obj/vehicle/sealed/modular/proc/begin_drive_step(mob/driver, top_delay, next_frac = 1)
 	if(!has_transmission)
 		return top_delay
-	if(stalls_on_pull_away())
+	if(!inertia_step && stalls_on_pull_away())
 		stall(driver)
 		return 0
-	return top_delay / get_next_speed_frac()
+	return top_delay / max(next_frac, 0.1)
 
-/// Called after a successful step: remembers the speed reached and puts the vehicle in the right pose for its gear
-/obj/vehicle/sealed/modular/proc/finish_drive_step(direction, step_delay, new_speed_frac)
+/// Called after a successful step: remembers the speed reached, schedules the roll on and puts the vehicle in the right pose for its gear
+/obj/vehicle/sealed/modular/proc/finish_drive_step(direction, step_delay, new_speed_frac, turn_angle = 0)
 	if(!has_transmission)
 		return
 	var/standing_start = get_speed_fraction() <= 0
+	if(turn_angle)
+		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
 	speed_frac = new_speed_frac
 	last_drive_time = world.time
 	last_drive_delay = step_delay
+	last_travel_dir = direction
+	if(!inertia_step && !cruise_speed)
+		pedal = get_pedal_after_step()
+	update_cruise_pedal()
+	schedule_coast(step_delay + VEHICLE_KEY_GRACE)
 	if(standing_start && isturf(loc))
 		new /obj/effect/temp_visual/small_smoke(loc)
 	if(gear != VGEAR_REVERSE)
 		return
-	if(!strafing)
-		setDir(turn(direction, 180))
 	if(world.time >= next_reverse_beep)
 		next_reverse_beep = world.time + 15
 		playsound(src, 'sound/machines/twobeep.ogg', 35, FALSE)
@@ -363,7 +613,7 @@
 
 /datum/action/vehicle/sealed/modular/rev
 	name = "Rev Engine"
-	desc = "Open the throttle on the spot."
+	desc = "Press the accelerator hard on the spot."
 	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
 	button_icon_state = "mech_thrusters_on"
 
@@ -373,14 +623,19 @@
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
 	modular_vehicle.rev_engine(owner)
 
-/datum/action/vehicle/sealed/modular/throttle
-	name = "Set Throttle"
-	desc = "Step the throttle between 25%, 50%, 75% and full."
+/datum/action/vehicle/sealed/modular/cruise
+	name = "Cruise Control"
+	desc = "Hold the speed you are doing, or let go of it. With the speed too low to set, resumes the last one."
 	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
 	button_icon_state = "mech_overload_off"
 
-/datum/action/vehicle/sealed/modular/throttle/Trigger()
+/datum/action/vehicle/sealed/modular/cruise/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
 		return
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
-	modular_vehicle.cycle_throttle(owner)
+	if(modular_vehicle.cancel_cruise(owner, "You switch cruise control off."))
+		return
+	if(modular_vehicle.get_speed_fraction() < VEHICLE_CRUISE_MIN && modular_vehicle.cruise_resume)
+		modular_vehicle.resume_cruise(owner)
+		return
+	modular_vehicle.set_cruise(owner)

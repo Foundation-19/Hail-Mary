@@ -83,6 +83,33 @@
 #define VEHICLE_AUTO_SHIFT_POINT 0.85 //an automatic gearbox changes up once the vehicle passes this share of the gear's top speed
 #define VEHICLE_DRIVER_AIM_GRACE 10 //deciseconds after a move that the driver still counts as steering with both hands
 
+//Pedal, brakes, rolling and cruise control
+#define VEHICLE_PEDAL_START 0.45 //how far down the pedal goes the moment the driver asks for power
+#define VEHICLE_PEDAL_RISE 0.18 //further pedal travel for each tile the driver keeps asking for power
+#define VEHICLE_ROLL_DRAG 0.03 //share of its top speed a vehicle sheds per tile when nothing is driving it, before its weight
+#define VEHICLE_ENGINE_BRAKE 0.045 //extra share shed per tile by an engine in gear with the pedal released, before the gear's pull
+#define VEHICLE_BRAKE_STEP 0.2 //extra share shed per tile with the brake held down
+#define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
+#define VEHICLE_KEY_GRACE 2 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go
+#define VEHICLE_MIN_ROLL_SPEED 0.1 //a rolling vehicle that would slow below this share of its top speed comes to rest
+#define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
+#define VEHICLE_CRUISE_STEP 0.05
+#define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
+#define VEHICLE_RPM_RISE 6000 //rpm per second an engine gains when it is asked for more revs
+#define VEHICLE_RPM_FALL 3500 //rpm per second an engine loses when it is let off
+
+//Driveline: which wheels the engine drives, and how it shares power across an axle
+#define VDRIVE_RWD "rwd"
+#define VDRIVE_FWD "fwd"
+#define VDRIVE_AWD "awd"
+#define VDIFF_OPEN "open"
+#define VDIFF_LIMITED "limited"
+#define VDIFF_LOCKED "locked"
+#define VEHICLE_AWD_GRIP_BONUS 0.3 //share of the remaining rough-ground drag that driving every wheel shrugs off
+#define VEHICLE_FWD_GRIP_BONUS 0.1
+#define VEHICLE_LIMITED_GRIP_BONUS 0.07
+#define VEHICLE_LOCKED_GRIP_BONUS 0.15
+
 //Modular vehicle combat
 #define VEHICLE_EXPOSED_HIT_CHANCE 65 //percent of the shots that line up with an open window or door that find the person behind it
 

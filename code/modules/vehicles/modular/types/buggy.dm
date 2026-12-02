@@ -78,6 +78,7 @@
 
 /obj/vehicle/sealed/modular/buggy/dune
 	icon_state = "buggydune"
+	differential = VDIFF_LIMITED
 
 /obj/vehicle/sealed/modular/buggy/dune/unequipped
 	skip_part_types = BUGGY_UNEQUIPPED_SKIPS

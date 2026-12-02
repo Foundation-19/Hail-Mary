@@ -414,8 +414,6 @@ const GEAR_BUTTONS = [
   { gear: 'drive', label: 'D' },
 ];
 
-const THROTTLE_STEPS = [0.25, 0.5, 0.75, 1];
-
 const Drivetrain = (props, context) => {
   const { act, data } = useBackend(context);
   const {
@@ -427,7 +425,13 @@ const Drivetrain = (props, context) => {
     manual,
     manualGear,
     gearCount,
-    throttle,
+    pedal,
+    braking,
+    cruise,
+    cruiseResume,
+    canCruise,
+    driveline,
+    traction,
     rpm,
     redline,
     idleRpm,
@@ -489,15 +493,51 @@ const Drivetrain = (props, context) => {
             </Box>
           </LabeledList.Item>
         )}
-        <LabeledList.Item label="Throttle">
-          {THROTTLE_STEPS.map(step => (
-            <Button
-              key={step}
-              content={`${step * 100}%`}
-              selected={throttle === step}
-              disabled={!isDriver}
-              onClick={() => act('throttle', { value: step })} />
-          ))}
+        <LabeledList.Item label="Pedal">
+          <ProgressBar
+            value={pedal}
+            minValue={0}
+            maxValue={1}
+            color={braking ? 'bad' : 'good'}>
+            {braking ? 'Braking' : `${Math.round(pedal * 100)}%`}
+          </ProgressBar>
+        </LabeledList.Item>
+        <LabeledList.Item label="Cruise">
+          {cruise ? (
+            <Box as="span" bold mr={1}>
+              Holding {Math.round(cruise * 100)}%
+            </Box>
+          ) : (
+            <Box as="span" color="label" mr={1}>
+              Off
+            </Box>
+          )}
+          <Button
+            icon="lock"
+            content="Set"
+            disabled={!isDriver || !canCruise || !!cruise}
+            onClick={() => act('cruise', { mode: 'set' })} />
+          <Button
+            icon="minus"
+            disabled={!isDriver || !cruise}
+            onClick={() => act('cruise', { mode: 'down' })} />
+          <Button
+            icon="plus"
+            disabled={!isDriver || !cruise}
+            onClick={() => act('cruise', { mode: 'up' })} />
+          <Button
+            icon="play"
+            content="Resume"
+            disabled={!isDriver || !cruiseResume || !!cruise}
+            onClick={() => act('cruise', { mode: 'resume' })} />
+          <Button
+            icon="times"
+            content="Cancel"
+            disabled={!isDriver || !cruise}
+            onClick={() => act('cruise', { mode: 'cancel' })} />
+        </LabeledList.Item>
+        <LabeledList.Item label="Driveline">
+          {driveline} ({traction}% traction)
           <Button
             ml={1}
             icon="tachometer-alt"

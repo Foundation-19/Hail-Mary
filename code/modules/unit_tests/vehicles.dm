@@ -1388,25 +1388,38 @@
 	car.speed_frac = 0.8
 	car.last_drive_time = world.time
 	car.last_drive_delay = 0
+	car.rpm_time = 0
 	TEST_ASSERT(!car.set_gear(VGEAR_PARK, driver) && car.gear == VGEAR_DRIVE, "A rolling vehicle was put in Park")
 	TEST_ASSERT(!car.set_gear(VGEAR_REVERSE, driver) && car.gear == VGEAR_DRIVE, "A rolling vehicle was put in Reverse")
 	TEST_ASSERT(car.get_rpm() > VEHICLE_IDLE_RPM && car.get_rpm() <= VEHICLE_REDLINE_RPM, "Revs did not climb with speed")
 	TEST_ASSERT(car.set_gear(VGEAR_NEUTRAL, driver), "A rolling vehicle could not be put in Neutral")
 	car.last_drive_time = world.time - 100
 	TEST_ASSERT_EQUAL(car.get_speed_fraction(), 0, "A vehicle that stopped moving kept its speed")
+	car.rpm_time = 0
 	TEST_ASSERT_EQUAL(car.get_rpm(), VEHICLE_IDLE_RPM, "A stopped engine was not idling")
 
-	// Throttle limits the speed asked for, and Reverse is slower than Drive
-	TEST_ASSERT_EQUAL(car.set_throttle(5), 1, "Throttle went past full")
-	TEST_ASSERT_EQUAL(car.set_throttle(0), 0.25, "Throttle went below a quarter")
-	car.set_throttle(0.5)
+	// The pedal sets the speed asked for, and Reverse is slower than Drive
 	car.set_gear(VGEAR_DRIVE)
-	TEST_ASSERT_EQUAL(car.get_speed_target(), 0.5, "Half throttle did not ask for half speed")
-	car.set_throttle(1)
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), VEHICLE_PEDAL_START, "A first touch of the pedal did not ask for its starting speed")
+	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), 0, "Letting go of the pedal still asked for speed")
+	car.pedal = 1
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 1, "A pedal on the floor did not ask for full speed")
 	car.set_gear(VGEAR_REVERSE)
-	TEST_ASSERT_EQUAL(car.get_speed_target(), VEHICLE_REVERSE_SPEED_CAP, "Reverse was not slower than Drive")
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), VEHICLE_REVERSE_SPEED_CAP, "Reverse was not slower than Drive")
+	car.pedal = 0
 	car.set_gear(VGEAR_PARK)
-	TEST_ASSERT_EQUAL(car.get_speed_target(), 0, "A parked vehicle asked for speed")
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 0, "A parked vehicle asked for speed")
+
+	// The revs follow the pedal and the wheels at a pace of their own
+	car.rpm_time = 0
+	car.get_rpm()
+	car.pedal = 1
+	car.rpm_time = world.time - 1
+	TEST_ASSERT(car.get_rpm() > VEHICLE_IDLE_RPM && car.get_rpm() < VEHICLE_REDLINE_RPM * 0.55, "The revs jumped straight to the pedal instead of climbing")
+	car.pedal = 0
+	car.rpm_time = 0
+	car.get_rpm()
+	TEST_ASSERT_EQUAL(car.get_rpm(), VEHICLE_IDLE_RPM, "The revs did not fall back to idle with the pedal up")
 
 	// An automatic box climbs through its gears with speed
 	car.set_gear(VGEAR_DRIVE)
@@ -1424,6 +1437,7 @@
 	car.speed_frac = 0.9
 	car.last_drive_time = world.time
 	car.set_manual_gear(2, driver)
+	car.rpm_time = 0
 	TEST_ASSERT(world.time < car.rev_until && car.get_rpm() >= VEHICLE_REDLINE_RPM * 0.75, "Dropping a gear at speed did not scream the engine")
 	car.speed_frac = 0
 	car.toggle_manual(driver)
@@ -1523,3 +1537,127 @@
 	TEST_ASSERT(open_frame.mob_enter(gunner, TRUE), "The gunner could not board the open frame")
 	TEST_ASSERT(!open_frame.get_fire_blocker(gunner, ahead), "A vehicle with no shell restricted fire")
 	qdel(shot)
+
+/// Real steps: the pedal, steering by angle, braking, reversing without turning round and rolling on
+/datum/unit_test/modular_vehicle_driving/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 4, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.setDir(NORTH)
+	TEST_ASSERT(car.set_gear(VGEAR_DRIVE, driver), "The driver could not select Drive")
+
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not pull away in Drive")
+	TEST_ASSERT_EQUAL(car.y, here.y + 1, "The vehicle did not move forwards")
+	TEST_ASSERT(car.speed_frac > 0 && car.pedal > 0, "Pulling away did not build any speed or press the pedal")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "Going straight turned the vehicle")
+
+	// A key off to the side steers by an angle instead of spinning on the spot
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(EAST), "The vehicle would not steer")
+	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A sideways key did not swing the nose round by an angle")
+	TEST_ASSERT_EQUAL(car.x, here.x + 1, "A sideways key did not carry the vehicle across")
+
+	// The opposite key is the brake
+	var/old_x = car.x
+	var/old_y = car.y
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(!car.vehicle_move(SOUTH) && car.x == old_x && car.y == old_y, "The vehicle turned round on the spot")
+	TEST_ASSERT(car.brake_until > world.time, "The opposite key did not brake")
+
+	// With the keys let go it rolls on, slowing
+	if(car.coast_timer)
+		deltimer(car.coast_timer)
+		car.coast_timer = null
+	car.pedal = 0
+	car.speed_frac = 0.6
+	car.last_drive_time = world.time
+	car.lastmove = world.time - 1000
+	car.coast_tick()
+	TEST_ASSERT(car.speed_frac < 0.6 && car.speed_frac > 0, "A vehicle rolling free did not slow down gradually")
+	TEST_ASSERT(car.x != old_x || car.y != old_y, "A vehicle rolling free stood still")
+	if(car.coast_timer)
+		deltimer(car.coast_timer)
+		car.coast_timer = null
+	car.come_to_rest()
+	TEST_ASSERT_EQUAL(car.speed_frac, 0, "A vehicle brought to rest kept its speed")
+
+	// Backing up keeps the nose where it was
+	TEST_ASSERT(car.set_gear(VGEAR_REVERSE, driver), "The driver could not select Reverse")
+	car.setDir(NORTH)
+	var/reverse_y = car.y
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(SOUTH), "The vehicle would not back up")
+	TEST_ASSERT(car.y < reverse_y, "The vehicle did not go backwards")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "Backing up flipped the vehicle round")
+	if(car.coast_timer)
+		deltimer(car.coast_timer)
+		car.coast_timer = null
+	car.come_to_rest()
+
+	// Cruise control holds a speed until the brake is touched
+	car.set_gear(VGEAR_DRIVE)
+	TEST_ASSERT(!car.set_cruise(), "Cruise control took hold of a vehicle that was standing still")
+	car.speed_frac = 0.6
+	car.last_drive_time = world.time
+	car.last_drive_delay = 0
+	TEST_ASSERT(car.set_cruise(driver) && car.cruise_speed > 0, "Cruise control would not take hold at speed")
+	var/held = car.cruise_speed
+	TEST_ASSERT(car.adjust_cruise(VEHICLE_CRUISE_STEP, driver) && car.cruise_speed > held, "Cruise control could not be raised")
+	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), car.cruise_speed, "Cruise control did not ask for its speed with the pedal up")
+	car.brake_input(driver)
+	TEST_ASSERT(!car.cruise_speed && !car.pedal, "The brake did not cancel cruise control")
+	TEST_ASSERT(car.cruise_resume > 0, "Cruise control forgot the speed it was holding")
+	car.speed_frac = 0.6
+	car.set_cruise(driver)
+	car.set_gear(VGEAR_NEUTRAL, driver)
+	TEST_ASSERT(!car.cruise_speed, "Shifting out of Drive left cruise control on")
+	car.stop_engine()
+	TEST_ASSERT(!car.cruise_speed, "Stopping the engine left cruise control on")
+
+/// Which wheels are driven, and what a dead wheel does to the traction under each differential
+/datum/unit_test/modular_vehicle_driveline/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	TEST_ASSERT_EQUAL(car.drive_layout, VDRIVE_RWD, "A plain vehicle was not rear-wheel drive")
+	TEST_ASSERT_EQUAL(length(car.get_powered_wheels()), 2, "A rear-wheel drive car did not drive just its back axle")
+	TEST_ASSERT_EQUAL(car.get_drive_traction(), 1, "A healthy driveline lost traction")
+	var/datum/vehicle_part/wheel/dead
+	for(var/datum/vehicle_part/wheel/wheel in car.get_powered_wheels())
+		dead = wheel
+		break
+	dead.integrity = 0
+	car.differential = VDIFF_OPEN
+	TEST_ASSERT(abs(car.get_drive_traction() - 0.15) < 0.001, "An open differential kept more traction with a dead wheel")
+	car.differential = VDIFF_LIMITED
+	TEST_ASSERT(abs(car.get_drive_traction() - 0.3) < 0.001, "A limited-slip differential lost the wrong amount of traction")
+	car.differential = VDIFF_LOCKED
+	TEST_ASSERT(abs(car.get_drive_traction() - 0.5) < 0.001, "A locked differential did not share the power evenly")
+	dead.integrity = dead.max_integrity
+
+	car.drive_layout = VDRIVE_FWD
+	TEST_ASSERT_EQUAL(length(car.get_powered_wheels()), 2, "A front-wheel drive car did not drive just its front axle")
+	for(var/datum/vehicle_part/wheel/wheel in car.get_powered_wheels())
+		TEST_ASSERT_EQUAL(wheel.y_offset, 1, "A front-wheel drive car drove a back wheel")
+	car.drive_layout = VDRIVE_AWD
+	TEST_ASSERT_EQUAL(length(car.get_powered_wheels()), 4, "An all-wheel drive car did not drive every wheel")
+
+	// More driven wheels and a sharing differential grip the mud better
+	var/turf/open/ground = get_turf(car)
+	TEST_ASSERT(istype(ground), "The test area is not open ground")
+	var/old_slowdown = ground.slowdown
+	ground.slowdown = 3
+	car.drive_layout = VDRIVE_RWD
+	car.differential = VDIFF_OPEN
+	var/two_wheel = car.get_terrain_drag(ground)
+	car.drive_layout = VDRIVE_AWD
+	car.differential = VDIFF_LOCKED
+	var/all_wheel = car.get_terrain_drag(ground)
+	ground.slowdown = old_slowdown
+	TEST_ASSERT(all_wheel < two_wheel, "Driving every wheel gave no more grip in the mud")
+
+	var/obj/vehicle/sealed/modular/car/jeep/jeep_type = /obj/vehicle/sealed/modular/car/jeep
+	var/obj/vehicle/sealed/modular/truck/ncr/truck_type = /obj/vehicle/sealed/modular/truck/ncr
+	TEST_ASSERT_EQUAL(initial(jeep_type.drive_layout), VDRIVE_AWD, "The jeep is not all-wheel drive")
+	TEST_ASSERT_EQUAL(initial(truck_type.differential), VDIFF_LOCKED, "The NCR truck has no locked differential")

@@ -50,6 +50,8 @@
 	desc = "A truck running on fuel. Nice eh? Still a wreck, though."
 	icon = 'icons/mecha/ncrtruck.dmi'
 	icon_state = "ncrtruck"
+	drive_layout = VDRIVE_AWD
+	differential = VDIFF_LOCKED
 	starting_parts = list(
 		list(/datum/vehicle_part/frame, 0, 0),
 		list(/datum/vehicle_part/frame, 1, 0),
