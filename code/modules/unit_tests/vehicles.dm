@@ -1181,7 +1181,7 @@
 	for(var/mob/living/simple_animal/hostile/nearby in range(turret.scan_range, car))
 		in_range_hostiles += "[nearby.type]@[nearby.x],[nearby.y] stat=[nearby.stat] faction=[nearby.faction.Join("/")]"
 	TEST_ASSERT(found == enemy, "The turret did not leave out the driver's friends: picked [found ? "[found.type]@[found.x],[found.y]" : "nothing"]; \
-		can_see=[can_see(car, enemy, turret.scan_range)] dist=[get_dist(car, enemy)] scan_range=[turret.scan_range] enemy stat=[enemy.stat] \
+		blocker=[turret.get_line_blocker(enemy)] dist=[get_dist(car, enemy)] scan_range=[turret.scan_range] enemy stat=[enemy.stat] \
 		enemy loc=[enemy.loc] car loc=[car.loc] driver faction=[driver.faction.Join("/")] faction_check=[driver.faction_check_mob(enemy)] \
 		hostiles in range: [in_range_hostiles.Join("; ")]")
 	var/ammo_before = turret.ammo
@@ -1562,11 +1562,21 @@
 	TEST_ASSERT(car.speed_frac > 0 && car.pedal > 0, "Pulling away did not build any speed or press the pedal")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Going straight turned the vehicle")
 
-	// A key off to the side steers by an angle instead of spinning on the spot
+	// A key off to the side turns the wheel a little at a time, and the nose follows in 45 degree steps rather than snapping
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(EAST), "The vehicle would not steer")
-	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A sideways key did not swing the nose round by an angle")
-	TEST_ASSERT_EQUAL(car.x, here.x + 1, "A sideways key did not carry the vehicle across")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose swung round before the wheel had turned far enough")
+	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "The wheel did not turn a step toward the key")
+	TEST_ASSERT_EQUAL(car.x, here.x, "The vehicle slid sideways before the wheel had turned")
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(EAST), "The vehicle would not keep steering")
+	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A held sideways key did not swing the nose round")
+	TEST_ASSERT_EQUAL(car.x, here.x + 1, "A held sideways key did not carry the vehicle across")
+	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_LOCK, "A key at right angles did not put the wheel on full lock")
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not drive straight on")
+	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "A key straight ahead did not straighten the wheel")
+	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "Driving straight on turned the vehicle")
 
 	// The opposite key is the brake
 	var/old_x = car.x
@@ -1669,3 +1679,38 @@
 	var/obj/vehicle/sealed/modular/truck/ncr/truck_type = /obj/vehicle/sealed/modular/truck/ncr
 	TEST_ASSERT_EQUAL(initial(jeep_type.drive_layout), VDRIVE_AWD, "The jeep is not all-wheel drive")
 	TEST_ASSERT_EQUAL(initial(truck_type.differential), VDIFF_LOCKED, "The NCR truck has no locked differential")
+
+/// Shoving a vehicle along by hand: only in Neutral, only along its length, and only with enough people for its weight
+/datum/unit_test/modular_vehicle_pushing/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human)
+	car.setDir(NORTH)
+	car.total_mass = VEHICLE_PUSH_CAPACITY * 1.5
+	car.lastmove = world.time - 1000
+
+	car.gear = VGEAR_PARK
+	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "A vehicle in Park rolled")
+	car.gear = VGEAR_DRIVE
+	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "A vehicle in gear rolled")
+	car.gear = VGEAR_NEUTRAL
+
+	TEST_ASSERT(!car.push_along(first, EAST) && car.y == here.y && car.x == here.x, "A vehicle rolled sideways")
+	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "One person shifted a vehicle that is far too heavy for one")
+	TEST_ASSERT_EQUAL(car.get_pusher_count(), 1, "A shove that failed was not counted toward the crowd")
+
+	TEST_ASSERT(car.push_along(second, NORTH), "Two people could not shift a vehicle that is within their combined strength")
+	TEST_ASSERT_EQUAL(car.y, here.y + 1, "The vehicle did not roll forward when pushed from behind")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle turned it")
+	TEST_ASSERT_EQUAL(car.last_travel_dir, NORTH, "A pushed vehicle did not remember which way it rolled")
+	TEST_ASSERT(car.speed_frac > 0, "A pushed vehicle was given no speed to roll on")
+	TEST_ASSERT(second.getStaminaLoss() > 0, "Pushing a vehicle cost nothing")
+
+	if(car.coast_timer)
+		deltimer(car.coast_timer)
+		car.coast_timer = null
+	car.come_to_rest()
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.push_along(first, SOUTH) && car.y == here.y, "A vehicle could not be pushed back the way it came")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle backwards turned it round")

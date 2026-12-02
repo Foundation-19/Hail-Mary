@@ -95,6 +95,12 @@
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
+#define VEHICLE_WHEEL_LOCK 4 //notches the wheel turns either way from centre. Each tile at lock adds a full turn, and a vehicle swings 45 degrees for every VEHICLE_WHEEL_LOCK of turn built up
+#define VEHICLE_WHEEL_RATE 2 //notches the wheel moves per tile driven under the driver's hands, toward wherever the key asks for
+#define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
+#define VEHICLE_PUSH_WINDOW 10 //deciseconds a shove counts toward the crowd pushing together
+#define VEHICLE_PUSH_DELAY 8 //deciseconds between shoves when the crowd only just manages, down to half of that when they have plenty to spare
+#define VEHICLE_PUSH_STEP_DELAY 6 //the delay a shoved vehicle takes a tile at before its speed is counted in
 #define VEHICLE_RPM_RISE 6000 //rpm per second an engine gains when it is asked for more revs
 #define VEHICLE_RPM_FALL 3500 //rpm per second an engine loses when it is let off
 

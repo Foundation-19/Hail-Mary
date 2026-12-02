@@ -42,6 +42,12 @@
 	var/last_drive_delay = 0
 	/// The direction of the last step, which a rolling vehicle carries on in
 	var/last_travel_dir
+	/// Where the steering wheel is, from -VEHICLE_WHEEL_LOCK (full left) to VEHICLE_WHEEL_LOCK (full right)
+	var/steer_wheel = 0
+	/// Turn built up under the wheel that hasn't yet swung the vehicle to its next 45 degree heading
+	var/steer_accum = 0
+	/// Everyone shoving the vehicle along in Neutral, and when each last put a shoulder to it
+	var/list/pushers
 	var/rev_until = 0
 	/// Engine revs, which chase whatever the pedal and wheels ask for rather than jumping to it
 	var/rpm = 0
@@ -257,6 +263,7 @@
 		playsound(src, 'sound/effects/bang.ogg', 25, TRUE)
 		return FALSE
 	cancel_cruise(user)
+	centre_wheel()
 	gear = new_gear
 	if(new_gear == VGEAR_DRIVE)
 		manual_gear = get_auto_gear()
@@ -429,6 +436,7 @@
 		coast_timer = null
 	speed_frac = 0
 	pedal = 0
+	centre_wheel()
 
 /// The vehicle has run into something
 /obj/vehicle/sealed/modular/proc/crash_stop()
@@ -478,6 +486,82 @@
 	if(isturf(loc))
 		new /obj/effect/temp_visual/small_smoke(loc)
 	return TRUE
+
+//Pushing
+
+/// Why this mob can't shove the vehicle along right now, or null if it can
+/obj/vehicle/sealed/modular/proc/get_push_blocker(mob/living/pusher, direction)
+	if(!isturf(loc))
+		return "[src] has nowhere to roll."
+	if(gear == VGEAR_PARK)
+		return "[src] is in Park and the wheels are locked."
+	if(gear != VGEAR_NEUTRAL)
+		return "[src] is in gear and the engine holds it still. It would have to be in Neutral."
+	if(towed_by)
+		return "[src] is hitched to [towed_by]."
+	if(functional_wheels < min_functional_wheels)
+		return "There aren't enough working wheels to roll it."
+	var/angle = abs(get_steer_angle(direction, dir))
+	if(angle > 45 && angle < 135)
+		return "The wheels won't roll sideways. Push it from the front or the back."
+
+/// How many people are shoving the vehicle together right now
+/obj/vehicle/sealed/modular/proc/get_pusher_count()
+	var/count = 0
+	for(var/mob/living/pusher in pushers?.Copy())
+		if(QDELETED(pusher) || world.time > pushers[pusher] + VEHICLE_PUSH_WINDOW)
+			LAZYREMOVE(pushers, pusher)
+			continue
+		count++
+	return count
+
+/**
+ * One person puts their shoulder to a vehicle in Neutral. Returns TRUE if it rolled.
+ *
+ * A vehicle only rolls along its own length, and only if the crowd pushing it together can shift its weight:
+ * each person takes VEHICLE_PUSH_CAPACITY of it on flat ground, less in mud. Each shove sends it a tile or two,
+ * further the lighter it is, and tires whoever gave it.
+ */
+/obj/vehicle/sealed/modular/proc/push_along(mob/living/pusher, direction)
+	var/blocker = get_push_blocker(pusher, direction)
+	if(blocker)
+		if(world.time > last_blocker_message + 20)
+			last_blocker_message = world.time
+			to_chat(pusher, span_warning(blocker))
+		return FALSE
+	LAZYSET(pushers, pusher, world.time)
+	var/push_dir = abs(get_steer_angle(direction, dir)) <= 45 ? dir : turn(dir, 180)
+	var/crew = get_pusher_count()
+	var/force = crew * VEHICLE_PUSH_CAPACITY / get_terrain_drag(get_step(src, push_dir))
+	if(total_mass > force)
+		if(world.time > last_blocker_message + 20)
+			last_blocker_message = world.time
+			to_chat(pusher, span_warning("[src] is too heavy to budge[crew > 1 ? " even with all of you pushing" : ""]. It takes more people."))
+		return FALSE
+	var/spare = 1 - total_mass / force
+	if(world.time < lastmove + VEHICLE_PUSH_DELAY * (1 - 0.5 * spare))
+		return FALSE
+	pusher.adjustStaminaLoss(clamp(total_mass / crew / 100, 1, 8))
+	speed_frac = 0.2 + 0.2 * spare
+	last_drive_time = world.time
+	last_drive_delay = 0
+	var/old_delay = movedelay
+	movedelay = VEHICLE_PUSH_STEP_DELAY
+	inertia_step = TRUE
+	. = vehicle_move(push_dir)
+	inertia_step = FALSE
+	movedelay = old_delay
+	if(!.)
+		come_to_rest()
+
+/obj/vehicle/sealed/modular/Bumped(atom/movable/AM)
+	. = ..()
+	if(!has_transmission || !isliving(AM) || is_occupant(AM))
+		return
+	var/mob/living/pusher = AM
+	if(pusher.a_intent != INTENT_DISARM || pusher.incapacitated())
+		return
+	push_along(pusher, pusher.dir)
 
 //Stalling
 
@@ -537,13 +621,29 @@
 /obj/vehicle/sealed/modular/proc/get_steer_angle(direction, reference)
 	return ((dir2angle(direction) - dir2angle(reference) + 540) % 360) - 180
 
-/// The direction the next tile is driven in when the driver pushes a key, or 0 if the key points back the way it is going and so only brakes
-/obj/vehicle/sealed/modular/proc/get_steered_travel(direction)
-	var/travel = get_travel_dir()
-	var/angle = get_steer_angle(direction, travel)
-	if(abs(angle) > 90)
+/// Moves the wheel toward the angle a key points at (clockwise is positive), taking up the slack at VEHICLE_WHEEL_RATE and letting go straight away.
+/// Returns 1 or -1 if enough turn has built up to swing the vehicle round 45 degrees to the right or left, otherwise 0.
+/obj/vehicle/sealed/modular/proc/turn_wheel(angle)
+	var/target = round(clamp(angle, -90, 90) / 90 * VEHICLE_WHEEL_LOCK)
+	if(abs(target) < abs(steer_wheel) && target * steer_wheel >= 0)
+		steer_wheel = target
+	else
+		steer_wheel += clamp(target - steer_wheel, -VEHICLE_WHEEL_RATE, VEHICLE_WHEEL_RATE)
+	if(!steer_wheel || steer_accum * steer_wheel < 0)
+		steer_accum = 0
+	if(!steer_wheel)
 		return 0
-	return turn(travel, -clamp(angle, -45, 45))
+	steer_accum += steer_wheel
+	if(abs(steer_accum) < VEHICLE_WHEEL_LOCK)
+		return 0
+	var/swing = steer_accum > 0 ? 1 : -1
+	steer_accum -= swing * VEHICLE_WHEEL_LOCK
+	return swing
+
+/// Straightens the wheel
+/obj/vehicle/sealed/modular/proc/centre_wheel()
+	steer_wheel = 0
+	steer_accum = 0
 
 //Driving
 
@@ -569,6 +669,8 @@
 	last_travel_dir = direction
 	if(!inertia_step && !cruise_speed)
 		pedal = get_pedal_after_step()
+	if(inertia_step)
+		centre_wheel()
 	update_cruise_pedal()
 	schedule_coast(step_delay + VEHICLE_KEY_GRACE)
 	if(standing_start && isturf(loc))
@@ -581,7 +683,11 @@
 
 /// Shows the gear in the examine text
 /obj/vehicle/sealed/modular/proc/describe_gear()
-	if(!has_transmission || !engine_on)
+	if(!has_transmission)
+		return null
+	if(gear == VGEAR_NEUTRAL)
+		return span_notice("It is in Neutral, free to roll. Walk into it on disarm intent to push it, from the front or the back.")
+	if(!engine_on)
 		return null
 	return span_notice("It is in [get_gear_name()].")
 

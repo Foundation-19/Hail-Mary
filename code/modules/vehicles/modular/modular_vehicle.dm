@@ -121,6 +121,7 @@
 		coast_timer = null
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
+	pushers = null
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
 	. = ..()
@@ -978,8 +979,9 @@
 		if(abs(angle) > 90)
 			brake_input(get_driver())
 			return FALSE
-		turn_angle = abs(clamp(angle, -45, 45))
-		direction = turn(travel, -clamp(angle, -45, 45))
+		var/swing = turn_wheel(angle)
+		turn_angle = abs(swing) * 45
+		direction = swing ? turn(travel, -45 * swing) : travel
 		heading = gear == VGEAR_REVERSE ? turn(direction, 180) : direction
 	var/turf/destination = get_step(src, direction)
 	var/top_delay = movedelay

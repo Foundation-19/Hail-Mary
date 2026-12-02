@@ -167,13 +167,33 @@
 	var/best_distance = INFINITY
 	// range() and not view(): the sensor does not care how well lit the target's tile is
 	for(var/mob/living/simple_animal/hostile/enemy in range(scan_range, vehicle))
-		if(enemy.stat == DEAD || commander.faction_check_mob(enemy) || !can_see(vehicle, enemy, scan_range))
+		if(enemy.stat == DEAD || commander.faction_check_mob(enemy) || get_line_blocker(enemy))
 			continue
 		var/distance = get_dist(vehicle, enemy)
 		if(distance < best_distance)
 			best = enemy
 			best_distance = distance
 	return best
+
+/// Walks the tiles between the vehicle and the target. Returns whatever opaque turf or object stands in the way, if anything.
+/// Mobs never block a line: a turret fires over the heads of whoever is in between.
+/datum/vehicle_part/hardpoint/turret/proc/get_line_blocker(atom/target)
+	var/turf/current = get_turf(vehicle)
+	var/turf/target_turf = get_turf(target)
+	if(!current || !target_turf)
+		return target
+	var/steps = 0
+	current = get_step_towards(current, target_turf)
+	while(current && current != target_turf)
+		if(++steps > scan_range)
+			return current
+		if(current.opacity)
+			return current
+		for(var/obj/blocker in current)
+			if(blocker.opacity && blocker != vehicle)
+				return blocker
+		current = get_step_towards(current, target_turf)
+	return null
 
 /// Looks for something to shoot. Returns TRUE if it fired.
 /datum/vehicle_part/hardpoint/turret/proc/scan_and_fire()

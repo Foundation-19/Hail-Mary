@@ -76,6 +76,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		data["speedFraction"] = round(get_speed_fraction(), 0.01)
 		data["pedal"] = round(pedal, 0.01)
 		data["braking"] = world.time < brake_until
+		data["steerWheel"] = steer_wheel
+		data["steerLock"] = VEHICLE_WHEEL_LOCK
 		data["cruise"] = round(cruise_speed, 0.01)
 		data["cruiseResume"] = round(cruise_resume, 0.01)
 		data["canCruise"] = !get_cruise_blocker()

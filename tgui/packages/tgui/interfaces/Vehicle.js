@@ -414,6 +414,28 @@ const GEAR_BUTTONS = [
   { gear: 'drive', label: 'D' },
 ];
 
+const WHEEL_NOTCH_WIDTH = 3;
+
+// (L------|------R): the wheel sits as a marker either side of the centre bar
+const SteeringGauge = props => {
+  const { wheel = 0, lock = 4 } = props;
+  const cells = [];
+  for (let i = 0; i < (lock * 2 + 1) * WHEEL_NOTCH_WIDTH; i++) {
+    cells.push('-');
+  }
+  cells[lock * WHEEL_NOTCH_WIDTH + 1] = '|';
+  const marker = (wheel + lock) * WHEEL_NOTCH_WIDTH + 1;
+  cells[marker] = 'O';
+  return (
+    <Box
+      as="span"
+      style={{ 'font-family': 'monospace', 'white-space': 'pre' }}
+      color={wheel ? 'average' : 'good'}>
+      {'(L'}{cells.join('')}{'R)'}
+    </Box>
+  );
+};
+
 const Drivetrain = (props, context) => {
   const { act, data } = useBackend(context);
   const {
@@ -427,6 +449,8 @@ const Drivetrain = (props, context) => {
     gearCount,
     pedal,
     braking,
+    steerWheel,
+    steerLock,
     cruise,
     cruiseResume,
     canCruise,
@@ -501,6 +525,9 @@ const Drivetrain = (props, context) => {
             color={braking ? 'bad' : 'good'}>
             {braking ? 'Braking' : `${Math.round(pedal * 100)}%`}
           </ProgressBar>
+        </LabeledList.Item>
+        <LabeledList.Item label="Wheel">
+          <SteeringGauge wheel={steerWheel} lock={steerLock} />
         </LabeledList.Item>
         <LabeledList.Item label="Cruise">
           {cruise ? (
