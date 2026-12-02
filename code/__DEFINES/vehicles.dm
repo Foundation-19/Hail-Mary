@@ -70,12 +70,21 @@
 #define VGEAR_DRIVE "drive"
 #define VEHICLE_IDLE_RPM 800
 #define VEHICLE_REDLINE_RPM 6000
-#define VEHICLE_REVERSE_SPEED_CAP 0.35 //most of its top speed a vehicle manages backwards
-#define VEHICLE_LAUNCH_FRACTION 0.4 //share of the target speed a vehicle pulls away at before it builds up speed
-#define VEHICLE_ACCEL_STEP 0.15 //speed fraction gained with each tile while accelerating
+#define VEHICLE_REVERSE_SPEED_CAP 0.35 //most of its top speed a vehicle manages backwards, however slow it is
+#define VEHICLE_REVERSE_MPH 12 //the speed the reverse gear tops out at
+#define VEHICLE_METERS_PER_TILE 4.47 //a tile is this long, which makes a speed of one tile per second exactly 10 mph
+#define VEHICLE_MPH_PER_TILE_SPEED 10
+#define VEHICLE_ZERO_SIXTY_FACTOR 8 //seconds a flat out vehicle takes to reach 60 mph for each decisecond of its top speed delay (a 1.4 delay pickup: 11 seconds)
+#define VEHICLE_ZERO_SIXTY_MPH 60
+#define VEHICLE_ZERO_SIXTY_MAX_REACH 0.9 //a vehicle that can't reach 60 mph is timed to this share of its top speed instead
+#define VEHICLE_LIMITER_MARGIN 1.04 //the engine's pull only dies away this far above the speed the pedal is asking for, so that speed is actually reached
+#define VEHICLE_MIN_TILE_SPEED 0.5 //slowest a moving vehicle goes, in tiles per second. A tile can't take much longer than two seconds or the vehicle stops answering the controls
+#define VEHICLE_CREEP_MPH 4 //where an automatic box in gear idles along with nobody on the pedal
+#define VEHICLE_CREEP_THROTTLE 0.3 //how much pull the torque converter has at idle
+#define VEHICLE_CREEP_DELAY 5 //deciseconds after the lever goes into gear or the brake comes off before an automatic box starts to creep
 #define VEHICLE_COAST_TIME 6 //deciseconds without a move before a vehicle counts as stopped
 #define VEHICLE_STALL_GEAR_CAP 0.55 //a manual gearbox stalls if the vehicle pulls away from rest in a gear taller than this
-#define VEHICLE_SHIFT_SPEED_LIMIT 0.25 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
+#define VEHICLE_SHIFT_MPH 8 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
 #define VEHICLE_OVERREV_SPEED_RATIO 1.6 //downshifting into a gear this far below the current speed over-revs the engine
 #define VEHICLE_OVERREV_WEAR 3
 #define VEHICLE_REV_TIME 10 //deciseconds an engine stays revved after the rev action
@@ -84,21 +93,23 @@
 #define VEHICLE_DRIVER_AIM_GRACE 10 //deciseconds after a move that the driver still counts as steering with both hands
 
 //Pedal, brakes, rolling and cruise control
-#define VEHICLE_PEDAL_START 0.45 //how far down the pedal goes the moment the driver asks for power
-#define VEHICLE_PEDAL_RISE 0.18 //further pedal travel for each tile the driver keeps asking for power
-#define VEHICLE_ROLL_DRAG 0.03 //share of its top speed a vehicle sheds per tile when nothing is driving it, before its weight
-#define VEHICLE_ENGINE_BRAKE 0.045 //extra share shed per tile by an engine in gear with the pedal released, before the gear's pull
-#define VEHICLE_BRAKE_STEP 0.2 //extra share shed per tile with the brake held down
+#define VEHICLE_PEDAL_START 0.25 //how far down the pedal goes the moment the driver asks for power
+#define VEHICLE_PEDAL_RISE 0.4 //further pedal travel for each second the driver keeps asking for power
+#define VEHICLE_PEDAL_MAX_DT 1.5 //longest stretch, in seconds, a single tile counts toward the pedal's travel
+#define VEHICLE_ROLL_DRAG 1.5 //m/s^2 a vehicle sheds to rolling resistance when nothing is driving it, before its weight
+#define VEHICLE_AERO_DRAG 2.5 //m/s^2 the air takes at top speed, growing with the square of the speed
+#define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released, before the gear's pull
+#define VEHICLE_BRAKE_DECEL 8 //m/s^2 the brakes shed with the pedal stamped on
 #define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
 #define VEHICLE_KEY_GRACE 2 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go
-#define VEHICLE_MIN_ROLL_SPEED 0.1 //a rolling vehicle that would slow below this share of its top speed comes to rest
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
 #define VEHICLE_WHEEL_LOCK 8 //notches the wheel turns either way from centre
-#define VEHICLE_WHEEL_RATE 2 //notches the wheel moves per tile driven under the driver's hands, toward wherever the key asks for
+#define VEHICLE_WHEEL_RATE 2 //notches the wheel moves per tile driven while a steering key is held
 #define VEHICLE_WHEEL_RETURN 2 //notches the wheel straightens by per tile once the driver lets go of it
-#define VEHICLE_WHEEL_FULL_ANGLE 60 //degrees between the nose and a key at which the driver puts the wheel on full lock. Nearer than that, less lock
+#define VEHICLE_WHEEL_REST_TIME 3 //deciseconds between notches when the driver winds the wheel while standing still
+#define VEHICLE_STEER_HOLD 5 //deciseconds a left or right key counts as still held after it was last pressed
 #define VEHICLE_YAW_PER_TILE 36 //degrees the nose swings in a tile at full lock and a crawl
 #define VEHICLE_STEER_SPEED_LOCK 0.5 //share of its lock a vehicle loses at top speed, because the wheel can't be wound that far without skidding
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up

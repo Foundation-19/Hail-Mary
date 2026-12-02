@@ -152,7 +152,8 @@ const Dashboard = (props, context) => {
   const { data } = useBackend(context);
   const {
     engineOn,
-    speed,
+    topMph,
+    speedMph,
     mass,
     power,
     wheelCapacity,
@@ -184,8 +185,8 @@ const Dashboard = (props, context) => {
                 {engineOn ? 'Running' : 'Off'}
               </Box>
             </LabeledList.Item>
-            <LabeledList.Item label="Speed">
-              {speed} tiles/s
+            <LabeledList.Item label="Top speed">
+              {topMph} mph
             </LabeledList.Item>
             <LabeledList.Item label="Hull">
               <ProgressBar
@@ -416,6 +417,68 @@ const GEAR_BUTTONS = [
 
 const WHEEL_NOTCH_WIDTH = 2;
 
+const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+const compassName = heading => (
+  COMPASS_POINTS[Math.round((((heading % 360) + 360) % 360) / 45) % 8]
+);
+
+// North is always up, like the map, and the needle points where the nose does
+const Compass = props => {
+  const { heading = 0 } = props;
+  const ringStyle = {
+    'position': 'relative',
+    'display': 'inline-block',
+    'width': '5em',
+    'height': '5em',
+    'vertical-align': 'middle',
+    'border': '2px solid rgba(255, 255, 255, 0.3)',
+    'border-radius': '50%',
+  };
+  const letter = (text, style) => (
+    <Box
+      as="span"
+      bold
+      color={text === 'N' ? 'bad' : 'label'}
+      style={{ 'position': 'absolute', 'line-height': '1em', ...style }}>
+      {text}
+    </Box>
+  );
+  return (
+    <Box as="span">
+      <Box as="span" style={ringStyle}>
+        {letter('N', { top: '0.1em', left: '2.1em' })}
+        {letter('E', { top: '2em', right: '0.2em' })}
+        {letter('S', { bottom: '0.1em', left: '2.1em' })}
+        {letter('W', { top: '2em', left: '0.2em' })}
+        <Box
+          as="span"
+          style={{
+            'position': 'absolute',
+            'top': '0.9em',
+            'left': '2.2em',
+            'width': '0.4em',
+            'height': '3.2em',
+            'transform': `rotate(${heading}deg)`,
+          }}>
+          <Box
+            as="span"
+            style={{
+              'display': 'block',
+              'width': '100%',
+              'height': '50%',
+              'background-color': '#e8b020',
+              'clip-path': 'polygon(50% 0, 100% 100%, 0 100%)',
+            }} />
+        </Box>
+      </Box>
+      <Box as="span" bold ml={1}>
+        {compassName(heading)} {String(Math.round(heading)).padStart(3, '0')}°
+      </Box>
+    </Box>
+  );
+};
+
 // (L--------|--------R): the wheel sits as a marker either side of the
 // centre bar
 const SteeringGauge = props => {
@@ -452,6 +515,7 @@ const Drivetrain = (props, context) => {
     braking,
     steerWheel,
     steerLock,
+    heading,
     cruise,
     cruiseResume,
     canCruise,
@@ -460,6 +524,7 @@ const Drivetrain = (props, context) => {
     rpm,
     redline,
     idleRpm,
+    speedMph,
   } = data;
   const gears = [];
   for (let number = 1; number <= (gearCount || 0); number++) {
@@ -518,6 +583,9 @@ const Drivetrain = (props, context) => {
             </Box>
           </LabeledList.Item>
         )}
+        <LabeledList.Item label="Speed">
+          {speedMph} mph
+        </LabeledList.Item>
         <LabeledList.Item label="Pedal">
           <ProgressBar
             value={pedal}
@@ -527,9 +595,14 @@ const Drivetrain = (props, context) => {
             {braking ? 'Braking' : `${Math.round(pedal * 100)}%`}
           </ProgressBar>
         </LabeledList.Item>
-        <LabeledList.Item label="Wheel">
-          <SteeringGauge wheel={steerWheel} lock={steerLock} />
+        <LabeledList.Item label="Heading">
+          <Compass heading={heading} />
         </LabeledList.Item>
+        {!!hasTransmission && (
+          <LabeledList.Item label="Wheel">
+            <SteeringGauge wheel={steerWheel} lock={steerLock} />
+          </LabeledList.Item>
+        )}
         <LabeledList.Item label="Cruise">
           {cruise ? (
             <Box as="span" bold mr={1}>

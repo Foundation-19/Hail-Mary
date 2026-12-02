@@ -35,6 +35,7 @@
 	horn_sound = 'sound/f13machines/klaxon.ogg'
 	headlight_range = 5
 	steer_agility = 0.75
+	accel_scale = 0.65
 
 /**
  * The NCR's troop truck.

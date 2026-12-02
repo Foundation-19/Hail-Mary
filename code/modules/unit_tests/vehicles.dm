@@ -1411,13 +1411,17 @@
 
 	// The pedal sets the speed asked for, and Reverse is slower than Drive
 	car.set_gear(VGEAR_DRIVE)
-	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), VEHICLE_PEDAL_START, "A first touch of the pedal did not ask for its starting speed")
-	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), 0, "Letting go of the pedal still asked for speed")
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), max(VEHICLE_PEDAL_START, car.get_min_speed_frac()), "A first touch of the pedal did not ask for its starting speed")
+	TEST_ASSERT(car.get_creep_target() > 0 && car.get_creep_target() <= VEHICLE_PEDAL_START, "An automatic box in Drive did not idle along gently")
+	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), car.get_creep_target(), "Letting go of the pedal in Drive did not leave the vehicle creeping")
 	car.pedal = 1
 	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 1, "A pedal on the floor did not ask for full speed")
 	car.set_gear(VGEAR_REVERSE)
-	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), VEHICLE_REVERSE_SPEED_CAP, "Reverse was not slower than Drive")
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), car.get_reverse_cap(), "Reverse was not capped to a walking pace")
+	TEST_ASSERT(car.get_reverse_cap() * car.get_top_mph() <= VEHICLE_REVERSE_MPH + 0.5 || car.get_reverse_cap() <= car.get_min_speed_frac(), "Reverse was faster than a walking pace")
 	car.pedal = 0
+	car.set_gear(VGEAR_NEUTRAL)
+	TEST_ASSERT_EQUAL(car.get_creep_target(), 0, "A vehicle in Neutral crept")
 	car.set_gear(VGEAR_PARK)
 	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 0, "A parked vehicle asked for speed")
 
@@ -1551,7 +1555,7 @@
 
 /// Real steps: the pedal, steering by angle, braking, reversing without turning round and rolling on
 /datum/unit_test/modular_vehicle_driving/Run()
-	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y, run_loc_bottom_left.z)
+	var/turf/here = locate(run_loc_bottom_left.x, run_loc_bottom_left.y, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
 	car.add_fuel(/datum/reagent/fuel, 100)
@@ -1565,46 +1569,57 @@
 	TEST_ASSERT(car.speed_frac > 0 && car.pedal > 0, "Pulling away did not build any speed or press the pedal")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Going straight turned the vehicle")
 
-	// A key off to one side winds the wheel a little further with each tile, and the nose swings round in a smooth arc
+	// Left and right turn the wheel whichever way the vehicle faces, winding it a little further with each tile
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not steer")
-	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "The wheel did not turn a step toward the key")
+	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "The wheel did not turn a step toward the right")
 	TEST_ASSERT(car.get_nose_angle() > 0 && car.get_nose_angle() < 20, "The first tile of steering did not swing the nose a little")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose snapped round before the wheel had turned far")
+	// A key held between tiles is not another tile: the wheel only winds when the vehicle really moves
+	car.lastmove = world.time - car.movedelay
+	TEST_ASSERT(!car.vehicle_move(NORTHEAST), "The vehicle took a second step before its speed allowed")
+	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "A refused step wound the wheel")
 	var/tiles = 1
-	while(car.dir != NORTHEAST && tiles < 10)
+	while(car.dir != EAST && tiles < 12)
 		var/before = car.get_nose_angle()
 		car.lastmove = world.time - 1000
 		TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not keep steering")
 		TEST_ASSERT(car.get_nose_angle() > before && car.get_nose_angle() - before < VEHICLE_YAW_PER_TILE, "The nose did not swing smoothly")
 		tiles++
-	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "A held key did not bring the nose round")
-	TEST_ASSERT(tiles >= 2, "The nose snapped round in a single tile")
-	// The wheel unwinds as the nose comes round to the key, which it settles on instead of overshooting
-	for(var/i in 1 to 8)
-		var/list/plan = car.plan_steer_step(NORTHEAST)
-		car.nose_angle = plan[2]
-		car.steer_err_x = plan[3]
-		car.steer_err_y = plan[4]
-		TEST_ASSERT(car.nose_angle < 55, "The nose overshot the key")
-	TEST_ASSERT(abs(car.steer_wheel) <= 1, "The wheel stayed wound after the nose came round")
-	TEST_ASSERT(abs(car.get_nose_angle() - 45) < 10, "The nose did not settle on the key")
-	TEST_ASSERT_EQUAL(car.dir, NORTHEAST, "Settling on the key turned the vehicle")
+	// The sprites only face the four compass points, so the dir never goes diagonal and the sprite leans the rest
+	TEST_ASSERT_EQUAL(car.dir, EAST, "A held key did not bring the nose round")
+	TEST_ASSERT(tiles >= 3, "The nose snapped round in a couple of tiles")
+	TEST_ASSERT(car.get_nose_angle() >= 45, "The sprite turned before the nose was past halfway")
+	// Let go of the key and the wheel straightens itself, the nose still swinging a little as it does
+	var/wound_nose = car.get_nose_angle()
+	for(var/i in 1 to 5)
+		car.commit_steer_step(car.plan_steer_step(null))
+	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "The wheel did not straighten once the key was let go")
+	TEST_ASSERT(car.nose_angle > wound_nose, "The nose stopped dead the moment the key was let go")
+	// Left winds it the other way, wherever the nose now points
+	var/list/left_plan = car.plan_steer_step(-1)
+	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "Planning a step moved the wheel")
+	TEST_ASSERT_EQUAL(left_plan[6], -VEHICLE_WHEEL_RATE, "The left key did not turn the wheel to the left")
+	TEST_ASSERT(left_plan[2] < car.nose_angle, "The left key did not swing the nose to the left")
+	car.centre_wheel()
+	car.setDir(NORTH)
 	car.lastmove = world.time - 1000
-	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not drive straight on")
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not drive straight on")
+	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "Driving straight wound the wheel")
 
-	// The opposite key is the brake
+	// Down is the brake in Drive
 	var/old_x = car.x
 	var/old_y = car.y
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(!car.vehicle_move(SOUTH) && car.x == old_x && car.y == old_y, "The vehicle turned round on the spot")
-	TEST_ASSERT(car.brake_until > world.time, "The opposite key did not brake")
+	TEST_ASSERT(car.brake_until > world.time, "The brake key did not brake")
 
 	// With the keys let go it rolls on, slowing
 	if(car.coast_timer)
 		deltimer(car.coast_timer)
 		car.coast_timer = null
 	car.pedal = 0
+	car.brake_until = 0
 	car.speed_frac = 0.6
 	car.last_drive_time = world.time
 	car.lastmove = world.time - 1000
@@ -1617,9 +1632,19 @@
 	car.come_to_rest()
 	TEST_ASSERT_EQUAL(car.speed_frac, 0, "A vehicle brought to rest kept its speed")
 
+	// Left and right alone only turn the wheel: no gas, so the vehicle stays put
+	var/rest_x = car.x
+	var/rest_y = car.y
+	TEST_ASSERT(!car.vehicle_move(EAST), "A steering key on its own drove the vehicle")
+	TEST_ASSERT(car.x == rest_x && car.y == rest_y && car.speed_frac == 0, "A steering key on its own moved the vehicle")
+	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "A steering key on its own did not turn the wheel")
+	TEST_ASSERT_EQUAL(car.get_held_steer_key(), 1, "A rolling vehicle would not know the driver was still turning right")
+	car.centre_wheel()
 	// Backing up keeps the nose where it was
 	TEST_ASSERT(car.set_gear(VGEAR_REVERSE, driver), "The driver could not select Reverse")
 	car.setDir(NORTH)
+	var/list/reverse_plan = car.plan_steer_step(1)
+	TEST_ASSERT(reverse_plan[6] < 0, "The right key did not swing the tail to the right in Reverse")
 	var/reverse_y = car.y
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(SOUTH), "The vehicle would not back up")
@@ -1649,6 +1674,63 @@
 	TEST_ASSERT(!car.cruise_speed, "Shifting out of Drive left cruise control on")
 	car.stop_engine()
 	TEST_ASSERT(!car.cruise_speed, "Stopping the engine left cruise control on")
+
+/// Full throttle takes the real time a car of that power would to reach 60 mph, a light tap is a gentle crawl, and an automatic box idles along
+/datum/unit_test/modular_vehicle_acceleration/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	for(var/car_type in list(/obj/vehicle/sealed/modular/car/pickup, /obj/vehicle/sealed/modular/car/highwayman))
+		var/obj/vehicle/sealed/modular/car = allocate(car_type, here)
+		var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+		car.add_fuel(/datum/reagent/fuel, 100)
+		TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get a [car.name] going")
+		TEST_ASSERT(car.set_gear(VGEAR_DRIVE, driver), "The driver could not select Drive in a [car.name]")
+		var/top_mph = car.get_top_mph()
+		TEST_ASSERT(top_mph > 60, "A [car.name] could not reach 60 mph, with a top speed of [top_mph]")
+
+		// A light first press of the pedal pulls away at a walking-to-jogging pace, nowhere near highway speed
+		car.pedal = 0
+		car.speed_frac = 0
+		car.rpm = 1500
+		car.rpm_time = world.time
+		var/first_mph = car.get_next_speed_frac(TRUE) * top_mph
+		TEST_ASSERT(first_mph > 0 && first_mph <= 12, "A [car.name] pulled away at [first_mph] mph on the first tile of a light touch")
+
+		// Flat out, the pedal going down as it would over time, and the clock running at the time each tile takes
+		var/elapsed = 0
+		var/time_to_30 = 0
+		var/time_to_60 = 0
+		car.speed_frac = 0
+		for(var/tile in 1 to 300)
+			car.pedal = min(1, VEHICLE_PEDAL_START + VEHICLE_PEDAL_RISE * elapsed * 0.1)
+			car.last_drive_time = world.time
+			car.last_drive_delay = 0
+			car.rpm = 3000
+			car.rpm_time = world.time
+			var/next_frac = car.get_next_speed_frac(TRUE)
+			if(next_frac <= car.speed_frac)
+				break
+			elapsed += car.movedelay / next_frac
+			car.speed_frac = next_frac
+			if(!time_to_30 && next_frac * top_mph >= 30)
+				time_to_30 = elapsed
+			if(next_frac * top_mph >= 60)
+				time_to_60 = elapsed
+				break
+		var/wanted = VEHICLE_ZERO_SIXTY_FACTOR * car.movedelay * 10 / car.accel_scale
+		TEST_ASSERT(time_to_60 > 0, "A [car.name] never got to 60 mph, stopping at [round(car.speed_frac * top_mph)] mph")
+		TEST_ASSERT(time_to_60 > wanted * 0.75 && time_to_60 < wanted * 1.25, "A [car.name] took [time_to_60 / 10] seconds to reach 60 mph, wanted about [wanted / 10]")
+		TEST_ASSERT(time_to_30 > 0 && time_to_30 < time_to_60 * 0.5, "A [car.name] did not get to 30 mph in under half the time of 60: [time_to_30 / 10] against [time_to_60 / 10] seconds")
+
+		// Reverse is a walking pace however powerful the engine
+		car.come_to_rest()
+		TEST_ASSERT(car.set_gear(VGEAR_REVERSE, driver), "The driver could not select Reverse in a [car.name]")
+		car.pedal = 1
+		car.speed_frac = 0
+		var/reverse_mph = car.get_speed_target(TRUE) * top_mph
+		TEST_ASSERT(reverse_mph <= VEHICLE_REVERSE_MPH + 5, "A [car.name] reversed at [reverse_mph] mph")
+		car.pedal = 0
+		car.set_gear(VGEAR_PARK, driver)
+		car.mob_exit(driver, TRUE)
 
 /// Which wheels are driven, and what a dead wheel does to the traction under each differential
 /datum/unit_test/modular_vehicle_driveline/Run()

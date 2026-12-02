@@ -351,6 +351,7 @@
 	if(towing && !QDELETED(towing))
 		total_mass += towing.total_mass
 	movedelay = calculate_movedelay()
+	accel_rate = calculate_accel()
 	if(engine_on && !length(get_functional_engines()))
 		stop_engine()
 	update_enclosure()
@@ -935,7 +936,8 @@
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
 	var/blocker = get_drive_blocker()
 	if(blocker)
-		if(has_transmission && last_travel_dir && get_speed_fraction() > 0 && abs(get_steer_angle(direction, last_travel_dir)) > 90)
+		var/braking = steers_by_wheel() ? is_brake_key(direction) : (last_travel_dir && abs(get_steer_angle(direction, last_travel_dir)) > 90)
+		if(has_transmission && braking && get_speed_fraction() > 0)
 			brake_input(user)
 			return FALSE
 		if(world.time > last_blocker_message + 20)
@@ -974,12 +976,16 @@
 	var/list/steer
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheel unwinds
-		if(!inertia_step && abs(get_heading_error(dir2angle(direction), get_travel_angle())) > 90)
-			brake_input(get_driver())
-			return FALSE
+		if(!inertia_step)
+			if(is_brake_key(direction))
+				brake_input(get_driver())
+				return FALSE
+			if(!is_gas_key(direction))
+				hold_wheel(get_steer_key(direction))
+				return FALSE
 		if(lastmove + movedelay > world.time)
 			return FALSE
-		steer = plan_steer_step(inertia_step ? null : direction)
+		steer = plan_steer_step(inertia_step ? get_held_steer_key() : get_steer_key(direction))
 		direction = steer[1]
 		turn_angle = steer[5]
 	var/turf/destination = get_step(src, direction)
@@ -996,6 +1002,8 @@
 		movedelay = top_delay
 		return FALSE
 	var/last_attempt = lastmove
+	// Slide across the tile in just the time the step takes, or the vehicle lurches along at launch and crawls at speed
+	set_glide_size(DELAY_TO_GLIDE_SIZE(step_delay * ((direction & (direction - 1)) ? SQRT_2 : 1)))
 	. = ..()
 	if(movedelay == step_delay)
 		movedelay = top_delay
@@ -1008,11 +1016,7 @@
 			crash_stop()
 		return
 	if(steered)
-		nose_angle = steer[2]
-		steer_err_x = steer[3]
-		steer_err_y = steer[4]
-		setDir(angle2dir(nose_angle))
-		lean_to_nose(step_delay)
+		commit_steer_step(steer, step_delay)
 	else if(strafing || inertia_step)
 		setDir(facing)
 	finish_drive_step(direction, step_delay, next_frac, turn_angle)

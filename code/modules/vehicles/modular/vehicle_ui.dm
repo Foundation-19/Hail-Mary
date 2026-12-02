@@ -41,6 +41,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["power"] = round(total_power)
 	data["wheelCapacity"] = round(wheel_capacity)
 	data["speed"] = movedelay > 0 ? round(10 / movedelay, 0.1) : 0
+	data["topMph"] = round(get_top_mph())
+	data["speedMph"] = round(get_speed_mph())
 	data["wheels"] = functional_wheels
 	data["wheelCount"] = wheel_count
 	data["minWheels"] = min_functional_wheels
@@ -65,6 +67,7 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		))
 	data["windows"] = window_list
 
+	data["heading"] = steers_by_wheel() ? round(get_nose_angle(), 1) : (dir2angle(dir) || 0)
 	data["hasTransmission"] = has_transmission
 	if(has_transmission)
 		data["gear"] = gear

@@ -4,18 +4,23 @@
  * The lever moves through Park, Reverse, Neutral and Drive. A vehicle can't be driven in Park or Neutral,
  * and an idling engine keeps running either way.
  *
- * Holding a move key presses the accelerator. The pedal opens a little further with each tile, the way a carburettor's
- * pump feeds the manifold, and the engine's revs lag behind it like a flywheel. Let go and the vehicle keeps rolling on
- * its own momentum: in gear the engine drags it down, in Neutral it coasts, and the brake (a key pointing back the way
- * it is going) stops it quicker. Cruise control holds a speed with no key held.
+ * Holding a move key presses the accelerator. The pedal goes down a little further with each second the key is held, and
+ * the engine's revs lag behind it like a flywheel. How hard the vehicle pulls follows the pedal, the gear and the grip,
+ * and each tile's speed comes from the one before it by v^2 = u^2 + 2as, so a vehicle takes its time getting up to speed:
+ * about 11 seconds from 0 to 60 mph for a pickup, under 6 for a highwayman. A tile a second is 10 mph. Let go and the
+ * vehicle keeps rolling on its own momentum: rolling resistance, the air and, in gear, the engine drag it down, in Neutral
+ * it coasts, and the brake key stops it quicker. An automatic box in Drive or Reverse with nobody on the pedal or the
+ * brake idles along at a few mph, as a torque converter does. Cruise control holds a speed with no key held.
  *
- * Steering works like a car's. A key points the way the driver wants to go, and the driver winds the wheel toward it a
- * little more with each tile, less the nearer the nose gets, and lets it back as the nose comes round. The nose swings
- * by the wheel's angle every tile, so the vehicle drives a smooth arc rather than snapping between directions; the
- * wheel is worth less at speed and in the mud, and the vehicle can't turn on the spot. Tiles are laid along the exact
- * heading, so a nose between two directions alternates between them, and the sprite leans the rest of the way. A key
- * pointing back the way it came brakes instead of reversing, so back up by shifting into Reverse. Reversing keeps the
- * nose where it is.
+ * Steering works like a car's, and the keys are the driver's own whichever way the sprite faces. Up is the accelerator
+ * and down the brake (the other way about in Reverse), and left and right only turn the wheel. A held key winds the
+ * wheel a
+ * little more with each tile and the nose swings by the wheel's angle every tile, so the vehicle drives a smooth arc
+ * rather than snapping between directions; let go of left or right and the wheel straightens itself. The wheel is
+ * worth less at speed and in the mud, and the vehicle can't turn on the spot. Tiles are laid along the exact heading,
+ * so a nose between two directions alternates between them, and the sprite leans the rest of the way. The brake key
+ * stops the vehicle rather than reversing it, so back up by shifting into Reverse, where the tail swings the way the
+ * key points.
  *
  * Automatic boxes pick their own gear. Manual boxes leave it to the driver, can stall if they pull away in a tall gear,
  * and are punished for dropping into a gear far too low for the speed.
@@ -48,6 +53,11 @@
 	var/last_travel_dir
 	/// Where the steering wheel is, from -VEHICLE_WHEEL_LOCK (full left) to VEHICLE_WHEEL_LOCK (full right)
 	var/steer_wheel = 0
+	/// Which way the driver last turned the wheel with no pedal down (-1, 0 or 1), and until when they count as still holding it
+	var/steer_hold = 0
+	var/steer_hold_until = 0
+	/// When the wheel next turns a notch for a driver winding it while standing still
+	var/wheel_time = 0
 	/// Exactly where the nose points, in degrees clockwise from north. The vehicle's dir is this rounded to the nearest of the eight directions
 	var/nose_angle
 	/// How far the path actually driven has fallen behind the path the nose asked for, in tiles
@@ -55,6 +65,10 @@
 	var/steer_err_y = 0
 	/// How readily this vehicle turns: long, heavy ones swing their noses round more slowly
 	var/steer_agility = 1
+	/// How quickly this vehicle gets going compared with a car of its power: heavy trucks pull away slower, 1 is the norm
+	var/accel_scale = 1
+	/// The pull of the engine with the pedal on the floor, in shares of the top speed gained per second. Worked out from the top speed in recalculate_stats()
+	var/accel_rate = 0
 	/// Everyone shoving the vehicle along in Neutral, and when each last put a shoulder to it
 	var/list/pushers
 	var/rev_until = 0
@@ -75,26 +89,86 @@
 		return 0
 	return speed_frac
 
-/// How far down the pedal goes with the next tile of driving
+/// The top speed in miles per hour. A tile a second is 10 mph, so a vehicle's top speed delay in deciseconds is 100 / its top speed.
+/obj/vehicle/sealed/modular/proc/get_top_mph()
+	return movedelay > 0 ? VEHICLE_MPH_PER_TILE_SPEED * 10 / movedelay : 0
+
+/// The speed the vehicle is doing right now in miles per hour
+/obj/vehicle/sealed/modular/proc/get_speed_mph()
+	return get_speed_fraction() * get_top_mph()
+
+/// The slowest share of its top speed a moving vehicle goes at. A tile that takes longer than a couple of seconds leaves the driver with no say in it.
+/obj/vehicle/sealed/modular/proc/get_min_speed_frac()
+	return movedelay > 0 ? min(1, VEHICLE_MIN_TILE_SPEED * movedelay / 10) : 1
+
+/// Share of its top speed the reverse gear manages: a walking pace however fast the vehicle is
+/obj/vehicle/sealed/modular/proc/get_reverse_cap()
+	return max(get_min_speed_frac(), min(VEHICLE_REVERSE_SPEED_CAP, VEHICLE_REVERSE_MPH / max(get_top_mph(), 1)))
+
+/**
+ * Works out accel_rate from the vehicle's top speed so that it takes a known time to get up to 60 mph.
+ *
+ * Flat out, the engine's pull dies away as the speed nears the top, a * (1 - f^2) for a speed of f of the top, and the
+ * gears multiply it by 1.6 down to 0.8 on the way up. Integrating 1 / a from a standstill gives the time to reach f
+ * as about (0.55 + 0.5f) * atanh(f) / accel_rate, so accel_rate is that over the time wanted. The time is
+ * VEHICLE_ZERO_SIXTY_FACTOR times the top speed delay, which is 11 seconds for a pickup and under 6 for a highwayman,
+ * and accel_scale stretches it for heavy trucks. A vehicle that can't reach 60 mph is timed to 90% of its top speed.
+ */
+/obj/vehicle/sealed/modular/proc/calculate_accel()
+	if(movedelay <= 0 || movedelay >= VEHICLE_MAX_MOVEDELAY)
+		return 0
+	var/reach = min(VEHICLE_ZERO_SIXTY_MAX_REACH, VEHICLE_ZERO_SIXTY_MPH / get_top_mph())
+	var/ramp = (0.55 + 0.5 * reach) * 0.5 * log((1 + reach) / (1 - reach))
+	return ramp * accel_scale / (VEHICLE_ZERO_SIXTY_FACTOR * movedelay)
+
+/// How far down the pedal goes with the next tile of driving. It opens with time, not distance: a driver who keeps asking for power puts the pedal down a little more each second.
 /obj/vehicle/sealed/modular/proc/get_pedal_after_step()
 	if(pedal < VEHICLE_PEDAL_START)
 		return VEHICLE_PEDAL_START
-	return min(1, pedal + VEHICLE_PEDAL_RISE)
+	var/seconds = clamp((world.time - last_drive_time) * 0.1, 0, VEHICLE_PEDAL_MAX_DT)
+	return min(1, pedal + VEHICLE_PEDAL_RISE * seconds)
 
 /// Share of its top speed the gear lets a vehicle reach going forward
 /obj/vehicle/sealed/modular/proc/get_forward_cap()
 	return manual_mode ? gear_caps[manual_gear] : 1
 
+/// Whether an automatic box in gear would idle along by itself: with the engine running, nobody on the brake and a driver aboard
+/obj/vehicle/sealed/modular/proc/can_creep()
+	if(!has_transmission || !engine_on || manual_mode || (gear != VGEAR_DRIVE && gear != VGEAR_REVERSE))
+		return FALSE
+	if(world.time < brake_until || !isturf(loc) || zoomed || towed_by || get_drive_blocker())
+		return FALSE
+	var/mob/living/driver = get_driver()
+	return driver && !driver.incapacitated()
+
+/// An automatic box in gear that is standing still starts to idle along once nothing is holding it
+/obj/vehicle/sealed/modular/proc/start_creep()
+	if(QDELETED(src) || coast_timer || get_speed_fraction() > 0 || !can_creep())
+		return
+	last_travel_dir = gear == VGEAR_REVERSE ? turn(dir, 180) : dir
+	schedule_coast(1)
+
+/// The speed share a vehicle idles along at with the pedal up, or 0 if it doesn't
+/obj/vehicle/sealed/modular/proc/get_creep_target()
+	if(!can_creep())
+		return 0
+	var/cap = gear == VGEAR_REVERSE ? get_reverse_cap() : 1
+	return min(cap, max(VEHICLE_CREEP_MPH / max(get_top_mph(), 1), get_min_speed_frac()))
+
 /// The speed share the pedal, cruise control and gear are asking for
 /obj/vehicle/sealed/modular/proc/get_speed_target(pedal_down = TRUE)
 	switch(gear)
 		if(VGEAR_REVERSE)
-			return pedal_down ? get_pedal_after_step() * VEHICLE_REVERSE_SPEED_CAP : 0
+			if(!pedal_down)
+				return get_creep_target()
+			return max(get_pedal_after_step() * get_reverse_cap(), get_min_speed_frac())
 		if(VGEAR_DRIVE)
 			var/cap = get_forward_cap()
 			if(cruise_speed)
 				return min(cruise_speed, cap)
-			return pedal_down ? get_pedal_after_step() * cap : 0
+			if(!pedal_down)
+				return get_creep_target()
+			return min(cap, max(get_pedal_after_step() * cap, get_min_speed_frac()))
 	return 0
 
 /// How hard the gear pulls: low gears pull hard and drag the vehicle down hard
@@ -115,27 +189,38 @@
 		return 1 - 0.3 * (revs - 4500) / (VEHICLE_REDLINE_RPM - 4500)
 	return 1
 
-/// Share of its top speed the vehicle sheds with each tile of not being driven
+/// How hard, in m/s^2, the vehicle slows when nothing is driving it: rolling resistance, the air, the engine in gear and the brakes
 /obj/vehicle/sealed/modular/proc/get_decel()
-	var/loss = VEHICLE_ROLL_DRAG * clamp(300 / max(total_mass, 1), 0.5, 1.5)
+	var/speed = get_speed_fraction()
+	var/loss = VEHICLE_ROLL_DRAG * clamp(300 / max(total_mass, 1), 0.5, 1.5) + VEHICLE_AERO_DRAG * speed * speed
 	if(engine_on && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
 		loss += VEHICLE_ENGINE_BRAKE * get_gear_pull()
 	var/braking = world.time < brake_until
 	if(braking || !driver_amount())
 		var/turf/ground = get_turf(src)
-		loss += VEHICLE_BRAKE_STEP * (braking ? 1 : 0.5) / (ground ? get_terrain_drag(ground) : 1)
+		loss += VEHICLE_BRAKE_DECEL * (braking ? 1 : 0.5) / (ground ? get_terrain_drag(ground) : 1)
 	return loss
 
-/// The speed share the next tile is driven at: a push off from standstill, a build up while the pedal asks for more, and a slow down when it asks for less
+/**
+ * The speed share the next tile is driven at: a build up while the pedal asks for more, and a slow down when it asks for less.
+ *
+ * A tile is a known distance, so the speed at its end follows from the one at its start as v^2 = u^2 + 2as. The pull
+ * comes from the pedal, the gear, the revs and the grip, and fades as the speed reaches the one the pedal is asking for.
+ * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal of a pickup is about 8 mph for the first tile.
+ */
 /obj/vehicle/sealed/modular/proc/get_next_speed_frac(pedal_down = TRUE)
 	var/target = get_speed_target(pedal_down)
 	var/current = get_speed_fraction()
-	var/traction = get_drive_traction()
 	if(target > current)
-		if(current <= 0)
-			return min(target, VEHICLE_LAUNCH_FRACTION * (0.5 + 0.5 * traction))
-		return min(target, current + VEHICLE_ACCEL_STEP * get_gear_pull() * get_torque_factor() * (0.25 + 0.75 * traction))
-	return max(target, current - get_decel())
+		var/throttle = pedal_down ? get_pedal_after_step() : (cruise_speed ? 0.6 : VEHICLE_CREEP_THROTTLE)
+		var/ratio = current / (target * VEHICLE_LIMITER_MARGIN)
+		var/pull = accel_rate * get_gear_pull() * get_torque_factor() * throttle * (0.25 + 0.75 * get_drive_traction()) * max(0, 1 - ratio * ratio)
+		var/new_speed = max(sqrt(current * current + 0.2 * movedelay * pull), get_min_speed_frac())
+		if(new_speed >= target * 0.985)
+			return target
+		return new_speed
+	var/squared = current * current - get_decel() * movedelay * movedelay / (50 * VEHICLE_METERS_PER_TILE)
+	return max(target, sqrt(max(0, squared)))
 
 /// The gear an automatic box would be in at this speed
 /obj/vehicle/sealed/modular/proc/get_auto_gear()
@@ -154,7 +239,7 @@
 /// Top speed share of the gear the vehicle is in
 /obj/vehicle/sealed/modular/proc/get_gear_cap()
 	if(gear == VGEAR_REVERSE)
-		return VEHICLE_REVERSE_SPEED_CAP
+		return get_reverse_cap()
 	var/number = get_gear_number()
 	return number ? gear_caps[number] : 1
 
@@ -217,7 +302,7 @@
 	if(!has_transmission)
 		speed_frac = 0
 		return
-	if(get_speed_fraction() > VEHICLE_SHIFT_SPEED_LIMIT)
+	if(get_speed_mph() > VEHICLE_SHIFT_MPH)
 		gear = VGEAR_NEUTRAL
 		return
 	gear = VGEAR_PARK
@@ -249,8 +334,7 @@
 		return "[src] has no gearbox."
 	if(new_gear == VGEAR_REVERSE && towing)
 		return "You can't back up with [towing] in tow."
-	var/speed = get_speed_fraction()
-	if(speed <= VEHICLE_SHIFT_SPEED_LIMIT)
+	if(get_speed_mph() <= VEHICLE_SHIFT_MPH)
 		return null
 	if(new_gear == VGEAR_PARK)
 		return "You can't put it in Park while it is still rolling!"
@@ -276,6 +360,8 @@
 	gear = new_gear
 	if(new_gear == VGEAR_DRIVE)
 		manual_gear = get_auto_gear()
+	if(new_gear == VGEAR_DRIVE || new_gear == VGEAR_REVERSE)
+		addtimer(CALLBACK(src, PROC_REF(start_creep)), VEHICLE_CREEP_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
 	if(!silent)
 		playsound(src, 'sound/machines/click.ogg', 30, TRUE)
 		if(user)
@@ -352,6 +438,8 @@
 /obj/vehicle/sealed/modular/proc/brake_input(mob/user)
 	pedal = 0
 	brake_until = world.time + VEHICLE_BRAKE_HOLD
+	// Let off the brake and an automatic box in gear starts to idle along again
+	addtimer(CALLBACK(src, PROC_REF(start_creep)), VEHICLE_BRAKE_HOLD + VEHICLE_CREEP_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
 	cancel_cruise(user, "You touch the brake and cruise control lets go.")
 	if(user && get_speed_fraction() <= 0 && gear == VGEAR_DRIVE && world.time > last_blocker_message + 20)
 		last_blocker_message = world.time
@@ -465,7 +553,7 @@
 		come_to_rest()
 		return
 	var/next_frac = get_next_speed_frac(FALSE)
-	if(next_frac < VEHICLE_MIN_ROLL_SPEED)
+	if(next_frac < get_min_speed_frac())
 		come_to_rest()
 		return
 	update_cruise_pedal()
@@ -551,7 +639,8 @@
 	if(world.time < lastmove + VEHICLE_PUSH_DELAY * (1 - 0.5 * spare))
 		return FALSE
 	pusher.adjustStaminaLoss(clamp(total_mass / crew / 100, 1, 8))
-	speed_frac = 0.2 + 0.2 * spare
+	var/push_speed = 0.2 + 0.2 * spare
+	speed_frac = push_speed
 	last_drive_time = world.time
 	last_drive_delay = 0
 	var/old_delay = movedelay
@@ -562,6 +651,8 @@
 	movedelay = old_delay
 	if(!.)
 		come_to_rest()
+		return
+	speed_frac = push_speed
 
 /obj/vehicle/sealed/modular/Bumped(atom/movable/AM)
 	. = ..()
@@ -622,10 +713,6 @@
 /obj/vehicle/sealed/modular/proc/steers_by_wheel()
 	return has_transmission && !strafing && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE)
 
-/// The way the vehicle would roll if nothing turned the wheel: ahead in Drive, back the way it came in Reverse
-/obj/vehicle/sealed/modular/proc/get_travel_dir()
-	return gear == VGEAR_REVERSE ? turn(dir, 180) : dir
-
 /// How far round from the reference direction a key points, from -180 to 179, with clockwise as positive
 /obj/vehicle/sealed/modular/proc/get_steer_angle(direction, reference)
 	return ((dir2angle(direction) - dir2angle(reference) + 540) % 360) - 180
@@ -637,46 +724,67 @@
 
 /// Exactly where the nose points. If something else turned the vehicle, the nose is taken to point straight along the direction it was left facing.
 /obj/vehicle/sealed/modular/proc/get_nose_angle()
-	if(isnull(nose_angle) || angle2dir(nose_angle) != dir)
+	if(isnull(nose_angle) || get_facing_for(nose_angle) != dir)
 		nose_angle = dir2angle(dir) || 0
 		steer_err_x = 0
 		steer_err_y = 0
 	return nose_angle
 
-/// The exact heading the vehicle travels along: the way the nose points in Drive, the opposite in Reverse
-/obj/vehicle/sealed/modular/proc/get_travel_angle()
-	return SIMPLIFY_DEGREES(get_nose_angle() + (gear == VGEAR_REVERSE ? 180 : 0))
+/// Whether a movement key is the brake. Keys work like a car's pedals, whichever way the vehicle faces: up is the gas
+/// and down the brake in Drive, the other way about in Reverse. Left and right alone only turn the wheel.
+/obj/vehicle/sealed/modular/proc/is_brake_key(direction)
+	var/fore = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
+	return fore && fore == (gear == VGEAR_REVERSE ? 1 : -1)
+
+/// Whether a movement key presses the accelerator
+/obj/vehicle/sealed/modular/proc/is_gas_key(direction)
+	var/fore = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
+	return fore && fore == (gear == VGEAR_REVERSE ? -1 : 1)
+
+/// Which way a movement key turns the wheel: -1 for left, 1 for right, 0 for straight. Left and right are the driver's
+/// own, so they keep their meaning however the vehicle is facing.
+/obj/vehicle/sealed/modular/proc/get_steer_key(direction)
+	return (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
+
+/// The driver turns the wheel without touching the pedal. A vehicle that is rolling takes the turn as it goes, a notch
+/// with each tile, and one that is standing still has the wheel wound at a steady rate.
+/obj/vehicle/sealed/modular/proc/hold_wheel(steer_key)
+	steer_hold = steer_key
+	steer_hold_until = world.time + VEHICLE_STEER_HOLD
+	if(get_speed_fraction() > 0 || world.time < wheel_time)
+		return
+	wheel_time = world.time + VEHICLE_WHEEL_REST_TIME
+	steer_wheel = get_wheel_after(steer_key * VEHICLE_WHEEL_LOCK * (gear == VGEAR_REVERSE ? -1 : 1))
+
+/// The way the driver is still turning the wheel while the vehicle rolls on by itself, or null if they have let go
+/obj/vehicle/sealed/modular/proc/get_held_steer_key()
+	return world.time < steer_hold_until ? steer_hold : null
 
 /// How far the nose swings in a tile at the wheel's full lock, given how fast the vehicle is going and how well the wheels grip
 /obj/vehicle/sealed/modular/proc/get_yaw_per_tile()
 	return VEHICLE_YAW_PER_TILE * steer_agility * (1 - VEHICLE_STEER_SPEED_LOCK * get_speed_fraction()) * (0.4 + 0.6 * get_drive_traction())
 
-/// Moves the wheel toward a notch. The driver takes up the slack at VEHICLE_WHEEL_RATE and eases off at once;
-/// with their hands off, the wheel straightens by itself at VEHICLE_WHEEL_RETURN.
-/obj/vehicle/sealed/modular/proc/move_wheel(target, hands_off = FALSE)
-	if(hands_off)
-		steer_wheel += clamp(target - steer_wheel, -VEHICLE_WHEEL_RETURN, VEHICLE_WHEEL_RETURN)
-	else if(abs(target) < abs(steer_wheel) && target * steer_wheel >= 0)
-		steer_wheel = target
-	else
-		steer_wheel += clamp(target - steer_wheel, -VEHICLE_WHEEL_RATE, VEHICLE_WHEEL_RATE)
+/// Where the wheel would be after moving it toward a notch. The driver winds it on at VEHICLE_WHEEL_RATE; with no
+/// steering key held, it straightens by itself at VEHICLE_WHEEL_RETURN.
+/obj/vehicle/sealed/modular/proc/get_wheel_after(target, hands_off = FALSE)
+	var/rate = hands_off ? VEHICLE_WHEEL_RETURN : VEHICLE_WHEEL_RATE
+	return steer_wheel + clamp(target - steer_wheel, -rate, rate)
 
 /**
- * Turns the wheel and works out where the next tile goes, without moving anything. The key is the direction the driver
- * is holding, or null with their hands off the wheel. Returns list(direction, new nose angle, error x, error y, yaw).
+ * Works out where the next tile goes and how far the wheel and nose turn for it, without changing anything: a step
+ * that is refused must not leave the wheel wound. The key is which way the driver is steering (-1 left, 1 right,
+ * 0 straight), or null with their hands off the wheel. Returns list(direction, new nose angle, error x, error y, yaw,
+ * new wheel). Once the step is made, commit_steer_step records it.
  *
- * The wheel is wound toward the key in proportion to how far off it the vehicle is travelling, so a held key brings
- * the nose round in a smooth arc and the wheel unwinds as it gets there. The nose swings by the wheel's angle, and the
- * tile is whichever of the eight directions keeps the vehicle closest to the path that heading asked for.
+ * A held key winds the wheel a little further with each tile and the nose swings by the wheel's angle, so the vehicle
+ * carves a smooth arc and straightens out once the key is let go. In Reverse the same key swings the tail the same way,
+ * so the nose goes the other. The tile is whichever of the eight directions keeps the vehicle closest to the path the
+ * heading asked for.
  */
-/obj/vehicle/sealed/modular/proc/plan_steer_step(key_direction)
+/obj/vehicle/sealed/modular/proc/plan_steer_step(steer_key)
 	var/nose = get_nose_angle()
-	if(isnull(key_direction))
-		move_wheel(0, TRUE)
-	else
-		var/off_key = get_heading_error(dir2angle(key_direction), get_travel_angle())
-		move_wheel(round(clamp(off_key / VEHICLE_WHEEL_FULL_ANGLE, -1, 1) * VEHICLE_WHEEL_LOCK, 1))
-	var/yaw = get_yaw_per_tile() * steer_wheel / VEHICLE_WHEEL_LOCK
+	var/wheel = steer_key ? get_wheel_after(steer_key * VEHICLE_WHEEL_LOCK * (gear == VGEAR_REVERSE ? -1 : 1)) : get_wheel_after(0, TRUE)
+	var/yaw = get_yaw_per_tile() * wheel / VEHICLE_WHEEL_LOCK
 	nose = SIMPLIFY_DEGREES(nose + yaw)
 	var/travel = SIMPLIFY_DEGREES(nose + (gear == VGEAR_REVERSE ? 180 : 0))
 	var/err_x = steer_err_x + sin(travel)
@@ -686,7 +794,16 @@
 	var/step_x = (step_dir & EAST) ? 1 : ((step_dir & WEST) ? -1 : 0)
 	var/step_y = (step_dir & NORTH) ? 1 : ((step_dir & SOUTH) ? -1 : 0)
 	var/step_len = (step_x && step_y) ? 0.7071 : 1
-	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw))
+	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw), wheel)
+
+/// Records a planned step as made: the wheel and the nose turn and the sprite follows
+/obj/vehicle/sealed/modular/proc/commit_steer_step(list/plan, time = 2)
+	nose_angle = plan[2]
+	steer_err_x = plan[3]
+	steer_err_y = plan[4]
+	steer_wheel = plan[6]
+	setDir(get_facing_for(nose_angle))
+	lean_to_nose(time)
 
 /// Straightens the wheel and forgets the line the vehicle was being kept to
 /obj/vehicle/sealed/modular/proc/centre_wheel()
@@ -694,7 +811,12 @@
 	steer_err_x = 0
 	steer_err_y = 0
 
-/// Points the sprite along the exact nose angle: the dir is the nearest of the eight directions, and the sprite leans the rest of the way
+/// The way the sprite faces for a nose angle. The vehicle sprites only have the four compass points, so the dir is the
+/// nearest of those and lean_to_nose turns the sprite the rest of the way.
+/obj/vehicle/sealed/modular/proc/get_facing_for(angle)
+	return angle2dir(SIMPLIFY_DEGREES(round(angle, 90)))
+
+/// Turns the sprite from the way it faces to the exact nose angle, never more than 45 degrees
 /obj/vehicle/sealed/modular/proc/lean_to_nose(time = 2)
 	var/lean = get_heading_error(get_nose_angle(), dir2angle(dir) || 0)
 	animate(src, transform = turn(matrix(), lean), time = time, flags = ANIMATION_PARALLEL)
@@ -708,21 +830,21 @@
 	if(!inertia_step && stalls_on_pull_away())
 		stall(driver)
 		return 0
-	return top_delay / max(next_frac, 0.1)
+	return top_delay / max(next_frac, get_min_speed_frac())
 
 /// Called after a successful step: remembers the speed reached, schedules the roll on and puts the vehicle in the right pose for its gear
 /obj/vehicle/sealed/modular/proc/finish_drive_step(direction, step_delay, new_speed_frac, turn_angle = 0)
 	if(!has_transmission)
 		return
 	var/standing_start = get_speed_fraction() <= 0
+	var/new_pedal = (!inertia_step && !cruise_speed) ? get_pedal_after_step() : pedal
 	if(turn_angle)
 		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
 	speed_frac = new_speed_frac
 	last_drive_time = world.time
 	last_drive_delay = step_delay
 	last_travel_dir = direction
-	if(!inertia_step && !cruise_speed)
-		pedal = get_pedal_after_step()
+	pedal = new_pedal
 	update_cruise_pedal()
 	schedule_coast(step_delay + VEHICLE_KEY_GRACE)
 	if(standing_start && isturf(loc))

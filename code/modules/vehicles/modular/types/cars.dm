@@ -237,6 +237,7 @@
 	icon_state = "ambulance"
 	max_integrity = 300
 	armor = ARMOR_VALUE_HEAVY
+	accel_scale = 0.85
 	siren_sound = 'sound/f13machines/police.ogg'
 	starting_parts = list(
 		list(/datum/vehicle_part/frame, 0, 0),
