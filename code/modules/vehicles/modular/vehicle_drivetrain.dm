@@ -91,6 +91,11 @@
 	var/coast_timer
 	/// Set while the rolling loop is making the step, so the move isn't treated as the driver's
 	var/inertia_step = FALSE
+	/// Set while the rolling loop makes a step for a driver whose key is still down, because the key's repeat came late
+	var/latched_step = FALSE
+	/// The gas or brake key the driver last pressed and when, so a late key repeat doesn't leave the vehicle coasting
+	var/held_dir = 0
+	var/held_time = 0
 	var/next_engine_noise = 0
 	var/next_reverse_beep = 0
 
@@ -458,6 +463,7 @@
 /// The driver stands on the brake: the pedal comes up and cruise control lets go
 /obj/vehicle/sealed/modular/proc/brake_input(mob/user)
 	pedal = 0
+	held_dir = 0
 	brake_until = world.time + VEHICLE_BRAKE_HOLD
 	// Let off the brake and an automatic box in gear starts to idle along again
 	addtimer(CALLBACK(src, PROC_REF(start_creep)), VEHICLE_BRAKE_HOLD + VEHICLE_CREEP_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
@@ -587,6 +593,7 @@
 		coast_timer = null
 	speed_frac = 0
 	pedal = 0
+	held_dir = 0
 	end_drift()
 	forget_steer_path()
 	align_to_tile()
@@ -616,30 +623,52 @@
 /// Called when no key has moved the vehicle for a moment. Lets it roll on a tile, slowing as it goes, or holds it at its cruise speed.
 /obj/vehicle/sealed/modular/proc/coast_tick()
 	coast_timer = null
-	pedal = 0
 	if(QDELETED(src))
 		return
 	var/mob/living/driver = get_driver()
+	var/driven = is_key_latched(driver)
+	if(!driven)
+		pedal = 0
 	if(cruise_speed && (!driver || driver.incapacitated() || !engine_on || gear != VGEAR_DRIVE))
 		cancel_cruise(driver, "Cruise control cuts out.")
 	if(!isturf(loc) || !last_travel_dir || towed_by || zoomed || functional_wheels < min_functional_wheels)
 		come_to_rest()
 		return
-	var/next_frac = get_next_speed_frac(FALSE)
+	var/next_frac = get_next_speed_frac(!driven)
 	if(next_frac < get_min_speed_frac())
 		come_to_rest()
 		return
 	update_cruise_pedal()
-	var/needed = lastmove + (movedelay / next_frac) * get_terrain_drag(get_step(src, last_travel_dir))
+	var/needed = lastmove + (movedelay / next_frac) * get_terrain_drag(get_step(src, driven ? get_latched_dir() : last_travel_dir))
 	if(world.time < needed)
 		schedule_coast(needed - world.time)
 		return
 	var/attempted_from = lastmove
-	inertia_step = TRUE
-	var/moved = vehicle_move(last_travel_dir)
-	inertia_step = FALSE
+	var/moved
+	if(driven)
+		latched_step = TRUE
+		moved = vehicle_move(get_latched_dir())
+		latched_step = FALSE
+	else
+		inertia_step = TRUE
+		moved = vehicle_move(last_travel_dir)
+		inertia_step = FALSE
 	if(!moved && lastmove == attempted_from)
 		schedule_coast(1)
+
+/// Whether the driver's gas key was down a moment ago and its next repeat simply hasn't arrived. Key repeats come unevenly
+/// over a laggy connection, and a vehicle that coasted in the gaps would lurch, lose speed and drop its turns.
+/obj/vehicle/sealed/modular/proc/is_key_latched(mob/living/driver)
+	if(!held_dir || !driver || cruise_speed || !steers_by_wheel() || world.time > held_time + VEHICLE_HOLD_LATCH)
+		return FALSE
+	if(driver.incapacitated() || get_drive_blocker())
+		return FALSE
+	return is_gas_key(held_dir)
+
+/// The direction a latched key drives in: the gas key and, while the wheel is still being held, the way it was turned
+/obj/vehicle/sealed/modular/proc/get_latched_dir()
+	var/turning = world.time < steer_hold_until ? steer_hold : 0
+	return held_dir | (turning > 0 ? EAST : (turning < 0 ? WEST : 0))
 
 /// Stamps on the pedal with nothing in gear, or just to hear it
 /obj/vehicle/sealed/modular/proc/rev_engine(mob/user)
@@ -999,7 +1028,7 @@
 	last_travel_dir = direction
 	pedal = new_pedal
 	update_cruise_pedal()
-	schedule_coast(step_delay + VEHICLE_KEY_GRACE)
+	schedule_coast(step_delay + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
 	if(standing_start && isturf(loc))
 		new /obj/effect/temp_visual/small_smoke(loc)
 	if(gear != VGEAR_REVERSE)

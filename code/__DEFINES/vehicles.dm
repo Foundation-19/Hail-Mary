@@ -112,6 +112,7 @@
 #define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released, before the gear's pull
 #define VEHICLE_BRAKE_DECEL 8 //m/s^2 the brakes shed with the pedal stamped on
 #define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
+#define VEHICLE_HOLD_LATCH 3 //deciseconds after a gas key was last seen that it still counts as held when its next repeat is late
 #define VEHICLE_KEY_GRACE 3 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go. Held keys repeat unevenly on a laggy connection, so it is more than a tick or two
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05

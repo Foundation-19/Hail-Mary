@@ -2259,6 +2259,27 @@
 	car.note_steer_tap(1)
 	TEST_ASSERT_EQUAL(car.x, start_x, "A gap in a held key swerved the vehicle")
 
+	// A held key whose next repeat is late still drives the vehicle on, at the pedal, instead of leaving it coasting
+	car.centre_wheel()
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	car.lastmove = world.time - 1000
+	car.held_dir = 0
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not pull away for the late repeat test")
+	TEST_ASSERT_EQUAL(car.held_dir, NORTH, "A gas key was not remembered as held")
+	TEST_ASSERT(car.is_key_latched(driver), "A key pressed a moment ago did not count as held")
+	var/before_y = car.y
+	var/before_pedal = car.pedal
+	car.lastmove = world.time - 1000
+	car.coast_tick()
+	TEST_ASSERT_EQUAL(car.y, before_y + 1, "A late key repeat left the vehicle without its step")
+	TEST_ASSERT(car.pedal >= before_pedal, "A late key repeat let the pedal up")
+	car.held_time = world.time - VEHICLE_HOLD_LATCH - 1
+	TEST_ASSERT(!car.is_key_latched(driver), "A key long since let go still counted as held")
+	car.brake_input(driver)
+	TEST_ASSERT(!car.is_key_latched(driver), "The brake did not release the held key")
+
+
 /// A double tap of left or right at speed swerves the vehicle a tile sideways, without turning it
 /datum/unit_test/modular_vehicle_swerve/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

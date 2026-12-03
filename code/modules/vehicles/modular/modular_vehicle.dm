@@ -1040,8 +1040,9 @@
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
-			note_steer_tap(get_steer_key(direction))
-			hold_wheel(get_steer_key(direction))
+			if(!latched_step)
+				note_steer_tap(get_steer_key(direction))
+				hold_wheel(get_steer_key(direction))
 			if(is_brake_key(direction))
 				var/mob/driver = get_driver()
 				brake_input(driver)
@@ -1050,6 +1051,9 @@
 			flip_since = 0
 			if(!is_gas_key(direction))
 				return FALSE
+			if(!latched_step)
+				held_dir = direction & (NORTH | SOUTH)
+				held_time = world.time
 		if(lastmove + movedelay > world.time)
 			return FALSE
 	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
@@ -1076,7 +1080,11 @@
 	var/last_attempt = lastmove
 	plowed = FALSE
 	// Slide across the tile in just the time the step takes, rounded up to the server's ticks as the step can't come any sooner, or the vehicle jerks along a tile at a time
-	set_glide_size(DELAY_TO_GLIDE_SIZE(CEILING(step_delay, world.tick_lag) * ((direction & (direction - 1)) ? SQRT_2 : 1)))
+	var/glide = DELAY_TO_GLIDE_SIZE(CEILING(step_delay, world.tick_lag) * ((direction & (direction - 1)) ? SQRT_2 : 1))
+	set_glide_size(glide)
+	// The riders' view follows them, so it has to glide at the vehicle's pace or the screen moves in jerks
+	for(var/mob/rider as anything in occupants)
+		rider.set_glide_size(glide)
 	. = ..()
 	if(movedelay == step_delay)
 		movedelay = top_delay
