@@ -70,6 +70,15 @@ const partHint = part => {
   } else if (part.integrity < part.maxIntegrity) {
     hints.push('Damaged: repair with a welding tool.');
   }
+  if (part.tyre && !part.broken) {
+    if (part.flat) {
+      hints.push('Flat: tape it, plug it with the wheel off, or fit a spare.');
+    } else if (part.leaking) {
+      hints.push('Leaking: tape it before it goes flat.');
+    } else if (part.taped) {
+      hints.push('Taped: the tape will not last. Plug it with the wheel off.');
+    }
+  }
   if (part.worn && part.wear >= 10) {
     hints.push('Worn: tune it up with a screwdriver.');
   }
@@ -954,17 +963,26 @@ const Systems = (props, context) => {
 
 const Maintenance = (props, context) => {
   const { data } = useBackend(context);
-  const { parts, needsService, weatherWear, weather } = data;
+  const { parts, needsService, weatherWear, weather, tyresFlat } = data;
   const list = parts
     .filter(part => part.slot !== 'frame')
     .sort((a, b) => partRatio(a) - partRatio(b));
   return (
     <Stack vertical>
+      {tyresFlat > 0 && (
+        <Stack.Item>
+          <NoticeBox danger>
+            {tyresFlat} tyre{tyresFlat > 1 ? 's are' : ' is'} flat or losing
+            air. Sticky tape patches one for a while. Take the wheel off with
+            a wrench to plug it properly, or bolt on a spare.
+          </NoticeBox>
+        </Stack.Item>
+      )}
       {needsService && (
         <Stack.Item>
           <NoticeBox warning>
-            Some parts are worn. Use a screwdriver on the vehicle to tune up
-            the worst of them.
+            Some parts are worn. Use a screwdriver on the vehicle to pick one
+            and tune it up.
           </NoticeBox>
         </Stack.Item>
       )}

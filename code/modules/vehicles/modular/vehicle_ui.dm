@@ -189,6 +189,15 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 					"crewed" = is_crewed,
 					"crew" = is_crewed && crewed_mount.crew ? "[crewed_mount.crew]" : null,
 				))
+		else if(istype(part, /datum/vehicle_part/wheel))
+			var/datum/vehicle_part/wheel/tyre = part
+			entry["meterLabel"] = "Air"
+			entry["meter"] = round(tyre.pressure * 100)
+			entry["meterMax"] = 100
+			entry["tyre"] = TRUE
+			entry["flat"] = tyre.is_flat()
+			entry["leaking"] = tyre.is_functional() && tyre.leak > 0
+			entry["taped"] = tyre.patch_life > 0
 		else if(istype(part, /datum/vehicle_part/cargo))
 			var/datum/vehicle_part/cargo/trunk = part
 			entry["meterLabel"] = "Items"

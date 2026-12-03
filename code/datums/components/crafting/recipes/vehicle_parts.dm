@@ -365,6 +365,17 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/carpart/road_wheel
+	name = "Modular Road Wheel"
+	result = /obj/item/vehicle_part/road_wheel
+	reqs = list(/obj/item/stack/sheet/plastic = 3,
+	/obj/item/stack/sheet/metal = 1,
+	/obj/item/stack/crafting/metalparts = 1)
+	tools = list(TOOL_WORKBENCH)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 /datum/crafting_recipe/carpart/offroad_wheel
 	name = "Modular Off-road Wheel"
 	result = /obj/item/vehicle_part/offroad_wheel

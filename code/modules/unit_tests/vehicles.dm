@@ -2311,6 +2311,68 @@
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(NORTH).y_offset, 1, "A shot from the front did not find a front wheel")
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(EAST).x_offset, 1, "A shot from the right did not find a right-hand wheel")
 
+/// Tape on a tyre only holds for a while, a plug with the wheel off holds for good, the flattest tyre is the one a spare replaces,
+/// and tyres and engines say so when they wear thin
+/datum/unit_test/modular_vehicle_tyre_repair/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(1, 1, VPART_SLOT_WHEEL)
+	var/datum/vehicle_part/wheel/other = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+
+	// The driver is told when a leaking tyre goes soft, before it is flat
+	wheel.puncture(TRUE)
+	for(var/tile in 1 to 12)
+		car.roll_tyres()
+	TEST_ASSERT(wheel.soft_warned && !wheel.is_flat(), "A leaking tyre did not go soft before it went flat")
+
+	// Tape stops the leak, shows on the tyre, and lets go after a while
+	TEST_ASSERT(wheel.patch(), "A leaking tyre could not be taped")
+	TEST_ASSERT(wheel.patch_life > 0 && wheel.leak <= 0, "Taped tyre kept leaking, or the tape was not counted")
+	TEST_ASSERT(findtext(wheel.get_condition_text(), "taped"), "A taped tyre did not say so")
+	for(var/tile in 1 to VEHICLE_PATCH_TILES - 1)
+		car.roll_tyres()
+	TEST_ASSERT(wheel.leak <= 0 && wheel.patch_life > 0, "The tape let go early")
+	car.roll_tyres()
+	TEST_ASSERT(wheel.leak > 0 && wheel.patch_life <= 0, "The tape never let go")
+
+	// A plug with the wheel off is permanent, and a sound tyre has nothing to plug
+	for(var/tile in 1 to 60)
+		car.roll_tyres()
+	TEST_ASSERT(wheel.is_flat(), "The tyre did not go flat again")
+	TEST_ASSERT(wheel.needs_plug(), "A flat tyre did not want plugging")
+	TEST_ASSERT(wheel.plug(), "A flat tyre could not be plugged")
+	TEST_ASSERT(wheel.pressure >= 1 && wheel.leak <= 0 && wheel.patch_life <= 0, "A plugged tyre was not pumped up for good")
+	TEST_ASSERT(!wheel.needs_plug() && !wheel.plug(), "A plugged tyre still wanted work")
+	for(var/tile in 1 to VEHICLE_PATCH_TILES * 2)
+		car.roll_tyres()
+	TEST_ASSERT(wheel.pressure >= 1, "A plugged tyre lost air")
+
+	// A spare goes where the worst tyre is, not just the first flat one
+	other.pressure = 0.3
+	wheel.pressure = 0
+	var/datum/vehicle_part/wheel/spare = new
+	var/list/spot = car.find_install_spot(spare)
+	TEST_ASSERT(spot, "A spare wheel had nowhere to go with two flat tyres")
+	TEST_ASSERT_EQUAL(spot[3], wheel, "The spare did not replace the flattest tyre")
+	qdel(spare)
+	other.pressure = 1
+	wheel.pressure = 1
+
+	// Parts say so when they wear thin, once per level, and again after a service
+	var/datum/vehicle_part/engine/engine = car.get_functional_engines()[1]
+	TEST_ASSERT_EQUAL(engine.get_wear_notice_level(), 0, "A new engine had a wear notice")
+	engine.wear = VEHICLE_WEAR_MAX * VEHICLE_WEAR_WARN_LOW
+	car.recalculate_stats()
+	TEST_ASSERT_EQUAL(engine.wear_notice, 1, "A tired engine was not noticed")
+	engine.wear = VEHICLE_WEAR_MAX * VEHICLE_WEAR_WARN_HIGH
+	car.recalculate_stats()
+	TEST_ASSERT_EQUAL(engine.wear_notice, 2, "A worn-out engine was not noticed")
+	TEST_ASSERT(engine.get_wear_notice(2) && wheel.get_wear_notice(1), "Worn parts had nothing to say")
+	engine.service(VEHICLE_WEAR_MAX)
+	car.recalculate_stats()
+	TEST_ASSERT_EQUAL(engine.wear_notice, 0, "A serviced engine kept its wear notice")
+
 /// A wheel that holds the road less than the one across from it drags the vehicle toward its own side, harder with speed
 /datum/unit_test/modular_vehicle_pull/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

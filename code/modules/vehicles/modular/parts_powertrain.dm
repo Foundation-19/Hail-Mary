@@ -176,6 +176,11 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 /datum/vehicle_part/engine/proc/get_status_text()
 	return null
 
+/datum/vehicle_part/engine/get_wear_notice(level)
+	if(level >= 2)
+		return "The [name] is knocking and drinking fuel. It badly needs a service."
+	return "The [name] is running rough."
+
 /datum/vehicle_part/engine/on_remove(obj/vehicle/sealed/modular/V)
 	active_fuel = null
 	return ..()
@@ -400,6 +405,10 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/pressure = 1
 	/// Pressure lost for each tile rolled, while the tyre is punctured
 	var/leak = 0
+	/// Tiles the tape on a taped-up puncture has left before it lets go, or 0 when there is no tape on the tyre
+	var/patch_life = 0
+	/// Whether the driver has been told this leaking tyre is going soft
+	var/soft_warned = FALSE
 
 /// Treads wear smooth, and smooth treads let go of the ground
 /datum/vehicle_part/wheel/proc/get_grip()
@@ -430,8 +439,18 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 /datum/vehicle_part/wheel/needs_swap()
 	return ..() || is_flat()
 
+/datum/vehicle_part/wheel/get_swap_urgency()
+	return max(..(), get_deflation())
+
+/datum/vehicle_part/wheel/get_wear_notice(level)
+	if(level >= 2)
+		return "The tyres are nearly bald and barely hold the road. They badly need a service."
+	return "The tread is wearing thin and the tyres are losing their bite."
+
 /// Lets the air out, slowly when slow is set and all at once when it is not
 /datum/vehicle_part/wheel/proc/puncture(slow = TRUE)
+	patch_life = 0
+	soft_warned = FALSE
 	if(slow)
 		leak = max(leak, VEHICLE_LEAK_PER_TILE)
 		return
@@ -445,17 +464,49 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	pressure = max(0, pressure - leak)
 	return TRUE
 
-/// Plugs a puncture and puts some air back. Returns FALSE when there was nothing to mend.
+/// Whether the tyre has a puncture, tape or too little air, and so would gain from a proper repair
+/datum/vehicle_part/wheel/proc/needs_plug()
+	return is_functional() && (leak > 0 || patch_life > 0 || pressure < 1)
+
+/// Tapes up a puncture and puts some air back. The tape only holds for a while. Returns FALSE when there was nothing to mend.
 /datum/vehicle_part/wheel/proc/patch()
 	if(!is_functional() || (leak <= 0 && pressure >= VEHICLE_PATCHED_PRESSURE))
 		return FALSE
 	leak = 0
 	pressure = max(pressure, VEHICLE_PATCHED_PRESSURE)
+	patch_life = VEHICLE_PATCH_TILES
+	soft_warned = FALSE
+	return TRUE
+
+/// A proper repair, done with the wheel off the vehicle: the puncture is plugged and the tyre pumped up hard. Returns FALSE when there was nothing to mend.
+/datum/vehicle_part/wheel/proc/plug()
+	if(!needs_plug())
+		return FALSE
+	leak = 0
+	patch_life = 0
+	pressure = 1
+	soft_warned = FALSE
+	return TRUE
+
+/// Wears the tape on a taped-up tyre down by a tile. Returns TRUE when it lets go and the tyre starts to leak again.
+/datum/vehicle_part/wheel/proc/age_patch()
+	if(patch_life <= 0)
+		return FALSE
+	if(!is_functional())
+		patch_life = 0
+		return FALSE
+	patch_life--
+	if(patch_life > 0)
+		return FALSE
+	leak = VEHICLE_LEAK_PER_TILE
+	soft_warned = FALSE
 	return TRUE
 
 /datum/vehicle_part/wheel/on_repair()
 	pressure = 1
 	leak = 0
+	patch_life = 0
+	soft_warned = FALSE
 	return ..()
 
 /datum/vehicle_part/wheel/get_condition_text()
@@ -466,6 +517,8 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 		return "[.] (flat)"
 	if(leak > 0)
 		return "[.] (leaking)"
+	if(patch_life > 0)
+		return "[.] (taped)"
 
 /// Fat treads that bite into mud, sand and shallows, at the cost of weight
 /datum/vehicle_part/wheel/offroad

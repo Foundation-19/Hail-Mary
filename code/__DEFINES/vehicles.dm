@@ -64,6 +64,8 @@
 #define VEHICLE_WEAR_ROLLING_DRAG 0.4 //extra movedelay when every wheel is fully worn
 #define VEHICLE_SERVICE_AMOUNT 25 //wear removed by one pass with a screwdriver
 #define VEHICLE_WEAR_NOTICE_FRACTION 0.1 //a part has to be this worn before it is mentioned
+#define VEHICLE_WEAR_WARN_LOW 0.5 //wear at which a part first tells the driver it is getting tired
+#define VEHICLE_WEAR_WARN_HIGH 0.8 //wear at which a part tells the driver it badly needs a service
 
 //Modular vehicle electrics, in battery units. One unit is VEHICLE_CELL_UNIT_CHARGE of a power cell.
 #define VEHICLE_BATTERY_START_COST 10
@@ -180,6 +182,8 @@
 #define VEHICLE_FLAT_DRAG 0.6 //extra movedelay when every tyre has no air in it
 #define VEHICLE_LEAK_PER_TILE 0.02 //pressure a punctured tyre loses for each tile rolled
 #define VEHICLE_PATCHED_PRESSURE 0.7 //pressure a patched tyre is brought back up to
+#define VEHICLE_PATCH_TILES 150 //tiles a tyre taped up on the vehicle rolls before the tape lets go and it leaks again
+#define VEHICLE_SOFT_PRESSURE 0.8 //pressure below which the driver feels a leaking tyre go soft
 #define VEHICLE_TIRE_SHOT_CHANCE 20 //percent of the bullets that hit a vehicle's side that are aimed at a tyre
 #define VEHICLE_PUNCTURE_CHANCE 40 //percent chance a tyre hit that doesn't wreck it lets the air out slowly
 #define VEHICLE_BLOWOUT_FRACTION 0.4 //a hit of this share of a tyre's integrity bursts it at once

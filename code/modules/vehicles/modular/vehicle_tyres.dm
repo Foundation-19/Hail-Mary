@@ -1,6 +1,7 @@
 // Flat tyres, the pull of a wheel that has lost its grip, and the wear of brakes and suspension. Tyres are shot out or
-// burst by hits (see on_part_hit in vehicle_hazards.dm), leak as the vehicle rolls, and can be patched with tape or
-// swapped for a spare. A vehicle drags toward the side that holds the road less, and it handles worse with ruined front
+// burst by hits (see on_part_hit in vehicle_hazards.dm), leak as the vehicle rolls, and can be taped up on the vehicle (the
+// tape lets go after a while), plugged properly with the wheel off, or swapped for a spare. A vehicle drags toward the side
+// that holds the road less, and it handles worse with ruined front
 // tyres, a worn suspension and brakes that have cooked.
 
 //Tyres
@@ -113,6 +114,9 @@
 	var/changed = FALSE
 	var/rim_riding = FALSE
 	for(var/datum/vehicle_part/wheel/wheel in parts)
+		if(wheel.age_patch())
+			changed = TRUE
+			tell_driver(span_warning("The tape on a tyre of [src] peels away, and the tyre starts to leak again!"))
 		var/was_flat = wheel.is_flat()
 		if(wheel.leak_air())
 			if(wheel.pressure < VEHICLE_FLAT_PRESSURE)
@@ -120,6 +124,9 @@
 			if(!was_flat && wheel.is_flat())
 				visible_message(span_warning("A tyre of [src] goes flat!"))
 				tell_driver(span_userdanger("A tyre has gone flat, and [src] pulls to one side!"))
+			else if(!was_flat && !wheel.soft_warned && wheel.pressure < VEHICLE_SOFT_PRESSURE)
+				wheel.soft_warned = TRUE
+				tell_driver(span_warning("[src] feels soft on one side. A tyre is losing air."))
 		if(wheel.is_flat())
 			rim_riding = TRUE
 			changed = wheel.add_wear(VEHICLE_RIM_WEAR * wheel.get_deflation()) || changed
@@ -161,7 +168,7 @@
 		return TRUE
 	if(target.patch())
 		recalculate_stats()
-		to_chat(user, span_notice("You tape up the tyre, which holds air again. A proper repair or a spare is still better."))
+		to_chat(user, span_notice("You tape up the tyre, which holds air again. The tape won't last: plug it properly with the wheel off, or fit a spare."))
 	return TRUE
 
 //Brakes

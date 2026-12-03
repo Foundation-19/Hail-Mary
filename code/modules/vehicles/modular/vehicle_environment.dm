@@ -48,6 +48,22 @@
 	if(changed)
 		recalculate_stats()
 
+/// Tells the driver when a part has worn past a notice level for the first time since it was last serviced
+/obj/vehicle/sealed/modular/proc/check_wear_notices()
+	var/list/told = list()
+	for(var/datum/vehicle_part/part in parts)
+		var/level = part.get_wear_notice_level()
+		if(level == part.wear_notice)
+			continue
+		var/gone_up = level > part.wear_notice
+		part.wear_notice = level
+		if(!gone_up)
+			continue
+		var/notice = part.get_wear_notice(level)
+		if(notice && !told[notice])
+			told[notice] = TRUE
+			tell_driver(span_warning(notice))
+
 //Servicing
 
 /// The part that needs a service most, or null when everything is in good order
@@ -58,21 +74,39 @@
 			worst = part
 	return worst
 
-/// Services the most worn part with a screwdriver
-/obj/vehicle/sealed/modular/proc/service_with(obj/item/screwdriver, mob/user)
+/**
+ * Services a worn part with a screwdriver. A part can be handed over to skip the question; otherwise the player picks
+ * one of the worn parts, or the suspension, and a vehicle with only one thing worn needs no question at all.
+ */
+/obj/vehicle/sealed/modular/proc/service_with(obj/item/screwdriver, mob/user, datum/vehicle_part/chosen)
 	if(is_occupant(user))
 		to_chat(user, span_warning("You can't work on [src] from the inside."))
 		return
-	var/datum/vehicle_part/target = get_service_target()
-	if(suspension_wear > 0 && (!target || suspension_wear > target.get_wear_ratio()))
-		service_suspension(screwdriver, user)
+	if(!chosen)
+		var/list/options = list()
+		for(var/datum/vehicle_part/part in parts)
+			if(part.wear > 0)
+				options["[part.name] at [part.x_offset],[part.y_offset] ([round(part.get_wear_ratio() * 100)]% worn)"] = part
+		if(suspension_wear > 0)
+			options["suspension ([round(suspension_wear * 100)]% worn)"] = "suspension"
+		if(!length(options))
+			to_chat(user, span_notice("Nothing on [src] is worn enough to need servicing."))
+			return
+		var/choice = options[1]
+		if(length(options) > 1)
+			choice = input(user, "What do you want to service?", "Service") as null|anything in options
+		if(!choice || QDELETED(src) || !user.Adjacent(src))
+			return
+		var/selected = options[choice]
+		if(!istype(selected, /datum/vehicle_part))
+			service_suspension(screwdriver, user)
+			return
+		chosen = selected
+	if(!(chosen in parts) || chosen.wear <= 0)
 		return
-	if(!target)
-		to_chat(user, span_notice("Nothing on [src] is worn enough to need servicing."))
+	user.visible_message(span_notice("[user] starts servicing [src]'s [chosen.name]."), span_notice("You start servicing [src]'s [chosen.name]."))
+	if(!screwdriver.use_tool(src, user, 40, volume = 50) || !(chosen in parts))
 		return
-	user.visible_message(span_notice("[user] starts servicing [src]'s [target.name]."), span_notice("You start servicing [src]'s [target.name]."))
-	if(!screwdriver.use_tool(src, user, 40, volume = 50) || !(target in parts))
-		return
-	target.service(VEHICLE_SERVICE_AMOUNT)
+	chosen.service(VEHICLE_SERVICE_AMOUNT)
 	recalculate_stats()
-	to_chat(user, span_notice("You tune up [src]'s [target.name], which is now [round(target.get_wear_ratio() * 100)]% worn."))
+	to_chat(user, span_notice("You tune up [src]'s [chosen.name], which is now [round(chosen.get_wear_ratio() * 100)]% worn."))

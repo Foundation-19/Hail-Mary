@@ -34,8 +34,13 @@
 			. += span_notice("It could be repaired with a <b>welding tool</b>.")
 		if(part.wear > 0)
 			. += span_notice("It could be tuned up with a <b>screwdriver</b>.")
+		var/datum/vehicle_part/wheel/tyre = part
+		if(istype(tyre) && tyre.needs_plug())
+			. += span_notice("The tyre could be plugged and pumped up with a strip of <b>sticky tape</b>.")
 
 /obj/item/vehicle_part/attackby(obj/item/I, mob/user, params)
+	if(istype(I, /obj/item/stack/sticky_tape) && istype(part, /datum/vehicle_part/wheel) && plug_with(I, user))
+		return STOP_ATTACK_PROC_CHAIN
 	if(part && I.tool_behaviour == TOOL_WELDER && user.a_intent != INTENT_HARM)
 		repair_with(I, user)
 		return STOP_ATTACK_PROC_CHAIN
@@ -43,6 +48,18 @@
 		service_with(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	return ..()
+
+/// Plugs a wheel that is off the vehicle with a strip of tape and pumps it up. Returns FALSE when the tyre needs nothing, so the tape goes on to do whatever else it does.
+/obj/item/vehicle_part/proc/plug_with(obj/item/stack/sticky_tape/tape, mob/user)
+	var/datum/vehicle_part/wheel/tyre = part
+	if(!tyre.needs_plug())
+		return FALSE
+	user.visible_message(span_notice("[user] starts plugging the tyre of [src]."), span_notice("You start plugging the tyre of [src]."))
+	if(!do_after(user, 50, target = src) || QDELETED(src) || part != tyre || !tape.use(1))
+		return TRUE
+	if(tyre.plug())
+		to_chat(user, span_notice("You plug the puncture and pump the tyre up hard. It will hold."))
+	return TRUE
 
 /obj/item/vehicle_part/proc/service_with(obj/item/screwdriver, mob/user)
 	if(part.wear <= 0)
@@ -97,6 +114,10 @@
 /// A spare set of off-road tires, for crafting and mapping
 /obj/item/vehicle_part/offroad_wheel
 	part_type = /datum/vehicle_part/wheel/offroad
+
+/// A spare road wheel, for crafting and mapping
+/obj/item/vehicle_part/road_wheel
+	part_type = /datum/vehicle_part/wheel
 
 /// A spare battery, for crafting and mapping
 /obj/item/vehicle_part/battery

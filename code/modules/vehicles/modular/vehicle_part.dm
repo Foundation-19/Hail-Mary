@@ -24,6 +24,8 @@
 	var/wear = 0
 	/// Share of its performance a fully worn part loses
 	var/wear_penalty = 0.5
+	/// The wear notice level (see get_wear_notice_level) the driver has already been told about
+	var/wear_notice = 0
 	/// Look of the item this part turns into when it is taken off the vehicle
 	var/item_icon = 'icons/obj/stock_parts.dmi'
 	var/item_icon_state = "complex_gearwork"
@@ -44,6 +46,23 @@
 /// Whether this part is as good as useless, so that a good one may be fitted in its place
 /datum/vehicle_part/proc/needs_swap()
 	return !is_functional()
+
+/// How badly this part wants replacing, from 0 to 1, for picking the one to swap out when several could go
+/datum/vehicle_part/proc/get_swap_urgency()
+	return 1 - get_integrity_ratio()
+
+/// 0 for a part in good order, 1 once it is getting tired and 2 once it badly needs a service
+/datum/vehicle_part/proc/get_wear_notice_level()
+	if(!wears_down || !is_functional())
+		return 0
+	var/ratio = get_wear_ratio()
+	if(ratio >= VEHICLE_WEAR_WARN_HIGH)
+		return 2
+	return ratio >= VEHICLE_WEAR_WARN_LOW ? 1 : 0
+
+/// What the driver is told when the part reaches a wear notice level. Null says nothing.
+/datum/vehicle_part/proc/get_wear_notice(level)
+	return null
 
 /datum/vehicle_part/proc/get_integrity_ratio()
 	return max_integrity ? clamp(integrity / max_integrity, 0, 1) : 0

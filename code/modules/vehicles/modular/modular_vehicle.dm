@@ -226,6 +226,9 @@
 		. += span_notice("Parts: [conditions.Join(", ")].")
 	if(wheel_count > functional_wheels)
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
+	var/flat_tyres = count_flat_tyres()
+	if(flat_tyres)
+		. += span_warning("[flat_tyres] of its tyres [flat_tyres == 1 ? "is" : "are"] flat or leaking. <b>Sticky tape</b> patches one for a while, or take the wheel off with a <b>wrench</b> to plug it properly, or bolt on a spare.")
 	. += describe_cabin()
 	. += describe_hazards()
 	if(occupant_amount() && !is_occupant(user))
@@ -286,8 +289,8 @@
 
 /**
  * Finds where a part could be fitted: a free spot on a frame, or failing that a broken (or flat) part of
- * the same slot to swap out. Frames can only replace broken frames. Returns list(x, y, replaced_part)
- * or null when there is nowhere to put it.
+ * the same slot to swap out, the worst one when there are several. Frames can only replace broken frames.
+ * Returns list(x, y, replaced_part) or null when there is nowhere to put it.
  */
 /obj/vehicle/sealed/modular/proc/find_install_spot(datum/vehicle_part/part)
 	var/list/frames = get_parts_by_slot(VPART_SLOT_FRAME)
@@ -305,11 +308,17 @@
 	for(var/datum/vehicle_part/frame in frames)
 		if(!get_part_at(frame.x_offset, frame.y_offset, part.slot))
 			return list(frame.x_offset, frame.y_offset, null)
+	var/list/worst_spot
+	var/worst_urgency = -1
 	for(var/datum/vehicle_part/frame in frames)
 		var/datum/vehicle_part/existing = get_part_at(frame.x_offset, frame.y_offset, part.slot)
-		if(existing && existing.needs_swap())
-			return list(frame.x_offset, frame.y_offset, existing)
-	return null
+		if(!existing || !existing.needs_swap())
+			continue
+		var/urgency = existing.get_swap_urgency()
+		if(urgency > worst_urgency)
+			worst_urgency = urgency
+			worst_spot = list(frame.x_offset, frame.y_offset, existing)
+	return worst_spot
 
 /**
  * Fits a part into the spot find_install_spot picked. A part that gets swapped out is returned
@@ -376,6 +385,7 @@
 		stop_engine()
 	update_enclosure()
 	refresh_headlights()
+	check_wear_notices()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_STATS_UPDATED)
 
 /obj/vehicle/sealed/modular/proc/calculate_movedelay()
@@ -522,7 +532,10 @@
 
 /obj/vehicle/sealed/modular/proc/repair_with(obj/item/welder, mob/user)
 	if(!get_repair_target() && obj_integrity >= max_integrity)
-		to_chat(user, span_notice("[src] doesn't need any repairs."))
+		if(count_flat_tyres())
+			to_chat(user, span_notice("Welding won't put air back in a tyre. Tape it up, plug it with the wheel off, or fit a spare."))
+		else
+			to_chat(user, span_notice("[src] doesn't need any repairs."))
 		return
 	if(!welder.tool_start_check(user, 1))
 		return
