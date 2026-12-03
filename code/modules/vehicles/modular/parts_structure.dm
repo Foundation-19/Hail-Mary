@@ -23,6 +23,10 @@
 	item_icon_state = "backseat"
 	/// Control flags granted to whoever sits here
 	var/control_flags = NONE
+	/// Whether the seat is out in the open, with no door or window to shut it in
+	var/open_air = FALSE
+	/// Whether whoever sits here has the seatbelt fastened
+	var/belted = FALSE
 	var/datum/weakref/occupant_ref
 
 /datum/vehicle_part/seat/driver
@@ -39,6 +43,13 @@
 	name = "stretcher"
 	desc = "Somewhere to lie down. It is bolted to the floor."
 	mass = 25
+
+/// A bench with nothing round it, like the bed of a troop truck: whoever sits there can shoot out, and be shot, from every
+/// side of the vehicle that isn't blocked by somebody else
+/datum/vehicle_part/seat/troop
+	name = "troop bench"
+	desc = "A bench in the open back. Hold on tight."
+	open_air = TRUE
 
 /datum/vehicle_part/seat/Destroy()
 	occupant_ref = null
@@ -61,9 +72,11 @@
 
 /datum/vehicle_part/seat/proc/seat_occupant(mob/M)
 	occupant_ref = WEAKREF(M)
+	belted = FALSE
 
 /datum/vehicle_part/seat/proc/clear_occupant()
 	occupant_ref = null
+	belted = FALSE
 
 /// Throws whoever is sitting here out of the vehicle
 /datum/vehicle_part/seat/proc/eject_occupant()

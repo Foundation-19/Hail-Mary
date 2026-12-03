@@ -13,17 +13,22 @@
  * brake idles along at a few mph, as a torque converter does. Cruise control holds a speed with no key held.
  *
  * Steering works like a car's, and the keys are the driver's own whichever way the sprite faces. Up is the accelerator
- * and down the brake (the other way about in Reverse), and left and right only turn the wheel. A held key winds the
- * wheel a
- * little more with each tile and the nose swings by the wheel's angle every tile, so the vehicle drives a smooth arc
- * rather than snapping between directions; let go of left or right and the wheel straightens itself. The wheel is
- * worth less at speed and in the mud, and the vehicle can't turn on the spot. Tiles are laid along the exact heading,
- * so a nose between two directions alternates between them, and the sprite leans the rest of the way. The brake key
- * stops the vehicle rather than reversing it, so back up by shifting into Reverse, where the tail swings the way the
- * key points.
+ * and down the brake (the other way about in Reverse), and left and right only turn the wheel. The wheel is an angle in
+ * degrees: a held key winds the road wheels toward that side over time and letting go lets them straighten, the same
+ * standing still or moving. How far they can turn shrinks with speed (35 degrees parked, half that at 50 mph), and the
+ * nose swings every tile by the arc a car of that wheelbase takes at that angle, so the vehicle drives a smooth curve
+ * and can't turn on the spot. Grip and mud cut the turn. The map is a grid, so with the wheels straight the nose is
+ * drawn onto the nearest of the eight directions (a little play in the wheel is ignored) and a vehicle that stops sits
+ * square on one, instead of drifting along at an angle that sends it off course. Steering is assisted the same way: let go
+ * of the key partway through a turn, or just tap it, and the nose finishes the turn on the next of the eight directions
+ * the way it was going, so 45 degree headings are one tap or a short hold away. The sprite leans the rest of the way
+ * between the four it has. In Reverse the same wheel angle swings
+ * the tail the way the wheels point.
  *
- * Automatic boxes pick their own gear. Manual boxes leave it to the driver, can stall if they pull away in a tall gear,
- * and are punished for dropping into a gear far too low for the speed.
+ * Automatic boxes pick their own gear, and a driver needs no lever for the everyday things: either pedal moves a
+ * vehicle in Park into Drive or Reverse, and holding the brake once stopped swaps between Drive and Reverse. Manual boxes
+ * leave it all to the driver, can stall if they pull away in a tall gear, and are punished for dropping into a gear far
+ * too low for the speed.
  *
  * Draft animals and aircraft have no gearbox: set has_transmission to FALSE and none of this applies.
  */
@@ -51,18 +56,26 @@
 	var/last_drive_delay = 0
 	/// The direction of the last step, which a rolling vehicle carries on in
 	var/last_travel_dir
-	/// Where the steering wheel is, from -VEHICLE_WHEEL_LOCK (full left) to VEHICLE_WHEEL_LOCK (full right)
-	var/steer_wheel = 0
-	/// Which way the driver last turned the wheel with no pedal down (-1, 0 or 1), and until when they count as still holding it
+	/// Where the road wheels point, in degrees from straight: negative is left, positive right. It follows the driver's keys over time
+	var/wheel_angle = 0
+	/// Which way the driver last turned the wheel (-1, 0 or 1), and until when they count as still holding it
 	var/steer_hold = 0
 	var/steer_hold_until = 0
-	/// When the wheel next turns a notch for a driver winding it while standing still
-	var/wheel_time = 0
+	/// When the wheel was last brought up to date
+	var/steer_time = 0
+	/// When the driver of an automatic started holding the brake at a standstill, and when the key was last seen held
+	var/flip_since = 0
+	var/flip_seen = 0
+	var/next_ui_push = 0
 	/// Exactly where the nose points, in degrees clockwise from north. The vehicle's dir is this rounded to the nearest of the eight directions
 	var/nose_angle
 	/// How far the path actually driven has fallen behind the path the nose asked for, in tiles
 	var/steer_err_x = 0
 	var/steer_err_y = 0
+	/// The heading the nose was lined up on when the driver began a turn, or null when no turn is under way. Letting go finishes the turn on the next heading
+	var/steer_from
+	/// Whether the key held now has already used up its notch
+	var/steer_notched = FALSE
 	/// How readily this vehicle turns: long, heavy ones swing their noses round more slowly
 	var/steer_agility = 1
 	/// How quickly this vehicle gets going compared with a car of its power: heavy trucks pull away slower, 1 is the norm
@@ -441,9 +454,42 @@
 	// Let off the brake and an automatic box in gear starts to idle along again
 	addtimer(CALLBACK(src, PROC_REF(start_creep)), VEHICLE_BRAKE_HOLD + VEHICLE_CREEP_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
 	cancel_cruise(user, "You touch the brake and cruise control lets go.")
-	if(user && get_speed_fraction() <= 0 && gear == VGEAR_DRIVE && world.time > last_blocker_message + 20)
+	if(user && manual_mode && get_speed_fraction() <= 0 && gear == VGEAR_DRIVE && world.time > last_blocker_message + 20)
 		last_blocker_message = world.time
 		to_chat(user, span_notice("The vehicle stays put. Shift into Reverse to back up."))
+
+/// The driver of an automatic keeps the brake held down. Once the vehicle has been stopped under it for a moment the
+/// box takes that as wanting to go the other way and swaps between Drive and Reverse, so the same key becomes the gas.
+/obj/vehicle/sealed/modular/proc/hold_brake_at_standstill(mob/user)
+	if(!has_transmission || manual_mode || get_speed_fraction() > 0 || (gear != VGEAR_DRIVE && gear != VGEAR_REVERSE))
+		flip_since = 0
+		return
+	var/now = world.time
+	if(!flip_since || now > flip_seen + VEHICLE_FLIP_GRACE)
+		flip_since = now
+	flip_seen = now
+	if(now < flip_since + VEHICLE_FLIP_DELAY)
+		return
+	flip_since = 0
+	var/new_gear = gear == VGEAR_DRIVE ? VGEAR_REVERSE : VGEAR_DRIVE
+	var/error = get_shift_blocker(new_gear)
+	if(error)
+		if(user && now > last_blocker_message + 20)
+			last_blocker_message = now
+			to_chat(user, span_warning(error))
+		return
+	set_gear(new_gear, user)
+
+/// An automatic box in Park takes the first pedal the driver touches as the direction they want: gas for Drive, the other
+/// pedal for Reverse. Returns TRUE if it went into gear.
+/obj/vehicle/sealed/modular/proc/engage_from_park(mob/user, direction)
+	if(!has_transmission || manual_mode || gear != VGEAR_PARK || !engine_on || towed_by)
+		return FALSE
+	if(direction & NORTH)
+		return set_gear(VGEAR_DRIVE, user)
+	if(direction & SOUTH)
+		return set_gear(VGEAR_REVERSE, user)
+	return FALSE
 
 /// Why cruise control can't be set right now, or null if it can
 /obj/vehicle/sealed/modular/proc/get_cruise_blocker()
@@ -533,12 +579,30 @@
 		coast_timer = null
 	speed_frac = 0
 	pedal = 0
-	centre_wheel()
+	forget_steer_path()
+	align_to_tile()
+
+/// A vehicle that has stopped settles square onto the nearest of the eight directions, as a driver would park it, rather
+/// than sitting at an angle the map can't show
+/obj/vehicle/sealed/modular/proc/align_to_tile()
+	if(!steers_by_wheel())
+		return
+	var/nose = get_nose_angle()
+	var/aligned = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+	if(aligned == nose)
+		return
+	nose_angle = aligned
+	setDir(get_facing_for(aligned))
+	lean_to_nose(2)
 
 /// The vehicle has run into something
 /obj/vehicle/sealed/modular/proc/crash_stop()
+	var/mph = get_speed_mph()
+	var/impact_dir = last_bump_dir || last_travel_dir
+	last_bump_dir = null
 	cancel_cruise(get_driver(), "Cruise control cuts out.")
 	come_to_rest()
+	crash_impact(mph, impact_dir)
 
 /// Called when no key has moved the vehicle for a moment. Lets it roll on a tile, slowing as it goes, or holds it at its cruise speed.
 /obj/vehicle/sealed/modular/proc/coast_tick()
@@ -728,6 +792,7 @@
 		nose_angle = dir2angle(dir) || 0
 		steer_err_x = 0
 		steer_err_y = 0
+		steer_from = null
 	return nose_angle
 
 /// Whether a movement key is the brake. Keys work like a car's pedals, whichever way the vehicle faces: up is the gas
@@ -746,70 +811,144 @@
 /obj/vehicle/sealed/modular/proc/get_steer_key(direction)
 	return (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
 
-/// The driver turns the wheel without touching the pedal. A vehicle that is rolling takes the turn as it goes, a notch
-/// with each tile, and one that is standing still has the wheel wound at a steady rate.
+/// The driver's hands on the wheel: the key they hold turns the road wheels toward that side and letting go lets them
+/// straighten. The wheels follow the keys over time rather than per tile, so they answer the same standing still or at speed.
 /obj/vehicle/sealed/modular/proc/hold_wheel(steer_key)
+	settle_wheel()
 	steer_hold = steer_key
 	steer_hold_until = world.time + VEHICLE_STEER_HOLD
-	if(get_speed_fraction() > 0 || world.time < wheel_time)
+	push_driver_ui()
+
+/// How far the road wheels can be turned either way at the speed the vehicle is doing: a car at 50 mph has half the lock
+/// it has parked, because a wheel wound further than that would only skid
+/obj/vehicle/sealed/modular/proc/get_steer_lock()
+	return max(VEHICLE_STEER_MIN_ANGLE, VEHICLE_STEER_MAX_ANGLE / (1 + get_speed_mph() / VEHICLE_STEER_LOCK_MPH))
+
+/// Brings the road wheels up to date: they turn toward the key the driver has been holding at VEHICLE_STEER_WIND degrees
+/// a second and, for as long as it wasn't held, straighten at VEHICLE_STEER_RETURN
+/obj/vehicle/sealed/modular/proc/settle_wheel()
+	var/now = world.time
+	var/elapsed = now - steer_time
+	steer_time = now
+	var/lock = get_steer_lock()
+	if(elapsed > 0)
+		var/held = steer_hold ? clamp(steer_hold_until - (now - elapsed), 0, elapsed) : 0
+		if(held > 0)
+			var/wind = VEHICLE_STEER_WIND * held * 0.1
+			wheel_angle += clamp(steer_hold * lock - wheel_angle, -wind, wind)
+		var/free = VEHICLE_STEER_RETURN * (elapsed - held) * 0.1
+		wheel_angle -= clamp(wheel_angle, -free, free)
+	wheel_angle = clamp(wheel_angle, -lock, lock)
+
+/// Where the road wheels point right now, in degrees from straight with right as positive
+/obj/vehicle/sealed/modular/proc/get_wheel_angle()
+	settle_wheel()
+	return wheel_angle
+
+/// Shows whoever has the vehicle's window open the wheel as it turns, which the window would only catch up with once a second otherwise
+/obj/vehicle/sealed/modular/proc/push_driver_ui()
+	if(world.time < next_ui_push)
 		return
-	wheel_time = world.time + VEHICLE_WHEEL_REST_TIME
-	steer_wheel = get_wheel_after(steer_key * VEHICLE_WHEEL_LOCK * (gear == VGEAR_REVERSE ? -1 : 1))
+	next_ui_push = world.time + VEHICLE_UI_PUSH_DELAY
+	SStgui.update_uis(src)
 
-/// The way the driver is still turning the wheel while the vehicle rolls on by itself, or null if they have let go
-/obj/vehicle/sealed/modular/proc/get_held_steer_key()
-	return world.time < steer_hold_until ? steer_hold : null
+/// How far the nose swings in a tile with the road wheels at an angle, from the way a car with a wheelbase turns: the
+/// radius of the arc is the wheelbase over the tangent of the angle, and a tile is one tile's length along it. Grip
+/// reduces it.
+/obj/vehicle/sealed/modular/proc/get_yaw_per_tile(angle)
+	var/wheelbase = VEHICLE_WHEELBASE / max(steer_agility, 0.1)
+	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) / wheelbase * (0.4 + 0.6 * get_drive_traction())
 
-/// How far the nose swings in a tile at the wheel's full lock, given how fast the vehicle is going and how well the wheels grip
-/obj/vehicle/sealed/modular/proc/get_yaw_per_tile()
-	return VEHICLE_YAW_PER_TILE * steer_agility * (1 - VEHICLE_STEER_SPEED_LOCK * get_speed_fraction()) * (0.4 + 0.6 * get_drive_traction())
-
-/// Where the wheel would be after moving it toward a notch. The driver winds it on at VEHICLE_WHEEL_RATE; with no
-/// steering key held, it straightens by itself at VEHICLE_WHEEL_RETURN.
-/obj/vehicle/sealed/modular/proc/get_wheel_after(target, hands_off = FALSE)
-	var/rate = hands_off ? VEHICLE_WHEEL_RETURN : VEHICLE_WHEEL_RATE
-	return steer_wheel + clamp(target - steer_wheel, -rate, rate)
+/// Where a nose ends up when drawn toward the nearest of the eight directions, by no more than a limit in degrees. A
+/// turn under way (steer_from) that hasn't got past the heading it started on is finished on the next one in the
+/// direction of the push, -1 or 1, instead of falling back.
+/obj/vehicle/sealed/modular/proc/get_aligned_nose(nose, limit, push = 0)
+	var/target = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+	if(push && target == steer_from)
+		target = SIMPLIFY_DEGREES(target + push * VEHICLE_ALIGN_STEP)
+	var/error = get_heading_error(target, nose)
+	if(abs(error) <= limit)
+		return SIMPLIFY_DEGREES(target)
+	return SIMPLIFY_DEGREES(nose + (error > 0 ? limit : -limit))
 
 /**
- * Works out where the next tile goes and how far the wheel and nose turn for it, without changing anything: a step
- * that is refused must not leave the wheel wound. The key is which way the driver is steering (-1 left, 1 right,
- * 0 straight), or null with their hands off the wheel. Returns list(direction, new nose angle, error x, error y, yaw,
- * new wheel). Once the step is made, commit_steer_step records it.
+ * Works out where the next tile goes and how far the nose turns for it, without changing anything. Returns
+ * list(direction, new nose angle, error x, error y, yaw). Once the step is made, commit_steer_step records it.
  *
- * A held key winds the wheel a little further with each tile and the nose swings by the wheel's angle, so the vehicle
- * carves a smooth arc and straightens out once the key is let go. In Reverse the same key swings the tail the same way,
- * so the nose goes the other. The tile is whichever of the eight directions keeps the vehicle closest to the path the
- * heading asked for.
+ * The nose swings by the yaw the road wheels' angle gives for a tile, so the vehicle carves a smooth arc. A tile-based
+ * map can't show a vehicle pointing 93 degrees, and a path that wanders off the grid is hard to keep on course, so with the
+ * wheels straight (within a few degrees of play) the nose is drawn onto the nearest of the eight directions, quickly
+ * but not instantly, and a vehicle that comes to rest settles onto one. In Reverse the same wheel angle swings the nose
+ * the other way, which is the tail going the way the wheels point. The tile is whichever of the eight directions keeps
+ * the vehicle closest to the path the heading asked for.
  */
-/obj/vehicle/sealed/modular/proc/plan_steer_step(steer_key)
+/obj/vehicle/sealed/modular/proc/plan_steer_step()
 	var/nose = get_nose_angle()
-	var/wheel = steer_key ? get_wheel_after(steer_key * VEHICLE_WHEEL_LOCK * (gear == VGEAR_REVERSE ? -1 : 1)) : get_wheel_after(0, TRUE)
-	var/yaw = get_yaw_per_tile() * wheel / VEHICLE_WHEEL_LOCK
-	nose = SIMPLIFY_DEGREES(nose + yaw)
+	var/wheel = get_wheel_angle()
+	var/yaw = 0
+	var/base_x = steer_err_x
+	var/base_y = steer_err_y
+	if(abs(wheel) >= VEHICLE_ALIGN_WHEEL)
+		if(isnull(steer_from))
+			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+		yaw = get_yaw_per_tile(wheel) * (gear == VGEAR_REVERSE ? -1 : 1)
+		nose = SIMPLIFY_DEGREES(nose + yaw)
+	else
+		var/push = 0
+		var/notched = FALSE
+		if(!inertia_step && steer_hold)
+			// A key just touched, with the wheels not yet wound far: the driver means to turn, so a tap is one notch
+			if(!steer_notched)
+				if(isnull(steer_from))
+					steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+				push = steer_hold * (gear == VGEAR_REVERSE ? -1 : 1)
+				notched = TRUE
+		else
+			steer_notched = FALSE
+			if(!isnull(steer_from))
+				// Let go partway round: carry on to the next heading the way the nose was going
+				var/swung = get_heading_error(nose, steer_from)
+				if(abs(swung) >= VEHICLE_ALIGN_NOTCH)
+					push = swung > 0 ? 1 : -1
+		nose = get_aligned_nose(nose, VEHICLE_ALIGN_RATE, push)
+		// Lined up on a heading the tiles follow exactly, there is no drift left to make up and the turn is done
+		if(nose == round(nose, VEHICLE_ALIGN_STEP))
+			base_x = 0
+			base_y = 0
+			steer_from = null
+			// One press is one notch, however long the key is held after
+			if(notched)
+				steer_notched = TRUE
 	var/travel = SIMPLIFY_DEGREES(nose + (gear == VGEAR_REVERSE ? 180 : 0))
-	var/err_x = steer_err_x + sin(travel)
-	var/err_y = steer_err_y + cos(travel)
+	var/err_x = base_x + sin(travel)
+	var/err_y = base_y + cos(travel)
 	var/step_dir = angle2dir(90 - ATAN2(err_x, err_y))
 	// A diagonal tile is a unit of distance along its diagonal, not a unit along each axis
 	var/step_x = (step_dir & EAST) ? 1 : ((step_dir & WEST) ? -1 : 0)
 	var/step_y = (step_dir & NORTH) ? 1 : ((step_dir & SOUTH) ? -1 : 0)
 	var/step_len = (step_x && step_y) ? 0.7071 : 1
-	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw), wheel)
+	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw))
 
-/// Records a planned step as made: the wheel and the nose turn and the sprite follows
+/// Records a planned step as made: the nose turns and the sprite follows
 /obj/vehicle/sealed/modular/proc/commit_steer_step(list/plan, time = 2)
 	nose_angle = plan[2]
 	steer_err_x = plan[3]
 	steer_err_y = plan[4]
-	steer_wheel = plan[6]
 	setDir(get_facing_for(nose_angle))
 	lean_to_nose(time)
 
-/// Straightens the wheel and forgets the line the vehicle was being kept to
+/// Straightens the wheels and forgets the line the vehicle was being kept to
 /obj/vehicle/sealed/modular/proc/centre_wheel()
-	steer_wheel = 0
+	wheel_angle = 0
+	steer_time = world.time
+	forget_steer_path()
+
+/// Forgets the line the vehicle was being kept to
+/obj/vehicle/sealed/modular/proc/forget_steer_path()
 	steer_err_x = 0
 	steer_err_y = 0
+	steer_from = null
+	steer_notched = FALSE
 
 /// The way the sprite faces for a nose angle. The vehicle sprites only have the four compass points, so the dir is the
 /// nearest of those and lean_to_nose turns the sprite the rest of the way.

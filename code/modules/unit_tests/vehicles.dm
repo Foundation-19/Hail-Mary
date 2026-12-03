@@ -1553,6 +1553,144 @@
 	TEST_ASSERT(!open_frame.get_fire_blocker(gunner, ahead), "A vehicle with no shell restricted fire")
 	qdel(shot)
 
+/// A pistol that notes that it was clicked at something, so a test can tell the click got as far as the weapon
+/obj/item/gun/ballistic/automatic/pistol/ninemil/unit_test_clicked
+	var/clicked_at
+
+/obj/item/gun/ballistic/automatic/pistol/ninemil/unit_test_clicked/afterattack(atom/target, mob/living/user, flag, params)
+	clicked_at = target
+
+/// Drive-bys: a click from a seat reaches the weapon in hand, and a troop truck's open bed shoots out over its own side
+/datum/unit_test/modular_vehicle_driveby/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 4, run_loc_bottom_left.z)
+	var/turf/left_side = locate(here.x - 2, here.y, here.z)
+	var/turf/right_side = locate(here.x + 2, here.y, here.z)
+	var/obj/vehicle/sealed/modular/truck/ncr/truck = allocate(/obj/vehicle/sealed/modular/truck/ncr, here)
+	truck.setDir(NORTH)
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(truck.mob_enter(rider, TRUE), "The rider could not board the truck")
+	var/datum/vehicle_part/seat/bench = truck.get_part_at(0, 0, VPART_SLOT_SEAT)
+	TEST_ASSERT(bench && istype(bench, /datum/vehicle_part/seat/troop), "The truck has no troop bench at the back")
+	TEST_ASSERT(truck.change_seat(rider, bench), "The rider could not move to the bench")
+	truck.close_doors_for_travel()
+	TEST_ASSERT(truck.is_seat_exposed(bench), "The open bed of the truck was boxed in")
+	TEST_ASSERT(!truck.get_fire_blocker(rider, left_side), "A trooper could not shoot out over the side of the truck")
+	TEST_ASSERT(truck.get_fire_blocker(rider, right_side), "A trooper fired through the whole truck to the far side")
+	var/datum/vehicle_part/seat/cab_seat = truck.get_part_at(1, 3, VPART_SLOT_SEAT)
+	TEST_ASSERT(cab_seat && !truck.is_seat_exposed(cab_seat), "A cab seat with its window up was exposed")
+
+	var/obj/item/gun/ballistic/automatic/pistol/ninemil/unit_test_clicked/pistol = allocate(/obj/item/gun/ballistic/automatic/pistol/ninemil/unit_test_clicked)
+	TEST_ASSERT(rider.put_in_hands(pistol), "The trooper could not hold the pistol")
+	TEST_ASSERT(truck.AllowClick(), "The clicks of somebody inside a vehicle were shut out")
+	rider.ClickOn(left_side)
+	TEST_ASSERT_EQUAL(pistol.clicked_at, left_side, "A click at something outside never reached the pistol in hand")
+
+/// Sets a car up as if it were doing a fraction of its top speed, which is 50 mph with a movedelay of 2
+/datum/unit_test/proc/set_car_speed(obj/vehicle/sealed/modular/car, delay, frac = 1)
+	car.movedelay = delay
+	car.speed_frac = frac
+	car.last_drive_time = world.time
+	car.last_drive_delay = 20
+	car.last_travel_dir = NORTH
+
+/// Anybody in the way of a vehicle at speed is hit and flung, the vehicle ploughs on slower, and nobody aboard is touched
+/datum/unit_test/modular_vehicle_runover/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/ahead = locate(here.x, here.y + 1, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(passenger, TRUE) && car.start_engine(driver), "The crew could not get going")
+	car.setDir(NORTH)
+	driver.a_intent = INTENT_HELP
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, ahead)
+
+	// At a crawl, with no intent to hurt, nobody is hit
+	set_car_speed(car, 25)
+	TEST_ASSERT(car.get_speed_mph() < VEHICLE_RUNOVER_MPH, "The crawl was not slow enough for the test")
+	TEST_ASSERT(!car.run_over(victim, driver) && !car.plowed, "A crawling vehicle on help intent hit somebody")
+	TEST_ASSERT_EQUAL(victim.getBruteLoss(), 0, "A crawling vehicle hurt somebody")
+	car.next_ram_time = 0
+
+	set_car_speed(car, 2)
+	var/fast = car.get_speed_mph()
+	TEST_ASSERT(fast >= VEHICLE_RUNOVER_THROW_MPH, "The speed was not enough to throw somebody")
+	TEST_ASSERT(!car.run_over(driver, driver) && !car.run_over(passenger, driver), "A vehicle ran over its own crew")
+	TEST_ASSERT(car.run_over(victim, driver), "A vehicle at speed did not hit somebody in the way")
+	TEST_ASSERT(car.plowed, "Running somebody over did not mark the vehicle as ploughing through")
+	var/hurt = victim.getBruteLoss()
+	TEST_ASSERT(hurt > 0, "Somebody who was run over took no damage")
+	TEST_ASSERT(car.speed_frac < 1 && car.speed_frac > 0, "Ploughing through somebody did not slow the vehicle without stopping it")
+	TEST_ASSERT_EQUAL(driver.getBruteLoss() + passenger.getBruteLoss(), 0, "A run over hurt the crew")
+	TEST_ASSERT(car.obj_integrity < car.max_integrity, "Hitting somebody left the vehicle unmarked")
+
+	// The harder it goes, the harder it hits
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human, ahead)
+	car.next_ram_time = 0
+	set_car_speed(car, 2, 0.5)
+	TEST_ASSERT(car.run_over(second, driver), "A vehicle at half speed did not hit somebody")
+	TEST_ASSERT(second.getBruteLoss() < hurt, "A slower hit was as hard as a faster one")
+
+	// Somebody lying where the vehicle rolls is run over without being in the way
+	var/mob/living/carbon/human/lying = allocate(/mob/living/carbon/human, here)
+	lying.DefaultCombatKnockdown(100)
+	car.next_ram_time = 0
+	set_car_speed(car, 2)
+	car.run_over_prone()
+	TEST_ASSERT(lying.getBruteLoss() > 0, "A vehicle rolled over somebody lying under it without hurting them")
+
+/// A crash hurts the vehicle and those aboard by how fast it was going, a seatbelt takes most of it and keeps them in, and
+/// those with none on are thrown out at speed
+/datum/unit_test/modular_vehicle_crash/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(passenger, TRUE) && car.start_engine(driver), "The crew could not get going")
+	var/datum/vehicle_part/seat/passenger_seat = car.get_seat_of(passenger)
+	TEST_ASSERT(passenger_seat && !passenger_seat.belted, "Somebody boarded with the seatbelt already on")
+
+	TEST_ASSERT(car.toggle_seatbelt(passenger) && passenger_seat.belted, "The passenger could not buckle up")
+	TEST_ASSERT(car.get_exit_blocker(passenger), "A belted passenger could climb out")
+	TEST_ASSERT(!car.get_exit_blocker(driver), "An unbelted driver was kept in")
+
+	var/start_integrity = car.obj_integrity
+	car.crash_impact(VEHICLE_CRASH_MPH - 1, NORTH)
+	TEST_ASSERT(car.obj_integrity == start_integrity && !driver.getBruteLoss(), "A gentle bump did damage")
+
+	car.crash_impact(VEHICLE_EJECT_MPH - 5, NORTH)
+	TEST_ASSERT(car.obj_integrity < start_integrity, "A crash did not damage the vehicle")
+	TEST_ASSERT(driver.getBruteLoss() > 0 && passenger.getBruteLoss() > 0, "A crash did not hurt everybody aboard")
+	TEST_ASSERT(passenger.getBruteLoss() < driver.getBruteLoss(), "A seatbelt did not soften the crash")
+	TEST_ASSERT(car.is_occupant(driver) && car.is_occupant(passenger), "A crash below ejecting speed threw somebody out")
+
+	var/mild_integrity = car.obj_integrity
+	car.crash_impact(VEHICLE_EJECT_MPH + 15, NORTH)
+	TEST_ASSERT(car.obj_integrity < mild_integrity, "A hard crash did not do more damage")
+	TEST_ASSERT(!car.is_occupant(driver), "An unbelted driver stayed in through a hard crash")
+	TEST_ASSERT(car.is_occupant(passenger), "A belted passenger was thrown out")
+
+	// A real stop reads the speed before it is lost
+	set_car_speed(car, 2)
+	var/crashing_speed = car.get_speed_mph()
+	var/before_stop = car.obj_integrity
+	car.crash_stop()
+	TEST_ASSERT(car.obj_integrity < before_stop, "Stopping at [crashing_speed] mph did no damage")
+	TEST_ASSERT_EQUAL(car.speed_frac, 0, "A crash left the vehicle with speed")
+
+	TEST_ASSERT(car.toggle_seatbelt(passenger) && !passenger_seat.belted, "The passenger could not unbuckle")
+	TEST_ASSERT(!car.get_exit_blocker(passenger), "An unbuckled passenger was kept in")
+	car.toggle_seatbelt(passenger)
+	TEST_ASSERT(car.mob_exit(passenger, TRUE) && !passenger_seat.belted, "Leaving a seat left the seatbelt fastened for the next rider")
+
+/// Winds the road wheels as if the driver had held a steering key for that many deciseconds, since no time passes in a test
+/datum/unit_test/modular_vehicle_driving/proc/turn_wheel(obj/vehicle/sealed/modular/car, steer_key, time)
+	car.hold_wheel(steer_key)
+	car.steer_time = world.time - time
+	car.steer_hold_until = world.time
+
 /// Real steps: the pedal, steering by angle, braking, reversing without turning round and rolling on
 /datum/unit_test/modular_vehicle_driving/Run()
 	var/turf/here = locate(run_loc_bottom_left.x, run_loc_bottom_left.y, run_loc_bottom_left.z)
@@ -1569,43 +1707,116 @@
 	TEST_ASSERT(car.speed_frac > 0 && car.pedal > 0, "Pulling away did not build any speed or press the pedal")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Going straight turned the vehicle")
 
-	// Left and right turn the wheel whichever way the vehicle faces, winding it a little further with each tile
+	// Left and right wind the road wheels over time, whichever way the vehicle faces, and the nose swings by the arc they give
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not steer")
-	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "The wheel did not turn a step toward the right")
-	TEST_ASSERT(car.get_nose_angle() > 0 && car.get_nose_angle() < 20, "The first tile of steering did not swing the nose a little")
+	TEST_ASSERT_EQUAL(car.get_wheel_angle(), 0, "The wheel turned before any time had passed")
+	turn_wheel(car, 1, 5)
+	var/lock = car.get_steer_lock()
+	var/angle = car.get_wheel_angle()
+	TEST_ASSERT(angle > 0 && angle < lock && abs(angle - VEHICLE_STEER_WIND * 0.5) < 0.1, "Half a second of the right key did not wind the wheel to the right at the steady rate, it is at [angle] degrees")
+	var/list/first_plan = car.plan_steer_step()
+	TEST_ASSERT_EQUAL(car.get_wheel_angle(), angle, "Planning a step moved the wheel")
+	TEST_ASSERT_EQUAL(first_plan[5], car.get_yaw_per_tile(angle), "A tile did not swing the nose by the arc the wheel angle gives")
+	TEST_ASSERT(first_plan[5] > 0 && first_plan[5] < 36, "A tile of steering did not swing the nose a little")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose snapped round before the wheel had turned far")
-	// A key held between tiles is not another tile: the wheel only winds when the vehicle really moves
+	// A key held between tiles is not another tile
 	car.lastmove = world.time - car.movedelay
 	TEST_ASSERT(!car.vehicle_move(NORTHEAST), "The vehicle took a second step before its speed allowed")
-	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "A refused step wound the wheel")
 	var/tiles = 1
 	while(car.dir != EAST && tiles < 12)
 		var/before = car.get_nose_angle()
+		turn_wheel(car, 1, 2)
 		car.lastmove = world.time - 1000
 		TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not keep steering")
-		TEST_ASSERT(car.get_nose_angle() > before && car.get_nose_angle() - before < VEHICLE_YAW_PER_TILE, "The nose did not swing smoothly")
+		TEST_ASSERT(car.get_nose_angle() > before && car.get_nose_angle() - before < 40, "The nose did not swing smoothly")
 		tiles++
 	// The sprites only face the four compass points, so the dir never goes diagonal and the sprite leans the rest
 	TEST_ASSERT_EQUAL(car.dir, EAST, "A held key did not bring the nose round")
-	TEST_ASSERT(tiles >= 3, "The nose snapped round in a couple of tiles")
+	TEST_ASSERT(tiles >= 2, "The nose snapped round in a single tile")
 	TEST_ASSERT(car.get_nose_angle() >= 45, "The sprite turned before the nose was past halfway")
-	// Let go of the key and the wheel straightens itself, the nose still swinging a little as it does
+	// Let go of the key and the wheels straighten over a moment, the nose still swinging a little as they do
 	var/wound_nose = car.get_nose_angle()
-	for(var/i in 1 to 5)
-		car.commit_steer_step(car.plan_steer_step(null))
-	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "The wheel did not straighten once the key was let go")
+	var/wound_angle = car.get_wheel_angle()
+	car.hold_wheel(0)
+	car.steer_time = world.time - 2
+	TEST_ASSERT(car.get_wheel_angle() > 0 && car.get_wheel_angle() < wound_angle, "The wheels did not straighten gradually once the key was let go")
+	car.commit_steer_step(car.plan_steer_step())
 	TEST_ASSERT(car.nose_angle > wound_nose, "The nose stopped dead the moment the key was let go")
-	// Left winds it the other way, wherever the nose now points
-	var/list/left_plan = car.plan_steer_step(-1)
-	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "Planning a step moved the wheel")
-	TEST_ASSERT_EQUAL(left_plan[6], -VEHICLE_WHEEL_RATE, "The left key did not turn the wheel to the left")
-	TEST_ASSERT(left_plan[2] < car.nose_angle, "The left key did not swing the nose to the left")
+	car.steer_time = world.time - 20
+	TEST_ASSERT_EQUAL(car.get_wheel_angle(), 0, "The wheels did not straighten fully once the key was let go")
+	// Left winds them the other way, wherever the nose now points
+	turn_wheel(car, -1, 5)
+	TEST_ASSERT(car.get_wheel_angle() < 0, "The left key did not turn the wheels to the left")
+	TEST_ASSERT(car.plan_steer_step()[2] < car.nose_angle, "The left key did not swing the nose to the left")
+	// The lock narrows as the vehicle speeds up, and the wheels can't be held past it
+	car.speed_frac = 0
+	TEST_ASSERT_EQUAL(car.get_steer_lock(), VEHICLE_STEER_MAX_ANGLE, "A vehicle at rest did not have the full lock")
+	car.speed_frac = 1
+	TEST_ASSERT(car.get_steer_lock() < VEHICLE_STEER_MAX_ANGLE * 0.75 && car.get_steer_lock() >= VEHICLE_STEER_MIN_ANGLE, "The lock did not narrow at speed")
+	TEST_ASSERT(abs(car.get_wheel_angle()) <= car.get_steer_lock(), "The wheels stayed turned past the lock at speed")
+	car.speed_frac = 0
 	car.centre_wheel()
 	car.setDir(NORTH)
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not drive straight on")
-	TEST_ASSERT_EQUAL(car.steer_wheel, 0, "Driving straight wound the wheel")
+	TEST_ASSERT_EQUAL(car.get_wheel_angle(), 0, "Driving straight turned the wheels")
+
+	// With the wheels straight the nose is drawn onto the nearest of the eight directions, not left at an odd angle
+	car.nose_angle = 93
+	car.setDir(EAST)
+	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 90, "A nose a few degrees off a direction was not squared up")
+	car.nose_angle = 70
+	car.setDir(EAST)
+	var/list/align_plan = car.plan_steer_step()
+	TEST_ASSERT(align_plan[2] > 70 && align_plan[2] < 90, "A nose well off a direction was not drawn gradually toward the nearest one")
+	TEST_ASSERT_EQUAL(align_plan[5], 0, "Squaring up the nose counted as turning")
+	// A touch on the wheel inside its play still counts as a turn: the nose heads for the next direction, and letting go finishes it
+	car.centre_wheel()
+	car.nose_angle = 90
+	car.setDir(EAST)
+	turn_wheel(car, 1, 1)
+	TEST_ASSERT(abs(car.get_wheel_angle()) < VEHICLE_ALIGN_WHEEL, "A tap wound the wheel past its play")
+	var/list/tap_plan = car.plan_steer_step()
+	TEST_ASSERT(tap_plan[2] > 90 && tap_plan[2] <= 90 + VEHICLE_ALIGN_RATE, "A tap on the wheel did not start the nose toward the next direction")
+	TEST_ASSERT_EQUAL(car.steer_from, 90, "A tap did not remember the heading the turn began on")
+	car.commit_steer_step(tap_plan)
+	car.hold_wheel(0)
+	car.steer_time = world.time - 20
+	var/notch_steps = 0
+	while(car.nose_angle != 135 && notch_steps < 6)
+		car.commit_steer_step(car.plan_steer_step())
+		notch_steps++
+	TEST_ASSERT_EQUAL(car.nose_angle, 135, "Letting go after a tap did not finish the turn on the next direction")
+	TEST_ASSERT(isnull(car.steer_from), "A finished turn was still being tracked")
+	// Letting go partway round carries on to the next direction, however little or much of it was turned
+	car.nose_angle = 110
+	car.steer_from = 90
+	car.setDir(EAST)
+	TEST_ASSERT(car.plan_steer_step()[2] > 110, "Letting go early did not carry the turn on to the next direction")
+	car.nose_angle = 130
+	car.steer_from = 90
+	car.setDir(SOUTH)
+	TEST_ASSERT(car.plan_steer_step()[2] > 130, "Letting go just short of a direction did not finish on it")
+	car.nose_angle = 80
+	car.steer_from = 90
+	car.setDir(EAST)
+	TEST_ASSERT(car.plan_steer_step()[2] < 80, "Turning left and letting go did not carry on to the next direction to the left")
+	// Drift is only squared up, not mistaken for a turn
+	car.nose_angle = 93
+	car.steer_from = 90
+	car.setDir(EAST)
+	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 90, "A nose a few degrees off its heading was treated as a turn")
+	car.steer_from = null
+	// A vehicle that stops sits square on a direction
+	car.centre_wheel()
+	car.nose_angle = 100
+	car.setDir(EAST)
+	car.come_to_rest()
+	TEST_ASSERT_EQUAL(car.nose_angle, 90, "A vehicle that stopped did not settle onto a direction")
+	TEST_ASSERT_EQUAL(car.dir, EAST, "A vehicle that stopped did not face the way it settled")
+	car.setDir(NORTH)
+	car.nose_angle = 0
 
 	// Down is the brake in Drive
 	var/old_x = car.x
@@ -1637,14 +1848,17 @@
 	var/rest_y = car.y
 	TEST_ASSERT(!car.vehicle_move(EAST), "A steering key on its own drove the vehicle")
 	TEST_ASSERT(car.x == rest_x && car.y == rest_y && car.speed_frac == 0, "A steering key on its own moved the vehicle")
-	TEST_ASSERT_EQUAL(car.steer_wheel, VEHICLE_WHEEL_RATE, "A steering key on its own did not turn the wheel")
-	TEST_ASSERT_EQUAL(car.get_held_steer_key(), 1, "A rolling vehicle would not know the driver was still turning right")
+	TEST_ASSERT_EQUAL(car.steer_hold, 1, "A steering key on its own did not take hold of the wheel")
+	turn_wheel(car, 1, 5)
+	TEST_ASSERT(car.get_wheel_angle() > 0, "A steering key on its own did not turn the wheels")
 	car.centre_wheel()
-	// Backing up keeps the nose where it was
+	// Backing up keeps the nose where it was, and the same wheel angle swings the tail the way the wheels point
 	TEST_ASSERT(car.set_gear(VGEAR_REVERSE, driver), "The driver could not select Reverse")
 	car.setDir(NORTH)
-	var/list/reverse_plan = car.plan_steer_step(1)
-	TEST_ASSERT(reverse_plan[6] < 0, "The right key did not swing the tail to the right in Reverse")
+	turn_wheel(car, 1, 5)
+	var/list/reverse_plan = car.plan_steer_step()
+	TEST_ASSERT(car.get_wheel_angle() > 0 && reverse_plan[2] > 180, "The right key did not swing the tail to the right in Reverse")
+	car.centre_wheel()
 	var/reverse_y = car.y
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(SOUTH), "The vehicle would not back up")
@@ -1675,6 +1889,66 @@
 	car.stop_engine()
 	TEST_ASSERT(!car.cruise_speed, "Stopping the engine left cruise control on")
 
+/// An automatic box takes the first pedal in Park as the direction wanted, and swaps Drive and Reverse when the brake is held at a standstill
+/datum/unit_test/modular_vehicle_auto_shift/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_PARK, "The vehicle did not start in Park")
+	car.driver_move(driver, EAST)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_PARK, "A steering key took the vehicle out of Park")
+	car.driver_move(driver, SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "The brake pedal did not put a vehicle in Park into Reverse")
+	car.set_gear(VGEAR_PARK)
+	car.driver_move(driver, NORTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "The accelerator did not put a vehicle in Park into Drive")
+	car.set_gear(VGEAR_NEUTRAL)
+	car.driver_move(driver, NORTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_NEUTRAL, "A pedal took the vehicle out of Neutral")
+
+	// Holding the brake at a standstill swaps Drive and Reverse, but not straight away
+	car.set_gear(VGEAR_DRIVE)
+	car.come_to_rest()
+	car.lastmove = world.time - 1000
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "A tap of the brake at a standstill shifted into Reverse")
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "Holding the brake at a standstill did not shift into Reverse")
+	car.vehicle_move(NORTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "A tap of the brake in Reverse shifted into Drive")
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(NORTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "Holding the brake in Reverse did not shift back into Drive")
+
+	// A wait that was broken off starts over
+	car.vehicle_move(SOUTH)
+	car.flip_seen = world.time - VEHICLE_FLIP_GRACE - 1
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "A brake held on and off shifted into Reverse")
+
+	// A moving vehicle only brakes
+	car.speed_frac = 0.5
+	car.last_drive_time = world.time
+	car.vehicle_move(SOUTH)
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "Braking a moving vehicle shifted it into Reverse")
+	car.come_to_rest()
+
+	// Manual boxes are left to the driver
+	car.manual_mode = TRUE
+	car.set_gear(VGEAR_PARK)
+	car.driver_move(driver, NORTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_PARK, "A pedal shifted a manual box out of Park")
+	car.set_gear(VGEAR_DRIVE)
+	car.vehicle_move(SOUTH)
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "Holding the brake shifted a manual box into Reverse")
 /// Full throttle takes the real time a car of that power would to reach 60 mph, a light tap is a gentle crawl, and an automatic box idles along
 /datum/unit_test/modular_vehicle_acceleration/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

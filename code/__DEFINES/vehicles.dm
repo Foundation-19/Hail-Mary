@@ -35,6 +35,15 @@
 #define VEHICLE_REPAIR_AMOUNT 25 //integrity restored by one welder pass
 #define VEHICLE_RAM_COOLDOWN 15
 #define VEHICLE_RAM_DAMAGE 12 //damage dealt to whatever is rammed, before the vehicle's mass factor
+#define VEHICLE_RUNOVER_MPH 5 //speed from which a vehicle hits anybody in its way, whatever the driver's intent
+#define VEHICLE_RUNOVER_THROW_MPH 15 //speed from which somebody hit is flung ahead of the vehicle
+#define VEHICLE_RUNOVER_DRAG 0.75 //share of its speed a vehicle keeps after plowing through somebody
+#define VEHICLE_CRASH_MPH 8 //speed below which hitting something is a thud and no more
+#define VEHICLE_CRASH_DAMAGE 1.2 //damage to the vehicle per mph over that
+#define VEHICLE_CRASH_BODY_DAMAGE 1 //damage to each person aboard per mph over that, before a seatbelt
+#define VEHICLE_CRASH_HEAVY_MPH 20 //speed from which a crash throws sparks and rattles everybody
+#define VEHICLE_EJECT_MPH 25 //speed from which a crash throws out anybody not belted in
+#define VEHICLE_SEATBELT_FACTOR 0.3 //share of the crash a belted rider takes
 #define VEHICLE_SALVAGE_BROKEN_CHANCE 25 //percent chance a broken part survives a wrecked vehicle
 #define VEHICLE_SALVAGE_INTEGRITY 0.5 //most integrity (as a fraction) a part keeps when salvaged from a wreck
 #define VEHICLE_LANDED_SLOWDOWN 8 //movedelay multiplier while an aircraft is on the ground
@@ -105,13 +114,20 @@
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
-#define VEHICLE_WHEEL_LOCK 8 //notches the wheel turns either way from centre
-#define VEHICLE_WHEEL_RATE 2 //notches the wheel moves per tile driven while a steering key is held
-#define VEHICLE_WHEEL_RETURN 2 //notches the wheel straightens by per tile once the driver lets go of it
-#define VEHICLE_WHEEL_REST_TIME 3 //deciseconds between notches when the driver winds the wheel while standing still
-#define VEHICLE_STEER_HOLD 5 //deciseconds a left or right key counts as still held after it was last pressed
-#define VEHICLE_YAW_PER_TILE 36 //degrees the nose swings in a tile at full lock and a crawl
-#define VEHICLE_STEER_SPEED_LOCK 0.5 //share of its lock a vehicle loses at top speed, because the wheel can't be wound that far without skidding
+#define VEHICLE_STEER_MAX_ANGLE 35 //degrees the road wheels turn either way from straight at a standstill
+#define VEHICLE_STEER_MIN_ANGLE 6 //the least lock a vehicle keeps however fast it goes
+#define VEHICLE_STEER_LOCK_MPH 50 //speed at which the lock is down to half: a wheel wound far at speed would only skid
+#define VEHICLE_STEER_WIND 50 //degrees per second the driver turns the road wheels while a steering key is held
+#define VEHICLE_STEER_RETURN 100 //degrees per second the wheels straighten themselves once the driver lets go
+#define VEHICLE_STEER_HOLD 1.5 //deciseconds a left or right key counts as still held after it was last pressed
+#define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
+#define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
+#define VEHICLE_ALIGN_STEP 45 //the headings a vehicle settles onto, in degrees: the eight directions the tiles run in
+#define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
+#define VEHICLE_ALIGN_RATE 15 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
+#define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
+#define VEHICLE_FLIP_GRACE 2 //deciseconds without the key before that wait starts over
+#define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
 #define VEHICLE_PUSH_WINDOW 10 //deciseconds a shove counts toward the crowd pushing together
 #define VEHICLE_PUSH_DELAY 8 //deciseconds between shoves when the crowd only just manages, down to half of that when they have plenty to spare

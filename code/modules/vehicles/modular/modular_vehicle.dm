@@ -130,6 +130,7 @@
 /obj/vehicle/sealed/modular/generate_actions()
 	. = ..()
 	initialize_passenger_action_type(/datum/action/vehicle/sealed/modular/console)
+	initialize_passenger_action_type(/datum/action/vehicle/sealed/modular/seatbelt)
 	initialize_controller_action_type(/datum/action/vehicle/sealed/modular/toggle_engine, VEHICLE_CONTROL_DRIVE)
 	if(key_type)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/remove_key, VEHICLE_CONTROL_DRIVE)
@@ -581,6 +582,10 @@
 	return FALSE
 
 /// Fires every working hardpoint at the target for a gunner clicking from inside. Returns TRUE if the click was used.
+/// Somebody inside can click at things outside to shoot them. Their reach stops at the bodywork, so this only opens up the ranged click.
+/obj/vehicle/sealed/modular/AllowClick()
+	return TRUE
+
 /obj/vehicle/sealed/modular/proc/gunner_click(mob/user, atom/target, params)
 	if(!(occupants[user] & VEHICLE_CONTROL_EQUIPMENT))
 		return FALSE
@@ -934,6 +939,8 @@
 		return "You can't drive while zoomed out."
 
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
+	if(gear == VGEAR_PARK)
+		engage_from_park(user, direction)
 	var/blocker = get_drive_blocker()
 	if(blocker)
 		var/braking = steers_by_wheel() ? is_brake_key(direction) : (last_travel_dir && abs(get_steer_angle(direction, last_travel_dir)) > 90)
@@ -975,17 +982,20 @@
 	var/turn_angle = 0
 	var/list/steer
 	if(steered)
-		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheel unwinds
+		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
+			hold_wheel(get_steer_key(direction))
 			if(is_brake_key(direction))
-				brake_input(get_driver())
+				var/mob/driver = get_driver()
+				brake_input(driver)
+				hold_brake_at_standstill(driver)
 				return FALSE
+			flip_since = 0
 			if(!is_gas_key(direction))
-				hold_wheel(get_steer_key(direction))
 				return FALSE
 		if(lastmove + movedelay > world.time)
 			return FALSE
-		steer = plan_steer_step(inertia_step ? get_held_steer_key() : get_steer_key(direction))
+		steer = plan_steer_step()
 		direction = steer[1]
 		turn_angle = steer[5]
 	var/turf/destination = get_step(src, direction)
@@ -1002,6 +1012,7 @@
 		movedelay = top_delay
 		return FALSE
 	var/last_attempt = lastmove
+	plowed = FALSE
 	// Slide across the tile in just the time the step takes, or the vehicle lurches along at launch and crawls at speed
 	set_glide_size(DELAY_TO_GLIDE_SIZE(step_delay * ((direction & (direction - 1)) ? SQRT_2 : 1)))
 	. = ..()
@@ -1012,7 +1023,7 @@
 			return
 		if(steered || inertia_step || strafing)
 			setDir(facing)
-		if(has_transmission)
+		if(has_transmission && !plowed)
 			crash_stop()
 		return
 	if(steered)
@@ -1020,6 +1031,7 @@
 	else if(strafing || inertia_step)
 		setDir(facing)
 	finish_drive_step(direction, step_delay, next_frac, turn_angle)
+	run_over_prone()
 	if(!inertia_step || cruise_speed)
 		burn_fuel(0, TRUE)
 	wear_down_wheels(get_turf(src))
@@ -1075,6 +1087,8 @@
 		return "That seat is not part of [src]."
 	if(seat.get_occupant() == M)
 		return "You are already sitting there."
+	if(get_seat_of(M)?.belted)
+		return "Unbuckle your seatbelt first."
 	if(!seat.is_functional())
 		return "The [seat.name] is wrecked."
 	if(!seat.is_free())
@@ -1121,8 +1135,18 @@
 
 /obj/vehicle/sealed/modular/get_exit_blocker(mob/M)
 	. = ..()
+	if(!. && get_seat_of(M)?.belted)
+		return "Unbuckle your seatbelt first."
 	if(!. && !find_safe_exit())
 		return "There is nothing solid to step out onto. Land first."
+
+/// Whoever pulls somebody out of a vehicle undoes their seatbelt first
+/obj/vehicle/sealed/modular/mob_try_extract(mob/target, mob/user)
+	var/datum/vehicle_part/seat/seat = get_seat_of(target)
+	if(seat?.belted && is_occupant(target) && !is_occupant(user))
+		seat.belted = FALSE
+		to_chat(user, span_notice("You unbuckle [target]'s seatbelt."))
+	return ..()
 
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
 	. = ..()
@@ -1282,30 +1306,22 @@
 
 /obj/vehicle/sealed/modular/Bump(atom/A)
 	. = ..()
-	if(!engine_on || world.time < next_ram_time || QDELETED(A) || isturf(A))
+	last_bump_dir = get_dir(src, A)
+	if(!engine_on || QDELETED(A) || isturf(A))
 		return
-	var/mob/living/driver
-	for(var/mob/living/rider in occupants)
-		if(occupants[rider] & VEHICLE_CONTROL_DRIVE)
-			driver = rider
-			break
-	if(!driver || driver.a_intent != INTENT_HARM)
+	var/mob/living/driver = get_driver()
+	if(!driver)
+		return
+	if(isliving(A))
+		run_over(A, driver)
+		return
+	if(world.time < next_ram_time || driver.a_intent != INTENT_HARM || !(isstructure(A) || ismachinery(A)))
 		return
 	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3) * get_ram_multiplier()
-	if(isliving(A))
-		var/mob/living/victim = A
-		next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
-		victim.apply_damage(damage, BRUTE)
-		victim.DefaultCombatKnockdown(20)
-		log_combat(driver, victim, "rammed", src)
-		visible_message(span_danger("[src] slams into [victim]!"))
-	else if(isstructure(A) || ismachinery(A))
-		next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
-		var/obj/target = A
-		target.take_damage(damage * 2, BRUTE, "melee", FALSE)
-		visible_message(span_danger("[src] crashes into [A]!"))
-	else
-		return
+	next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
+	var/obj/target = A
+	target.take_damage(damage * 2, BRUTE, "melee", FALSE)
+	visible_message(span_danger("[src] crashes into [A]!"))
 	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
 	take_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), BRUTE, "melee", FALSE, get_dir(src, A))
 

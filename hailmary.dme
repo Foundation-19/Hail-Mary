@@ -3818,6 +3818,7 @@
 #include "code\modules\vehicles\modular\parts_structure.dm"
 #include "code\modules\vehicles\modular\parts_tools.dm"
 #include "code\modules\vehicles\modular\vehicle_combat.dm"
+#include "code\modules\vehicles\modular\vehicle_crash.dm"
 #include "code\modules\vehicles\modular\vehicle_driveline.dm"
 #include "code\modules\vehicles\modular\vehicle_drivetrain.dm"
 #include "code\modules\vehicles\modular\vehicle_environment.dm"

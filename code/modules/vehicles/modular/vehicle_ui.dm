@@ -79,8 +79,9 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		data["speedFraction"] = round(get_speed_fraction(), 0.01)
 		data["pedal"] = round(pedal, 0.01)
 		data["braking"] = world.time < brake_until
-		data["steerWheel"] = steer_wheel
-		data["steerLock"] = VEHICLE_WHEEL_LOCK
+		data["steerAngle"] = round(get_wheel_angle(), 0.1)
+		data["steerLock"] = round(get_steer_lock(), 0.1)
+		data["steerMax"] = VEHICLE_STEER_MAX_ANGLE
 		data["cruise"] = round(cruise_speed, 0.01)
 		data["cruiseResume"] = round(cruise_resume, 0.01)
 		data["canCruise"] = !get_cruise_blocker()
@@ -133,6 +134,7 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			"occupant" = seated?.name,
 			"you" = !!seated && seated == user,
 			"broken" = !seat.is_functional(),
+			"belted" = seat.belted,
 			"blocker" = is_occupant(user) ? get_seat_blocker(user, seat) : null,
 		))
 	data["seatList"] = seat_list
@@ -298,6 +300,11 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			if(!inside || !istype(seat) || !(seat in parts))
 				return
 			change_seat(user, seat)
+			return TRUE
+		if("seatbelt")
+			if(!inside)
+				return
+			toggle_seatbelt(user)
 			return TRUE
 		if("turret")
 			if(!is_driver(user))

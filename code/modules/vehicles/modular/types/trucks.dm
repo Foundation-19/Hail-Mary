@@ -71,11 +71,11 @@
 		list(/datum/vehicle_part/wheel, 1, 3),
 		list(/datum/vehicle_part/seat/driver, 0, 3),
 		list(/datum/vehicle_part/seat, 1, 3),
-		list(/datum/vehicle_part/seat, 0, 2),
-		list(/datum/vehicle_part/seat, 1, 2),
-		list(/datum/vehicle_part/seat, 0, 1),
-		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/seat, 0, 0),
+		list(/datum/vehicle_part/seat/troop, 0, 2),
+		list(/datum/vehicle_part/seat/troop, 1, 2),
+		list(/datum/vehicle_part/seat/troop, 0, 1),
+		list(/datum/vehicle_part/seat/troop, 1, 1),
+		list(/datum/vehicle_part/seat/troop, 0, 0),
 		list(/datum/vehicle_part/engine/diesel, 0, 3),
 		list(/datum/vehicle_part/fuel_tank, 1, 0),
 		list(/datum/vehicle_part/cargo, 1, 0),
@@ -91,11 +91,11 @@
 /// Stripped trucks are sold without the troop benches and the trunk. The cab keeps both seats.
 /obj/vehicle/sealed/modular/truck/ncr/unequipped
 	skip_part_types = list(
-		list(/datum/vehicle_part/seat, 0, 2),
-		list(/datum/vehicle_part/seat, 1, 2),
-		list(/datum/vehicle_part/seat, 0, 1),
-		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/seat, 0, 0),
+		list(/datum/vehicle_part/seat/troop, 0, 2),
+		list(/datum/vehicle_part/seat/troop, 1, 2),
+		list(/datum/vehicle_part/seat/troop, 0, 1),
+		list(/datum/vehicle_part/seat/troop, 1, 1),
+		list(/datum/vehicle_part/seat/troop, 0, 0),
 		/datum/vehicle_part/cargo,
 	)
 
@@ -106,9 +106,9 @@
 	icon = 'icons/mecha/ncrtruck-mp.dmi'
 	siren_sound = 'sound/f13machines/police.ogg'
 	skip_part_types = list(
-		list(/datum/vehicle_part/seat, 0, 1),
-		list(/datum/vehicle_part/seat, 1, 1),
-		list(/datum/vehicle_part/seat, 0, 0),
+		list(/datum/vehicle_part/seat/troop, 0, 1),
+		list(/datum/vehicle_part/seat/troop, 1, 1),
+		list(/datum/vehicle_part/seat/troop, 0, 0),
 	)
 
 /**

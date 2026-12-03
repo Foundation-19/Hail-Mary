@@ -309,6 +309,21 @@ const Seats = (props, context) => {
                   : '- empty')}
             </Box>
           </Flex.Item>
+          {!!seat.occupant && !!seat.belted && (
+            <Flex.Item mr={1}>
+              <Icon name="link" color="good" title="Belted in" />
+            </Flex.Item>
+          )}
+          {!!inSeat && !!seat.you && (
+            <Flex.Item>
+              <Button
+                icon={seat.belted ? 'unlink' : 'link'}
+                selected={seat.belted}
+                onClick={() => act('seatbelt')}>
+                {seat.belted ? 'Unbuckle' : 'Buckle up'}
+              </Button>
+            </Flex.Item>
+          )}
           {!!inSeat && !seat.you && (
             <Flex.Item>
               <Tooltip content={seat.blocker || `Move to the ${seat.name}`}>
@@ -415,7 +430,7 @@ const GEAR_BUTTONS = [
   { gear: 'drive', label: 'D' },
 ];
 
-const WHEEL_NOTCH_WIDTH = 2;
+const STEERING_WHEEL_TURN = 6;
 
 const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -479,23 +494,117 @@ const Compass = props => {
   );
 };
 
-// (L--------|--------R): the wheel sits as a marker either side of the
-// centre bar
-const SteeringGauge = props => {
-  const { wheel = 0, lock = 8 } = props;
-  const cells = [];
-  for (let i = 0; i < (lock * 2 + 1) * WHEEL_NOTCH_WIDTH; i++) {
-    cells.push('-');
+const angleLabel = angle => {
+  const rounded = Math.round(Math.abs(angle));
+  if (!rounded) {
+    return 'Straight';
   }
-  cells[lock * WHEEL_NOTCH_WIDTH + 1] = '|';
-  const marker = (wheel + lock) * WHEEL_NOTCH_WIDTH + 1;
-  cells[marker] = 'O';
+  return `${rounded}° ${angle < 0 ? 'Left' : 'Right'}`;
+};
+
+// A steering wheel that turns with the road wheels (the dial shows more turn
+// than the road wheels make), above a track showing the angle against the lock
+// available at this speed. The lock closes in as the vehicle speeds up.
+const SteeringGauge = props => {
+  const { angle = 0, lock = 35, max = 35 } = props;
+  const percent = value => `${50 + (value / max) * 50}%`;
+  const half = (lock / max) * 50;
+  const trackStyle = {
+    'position': 'relative',
+    'display': 'inline-block',
+    'width': '12em',
+    'height': '0.6em',
+    'margin-top': '0.3em',
+    'vertical-align': 'middle',
+    'background-color': 'rgba(255, 255, 255, 0.1)',
+  };
   return (
-    <Box
-      as="span"
-      style={{ 'font-family': 'monospace', 'white-space': 'pre' }}
-      color={wheel ? 'average' : 'good'}>
-      {'(L'}{cells.join('')}{'R)'}
+    <Box as="span">
+      <Box
+        as="span"
+        style={{
+          'position': 'relative',
+          'display': 'inline-block',
+          'width': '3.2em',
+          'height': '3.2em',
+          'vertical-align': 'middle',
+          'border': '0.4em solid rgba(255, 255, 255, 0.5)',
+          'border-radius': '50%',
+          'box-sizing': 'border-box',
+          'transform': `rotate(${angle * STEERING_WHEEL_TURN}deg)`,
+        }}>
+        <Box
+          as="span"
+          style={{
+            'position': 'absolute',
+            'top': '-0.4em',
+            'left': 'calc(50% - 0.2em)',
+            'width': '0.4em',
+            'height': '0.8em',
+            'background-color': '#d03030',
+          }} />
+        <Box
+          as="span"
+          style={{
+            'position': 'absolute',
+            'top': 'calc(50% - 0.1em)',
+            'left': '0',
+            'width': '100%',
+            'height': '0.2em',
+            'background-color': 'rgba(255, 255, 255, 0.5)',
+          }} />
+        <Box
+          as="span"
+          style={{
+            'position': 'absolute',
+            'top': '50%',
+            'left': 'calc(50% - 0.1em)',
+            'width': '0.2em',
+            'height': '50%',
+            'background-color': 'rgba(255, 255, 255, 0.5)',
+          }} />
+      </Box>
+      <Box as="span" ml={1}>
+        <Box as="span" bold color={angle ? 'average' : 'good'}>
+          {angleLabel(angle)}
+        </Box>
+        <Box as="div" style={trackStyle}>
+          <Box
+            as="span"
+            style={{
+              'position': 'absolute',
+              'top': '0',
+              'bottom': '0',
+              'left': `${50 - half}%`,
+              'width': `${half * 2}%`,
+              'background-color': 'rgba(255, 255, 255, 0.25)',
+            }} />
+          <Box
+            as="span"
+            style={{
+              'position': 'absolute',
+              'top': '-0.2em',
+              'bottom': '-0.2em',
+              'left': percent(0),
+              'width': '1px',
+              'background-color': '#888888',
+            }} />
+          <Box
+            as="span"
+            style={{
+              'position': 'absolute',
+              'top': '-0.2em',
+              'bottom': '-0.2em',
+              'left': percent(angle),
+              'width': '0.3em',
+              'margin-left': '-0.15em',
+              'background-color': '#e8b020',
+            }} />
+        </Box>
+        <Box as="div" color="label">
+          Lock ±{Math.round(lock)}° at this speed
+        </Box>
+      </Box>
     </Box>
   );
 };
@@ -513,8 +622,9 @@ const Drivetrain = (props, context) => {
     gearCount,
     pedal,
     braking,
-    steerWheel,
+    steerAngle,
     steerLock,
+    steerMax,
     heading,
     cruise,
     cruiseResume,
@@ -600,7 +710,10 @@ const Drivetrain = (props, context) => {
         </LabeledList.Item>
         {!!hasTransmission && (
           <LabeledList.Item label="Wheel">
-            <SteeringGauge wheel={steerWheel} lock={steerLock} />
+            <SteeringGauge
+              angle={steerAngle}
+              lock={steerLock}
+              max={steerMax} />
           </LabeledList.Item>
         )}
         <LabeledList.Item label="Cruise">

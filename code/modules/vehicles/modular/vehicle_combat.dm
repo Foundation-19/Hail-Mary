@@ -12,6 +12,8 @@
 /// Whether a seat can be shot at, or shoot out: a door or window on its cell is open or smashed.
 /// On a vehicle with a shell, a seat boxed in by solid panels is not exposed at all.
 /obj/vehicle/sealed/modular/proc/is_seat_exposed(datum/vehicle_part/seat/seat)
+	if(seat.open_air)
+		return TRUE
 	if(!has_shell())
 		return !enclosed
 	for(var/datum/vehicle_part/door/door in get_parts_at(seat.x_offset, seat.y_offset))
