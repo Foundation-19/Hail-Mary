@@ -174,6 +174,59 @@
 //Modular vehicle combat
 #define VEHICLE_EXPOSED_HIT_CHANCE 65 //percent of the shots that line up with an open window or door that find the person behind it
 
+//Tyres: a tyre holds pressure from 1 (full) to 0 (flat). Above VEHICLE_FLAT_PRESSURE it grips as well as ever.
+#define VEHICLE_FLAT_PRESSURE 0.5 //pressure below which a tyre counts as flat and starts to lose its grip
+#define VEHICLE_FLAT_GRIP 0.3 //share of its grip a tyre with no air in it keeps
+#define VEHICLE_FLAT_DRAG 0.6 //extra movedelay when every tyre has no air in it
+#define VEHICLE_LEAK_PER_TILE 0.02 //pressure a punctured tyre loses for each tile rolled
+#define VEHICLE_PATCHED_PRESSURE 0.7 //pressure a patched tyre is brought back up to
+#define VEHICLE_TIRE_SHOT_CHANCE 20 //percent of the bullets that hit a vehicle's side that are aimed at a tyre
+#define VEHICLE_PUNCTURE_CHANCE 40 //percent chance a tyre hit that doesn't wreck it lets the air out slowly
+#define VEHICLE_BLOWOUT_FRACTION 0.4 //a hit of this share of a tyre's integrity bursts it at once
+#define VEHICLE_BLOWOUT_SPIN_MPH 55 //speed from which a burst tyre spins the vehicle out
+#define VEHICLE_RIM_WEAR 0.5 //wear per tile a wheel picks up riding on its rim, times how flat it is
+#define VEHICLE_RIM_NOISE_COOLDOWN 6 //deciseconds between the sparks and screech of a rim on the road
+
+//Steering: a wheel that grips less than its partner on the other side drags the vehicle toward it
+#define VEHICLE_PULL_DEGREES 36 //degrees of wheel turn a dead wheel at the front on one side pulls with, at speed
+#define VEHICLE_PULL_MPH 20 //speed at which that pull is felt in full
+#define VEHICLE_STEER_FRONT_WEIGHT 1.5 //how much more a front wheel counts for in pulling the vehicle off line
+#define VEHICLE_SHOT_JOLT 12 //degrees the wheel jerks when the driver is hit
+#define VEHICLE_SHARD_DAMAGE 6 //brute damage to whoever sits behind a window that shatters
+
+//Fuel, fire and heat
+#define VEHICLE_LEAK_CHANCE 40 //percent chance a hit on a fuel tank that still holds fuel splits it
+#define VEHICLE_FUEL_LEAK_RATE 1.5 //fuel per second a split tank loses
+#define VEHICLE_IGNITE_CHANCE 8 //percent chance a hit on a leaking tank sets it alight. Burns and lasers triple it
+#define VEHICLE_FIRE_DURATION 25 //seconds a fire on a vehicle burns for
+#define VEHICLE_FIRE_DAMAGE 3 //damage per second a burning vehicle takes, spread over its parts
+#define VEHICLE_FIRE_STACKS 3 //fire stacks a blaze keeps on everybody inside
+#define VEHICLE_WRECK_FIRE_TIME 40 //seconds the wreck of a vehicle that was burning or leaking fuel goes on burning
+#define VEHICLE_CRASH_IGNITE_CHANCE 30 //percent chance a heavy crash sets a vehicle with a split tank alight
+#define VEHICLE_TANK_EXPLODE_CHANCE 25 //percent chance a leaking tank that gives out blows up. One in a fire always does
+#define VEHICLE_TANK_BLAST_FACTOR 0.4 //hull damage per unit of fuel when a tank blows up on a vehicle that doesn't explode on its own
+#define VEHICLE_HEAT_WARN 0.75 //engine heat from which the gauge is in the red and the engine loses power
+#define VEHICLE_HEAT_RESTART 0.6 //heat an engine that has boiled over has to cool to before it will start again
+#define VEHICLE_HEAT_RATE 0.08 //heat per second an engine gains toward its working temperature
+#define VEHICLE_COOL_RATE 0.04 //heat per second an engine loses toward its working temperature
+#define VEHICLE_HEAT_POWER_LOSS 0.25 //share of its power an engine in the red loses
+#define VEHICLE_LIMP_FRACTION 0.35 //an engine below this share of its integrity is limping
+
+//Brakes and suspension
+#define VEHICLE_BRAKE_HEAT_PER_TILE 0.12 //brake heat per tile braked at 100 mph
+#define VEHICLE_BRAKE_COOL_PER_TILE 0.015 //heat the brakes lose for each tile rolled without braking
+#define VEHICLE_BRAKE_FADE_START 0.5 //brake heat from which the brakes begin to fade
+#define VEHICLE_BRAKE_FADE 0.6 //share of their bite fully cooked brakes lose
+#define VEHICLE_SUSPENSION_WEAR_PER_TILE 0.0006 //suspension wear per tile on rough ground at 40 mph, per point of slowdown
+#define VEHICLE_SUSPENSION_CRASH_WEAR 0.005 //suspension wear per mph over the crash speed
+#define VEHICLE_SUSPENSION_GRIP_LOSS 0.3 //share of its cornering grip a ruined suspension loses
+#define VEHICLE_SUSPENSION_NOTICE 0.25 //suspension wear from which it is mentioned
+
+//Armor: plating that has taken a beating turns less of the next blows
+#define VEHICLE_ARMOR_SOAK 0.25 //share of the damage hitting plating the hull is spared, when the plating is undented
+#define VEHICLE_ARMOR_DENT_RATE 2 //dents gained for each point of plating integrity a hit takes, per point of plating integrity
+#define VEHICLE_ARMOR_NOTICE 0.2 //dents from which plating is described as dented
+
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
 #define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes
@@ -188,4 +241,5 @@
 #define COMSIG_VEHICLE_ENGINE_STARTED "vehicle_engine_started"
 #define COMSIG_VEHICLE_ENGINE_STOPPED "vehicle_engine_stopped"
 #define COMSIG_VEHICLE_OUT_OF_FUEL "vehicle_out_of_fuel"
+#define COMSIG_VEHICLE_TANK_EXPLODED "vehicle_tank_exploded" //from /obj/vehicle/sealed/modular/tank_explodes(): (datum/vehicle_part/fuel_tank/tank, fuel)
 #define COMSIG_VEHICLE_HARDPOINT_FIRED "vehicle_hardpoint_fired" //from /datum/vehicle_part/hardpoint/fire(): (datum/vehicle_part/hardpoint/weapon, atom/target)

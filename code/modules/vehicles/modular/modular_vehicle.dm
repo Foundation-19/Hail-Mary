@@ -74,6 +74,19 @@
 	var/weather_effects_time = 0
 	/// Mean wear of the wheels, 0 to 1
 	var/average_wheel_wear = 0
+	/// Mean flatness of the working tyres, 0 (hard) to 1 (no air in them), which makes the vehicle drag
+	var/average_deflation = 0
+	/// Whether the vehicle is on fire, and for how many more seconds
+	var/blazing = FALSE
+	var/blaze_left = 0
+	/// How cooked the brakes are, 0 to 1. Cooked brakes bite less.
+	var/brake_heat = 0
+	var/brakes_warned = FALSE
+	/// How worn the suspension is, 0 to 1. It is what holds the wheels to the road in a corner.
+	var/suspension_wear = 0
+	var/suspension_warned = FALSE
+	var/next_rim_noise = 0
+	var/next_shake_time = 0
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -214,6 +227,7 @@
 	if(wheel_count > functional_wheels)
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
 	. += describe_cabin()
+	. += describe_hazards()
 	if(occupant_amount() && !is_occupant(user))
 		. += describe_occupants(user)
 	var/damaged = obj_integrity < max_integrity
@@ -271,7 +285,7 @@
 	return TRUE
 
 /**
- * Finds where a part could be fitted: a free spot on a frame, or failing that a broken part of
+ * Finds where a part could be fitted: a free spot on a frame, or failing that a broken (or flat) part of
  * the same slot to swap out. Frames can only replace broken frames. Returns list(x, y, replaced_part)
  * or null when there is nowhere to put it.
  */
@@ -293,7 +307,7 @@
 			return list(frame.x_offset, frame.y_offset, null)
 	for(var/datum/vehicle_part/frame in frames)
 		var/datum/vehicle_part/existing = get_part_at(frame.x_offset, frame.y_offset, part.slot)
-		if(existing && !existing.is_functional())
+		if(existing && existing.needs_swap())
 			return list(frame.x_offset, frame.y_offset, existing)
 	return null
 
@@ -327,11 +341,14 @@
 	var/seat_count = 0
 	var/driver_seat_count = 0
 	var/wheel_wear = 0
+	var/wheel_deflation = 0
 	for(var/datum/vehicle_part/part in parts)
 		total_mass += part.get_mass()
 		if(istype(part, /datum/vehicle_part/wheel))
+			var/datum/vehicle_part/wheel/tyre = part
 			wheel_count++
 			wheel_wear += part.get_wear_ratio()
+			wheel_deflation += tyre.get_deflation()
 		if(!part.is_functional())
 			continue
 		if(istype(part, /datum/vehicle_part/engine))
@@ -350,6 +367,7 @@
 	max_occupants = seat_count
 	max_drivers = driver_seat_count
 	average_wheel_wear = wheel_count ? wheel_wear / wheel_count : 0
+	average_deflation = functional_wheels ? wheel_deflation / functional_wheels : 0
 	if(towing && !QDELETED(towing))
 		total_mass += towing.total_mass
 	movedelay = calculate_movedelay()
@@ -373,6 +391,8 @@
 		delay *= wheel_count / functional_wheels
 	// Bald tyres roll hard
 	delay *= 1 + average_wheel_wear * VEHICLE_WEAR_ROLLING_DRAG
+	// Flat ones roll harder still
+	delay *= 1 + average_deflation * VEHICLE_FLAT_DRAG
 	return clamp(delay, VEHICLE_MIN_MOVEDELAY, VEHICLE_MAX_MOVEDELAY)
 
 /obj/vehicle/sealed/modular/proc/get_functional_engines()
@@ -450,6 +470,8 @@
 		return STOP_ATTACK_PROC_CHAIN
 	if(I.tool_behaviour == TOOL_SCREWDRIVER)
 		service_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/stack/sticky_tape) && patch_tyre_with(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stock_parts/cell) && user.a_intent != INTENT_GRAB)
 		charge_from_cell(I, user)
@@ -537,8 +559,9 @@
 		return FALSE
 	if(istype(result, /datum/vehicle_part))
 		var/datum/vehicle_part/old_part = result
+		var/swap_state = old_part.is_functional() ? "flat" : "broken"
 		var/obj/item/vehicle_part/old_item = old_part.create_item(drop_location())
-		to_chat(user, span_notice("You swap out the broken [old_item.name]."))
+		to_chat(user, span_notice("You swap out the [swap_state] [old_item.name]."))
 	qdel(item)
 	to_chat(user, span_notice("You fit [fitted.name] onto [src]."))
 	return TRUE
@@ -606,6 +629,7 @@
  * mostly don't survive, and frames are only recovered once everything on them is gone.
  */
 /obj/vehicle/sealed/modular/proc/create_wreck()
+	var/burning = leaves_burning_wreck()
 	DumpMobs()
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
@@ -638,6 +662,8 @@
 		wreck.add_salvage(part)
 	if(!length(wreck.get_salvage()))
 		qdel(wreck)
+	else if(burning)
+		wreck.start_burning()
 	return wreck
 
 /obj/vehicle/sealed/modular/deconstruct(disassembled = TRUE)
@@ -690,12 +716,22 @@
 
 /obj/vehicle/sealed/modular/proc/inherit_condition(obj/vehicle/sealed/modular/old)
 	obj_integrity = clamp(round(max_integrity * old.obj_integrity / old.max_integrity), 1, max_integrity)
+	suspension_wear = old.suspension_wear
 	for(var/datum/vehicle_part/part in parts)
-		var/datum/vehicle_part/match = old.get_part_at(part.x_offset, part.y_offset, part.slot)
+		var/datum/vehicle_part/match = 		old.get_part_at(part.x_offset, part.y_offset, part.slot)
 		if(!match || match.type != part.type)
 			continue
 		part.integrity = clamp(round(part.max_integrity * match.get_integrity_ratio()), 0, part.max_integrity)
 		part.wear = match.wear
+		if(istype(part, /datum/vehicle_part/wheel))
+			var/datum/vehicle_part/wheel/tyre = part
+			var/datum/vehicle_part/wheel/old_tyre = match
+			tyre.pressure = old_tyre.pressure
+			tyre.leak = old_tyre.leak
+		if(istype(part, /datum/vehicle_part/armor))
+			var/datum/vehicle_part/armor/plating = part
+			var/datum/vehicle_part/armor/old_plating = match
+			plating.dents = old_plating.dents
 		if(istype(part, /datum/vehicle_part/battery))
 			var/datum/vehicle_part/battery/battery = part
 			var/datum/vehicle_part/battery/old_battery = match
@@ -862,7 +898,7 @@
 
 /// Whether anything on the vehicle needs it to keep ticking
 /obj/vehicle/sealed/modular/proc/needs_processing()
-	if(engine_on || headlights_on)
+	if(engine_on || headlights_on || has_active_hazards())
 		return TRUE
 	for(var/datum/vehicle_part/hardpoint/turret/turret in parts)
 		if(turret.armed)
@@ -899,6 +935,7 @@
 		engine_noise()
 		idle_shudder()
 	run_electrics(seconds)
+	restat = run_hazards(seconds) || restat
 	for(var/datum/vehicle_part/hardpoint/turret/turret in parts)
 		turret.scan_and_fire()
 	if(restat)
@@ -1041,6 +1078,7 @@
 	if(!inertia_step || cruise_speed)
 		burn_fuel(0, TRUE)
 	wear_down_wheels(get_turf(src))
+	roll_chassis()
 	pull_trailer(vacated)
 	close_doors_for_travel()
 	engine_noise()
@@ -1238,14 +1276,9 @@
 
 //Damage
 
-/**
- * Picks the part a hit lands on. attack_dir is the world direction from the vehicle towards
- * the attacker. The outermost cell on that side is chosen, and inside it armor soaks the hit
- * before other parts, with the frame as the last thing left to damage.
- */
-/obj/vehicle/sealed/modular/proc/get_exposed_part(attack_dir)
-	if(!length(parts))
-		return null
+/// The side of the vehicle, in its own frame, that a hit from that world direction comes in on. Returns list(x, y), each -1, 0 or 1.
+/obj/vehicle/sealed/modular/proc/get_attack_axes(attack_dir)
+	RETURN_TYPE(/list)
 	var/local_dir = turn(attack_dir, dir2angle(dir))
 	var/axis_x = 0
 	var/axis_y = 0
@@ -1257,6 +1290,19 @@
 		axis_y = 1
 	else if(local_dir & SOUTH)
 		axis_y = -1
+	return list(axis_x, axis_y)
+
+/**
+ * Picks the part a hit lands on. attack_dir is the world direction from the vehicle towards
+ * the attacker. The outermost cell on that side is chosen, and inside it armor soaks the hit
+ * before other parts, with the frame as the last thing left to damage.
+ */
+/obj/vehicle/sealed/modular/proc/get_exposed_part(attack_dir)
+	if(!length(parts))
+		return null
+	var/list/axes = get_attack_axes(attack_dir)
+	var/axis_x = axes[1]
+	var/axis_y = axes[2]
 	var/best_score
 	var/list/best_cells = list()
 	for(var/datum/vehicle_part/part in parts)
@@ -1286,10 +1332,15 @@
 		return pick(inner_parts)
 	return frame
 
-/// Damages the part exposed on that side, returns the part that was hit.
-/obj/vehicle/sealed/modular/proc/damage_part_from_direction(amount, attack_dir)
-	var/datum/vehicle_part/target = get_exposed_part(attack_dir)
-	target?.take_damage(amount)
+/// Damages the part exposed on that side, returns the part that was hit. Bullets sometimes go for a tyre instead.
+/obj/vehicle/sealed/modular/proc/damage_part_from_direction(amount, attack_dir, damage_type = BRUTE, damage_flag = 0)
+	var/datum/vehicle_part/target
+	if(damage_flag == "bullet" && prob(VEHICLE_TIRE_SHOT_CHANCE))
+		target = get_exposed_wheel(attack_dir)
+	target ||= get_exposed_part(attack_dir)
+	if(target)
+		target.take_damage(amount)
+		on_part_hit(target, amount, damage_type, damage_flag)
 	return target
 
 /obj/vehicle/sealed/modular/take_damage(damage_amount, damage_type = BRUTE, damage_flag = 0, sound_effect = 1, attack_dir, armour_penetration = 0, atom/attacked_by)
@@ -1297,7 +1348,7 @@
 	if(!. || QDELETED(src))
 		return
 	if(attack_dir)
-		damage_part_from_direction(., attack_dir)
+		damage_part_from_direction(., attack_dir, damage_type, damage_flag)
 		return
 	// Hits with no direction (explosions, fire) still rattle something loose
 	var/list/working = list()

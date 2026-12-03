@@ -131,6 +131,39 @@
 	density = TRUE
 	anchored = FALSE
 	resistance_flags = INDESTRUCTIBLE
+	/// Seconds the wreck has left to burn, for one that was alight or leaking fuel when it was destroyed
+	var/fire_left = 0
+
+/// Sets the wreck alight, which burns anybody standing in it until it burns out
+/obj/structure/vehicle_wreck/proc/start_burning()
+	if(fire_left > 0)
+		return
+	fire_left = VEHICLE_WRECK_FIRE_TIME
+	START_PROCESSING(SSobj, src)
+	visible_message(span_danger("[src] goes up in flames!"))
+
+/obj/structure/vehicle_wreck/proc/is_burning()
+	return fire_left > 0
+
+/obj/structure/vehicle_wreck/process(wait)
+	fire_left -= wait * 0.1
+	if(fire_left <= 0)
+		burn_out()
+		return PROCESS_KILL
+	for(var/turf/burning in locs)
+		new /obj/effect/temp_visual/fire/vehicle(burning)
+		for(var/mob/living/victim in burning)
+			vehicle_ignite_mob(victim, VEHICLE_FIRE_STACKS)
+
+/obj/structure/vehicle_wreck/proc/burn_out()
+	fire_left = 0
+	STOP_PROCESSING(SSobj, src)
+	visible_message(span_notice("The flames on [src] die down."))
+
+/obj/structure/vehicle_wreck/extinguish()
+	. = ..()
+	if(fire_left > 0)
+		burn_out()
 
 /// The remains of a truck, which the caravan recipe is built around
 /obj/structure/vehicle_wreck/truck
@@ -157,6 +190,7 @@
 	bound_width = 64
 
 /obj/structure/vehicle_wreck/Destroy()
+	STOP_PROCESSING(SSobj, src)
 	var/turf/drop_turf = get_turf(src)
 	for(var/obj/item/vehicle_part/salvage in contents)
 		salvage.forceMove(drop_turf)
@@ -167,6 +201,8 @@
 
 /obj/structure/vehicle_wreck/examine(mob/user)
 	. = ..()
+	if(is_burning())
+		. += span_danger("It is still burning, and nobody should stand in it until the fire dies down.")
 	var/list/salvage = get_salvage()
 	if(!length(salvage))
 		return

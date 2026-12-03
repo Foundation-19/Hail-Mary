@@ -87,6 +87,7 @@
 	if(vehicle)
 		playsound(vehicle, 'sound/effects/Glassbr1.ogg', 60, TRUE)
 		vehicle.visible_message(span_warning("A window of [vehicle] shatters!"))
+		vehicle.glass_shards(x_offset, y_offset)
 	return ..()
 
 //Vehicle side

@@ -68,6 +68,12 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/engine_sound_length = 19
 	/// Whether the engine can be heard turning over. Draft animals can't.
 	var/idle_sound = TRUE
+	/// How hot the engine runs, from 0 (cold) to 1 (boiled over). It cools down on its own once it is worked less or switched off.
+	var/heat = 0
+	/// Whether the engine has boiled over and will stay dead until it cools off
+	var/overheated = FALSE
+	/// Whether the engine can run hot at all. Motors and animals do their own kind of tiring.
+	var/runs_hot = TRUE
 	item_icon = 'icons/trash.dmi'
 	item_icon_state = "engine"
 
@@ -76,7 +82,40 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	if(!is_functional())
 		return 0
 	var/datum/vehicle_fuel/fuel = get_vehicle_fuel(active_fuel || (length(fuel_types) ? fuel_types[1] : null))
-	return power_output * get_integrity_ratio() * get_wear_efficiency() * (fuel ? fuel.power_mult : 1)
+	return power_output * get_integrity_ratio() * get_wear_efficiency() * get_heat_factor() * (fuel ? fuel.power_mult : 1)
+
+/// An engine in the red gives up part of its power to stay in one piece
+/datum/vehicle_part/engine/proc/get_heat_factor()
+	return heat >= VEHICLE_HEAT_WARN ? 1 - VEHICLE_HEAT_POWER_LOSS : 1
+
+/// How hot the engine settles at under that load, 0 (idling) to 1 (flat out). A healthy engine stays out of the red.
+/datum/vehicle_part/engine/proc/get_target_heat(load)
+	return clamp(load, 0, 1) * (0.5 + 0.7 * (1 - get_integrity_ratio())) + get_wear_ratio() * 0.2
+
+/// 0 when the engine runs cool, 1 in the red, 2 once it has boiled over
+/datum/vehicle_part/engine/proc/get_heat_tier()
+	if(overheated)
+		return 2
+	return heat >= VEHICLE_HEAT_WARN ? 1 : 0
+
+/**
+ * Warms or cools the engine for a stretch of time, under a load from 0 to 1. A running engine heads for
+ * the temperature that load gives, a stopped one for cold. Returns TRUE when it moved into another tier.
+ */
+/datum/vehicle_part/engine/proc/update_heat(seconds, load, running)
+	if(!runs_hot)
+		return FALSE
+	var/before = get_heat_tier()
+	var/target = (running && is_functional()) ? get_target_heat(load) : 0
+	if(heat < target)
+		heat = min(target, heat + VEHICLE_HEAT_RATE * seconds)
+	else
+		heat = max(target, heat - VEHICLE_COOL_RATE * seconds * (running ? 1 : 2))
+	if(heat >= 1)
+		overheated = TRUE
+	else if(overheated && heat < VEHICLE_HEAT_RESTART)
+		overheated = FALSE
+	return get_heat_tier() != before
 
 /// The first fuel this engine burns that the vehicle has any of, or null
 /datum/vehicle_part/engine/proc/get_usable_fuel()
@@ -91,7 +130,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /// Whether the engine has what it needs to be started
 /datum/vehicle_part/engine/proc/can_start()
-	return !!get_usable_fuel() && (!needs_ignition || vehicle?.has_ignition_power())
+	return !overheated && !!get_usable_fuel() && (!needs_ignition || vehicle?.has_ignition_power())
 
 /// Whether this engine is part of the vehicle's electrical system, and so wants a battery fitted
 /datum/vehicle_part/engine/proc/uses_battery()
@@ -99,6 +138,8 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /// What the vehicle says when this engine can't be started
 /datum/vehicle_part/engine/proc/get_no_start_text()
+	if(overheated)
+		return "is too hot to start, and needs to cool off"
 	if(needs_ignition && get_usable_fuel() && !vehicle?.has_ignition_power())
 		return "clicks, but the battery is too flat to turn it over"
 	return "is out of fuel"
@@ -165,6 +206,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	needs_ignition = FALSE
 	charges_battery = FALSE
 	idle_sound = FALSE
+	runs_hot = FALSE
 	var/max_energy = 100
 	var/energy = 100
 	/// Energy spent per tile pulled
@@ -263,6 +305,8 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/list/fuel_stock
 	/// Fraction of capacity the tank holds when the vehicle is built
 	var/starting_fuel_fraction = 0.5
+	/// Whether the tank is split and what is in it is running out
+	var/leaking = FALSE
 
 /datum/vehicle_part/fuel_tank/New(x = 0, y = 0)
 	. = ..()
@@ -272,6 +316,32 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /datum/vehicle_part/fuel_tank/get_mass()
 	return mass + fuel_amount * VEHICLE_FUEL_MASS
+
+/// Fuel lost through a split, a bit of everything the tank holds. It works on a broken tank too. Returns how much ran out.
+/datum/vehicle_part/fuel_tank/proc/leak_out(amount)
+	if(amount <= 0 || fuel_amount <= 0)
+		return 0
+	var/lost = min(amount, fuel_amount)
+	var/share = lost / fuel_amount
+	for(var/type in fuel_stock.Copy())
+		fuel_stock[type] -= fuel_stock[type] * share
+		if(fuel_stock[type] <= 0.001)
+			fuel_stock -= type
+	fuel_amount = max(fuel_amount - lost, 0)
+	if(fuel_amount <= 0.001)
+		drain()
+	return lost
+
+/// A tank that gives out with fuel in it may go up
+/datum/vehicle_part/fuel_tank/on_break()
+	. = ..()
+	vehicle?.tank_gives_out(src)
+
+/// Any repair patches the split
+/datum/vehicle_part/fuel_tank/repair(amount)
+	. = ..()
+	if(. > 0)
+		leaking = FALSE
 
 /datum/vehicle_part/fuel_tank/proc/get_fuel(type)
 	return fuel_stock[type] || 0
@@ -312,7 +382,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	for(var/type in fuel_stock)
 		var/datum/vehicle_fuel/fuel = get_vehicle_fuel(type)
 		held += "[round(fuel_stock[type])] [fuel ? fuel.name : "fuel"]"
-	return "[.] ([round(fuel_amount)]/[capacity][length(held) ? ": [held.Join(", ")]" : ""])"
+	return "[.] ([round(fuel_amount)]/[capacity][length(held) ? ": [held.Join(", ")]" : ""][leaking ? ", leaking" : ""])"
 
 /datum/vehicle_part/wheel
 	name = "wheel"
@@ -326,10 +396,76 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/max_load = 600
 	/// How much of a rough surface's drag this wheel shrugs off, from 0 (none) to 1 (all of it)
 	var/grip = 0
+	/// Air in the tyre, from 1 (full) to 0 (flat)
+	var/pressure = 1
+	/// Pressure lost for each tile rolled, while the tyre is punctured
+	var/leak = 0
 
 /// Treads wear smooth, and smooth treads let go of the ground
 /datum/vehicle_part/wheel/proc/get_grip()
 	return grip * get_wear_efficiency()
+
+/// A tyre with the air going out of it grips less and less, down to VEHICLE_FLAT_GRIP when it is empty
+/datum/vehicle_part/wheel/proc/get_pressure_factor()
+	if(pressure >= VEHICLE_FLAT_PRESSURE)
+		return 1
+	return VEHICLE_FLAT_GRIP + (1 - VEHICLE_FLAT_GRIP) * pressure / VEHICLE_FLAT_PRESSURE
+
+/datum/vehicle_part/wheel/get_wear_efficiency()
+	return ..() * get_pressure_factor()
+
+/// How well the wheel holds the road, 0 when it is gone
+/datum/vehicle_part/wheel/proc/get_road_efficiency()
+	return is_functional() ? get_wear_efficiency() : 0
+
+/datum/vehicle_part/wheel/proc/is_flat()
+	return is_functional() && pressure < VEHICLE_FLAT_PRESSURE
+
+/// How flat the tyre is, from 0 (hard) to 1 (no air at all)
+/datum/vehicle_part/wheel/proc/get_deflation()
+	if(!is_functional())
+		return 0
+	return 1 - clamp(pressure / VEHICLE_FLAT_PRESSURE, 0, 1)
+
+/datum/vehicle_part/wheel/needs_swap()
+	return ..() || is_flat()
+
+/// Lets the air out, slowly when slow is set and all at once when it is not
+/datum/vehicle_part/wheel/proc/puncture(slow = TRUE)
+	if(slow)
+		leak = max(leak, VEHICLE_LEAK_PER_TILE)
+		return
+	pressure = 0
+	leak = 0
+
+/// Loses a tile's worth of air. Returns TRUE if the tyre is leaking.
+/datum/vehicle_part/wheel/proc/leak_air()
+	if(leak <= 0 || pressure <= 0)
+		return FALSE
+	pressure = max(0, pressure - leak)
+	return TRUE
+
+/// Plugs a puncture and puts some air back. Returns FALSE when there was nothing to mend.
+/datum/vehicle_part/wheel/proc/patch()
+	if(!is_functional() || (leak <= 0 && pressure >= VEHICLE_PATCHED_PRESSURE))
+		return FALSE
+	leak = 0
+	pressure = max(pressure, VEHICLE_PATCHED_PRESSURE)
+	return TRUE
+
+/datum/vehicle_part/wheel/on_repair()
+	pressure = 1
+	leak = 0
+	return ..()
+
+/datum/vehicle_part/wheel/get_condition_text()
+	. = ..()
+	if(!is_functional())
+		return .
+	if(is_flat())
+		return "[.] (flat)"
+	if(leak > 0)
+		return "[.] (leaking)"
 
 /// Fat treads that bite into mud, sand and shallows, at the cost of weight
 /datum/vehicle_part/wheel/offroad

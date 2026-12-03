@@ -109,6 +109,7 @@
 	take_damage(over * VEHICLE_CRASH_DAMAGE * get_recoil_multiplier(), BRUTE, "melee", FALSE, impact_dir)
 	if(QDELETED(src))
 		return
+	crash_chassis(over, heavy)
 	for(var/mob/living/rider in riders)
 		crash_hurt(rider, mph, impact_dir)
 

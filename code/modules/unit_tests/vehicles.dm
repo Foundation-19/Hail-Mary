@@ -1680,7 +1680,9 @@
 	TEST_ASSERT(car.obj_integrity < before_stop, "Stopping at [crashing_speed] mph did no damage")
 	TEST_ASSERT_EQUAL(car.speed_frac, 0, "A crash left the vehicle with speed")
 
-	TEST_ASSERT(car.toggle_seatbelt(passenger) && !passenger_seat.belted, "The passenger could not unbuckle")
+	// The crashes land on random limbs, and a passenger who is knocked about can't work the buckle
+	passenger.fully_heal(TRUE)
+	TEST_ASSERT(car.toggle_seatbelt(passenger) && !passenger_seat.belted, "The passenger could not unbuckle: seat=[car.get_seat_of(passenger)] incap=[passenger.incapacitated()] stat=[passenger.stat] brute=[passenger.getBruteLoss()] burn=[passenger.getFireLoss()] stun=[passenger.IsStun()] kd=[passenger.IsKnockdown()] blazing=[car.blazing] qdel=[QDELETED(car)]")
 	TEST_ASSERT(!car.get_exit_blocker(passenger), "An unbuckled passenger was kept in")
 	car.toggle_seatbelt(passenger)
 	TEST_ASSERT(car.mob_exit(passenger, TRUE) && !passenger_seat.belted, "Leaving a seat left the seatbelt fastened for the next rider")
@@ -2255,3 +2257,247 @@
 	car.steer_agility = 0.5
 	set_car_speed(car, 2)
 	TEST_ASSERT(car.swerve(1) && car.spin_until > world.time, "A heavy vehicle swerving at speed did not spin out")
+
+/// A punctured tyre leaks as the vehicle rolls until it is flat, a flat one grips and drags, tape holds air, and a blowout at
+/// speed spins the vehicle
+/datum/unit_test/modular_vehicle_tyres/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(1, 1, VPART_SLOT_WHEEL)
+	var/delay_before = car.movedelay
+	TEST_ASSERT_EQUAL(car.get_steer_traction(), 1, "Sound tyres did not hold the road fully")
+	TEST_ASSERT(!car.get_patchable_wheel(), "A sound tyre offered itself for patching")
+
+	wheel.puncture(TRUE)
+	TEST_ASSERT_EQUAL(car.get_patchable_wheel(), wheel, "A leaking tyre was not offered for patching")
+	for(var/tile in 1 to 60)
+		car.roll_tyres()
+	TEST_ASSERT(wheel.is_flat(), "A leaking tyre never went flat")
+	TEST_ASSERT(wheel.needs_swap(), "A flat tyre was not up for a swap")
+	TEST_ASSERT(wheel.wear > 0, "A flat tyre did not grind on its rim")
+	TEST_ASSERT(car.get_steer_traction() < 1, "A flat front tyre left the steering gripping fully")
+	TEST_ASSERT(car.get_handling_traction() < 1, "A flat front tyre left the handling alone")
+	TEST_ASSERT(car.movedelay > delay_before, "A flat tyre did not slow the vehicle")
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), 1, "The flat tyre was not counted")
+
+	TEST_ASSERT(wheel.patch(), "A flat tyre could not be patched")
+	car.recalculate_stats()
+	TEST_ASSERT(!wheel.is_flat() && wheel.leak <= 0, "A patched tyre was still flat or leaking")
+	wheel.wear = 0
+	car.recalculate_stats()
+	TEST_ASSERT_EQUAL(car.movedelay, delay_before, "A patched tyre still dragged")
+
+	// A hard hit bursts the tyre at once, and at speed that spins the vehicle
+	set_car_speed(car, 1.2)
+	car.hit_tyre(wheel, wheel.max_integrity)
+	TEST_ASSERT(wheel.is_flat() && wheel.pressure <= 0, "A heavy hit did not burst the tyre")
+	TEST_ASSERT(car.spin_until > world.time, "A blowout at 80 mph did not spin the vehicle")
+
+	// The spin turned the vehicle round, so face it front again for the shots
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	// A shot from the front lands on a front wheel, and from the right on a right-hand one
+	TEST_ASSERT_EQUAL(car.get_exposed_wheel(NORTH).y_offset, 1, "A shot from the front did not find a front wheel")
+	TEST_ASSERT_EQUAL(car.get_exposed_wheel(EAST).x_offset, 1, "A shot from the right did not find a right-hand wheel")
+
+/// A wheel that holds the road less than the one across from it drags the vehicle toward its own side, harder with speed
+/datum/unit_test/modular_vehicle_pull/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	var/datum/vehicle_part/wheel/left = car.get_part_at(0, 1, VPART_SLOT_WHEEL)
+	var/datum/vehicle_part/wheel/right = car.get_part_at(1, 1, VPART_SLOT_WHEEL)
+	set_car_speed(car, 2)
+	TEST_ASSERT_EQUAL(car.get_wheel_pull(), 0, "Four sound tyres pulled the vehicle to one side")
+
+	right.pressure = 0
+	car.recalculate_stats()
+	var/pull = car.get_wheel_pull()
+	TEST_ASSERT(pull > 0, "A flat right tyre did not pull the vehicle right")
+	set_car_speed(car, 10)
+	TEST_ASSERT(car.get_wheel_pull() < pull, "The pull did not grow with speed")
+	set_car_speed(car, 2)
+	car.wheel_angle = 0
+	car.steer_time = world.time
+	TEST_ASSERT(car.plan_steer_step()[5] > 0, "The vehicle did not turn toward the flat tyre with the wheel held straight")
+
+	right.pressure = 1
+	left.pressure = 0
+	car.recalculate_stats()
+	TEST_ASSERT(car.get_wheel_pull() < 0, "A flat left tyre did not pull the vehicle left")
+
+	right.pressure = 0
+	car.recalculate_stats()
+	TEST_ASSERT(abs(car.get_wheel_pull()) < 0.01, "Two matching flat tyres pulled the vehicle to a side")
+
+	left.pressure = 1
+	right.pressure = 1
+	set_car_speed(car, 2, 0)
+	car.recalculate_stats()
+	TEST_ASSERT_EQUAL(car.get_wheel_pull(), 0, "A standing vehicle was pulled")
+
+/// A split tank drains and leaves a puddle, a fire burns the vehicle and everybody in it until it is put out, a tank that
+/// gives out in a fire explodes, and the wreck of a burning vehicle burns on
+/datum/unit_test/modular_vehicle_fire
+	var/exploded_fuel = 0
+
+/datum/unit_test/modular_vehicle_fire/proc/on_tank_exploded(datum/source, datum/vehicle_part/fuel_tank/tank, fuel)
+	SIGNAL_HANDLER
+	exploded_fuel = fuel
+
+/datum/unit_test/modular_vehicle_fire/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not get in")
+	TEST_ASSERT(!car.has_active_hazards() && !car.leaves_burning_wreck(), "A sound vehicle had hazards")
+
+	tank.leaking = TRUE
+	TEST_ASSERT(car.has_active_hazards() && car.leaves_burning_wreck(), "A leaking tank was not a hazard")
+	var/before = tank.fuel_amount
+	car.run_hazards(2)
+	TEST_ASSERT(tank.fuel_amount < before, "A split tank did not lose fuel")
+	TEST_ASSERT(locate(/obj/effect/decal/cleanable/oil) in here, "A leak left no puddle")
+	tank.leaking = FALSE
+
+	var/hull = car.obj_integrity
+	car.ignite_vehicle()
+	TEST_ASSERT(car.blazing && car.has_active_hazards(), "Igniting the vehicle did not set it alight")
+	car.burn_tick(2)
+	TEST_ASSERT(car.obj_integrity < hull, "A burning vehicle took no damage")
+	TEST_ASSERT(driver.fire_stacks > 0 || driver.on_fire, "A fire did not catch the driver")
+	car.extinguish()
+	TEST_ASSERT(!car.blazing, "Putting the fire out did not end it")
+
+	// A tank that gives out in a fire goes up
+	RegisterSignal(car, COMSIG_VEHICLE_TANK_EXPLODED, PROC_REF(on_tank_exploded))
+	car.blazing = TRUE
+	hull = car.obj_integrity
+	tank.take_damage(tank.max_integrity)
+	TEST_ASSERT(exploded_fuel > 0, "A tank that broke in a fire did not explode")
+	TEST_ASSERT_EQUAL(tank.fuel_amount, 0, "An exploded tank still held fuel")
+	TEST_ASSERT(car.obj_integrity < hull, "A tank exploding did not hurt the vehicle")
+	car.blazing = FALSE
+	UnregisterSignal(car, COMSIG_VEHICLE_TANK_EXPLODED)
+
+	// A burning vehicle leaves a burning wreck, which can be put out
+	car.blazing = TRUE
+	var/obj/structure/vehicle_wreck/wreck = car.create_wreck()
+	TEST_ASSERT(wreck && wreck.is_burning(), "The wreck of a burning vehicle was not burning")
+	wreck.extinguish()
+	TEST_ASSERT(!wreck.is_burning(), "Putting out a wreck did not end its fire")
+	qdel(wreck)
+
+/// An engine under heavy load, and a damaged one more so, heats up, loses power in the red, and boils over and cuts out
+/datum/unit_test/modular_vehicle_overheat/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+
+	// A healthy engine flat out stays out of the red
+	for(var/step in 1 to 30)
+		engine.update_heat(2, 1, TRUE)
+	TEST_ASSERT(engine.heat > 0 && engine.get_heat_tier() == 0, "A healthy engine under load did not settle below the red")
+	var/cool_power = engine.get_rated_power()
+	engine.heat = 0.8
+	TEST_ASSERT(engine.get_rated_power() < cool_power, "An engine in the red kept all its power")
+
+	// A battered engine boils over
+	engine.heat = 0
+	engine.integrity = engine.max_integrity * 0.15
+	set_car_speed(car, 2)
+	car.pedal = 1
+	for(var/step in 1 to 40)
+		if(!car.engine_on)
+			break
+		car.run_hazards(2)
+	TEST_ASSERT(engine.overheated, "A battered engine flat out never boiled over")
+	TEST_ASSERT(!car.engine_on, "An engine that boiled over kept running")
+	TEST_ASSERT(engine.wear > 0, "Boiling over did no harm to the engine")
+	TEST_ASSERT(!engine.can_start(), "An engine that boiled over started straight away")
+
+	// And it has to cool before it starts again
+	for(var/step in 1 to 40)
+		engine.update_heat(2, 0, FALSE)
+	TEST_ASSERT(!engine.overheated && engine.heat < VEHICLE_HEAT_RESTART, "A boiled engine never cooled down")
+
+/// Glass blown out of a window cuts whoever sits there, and a bullet that finds the driver knocks the wheel off line
+/datum/unit_test/modular_vehicle_shards/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	var/before = driver.getBruteLoss()
+	car.glass_shards(1, 1)
+	TEST_ASSERT_EQUAL(driver.getBruteLoss(), before, "Glass cut somebody in a different seat")
+	car.glass_shards(0, 0)
+	TEST_ASSERT(driver.getBruteLoss() > before, "Glass blown out beside the driver did not cut them")
+
+	set_car_speed(car, 2)
+	set_car_wheel(car, 0)
+	car.pedal = 1
+	car.on_occupant_shot(driver)
+	TEST_ASSERT(abs(car.wheel_angle) >= VEHICLE_SHOT_JOLT / 2, "A hit on the driver did not jerk the wheel")
+	TEST_ASSERT(car.pedal < 1, "A hit on the driver did not make them lift off the gas")
+
+/// Brakes that are stamped on at speed cook and fade until they have had time to cool, a worn suspension costs cornering
+/// grip, and a crash wears it
+/datum/unit_test/modular_vehicle_brakes/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	TEST_ASSERT_EQUAL(car.get_brake_efficiency(), 1, "Cool brakes did not bite fully")
+	set_car_speed(car, 2)
+	for(var/tile in 1 to 40)
+		car.brake_until = world.time + 10
+		car.update_brakes()
+	TEST_ASSERT(car.brake_heat >= VEHICLE_BRAKE_FADE_START, "Hard braking at speed did not heat the brakes")
+	TEST_ASSERT(car.get_brake_efficiency() < 1, "Cooked brakes did not fade")
+	TEST_ASSERT(car.brakes_warned, "The driver was not warned about the brakes")
+	car.brake_until = 0
+	for(var/tile in 1 to 80)
+		car.update_brakes()
+	TEST_ASSERT_EQUAL(car.get_brake_efficiency(), 1, "The brakes never cooled")
+
+	var/fresh_grip = car.get_cornering_grip()
+	car.add_suspension_wear(0.5)
+	TEST_ASSERT(car.get_cornering_grip() < fresh_grip, "A worn suspension did not cost any grip")
+	TEST_ASSERT(car.suspension_warned, "A worn suspension went without notice")
+	car.suspension_wear = 0
+	car.crash_chassis(20, FALSE)
+	TEST_ASSERT_EQUAL(car.suspension_wear, 20 * VEHICLE_SUSPENSION_CRASH_WEAR, "A crash did not wear the suspension by its speed")
+
+/// Plating spares the hull a share of what hits it and is dented by it, so it spares less the more it has taken, until it
+/// is hammered back into shape
+/datum/unit_test/modular_vehicle_armor_wear/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/armor/plating = car.get_part_at(0, 1, VPART_SLOT_ARMOR)
+	var/soak = plating.get_soak()
+	TEST_ASSERT(soak > 0, "Fresh plating spared the hull nothing")
+
+	car.obj_integrity = car.max_integrity - 50
+	var/hull = car.obj_integrity
+	car.on_part_hit(plating, 20, BRUTE, "melee")
+	TEST_ASSERT_EQUAL(car.obj_integrity, hull + 20 * soak, "Plating did not hand the hull back its share")
+	TEST_ASSERT(plating.dents > 0, "A hit did not dent the plating")
+	TEST_ASSERT(plating.get_soak() < soak, "Dented plating spared the hull as much as fresh plating")
+
+	plating.take_damage(30)
+	var/dents = plating.dents
+	plating.repair(30)
+	TEST_ASSERT(plating.dents < dents, "Repairing plating did not take the dents out")
+
+	plating.dents = 1
+	TEST_ASSERT_EQUAL(plating.get_soak(), 0, "Plating beaten flat still spared the hull")

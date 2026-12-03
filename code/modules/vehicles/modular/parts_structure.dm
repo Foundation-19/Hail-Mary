@@ -12,6 +12,29 @@
 	slot = VPART_SLOT_ARMOR
 	max_integrity = 150
 	mass = 60
+	/// How beaten up the plating is, from 0 to 1. Dented plating turns less of what hits it.
+	var/dents = 0
+
+/// How much of a blow on this plating the hull behind it is spared
+/datum/vehicle_part/armor/proc/get_soak()
+	return is_functional() ? VEHICLE_ARMOR_SOAK * (1 - dents) : 0
+
+/// Beats the plating about as the blow it took did
+/datum/vehicle_part/armor/proc/add_dents(damage)
+	if(damage <= 0 || !max_integrity)
+		return
+	dents = min(1, dents + VEHICLE_ARMOR_DENT_RATE * damage / max_integrity)
+
+/// Hammering it back into shape is what repairing plating is
+/datum/vehicle_part/armor/repair(amount)
+	. = ..()
+	if(. > 0 && max_integrity)
+		dents = max(0, dents - VEHICLE_ARMOR_DENT_RATE * . / max_integrity)
+
+/datum/vehicle_part/armor/get_condition_text()
+	. = ..()
+	if(is_functional() && dents >= VEHICLE_ARMOR_NOTICE)
+		return "[.] (dented)"
 
 /datum/vehicle_part/seat
 	name = "seat"

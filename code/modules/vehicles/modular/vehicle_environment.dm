@@ -64,6 +64,9 @@
 		to_chat(user, span_warning("You can't work on [src] from the inside."))
 		return
 	var/datum/vehicle_part/target = get_service_target()
+	if(suspension_wear > 0 && (!target || suspension_wear > target.get_wear_ratio()))
+		service_suspension(screwdriver, user)
+		return
 	if(!target)
 		to_chat(user, span_notice("Nothing on [src] is worn enough to need servicing."))
 		return

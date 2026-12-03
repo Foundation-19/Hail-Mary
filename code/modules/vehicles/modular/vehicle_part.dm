@@ -41,6 +41,10 @@
 /datum/vehicle_part/proc/is_functional()
 	return integrity > 0
 
+/// Whether this part is as good as useless, so that a good one may be fitted in its place
+/datum/vehicle_part/proc/needs_swap()
+	return !is_functional()
+
 /datum/vehicle_part/proc/get_integrity_ratio()
 	return max_integrity ? clamp(integrity / max_integrity, 0, 1) : 0
 

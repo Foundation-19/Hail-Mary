@@ -47,6 +47,11 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["wheelCount"] = wheel_count
 	data["minWheels"] = min_functional_wheels
 	data["wheelWear"] = round(average_wheel_wear * 100)
+	data["tyresFlat"] = count_flat_tyres()
+	data["engineHeat"] = round(get_peak_engine_heat() * 100)
+	data["brakeHeat"] = round(brake_heat * 100)
+	data["suspensionWear"] = round(suspension_wear * 100)
+	data["onFire"] = blazing
 
 	var/list/doors = get_doors()
 	var/open_doors = 0

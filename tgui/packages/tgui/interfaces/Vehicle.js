@@ -160,6 +160,11 @@ const Dashboard = (props, context) => {
     wheels,
     wheelCount,
     wheelWear,
+    tyresFlat,
+    engineHeat,
+    brakeHeat,
+    suspensionWear,
+    onFire,
     hullIntegrity,
     hullMax,
     fuels,
@@ -253,6 +258,39 @@ const Dashboard = (props, context) => {
             <LabeledList.Item label="Tyre wear">
               <ProgressBar
                 value={wheelWear}
+                minValue={0}
+                maxValue={100}
+                ranges={WEAR_RANGES_PERCENT} />
+            </LabeledList.Item>
+            {tyresFlat > 0 && (
+              <LabeledList.Item label="Tyres">
+                <Box color="bad">
+                  {tyresFlat} flat or losing air
+                </Box>
+              </LabeledList.Item>
+            )}
+            {!!onFire && (
+              <LabeledList.Item label="Fire">
+                <Box color="bad">On fire!</Box>
+              </LabeledList.Item>
+            )}
+            <LabeledList.Item label="Engine heat">
+              <ProgressBar
+                value={engineHeat}
+                minValue={0}
+                maxValue={100}
+                ranges={WEAR_RANGES_PERCENT} />
+            </LabeledList.Item>
+            <LabeledList.Item label="Brakes">
+              <ProgressBar
+                value={brakeHeat}
+                minValue={0}
+                maxValue={100}
+                ranges={WEAR_RANGES_PERCENT} />
+            </LabeledList.Item>
+            <LabeledList.Item label="Suspension wear">
+              <ProgressBar
+                value={suspensionWear}
                 minValue={0}
                 maxValue={100}
                 ranges={WEAR_RANGES_PERCENT} />

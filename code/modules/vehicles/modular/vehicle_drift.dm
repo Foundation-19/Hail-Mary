@@ -28,9 +28,10 @@
 		return 0
 	return clamp(slowdown * VEHICLE_SLIP_PER_SLOWDOWN * (1 - get_drive_grip()), 0, VEHICLE_MAX_SLIP)
 
-/// How much cornering grip there is to spend, 1 being good tyres on a dry road
+/// How much cornering grip there is to spend, 1 being good tyres on a dry road. Flat or wrecked front tyres and a
+/// worn-out suspension leave less of it.
 /obj/vehicle/sealed/modular/proc/get_cornering_grip()
-	return get_drive_traction() * (1 - get_surface_slip())
+	return get_handling_traction() * (1 - get_surface_slip()) * (1 - VEHICLE_SUSPENSION_GRIP_LOSS * suspension_wear)
 
 /// How much grip holding the wheels at an angle asks for at the speed being driven
 /obj/vehicle/sealed/modular/proc/get_grip_demand(wheel)

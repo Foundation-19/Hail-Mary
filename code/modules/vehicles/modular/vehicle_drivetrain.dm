@@ -211,7 +211,7 @@
 	var/braking = world.time < brake_until
 	if(braking || !driver_amount())
 		var/turf/ground = get_turf(src)
-		loss += VEHICLE_BRAKE_DECEL * (braking ? 1 : 0.5) / (ground ? get_terrain_drag(ground) : 1)
+		loss += VEHICLE_BRAKE_DECEL * (braking ? 1 : 0.5) * get_brake_efficiency() / (ground ? get_terrain_drag(ground) : 1)
 	return loss
 
 /**
@@ -823,7 +823,7 @@
 /// How far the road wheels can be turned either way at the speed the vehicle is doing: a car at 50 mph has half the lock
 /// it has parked, because a wheel wound further than that would only skid
 /obj/vehicle/sealed/modular/proc/get_steer_lock()
-	return max(VEHICLE_STEER_MIN_ANGLE, VEHICLE_STEER_MAX_ANGLE / (1 + get_speed_mph() / VEHICLE_STEER_LOCK_MPH))
+	return max(VEHICLE_STEER_MIN_ANGLE, VEHICLE_STEER_MAX_ANGLE * (0.6 + 0.4 * get_steer_lock_factor()) / (1 + get_speed_mph() / VEHICLE_STEER_LOCK_MPH))
 
 /// Brings the road wheels up to date: they turn toward the key the driver has been holding at VEHICLE_STEER_WIND degrees
 /// a second and, for as long as it wasn't held, straighten at VEHICLE_STEER_RETURN
@@ -858,7 +858,7 @@
 /// reduces it.
 /obj/vehicle/sealed/modular/proc/get_yaw_per_tile(angle)
 	var/wheelbase = VEHICLE_WHEELBASE / max(steer_agility, 0.1)
-	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) / wheelbase * (0.4 + 0.6 * get_drive_traction())
+	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) / wheelbase * (0.4 + 0.6 * get_handling_traction())
 
 /// Where a nose ends up when drawn toward the nearest of the eight directions, by no more than a limit in degrees. A
 /// turn under way (steer_from) that hasn't got past the heading it started on is finished on the next one in the
@@ -886,6 +886,8 @@
 /obj/vehicle/sealed/modular/proc/plan_steer_step()
 	var/nose = get_nose_angle()
 	var/wheel = get_wheel_angle()
+	// A wheel that grips less than the one across from it drags the vehicle toward its side
+	wheel = clamp(wheel + get_wheel_pull(), -VEHICLE_STEER_MAX_ANGLE, VEHICLE_STEER_MAX_ANGLE)
 	// In a drift the wheels are held on full lock whatever the driver's hands do
 	if(drift_dir)
 		wheel = drift_dir * max(abs(wheel), get_steer_lock())
