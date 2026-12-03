@@ -139,6 +139,7 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/shift_down, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/rev, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/cruise, VEHICLE_CONTROL_DRIVE)
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/handbrake, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight))
@@ -937,6 +938,8 @@
 		return "There aren't enough working wheels."
 	if(zoomed)
 		return "You can't drive while zoomed out."
+	if(world.time < spin_until)
+		return "[src] is spinning out of control!"
 
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
 	if(gear == VGEAR_PARK)
@@ -984,6 +987,7 @@
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
+			note_steer_tap(get_steer_key(direction))
 			hold_wheel(get_steer_key(direction))
 			if(is_brake_key(direction))
 				var/mob/driver = get_driver()
@@ -1031,6 +1035,8 @@
 	else if(strafing || inertia_step)
 		setDir(facing)
 	finish_drive_step(direction, step_delay, next_frac, turn_angle)
+	if(steered)
+		skid_step()
 	run_over_prone()
 	if(!inertia_step || cruise_speed)
 		burn_fuel(0, TRUE)

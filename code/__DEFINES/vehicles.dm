@@ -116,7 +116,31 @@
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
 #define VEHICLE_STEER_MAX_ANGLE 35 //degrees the road wheels turn either way from straight at a standstill
 #define VEHICLE_STEER_MIN_ANGLE 6 //the least lock a vehicle keeps however fast it goes
-#define VEHICLE_STEER_LOCK_MPH 50 //speed at which the lock is down to half: a wheel wound far at speed would only skid
+#define VEHICLE_STEER_LOCK_MPH 65 //speed at which the lock is down to half: a wheel wound far at speed would only skid
+#define VEHICLE_GRIP_MPH 40 //speed at which full lock asks for as much grip as good tyres on a dry road have. The ask grows with the square of the speed
+#define VEHICLE_SLIDE_SCRUB 0.25 //share of its speed a vehicle sheds per tile for each point of grip it asks for beyond what it has (understeer)
+#define VEHICLE_SLIDE_WEAR 6 //tyre wear, in moves' worth, for each point of grip asked for beyond what there is
+#define VEHICLE_SLIDE_YAW 2 //how fast the nose stops answering the wheel as the grip runs out: the yaw is divided by 1 + this * the shortfall
+#define VEHICLE_SLIP_PER_SLOWDOWN 0.12 //grip a point of ground slowdown (sand, mud, wet) takes off, before off-road treads
+#define VEHICLE_MAX_SLIP 0.5 //most of its grip the ground can take away
+#define VEHICLE_SPINOUT_SHORTFALL 0.6 //grip asked for beyond what there is that sends the vehicle spinning
+#define VEHICLE_SPIN_DEGREES 90 //how far a spin-out swings the nose
+#define VEHICLE_SPIN_TIME 12 //deciseconds the driver has no say in a spin-out
+#define VEHICLE_SPIN_SPEED 0.35 //share of its speed a vehicle keeps through a spin-out
+#define VEHICLE_HANDBRAKE_MPH 12 //slowest a vehicle can be going for the handbrake to throw its tail out. Slower, it just stops
+#define VEHICLE_HANDBRAKE_STOP 0.5 //share of its speed a vehicle keeps when the handbrake is pulled with the wheel straight
+#define VEHICLE_DRIFT_TILES 3 //tiles a handbrake turn lasts
+#define VEHICLE_DRIFT_YAW 1.8 //how much further the nose swings per tile in a drift, before slippery ground adds to it
+#define VEHICLE_DRIFT_SCRUB 0.03 //share of its speed a drifting vehicle sheds per tile: most of it is kept
+#define VEHICLE_DRIFT_WEAR 4 //tyre wear, in moves' worth, per tile of drift
+#define VEHICLE_DRIFT_HEAVY_AGILITY 0.9 //a vehicle with less steer_agility than this can't hold a drift above the heavy speed
+#define VEHICLE_DRIFT_HEAVY_MPH 30
+#define VEHICLE_JUKE_MPH 25 //slowest a double tap of left or right swerves a vehicle a tile sideways
+#define VEHICLE_JUKE_WINDOW 3 //deciseconds within which a second tap of the same steering key counts as a double tap
+#define VEHICLE_JUKE_COOLDOWN 10 //deciseconds before the next swerve
+#define VEHICLE_JUKE_SCRUB 0.12 //share of its speed a swerve costs
+#define VEHICLE_JUKE_ROLL_MPH 60 //a swerve above this speed times the vehicle's agility spins it out. Slippery ground lowers it
+#define VEHICLE_SKID_COOLDOWN 8 //deciseconds between skid noises and smoke puffs
 #define VEHICLE_STEER_WIND 50 //degrees per second the driver turns the road wheels while a steering key is held
 #define VEHICLE_STEER_RETURN 100 //degrees per second the wheels straighten themselves once the driver lets go
 #define VEHICLE_STEER_HOLD 1.5 //deciseconds a left or right key counts as still held after it was last pressed

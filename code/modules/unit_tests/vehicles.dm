@@ -1642,7 +1642,7 @@
 
 /// A crash hurts the vehicle and those aboard by how fast it was going, a seatbelt takes most of it and keeps them in, and
 /// those with none on are thrown out at speed
-/datum/unit_test/modular_vehicle_crash/Run()
+/datum/unit_test/modular_vehicle_collision/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
@@ -2085,3 +2085,173 @@
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.push_along(first, SOUTH) && car.y == here.y, "A vehicle could not be pushed back the way it came")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle backwards turned it round")
+
+/// Winds a test car's wheels onto an angle without any time passing
+/datum/unit_test/proc/set_car_wheel(obj/vehicle/sealed/modular/car, angle)
+	car.wheel_angle = angle
+	car.steer_time = world.time
+	car.steer_hold = 0
+
+/// Tyres have only so much grip: asking for more than that at speed, or on soft ground, scrubs speed and wears them, and
+/// asking for far too much spins the vehicle out
+/datum/unit_test/modular_vehicle_grip/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	car.setDir(NORTH)
+
+	set_car_speed(car, 3.3)
+	set_car_wheel(car, 20)
+	TEST_ASSERT_EQUAL(car.get_grip_shortfall(20), 0, "A gentle bend at 30 mph asked for more grip than good tyres have")
+	TEST_ASSERT_EQUAL(car.get_slide_yaw_factor(20), 1, "Tyres with grip to spare lost some of the turn")
+
+	set_car_speed(car, 1.4)
+	var/shortfall = car.get_grip_shortfall(car.get_steer_lock())
+	TEST_ASSERT(shortfall > 0, "Full lock at 70 mph asked for no more grip than there is")
+	TEST_ASSERT(car.get_slide_yaw_factor(car.get_steer_lock()) < 1, "Tyres out of grip still turned the nose all the way")
+	var/mph = car.get_speed_mph()
+	set_car_wheel(car, car.get_steer_lock())
+	car.skid_step()
+	TEST_ASSERT(car.speed_frac < 1, "Understeering at 70 mph did not scrub any speed")
+	TEST_ASSERT(car.spin_until <= world.time, "A moderate overreach already spun the vehicle")
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		TEST_ASSERT(wheel.wear > 0, "Sliding did not wear a tyre")
+		wheel.wear = 0
+	TEST_ASSERT(mph > 60, "The speed for the test was too low")
+
+	// Worse ground gives the tyres less to hold with
+	set_car_speed(car, 2)
+	TEST_ASSERT_EQUAL(car.get_grip_shortfall(20), 0, "A bend at 50 mph asked for more grip than good tyres have on a dry road")
+	var/turf/open/ground = here
+	var/old_slowdown = ground.slowdown
+	ground.slowdown = 3
+	var/slippery = car.get_cornering_grip()
+	TEST_ASSERT(car.get_surface_slip() > 0 && slippery < 1, "Soft ground took none of the grip away")
+	TEST_ASSERT(car.get_grip_shortfall(20) > 0, "The same bend that was fine on a dry road was fine in the mud")
+	ground.slowdown = old_slowdown
+
+	// Far too much grip asked for and the vehicle spins, out of the driver's hands for a moment
+	set_car_speed(car, 1.2)
+	set_car_wheel(car, car.get_steer_lock())
+	car.nose_angle = 0
+	var/before = car.speed_frac
+	car.skid_step()
+	TEST_ASSERT(car.spin_until > world.time, "Asking for far too much grip did not spin the vehicle out")
+	TEST_ASSERT(car.get_drive_blocker(), "The driver kept the controls through a spin")
+	TEST_ASSERT_EQUAL(abs(car.get_heading_error(car.get_nose_angle(), 0)), VEHICLE_SPIN_DEGREES, "A spin-out did not swing the nose round")
+	TEST_ASSERT(car.speed_frac < before, "A spin-out kept all its speed")
+	TEST_ASSERT_EQUAL(car.wheel_angle, 0, "The wheels were left turned after a spin-out")
+
+/// The handbrake: with the wheel turned at speed the tail swings out and most of the speed is kept; straight or slow it is
+/// a skidding stop; counter-steering catches the slide, and a heavy rig that doesn't spins out
+/datum/unit_test/modular_vehicle_drift/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(passenger, TRUE) && car.start_engine(driver), "The crew could not get going")
+	car.gear = VGEAR_DRIVE
+	car.setDir(NORTH)
+	TEST_ASSERT(!car.handbrake_input(passenger), "A passenger worked the handbrake")
+
+	// Standing still, nothing happens
+	TEST_ASSERT(car.handbrake_input(driver) && !car.drift_dir, "The handbrake started a drift at a standstill")
+
+	// Wheel straight: a skidding stop
+	set_car_speed(car, 2)
+	set_car_wheel(car, 0)
+	TEST_ASSERT(car.handbrake_input(driver) && !car.drift_dir, "The handbrake with the wheel straight started a drift")
+	TEST_ASSERT(car.speed_frac < 1 && car.speed_frac > 0, "The handbrake did not bleed off some of the speed")
+
+	// Too slow for the tail to come round
+	set_car_speed(car, 2, 0.1)
+	set_car_wheel(car, 15)
+	TEST_ASSERT(car.handbrake_input(driver) && !car.drift_dir, "A crawling vehicle drifted")
+
+	// Wheel turned at speed: a drift
+	set_car_speed(car, 2)
+	set_car_wheel(car, 15)
+	car.nose_angle = 0
+	var/yaw_normal = car.plan_steer_step()[5]
+	TEST_ASSERT(car.handbrake_input(driver), "The driver could not pull the handbrake")
+	TEST_ASSERT_EQUAL(car.drift_dir, 1, "A handbrake turn to the right did not start a drift that way")
+	TEST_ASSERT_EQUAL(car.drift_tiles_left, VEHICLE_DRIFT_TILES, "The drift was not given its length")
+	var/yaw_drift = car.plan_steer_step()[5]
+	TEST_ASSERT(yaw_drift > yaw_normal, "A drift swung the nose no further than ordinary steering")
+	set_car_speed(car, 2)
+	for(var/tile in 1 to VEHICLE_DRIFT_TILES)
+		car.drift_tick()
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "The drift did not end when its tiles ran out")
+	TEST_ASSERT(car.speed_frac > 0.8, "A drift lost most of the speed")
+	TEST_ASSERT(car.spin_until <= world.time, "A car spun out of a drift it should have held")
+	var/worn = FALSE
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		worn ||= wheel.wear > 0
+		wheel.wear = 0
+	TEST_ASSERT(worn, "A drift did not wear the tyres")
+
+	// Steering the other way catches it
+	set_car_speed(car, 2)
+	set_car_wheel(car, 15)
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir, "The second drift did not start")
+	car.steer_hold = -1
+	car.steer_hold_until = world.time + 10
+	car.drift_tick()
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "Steering into the slide did not end the drift")
+
+	// A heavy rig can't hold it
+	car.steer_hold = 0
+	car.steer_agility = VEHICLE_DRIFT_HEAVY_AGILITY - 0.2
+	set_car_speed(car, 2)
+	set_car_wheel(car, 15)
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir, "The heavy drift did not start")
+	for(var/tile in 1 to VEHICLE_DRIFT_TILES)
+		car.drift_tick()
+	TEST_ASSERT(car.spin_until > world.time, "A heavy vehicle held a drift at speed with nobody steering into it")
+
+/// A double tap of left or right at speed swerves the vehicle a tile sideways, without turning it
+/datum/unit_test/modular_vehicle_swerve/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	car.setDir(NORTH)
+	car.nose_angle = 0
+
+	// One tap, or taps of different keys, do nothing
+	set_car_speed(car, 2)
+	car.note_steer_tap(1)
+	car.note_steer_tap(-1)
+	TEST_ASSERT_EQUAL(car.x, here.x, "A single tap swerved the vehicle")
+	car.swerve_key = 0
+
+	// Too slow to swerve
+	set_car_speed(car, 8)
+	TEST_ASSERT(!car.swerve(1) && car.x == here.x, "A crawling vehicle swerved")
+
+	set_car_speed(car, 2)
+	car.note_steer_tap(1)
+	car.note_steer_tap(1)
+	TEST_ASSERT_EQUAL(car.x, here.x + 1, "A double tap to the right did not swerve the vehicle east")
+	TEST_ASSERT_EQUAL(car.y, here.y, "A swerve moved the vehicle forward or back")
+	TEST_ASSERT_EQUAL(car.dir, NORTH, "A swerve turned the vehicle")
+	TEST_ASSERT(car.speed_frac < 1 && car.speed_frac > 0, "A swerve cost no speed, or all of it")
+	TEST_ASSERT(car.spin_until <= world.time, "A swerve at a sensible speed spun the vehicle out")
+
+	// And not again straight away
+	TEST_ASSERT(!car.swerve(-1) && car.x == here.x + 1, "A second swerve came with no cooldown")
+	car.swerve_ready = 0
+	set_car_speed(car, 2)
+	TEST_ASSERT(car.swerve(-1) && car.x == here.x, "A swerve to the left did not go west")
+
+	// Too much speed for a heavy vehicle, and it spins out
+	car.swerve_ready = 0
+	car.steer_agility = 0.5
+	set_car_speed(car, 2)
+	TEST_ASSERT(car.swerve(1) && car.spin_until > world.time, "A heavy vehicle swerving at speed did not spin out")

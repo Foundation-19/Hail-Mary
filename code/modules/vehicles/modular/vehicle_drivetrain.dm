@@ -579,6 +579,7 @@
 		coast_timer = null
 	speed_frac = 0
 	pedal = 0
+	end_drift()
 	forget_steer_path()
 	align_to_tile()
 
@@ -885,13 +886,16 @@
 /obj/vehicle/sealed/modular/proc/plan_steer_step()
 	var/nose = get_nose_angle()
 	var/wheel = get_wheel_angle()
+	// In a drift the wheels are held on full lock whatever the driver's hands do
+	if(drift_dir)
+		wheel = drift_dir * max(abs(wheel), get_steer_lock())
 	var/yaw = 0
 	var/base_x = steer_err_x
 	var/base_y = steer_err_y
 	if(abs(wheel) >= VEHICLE_ALIGN_WHEEL)
 		if(isnull(steer_from))
 			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
-		yaw = get_yaw_per_tile(wheel) * (gear == VGEAR_REVERSE ? -1 : 1)
+		yaw = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (gear == VGEAR_REVERSE ? -1 : 1)
 		nose = SIMPLIFY_DEGREES(nose + yaw)
 	else
 		var/push = 0

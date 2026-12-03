@@ -160,6 +160,7 @@
 	icon = 'icons/mecha/highwayman.dmi'
 	icon_state = "highwayman"
 	max_integrity = 250
+	steer_agility = 1.2
 	armor = list("melee" = 30, "bullet" = 25, "laser" = 20, "energy" = 20, "bomb" = 40, "bio" = 0, "rad" = 100, "fire" = 100, "acid" = 100)
 	wreck_type = /obj/structure/vehicle_wreck/highwayman
 	starting_parts = list(
@@ -188,6 +189,7 @@
 	icon = 'icons/mecha/corvega.dmi'
 	icon_state = "corvega"
 	max_integrity = 280
+	steer_agility = 1.1
 	wreck_type = /obj/structure/vehicle_wreck/corvega
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,

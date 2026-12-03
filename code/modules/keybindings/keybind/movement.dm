@@ -136,6 +136,10 @@
 
 /datum/keybinding/living/hold_sprint/down(client/user)
 	var/mob/living/L = user.mob
+	// In the driver's seat the key is the handbrake
+	var/obj/vehicle/sealed/modular/car = L.loc
+	if(istype(car) && car.handbrake_input(L))
+		return TRUE
 	L.sprint_hotkey(TRUE)
 	is_down |= user
 	return TRUE
