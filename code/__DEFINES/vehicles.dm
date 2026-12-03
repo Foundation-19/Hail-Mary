@@ -89,13 +89,13 @@
 #define VEHICLE_ZERO_SIXTY_MPH 60
 #define VEHICLE_ZERO_SIXTY_MAX_REACH 0.9 //a vehicle that can't reach 60 mph is timed to this share of its top speed instead
 #define VEHICLE_LIMITER_MARGIN 1.04 //the engine's pull only dies away this far above the speed the pedal is asking for, so that speed is actually reached
-#define VEHICLE_MIN_TILE_SPEED 0.5 //slowest a moving vehicle goes, in tiles per second. A tile can't take much longer than two seconds or the vehicle stops answering the controls
+#define VEHICLE_MIN_TILE_SPEED 1 //slowest a moving vehicle goes, in tiles per second. Steering only acts once a tile, so a tile taking much over a second leaves the controls feeling dead
 #define VEHICLE_CREEP_MPH 4 //where an automatic box in gear idles along with nobody on the pedal
 #define VEHICLE_CREEP_THROTTLE 0.3 //how much pull the torque converter has at idle
 #define VEHICLE_CREEP_DELAY 5 //deciseconds after the lever goes into gear or the brake comes off before an automatic box starts to creep
 #define VEHICLE_COAST_TIME 6 //deciseconds without a move before a vehicle counts as stopped
 #define VEHICLE_STALL_GEAR_CAP 0.55 //a manual gearbox stalls if the vehicle pulls away from rest in a gear taller than this
-#define VEHICLE_SHIFT_MPH 8 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
+#define VEHICLE_SHIFT_MPH 12 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
 #define VEHICLE_OVERREV_SPEED_RATIO 1.6 //downshifting into a gear this far below the current speed over-revs the engine
 #define VEHICLE_OVERREV_WEAR 3
 #define VEHICLE_REV_TIME 10 //deciseconds an engine stays revved after the rev action
@@ -112,7 +112,7 @@
 #define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released, before the gear's pull
 #define VEHICLE_BRAKE_DECEL 8 //m/s^2 the brakes shed with the pedal stamped on
 #define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
-#define VEHICLE_KEY_GRACE 2 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go
+#define VEHICLE_KEY_GRACE 3 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go. Held keys repeat unevenly on a laggy connection, so it is more than a tick or two
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
@@ -138,21 +138,22 @@
 #define VEHICLE_DRIFT_HEAVY_AGILITY 0.9 //a vehicle with less steer_agility than this can't hold a drift above the heavy speed
 #define VEHICLE_DRIFT_HEAVY_MPH 30
 #define VEHICLE_JUKE_MPH 25 //slowest a double tap of left or right swerves a vehicle a tile sideways
-#define VEHICLE_JUKE_WINDOW 3 //deciseconds within which a second tap of the same steering key counts as a double tap
+#define VEHICLE_JUKE_WINDOW 4 //deciseconds within which a second tap of the same steering key counts as a double tap
+#define VEHICLE_JUKE_TAP_CALLS 3 //most key repeats a press can have before it is a held key rather than a tap, which a gap in a laggy connection must not turn into half of a double tap
 #define VEHICLE_JUKE_COOLDOWN 10 //deciseconds before the next swerve
 #define VEHICLE_JUKE_SCRUB 0.12 //share of its speed a swerve costs
 #define VEHICLE_JUKE_ROLL_MPH 60 //a swerve above this speed times the vehicle's agility spins it out. Slippery ground lowers it
 #define VEHICLE_SKID_COOLDOWN 8 //deciseconds between skid noises and smoke puffs
 #define VEHICLE_STEER_WIND 50 //degrees per second the driver turns the road wheels while a steering key is held
 #define VEHICLE_STEER_RETURN 100 //degrees per second the wheels straighten themselves once the driver lets go
-#define VEHICLE_STEER_HOLD 1.5 //deciseconds a left or right key counts as still held after it was last pressed
+#define VEHICLE_STEER_HOLD 2.5 //deciseconds a left or right key counts as still held after it was last pressed
 #define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
 #define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
 #define VEHICLE_ALIGN_STEP 45 //the headings a vehicle settles onto, in degrees: the eight directions the tiles run in
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
 #define VEHICLE_ALIGN_RATE 15 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
 #define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
-#define VEHICLE_FLIP_GRACE 2 //deciseconds without the key before that wait starts over
+#define VEHICLE_FLIP_GRACE 3 //deciseconds without the key before that wait starts over
 #define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
 #define VEHICLE_PUSH_WINDOW 10 //deciseconds a shove counts toward the crowd pushing together

@@ -11,7 +11,8 @@
 	/// The steering key last tapped, and when, for spotting a double tap
 	var/swerve_key = 0
 	var/swerve_time = 0
-	/// When the vehicle can next swerve
+	/// How many times the steering key now held has been seen, to tell a tap from a key held down
+	var/steer_run = 0	/// When the vehicle can next swerve
 	var/swerve_ready = 0
 	var/next_skid = 0
 
@@ -179,10 +180,15 @@
  * vehicle a tile sideways. Does nothing while the key is only being held.
  */
 /obj/vehicle/sealed/modular/proc/note_steer_tap(steer_key)
-	if(!steer_key || (steer_key == steer_hold && world.time < steer_hold_until))
+	if(!steer_key)
+		return
+	if(steer_key == steer_hold && world.time < steer_hold_until)
+		steer_run++
 		return
 	var/now = world.time
-	var/double_tap = steer_key == swerve_key && now <= swerve_time + VEHICLE_JUKE_WINDOW
+	var/was_tap = steer_run <= VEHICLE_JUKE_TAP_CALLS
+	steer_run = 1
+	var/double_tap = was_tap && steer_key == swerve_key && now <= swerve_time + VEHICLE_JUKE_WINDOW
 	swerve_key = double_tap ? 0 : steer_key
 	swerve_time = now
 	if(double_tap)

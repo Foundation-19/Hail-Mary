@@ -1412,7 +1412,7 @@
 	// The pedal sets the speed asked for, and Reverse is slower than Drive
 	car.set_gear(VGEAR_DRIVE)
 	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), max(VEHICLE_PEDAL_START, car.get_min_speed_frac()), "A first touch of the pedal did not ask for its starting speed")
-	TEST_ASSERT(car.get_creep_target() > 0 && car.get_creep_target() <= VEHICLE_PEDAL_START, "An automatic box in Drive did not idle along gently")
+	TEST_ASSERT(car.get_creep_target() > 0 && car.get_creep_target() <= max(VEHICLE_PEDAL_START, car.get_min_speed_frac()), "An automatic box in Drive did not idle along gently")
 	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), car.get_creep_target(), "Letting go of the pedal in Drive did not leave the vehicle creeping")
 	car.pedal = 1
 	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 1, "A pedal on the floor did not ask for full speed")
@@ -2224,6 +2224,40 @@
 	for(var/tile in 1 to VEHICLE_DRIFT_TILES)
 		car.drift_tick()
 	TEST_ASSERT(car.spin_until > world.time, "A heavy vehicle held a drift at speed with nobody steering into it")
+
+/// A key pressed while the vehicle is still in the middle of a tile isn't used up, and a gap in a held key isn't a double tap
+/datum/unit_test/modular_vehicle_steer_latency/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not pull away")
+	// A tap that lands while the tile is still being driven waits for the next one, instead of being thrown away
+	TEST_ASSERT(!car.vehicle_move(NORTHEAST), "The vehicle took a step before its tile was up")
+	TEST_ASSERT(isnull(car.steer_from) && !car.steer_notched, "A tap that came mid tile was used up without a step")
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not turn on the next tile")
+	TEST_ASSERT(car.nose_angle > 0, "A tap that came mid tile did not turn the vehicle on the next tile")
+
+	// A held key that lapses for a moment is not a second tap
+	car.swerve_key = 0
+	car.steer_hold = 0
+	car.steer_run = 0
+	car.swerve_ready = 0
+	set_car_speed(car, 2)
+	var/start_x = car.x
+	car.note_steer_tap(1)
+	car.hold_wheel(1)
+	for(var/repeat in 1 to 6)
+		car.note_steer_tap(1)
+	car.steer_hold_until = world.time - 1
+	car.note_steer_tap(1)
+	TEST_ASSERT_EQUAL(car.x, start_x, "A gap in a held key swerved the vehicle")
 
 /// A double tap of left or right at speed swerves the vehicle a tile sideways, without turning it
 /datum/unit_test/modular_vehicle_swerve/Run()

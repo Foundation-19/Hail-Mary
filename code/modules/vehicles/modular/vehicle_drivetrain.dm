@@ -219,7 +219,7 @@
  *
  * A tile is a known distance, so the speed at its end follows from the one at its start as v^2 = u^2 + 2as. The pull
  * comes from the pedal, the gear, the revs and the grip, and fades as the speed reaches the one the pedal is asking for.
- * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal of a pickup is about 8 mph for the first tile.
+ * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal of a pickup is about 10 mph for the first tile.
  */
 /obj/vehicle/sealed/modular/proc/get_next_speed_frac(pedal_down = TRUE)
 	var/target = get_speed_target(pedal_down)

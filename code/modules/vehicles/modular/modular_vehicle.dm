@@ -1034,6 +1034,9 @@
 	var/pedal_down = !inertia_step && !cruise_speed
 	var/turn_angle = 0
 	var/list/steer
+	var/saved_from = steer_from
+	var/saved_notched = steer_notched
+	var/top_delay = movedelay
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
@@ -1049,26 +1052,31 @@
 				return FALSE
 		if(lastmove + movedelay > world.time)
 			return FALSE
-		steer = plan_steer_step()
-		direction = steer[1]
-		turn_angle = steer[5]
-	var/turf/destination = get_step(src, direction)
-	var/top_delay = movedelay
 	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
 	var/step_delay = begin_drive_step(get_driver(), top_delay, next_frac)
 	if(!step_delay)
 		return FALSE
+	if(steered)
+		// The step can't be made before this one's time is up. Planning it earlier would use up a tap on the key for nothing
+		if(lastmove + step_delay > world.time)
+			return FALSE
+		steer = plan_steer_step()
+		direction = steer[1]
+		turn_angle = steer[5]
+	var/turf/destination = get_step(src, direction)
 	movedelay = step_delay
 	var/drag = get_terrain_drag(destination)
 	if(drag > 1 && lastmove + movedelay * drag > world.time)
 		if(lastmove + movedelay <= world.time)
 			warn_bogged_down(destination)
 		movedelay = top_delay
+		steer_from = saved_from
+		steer_notched = saved_notched
 		return FALSE
 	var/last_attempt = lastmove
 	plowed = FALSE
-	// Slide across the tile in just the time the step takes, or the vehicle lurches along at launch and crawls at speed
-	set_glide_size(DELAY_TO_GLIDE_SIZE(step_delay * ((direction & (direction - 1)) ? SQRT_2 : 1)))
+	// Slide across the tile in just the time the step takes, rounded up to the server's ticks as the step can't come any sooner, or the vehicle jerks along a tile at a time
+	set_glide_size(DELAY_TO_GLIDE_SIZE(CEILING(step_delay, world.tick_lag) * ((direction & (direction - 1)) ? SQRT_2 : 1)))
 	. = ..()
 	if(movedelay == step_delay)
 		movedelay = top_delay
