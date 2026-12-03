@@ -1200,7 +1200,7 @@
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
 	if(!driver_amount())
-		park_unattended()
+		park_unattended(M)
 
 //Crewed mounts
 

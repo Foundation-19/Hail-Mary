@@ -1465,6 +1465,16 @@
 	car.mob_exit(driver, TRUE)
 	TEST_ASSERT(car.engine_on && car.gear == VGEAR_PARK, "The driver leaving did not park the vehicle with the engine idling")
 
+	// Neutral is left alone so the vehicle can be pushed, and a manual box stays in its gear
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.set_gear(VGEAR_NEUTRAL, driver), "The driver could not climb back in and shift to Neutral")
+	car.mob_exit(driver, TRUE)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_NEUTRAL, "Leaving a vehicle in Neutral put it in Park")
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.toggle_manual(driver) && car.set_manual_gear(1, driver), "The driver could not take a manual box into first")
+	car.mob_exit(driver, TRUE)
+	TEST_ASSERT(car.gear == VGEAR_DRIVE && car.manual_gear == 1, "Leaving a manual box in gear changed its gear")
+	car.manual_mode = FALSE
+	car.gear = VGEAR_PARK
+
 	var/obj/vehicle/sealed/modular/car/pickup/pickup = allocate(/obj/vehicle/sealed/modular/car/pickup, here)
 	TEST_ASSERT(pickup.has_transmission, "A pickup has no gearbox")
 	var/obj/vehicle/sealed/modular/vertibird/bird = allocate(/obj/vehicle/sealed/modular/vertibird, here)

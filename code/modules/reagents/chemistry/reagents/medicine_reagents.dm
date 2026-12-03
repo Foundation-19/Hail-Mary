@@ -3004,7 +3004,7 @@ GLOBAL_LIST_INIT(chem_depressants, typecacheof(list(/datum/reagent/medicine/medx
 	metabolization_rate = 0.25 * REAGENTS_METABOLISM
 	taste_description = "deliciousness"
 	overdose_threshold = 30
-	color = "##DBCE18"
+	color = "#DBCE18"
 	ghoulfriendly = TRUE
 
 /datum/reagent/medicine/gaia/on_mob_life(mob/living/carbon/M)

@@ -308,12 +308,20 @@
 	settle_rpm()
 	return clamp(round(rpm), VEHICLE_IDLE_RPM, VEHICLE_REDLINE_RPM)
 
-/// With nobody at the wheel the lever drops into Park, or into Neutral to roll to a stop if the vehicle is going too fast for that. The engine is left idling.
-/obj/vehicle/sealed/modular/proc/park_unattended()
+/**
+ * With nobody at the wheel the lever is left as the driver had it, the way a real gearbox is: Neutral stays Neutral so
+ * the vehicle can be pushed, and a manual box stays in its gear. Only an automatic left in Drive or Reverse goes into Park,
+ * or into Neutral to roll to a stop if it is going too fast for that. The engine is left idling.
+ */
+/obj/vehicle/sealed/modular/proc/park_unattended(mob/user)
 	cancel_cruise()
 	pedal = 0
 	if(!has_transmission)
 		speed_frac = 0
+		return
+	if(gear == VGEAR_PARK || gear == VGEAR_NEUTRAL || manual_mode)
+		if(user && gear == VGEAR_NEUTRAL)
+			to_chat(user, span_notice("You leave [src] in Neutral."))
 		return
 	if(get_speed_mph() > VEHICLE_SHIFT_MPH)
 		gear = VGEAR_NEUTRAL
