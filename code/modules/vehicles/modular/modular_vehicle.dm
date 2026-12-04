@@ -970,6 +970,8 @@
 	rpm = 0
 	rpm_time = 0
 	pedal = 0
+	shift_until = 0
+	silence_engine_noise()
 	cancel_cruise()
 	update_processing()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STOPPED)

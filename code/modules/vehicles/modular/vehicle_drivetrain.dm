@@ -9,7 +9,8 @@
  * and each tile's speed comes from the one before it by v^2 = u^2 + 2as, so a vehicle takes its time getting up to speed:
  * about 11 seconds from 0 to 60 mph for a pickup, under 6 for a highwayman. A tile a second is 10 mph. The pedal is progressive,
  * like a throttle in a low gear: a light touch asks for a crawl of about 5 mph (the slowest a vehicle goes, a tile every two
- * seconds) and a driver feathers it up from there, the speed it asks for growing with the square of the travel. Let go and the
+ * seconds) and a driver feathers it up from there, the speed it asks for growing with the square of the travel. Going back
+ * on the pedal while rolling picks up at the speed the vehicle is doing. Let go and the
  * vehicle keeps rolling on its own momentum: rolling resistance, the air and, in gear, the engine drag it down, in Neutral
  * it coasts, and the brake key stops it quicker. An automatic box in Drive or Reverse with nobody on the pedal or the
  * brake idles along at a few mph, as a torque converter does. Cruise control holds a speed with no key held.
@@ -28,9 +29,16 @@
  * the tail the way the wheels point.
  *
  * Automatic boxes pick their own gear, and a driver needs no lever for the everyday things: either pedal moves a
- * vehicle in Park into Drive or Reverse, and holding the brake once stopped swaps between Drive and Reverse. Manual boxes
- * leave it all to the driver, can stall if they pull away in a tall gear, and are punished for dropping into a gear far
- * too low for the speed.
+ * vehicle in Park into Drive or Reverse, and holding the brake once stopped swaps between Drive and Reverse. The box
+ * shifts by the revs and the pedal like a real one: a light foot changes up early and settles into top gear to cruise,
+ * a heavy one holds each gear near the redline, flooring it in a tall gear kicks it down one, and letting off it changes
+ * down quietly as the vehicle slows, without flaring the revs. It holds each gear a moment after changing, so it never
+ * hunts between two. A change takes a moment, the drive easing off while it goes in and the revs dropping to the new gear's.
+ * The revs follow the road speed through the gear, and the engine's drag on the wheels grows with them.
+ *
+ * Manual boxes leave it all to the driver. The clutch is in for a moment each change, with no drive at all. They can
+ * stall if they pull away in a tall gear, lug and pull weakly in a gear too tall for the speed, and are punished for
+ * dropping into a gear that would spin the engine past its redline.
  *
  * Draft animals and aircraft have no gearbox: set has_transmission to FALSE and none of this applies.
  */
@@ -41,6 +49,13 @@
 	/// Manual boxes leave the choice of gear to the driver
 	var/manual_mode = FALSE
 	var/manual_gear = 1
+	/// The gear an automatic box is holding. It changes up and down by revs and pedal, one gear at a time, and holds each a moment so it never hunts
+	var/auto_gear = 1
+	/// When the box last changed gear, and until when that change is still going in
+	var/shift_time = -1000
+	var/shift_until = 0
+	/// Whether the change going in is a manual one, with the clutch in and no drive at all
+	var/shift_clutch = FALSE
 	/// Share of the top speed each forward gear can reach, lowest gear first
 	var/list/gear_caps = list(0.25, 0.5, 0.75, 1)
 	/// How hard each forward gear pulls, lowest first: short gears accelerate and drag the vehicle down harder, tall ones are lazy
@@ -107,6 +122,12 @@
 	var/held_dir = 0
 	var/held_time = 0
 	var/next_engine_noise = 0
+	/// The two sound channels the engine's clips take turns on, so the one playing can be retuned to the revs
+	var/list/engine_channels
+	var/engine_channel_index = 0
+	/// The pitch and volume the engine's clips were last played or retuned at
+	var/engine_frequency = 0
+	var/engine_volume = 0
 	var/next_reverse_beep = 0
 
 /// The share of its top speed the vehicle is doing right now. A vehicle that nothing is moving any more counts as stopped.
@@ -150,9 +171,11 @@
 	return ramp * accel_scale / (VEHICLE_ZERO_SIXTY_FACTOR * movedelay)
 
 /// How far down the pedal goes with the next tile of driving. It opens with time, not distance: a driver who keeps asking for power puts the pedal down a little more each second.
+/// A driver who goes back on the pedal while rolling picks up where the speed already is, rather than asking for a crawl and slowing until the pedal catches up.
 /obj/vehicle/sealed/modular/proc/get_pedal_after_step()
 	if(pedal < VEHICLE_PEDAL_START)
-		return VEHICLE_PEDAL_START
+		var/cap = gear == VGEAR_REVERSE ? get_reverse_cap() : get_forward_cap()
+		return max(VEHICLE_PEDAL_START, min(1, sqrt(get_speed_fraction() / max(cap, 0.01))))
 	var/seconds = clamp((world.time - last_drive_time) * 0.1, 0, VEHICLE_PEDAL_MAX_DT)
 	return min(1, pedal + VEHICLE_PEDAL_RISE * seconds)
 
@@ -227,7 +250,11 @@
 	var/speed = get_speed_fraction()
 	var/loss = VEHICLE_ROLL_DRAG * clamp(300 / max(total_mass, 1), 0.5, 1.5) + VEHICLE_AERO_DRAG * speed * speed
 	if(engine_on && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
-		loss += VEHICLE_ENGINE_BRAKE * get_gear_pull()
+		// An engine drags harder the faster it is spun, and a torque converter only passes some of that on
+		var/engine_brake = VEHICLE_ENGINE_BRAKE * get_gear_pull() * get_rpm() / VEHICLE_REDLINE_RPM
+		if(!manual_mode)
+			engine_brake *= VEHICLE_CONVERTER_BRAKE
+		loss += engine_brake
 	var/braking = world.time < brake_until
 	if(braking || !driver_amount())
 		var/turf/ground = get_turf(src)
@@ -240,14 +267,24 @@
  * A tile is a known distance, so the speed at its end follows from the one at its start as v^2 = u^2 + 2as. The pull
  * comes from the pedal, the gear, the revs and the grip, and fades as the speed reaches the one the pedal is asking for.
  * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal is a walking-pace crawl of about 5 mph for the first tile.
+ * An automatic box picks its gear for the tile first. While a gear is going in the drive eases off, or stops altogether
+ * with a manual's clutch in, for the share of the tile the change takes. A manual box in too tall a gear lugs and pulls weakly.
  */
 /obj/vehicle/sealed/modular/proc/get_next_speed_frac(pedal_down = TRUE)
+	update_auto_gear()
 	var/target = get_speed_target(pedal_down)
 	var/current = get_speed_fraction()
 	if(target > current)
 		var/throttle = pedal_down ? clamp(get_pedal_after_step(), 0, 1) ** VEHICLE_THROTTLE_CURVE : (cruise_speed ? 0.6 : VEHICLE_CREEP_THROTTLE)
 		var/ratio = current / (target * VEHICLE_LIMITER_MARGIN)
 		var/pull = accel_rate * get_gear_pull() * get_torque_factor() * throttle * (0.25 + 0.75 * get_drive_traction()) * max(0, 1 - ratio * ratio)
+		if(manual_mode && current > 0 && gear == VGEAR_DRIVE)
+			pull *= clamp(get_wheel_rpm() / VEHICLE_LUG_RPM, VEHICLE_LUG_MIN, 1)
+		var/shift_left = shift_until - world.time
+		if(shift_left > 0)
+			var/tile_time = movedelay / max(current, get_min_speed_frac())
+			var/kept = shift_clutch ? 0 : VEHICLE_SHIFT_PULL
+			pull *= 1 - (1 - kept) * min(1, shift_left / tile_time)
 		var/new_speed = max(sqrt(current * current + 0.2 * movedelay * pull), get_min_speed_frac())
 		if(new_speed >= target * 0.985)
 			return target
@@ -255,19 +292,87 @@
 	var/squared = current * current - get_decel() * movedelay * movedelay / (50 * VEHICLE_METERS_PER_TILE)
 	return max(target, sqrt(max(0, squared)))
 
-/// The gear an automatic box would be in at this speed
-/obj/vehicle/sealed/modular/proc/get_auto_gear()
+/// The revs the wheels would turn the engine at through a gear at a speed share. They are in proportion to the road
+/// speed, so a gear too tall for the speed would take the engine below idle, and one too low for it past the redline.
+/obj/vehicle/sealed/modular/proc/get_wheel_rpm(number, speed)
+	if(isnull(number))
+		number = get_gear_number()
+	if(isnull(speed))
+		speed = get_speed_fraction()
+	var/cap = gear == VGEAR_REVERSE ? get_reverse_cap() : (number ? gear_caps[number] : 0)
+	if(cap <= 0)
+		return 0
+	. = VEHICLE_GEAR_TOP_RPM * speed / cap
+	if(gear != VGEAR_REVERSE && number == length(gear_caps))
+		. /= VEHICLE_TOP_GEAR_RPM_RELIEF
+
+/// The revs an automatic changes up at for a pedal this far down: early and gentle with a light foot, late with a heavy one
+/obj/vehicle/sealed/modular/proc/get_upshift_rpm(amount)
+	amount = clamp(isnull(amount) ? pedal : amount, 0, 1)
+	return VEHICLE_UPSHIFT_RPM_LIGHT + (VEHICLE_UPSHIFT_RPM_FULL - VEHICLE_UPSHIFT_RPM_LIGHT) * amount * amount
+
+/// The revs an automatic changes down at for a pedal this far down. Low with the pedal up, so it drops gears without
+/// flaring the revs as it slows. Higher with the pedal down, so flooring it at a low speed in a tall gear kicks it down.
+/obj/vehicle/sealed/modular/proc/get_downshift_rpm(amount)
+	amount = clamp(isnull(amount) ? pedal : amount, 0, 1)
+	return VEHICLE_DOWNSHIFT_RPM_LIGHT + (VEHICLE_DOWNSHIFT_RPM_FULL - VEHICLE_DOWNSHIFT_RPM_LIGHT) * amount * amount
+
+/// The gear an automatic would settle in at this speed and pedal: the lowest one that isn't revving past its upshift point
+/obj/vehicle/sealed/modular/proc/get_natural_gear(amount)
 	var/speed = get_speed_fraction()
+	var/limit = get_upshift_rpm(amount)
 	for(var/index in 1 to length(gear_caps))
-		if(gear_caps[index] * VEHICLE_AUTO_SHIFT_POINT >= speed)
+		if(get_wheel_rpm(index, speed) <= limit)
 			return index
 	return length(gear_caps)
+
+/**
+ * An automatic box picks its gear for the next tile from the revs and the pedal, the way a real one does.
+ *
+ * It changes up once the revs pass the upshift point for the pedal and down once they fall below the downshift point,
+ * one gear at a time, and holds a gear for VEHICLE_SHIFT_SETTLE after a change. The downshift point is always under
+ * half the upshift point, and with the stock ratios a change moves the revs by no more than a factor of two, so the gear
+ * a change lands in is never one it wants straight out of again: the box can't hunt between two gears however the speed
+ * wavers through turns and rough ground. It only skips the wait to change up if the engine is about to hit the redline.
+ */
+/obj/vehicle/sealed/modular/proc/update_auto_gear()
+	if(!has_transmission || manual_mode || gear != VGEAR_DRIVE)
+		return
+	var/speed = get_speed_fraction()
+	var/top = length(gear_caps)
+	if(speed <= 0)
+		auto_gear = 1
+		return
+	auto_gear = clamp(auto_gear, 1, top)
+	var/revs = get_wheel_rpm(auto_gear, speed)
+	var/forced = auto_gear < top && revs > VEHICLE_REDLINE_RPM * VEHICLE_FORCED_UPSHIFT
+	if(!forced && world.time < shift_time + VEHICLE_SHIFT_SETTLE)
+		return
+	if(auto_gear < top && (forced || revs > get_upshift_rpm()))
+		auto_gear++
+		begin_shift()
+	else if(auto_gear > 1 && revs < get_downshift_rpm())
+		auto_gear--
+		begin_shift()
+
+/// A gear is going in: the drive eases off, or with a manual's clutch in stops, for a moment, and the revs swing to the new gear's
+/obj/vehicle/sealed/modular/proc/begin_shift(clutch = FALSE)
+	shift_time = world.time
+	shift_clutch = clutch
+	if(get_speed_fraction() > 0)
+		shift_until = world.time + (clutch ? VEHICLE_CLUTCH_TIME : VEHICLE_SHIFT_TIME)
+	else
+		shift_until = 0
+
+/// Whether a change of gear is still going in
+/obj/vehicle/sealed/modular/proc/is_shifting()
+	return world.time < shift_until
 
 /// The gear number a driving vehicle is in, or 0 for anything else
 /obj/vehicle/sealed/modular/proc/get_gear_number()
 	if(gear != VGEAR_DRIVE)
 		return 0
-	return manual_mode ? manual_gear : get_auto_gear()
+	return manual_mode ? manual_gear : clamp(auto_gear, 1, length(gear_caps))
 
 /// Top speed share of the gear the vehicle is in
 /obj/vehicle/sealed/modular/proc/get_gear_cap()
@@ -295,31 +400,38 @@
 			return "R"
 		if(VGEAR_NEUTRAL)
 			return "N"
-	return manual_mode ? "[manual_gear]" : "D[get_auto_gear()]"
+	return manual_mode ? "[manual_gear]" : "D[get_gear_number()]"
 
-/// The revs the engine is being pulled toward: the wheels turn it in gear, the pedal opens it up, and a rev holds it high
+/**
+ * The revs the engine is being pulled toward. In gear the wheels turn it in proportion to the road speed. An automatic's
+ * torque converter lets the pedal rev it up ahead of slow wheels. A manual's driver slips the clutch to pull away, but
+ * once the clutch is out a gear too tall for the speed drags the revs down and lugs the engine. A rev holds it high.
+ */
 /obj/vehicle/sealed/modular/proc/get_target_rpm()
 	var/target = VEHICLE_IDLE_RPM
-	var/speed = get_speed_fraction()
-	if(has_transmission && speed > 0 && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
-		var/load = speed / get_gear_cap()
-		if(gear == VGEAR_DRIVE && get_gear_number() == length(gear_caps))
-			load /= VEHICLE_TOP_GEAR_RPM_RELIEF
-		target += (VEHICLE_REDLINE_RPM * 0.92 - VEHICLE_IDLE_RPM) * load
-	target = max(target, VEHICLE_IDLE_RPM + (VEHICLE_REDLINE_RPM * 0.55 - VEHICLE_IDLE_RPM) * pedal)
+	var/wheel_rpm = 0
+	if(has_transmission && get_speed_fraction() > 0 && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE))
+		wheel_rpm = get_wheel_rpm()
+		target = max(target, wheel_rpm)
+	if(!manual_mode)
+		target = max(target, VEHICLE_IDLE_RPM + (VEHICLE_REDLINE_RPM * VEHICLE_CONVERTER_RPM - VEHICLE_IDLE_RPM) * pedal)
+	else if(wheel_rpm < VEHICLE_IDLE_RPM)
+		target = max(target, VEHICLE_IDLE_RPM + (VEHICLE_REDLINE_RPM * VEHICLE_CLUTCH_SLIP_RPM - VEHICLE_IDLE_RPM) * pedal)
 	if(world.time < rev_until)
 		target = max(target, VEHICLE_REDLINE_RPM * 0.75)
 	return clamp(target, VEHICLE_IDLE_RPM, VEHICLE_REDLINE_RPM)
 
-/// Lets the revs catch up with the time that has passed. They climb fast and drop slower, like a flywheel.
+/// Lets the revs catch up with the time that has passed. They climb fast and drop slower, like a flywheel, and swing
+/// quickly to the new gear's while one goes in.
 /obj/vehicle/sealed/modular/proc/settle_rpm()
 	var/seconds = rpm_time ? clamp((world.time - rpm_time) * 0.1, 0, 2) : 2
 	rpm_time = world.time
 	var/target = get_target_rpm()
+	var/shifting = is_shifting()
 	if(rpm < target)
-		rpm = min(target, rpm + VEHICLE_RPM_RISE * seconds)
+		rpm = min(target, rpm + (shifting ? VEHICLE_RPM_SHIFT : VEHICLE_RPM_RISE) * seconds)
 	else
-		rpm = max(target, rpm - VEHICLE_RPM_FALL * seconds)
+		rpm = max(target, rpm - (shifting ? VEHICLE_RPM_SHIFT : VEHICLE_RPM_FALL) * seconds)
 
 /// Engine revs per minute: nothing when off, idling in Park or Neutral, climbing with the pedal and with speed through each gear
 /obj/vehicle/sealed/modular/proc/get_rpm()
@@ -400,7 +512,10 @@
 	centre_wheel()
 	gear = new_gear
 	if(new_gear == VGEAR_DRIVE)
-		manual_gear = get_auto_gear()
+		// Put into Drive on the move, the box picks up in the gear that suits the speed rather than first
+		auto_gear = get_natural_gear()
+		manual_gear = auto_gear
+		begin_shift(manual_mode)
 	if(new_gear == VGEAR_DRIVE || new_gear == VGEAR_REVERSE)
 		addtimer(CALLBACK(src, PROC_REF(start_creep)), VEHICLE_CREEP_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
 	if(!silent)
@@ -420,8 +535,9 @@
 	if(!set_gear(VGEAR_DRIVE, user, TRUE) && gear != VGEAR_DRIVE)
 		return FALSE
 	cancel_cruise(user)
-	var/over_revved = speed > gear_caps[number] * VEHICLE_OVERREV_SPEED_RATIO
+	var/over_revved = speed > 0 && get_wheel_rpm(number, speed) > VEHICLE_REDLINE_RPM * VEHICLE_OVERREV_RPM_RATIO
 	manual_gear = number
+	begin_shift(TRUE)
 	playsound(src, 'sound/machines/click.ogg', 30, TRUE)
 	if(user)
 		to_chat(user, span_notice("You shift into [get_gear_name()]."))
@@ -466,8 +582,11 @@
 		return FALSE
 	manual_mode = !manual_mode
 	cancel_cruise(user)
-	if(manual_mode && gear == VGEAR_DRIVE)
-		manual_gear = get_auto_gear()
+	if(gear == VGEAR_DRIVE)
+		if(manual_mode)
+			manual_gear = clamp(auto_gear, 1, length(gear_caps))
+		else
+			auto_gear = manual_gear
 	playsound(src, 'sound/machines/click.ogg', 30, TRUE)
 	if(user)
 		to_chat(user, span_notice("The gearbox is now [manual_mode ? "manual. Pull away in a low gear or it will stall" : "automatic"]."))
@@ -609,6 +728,8 @@
 	speed_frac = 0
 	pedal = 0
 	held_dir = 0
+	auto_gear = 1
+	shift_until = 0
 	end_drift()
 	forget_steer_path()
 	align_to_tile()
@@ -798,20 +919,103 @@
 
 //Sound and shaking
 
-/// Plays the engine, at a pitch and volume that follow the revs. Each clip is queued to follow the last, so it sounds continuous.
+/**
+ * Plays the engine, at a pitch and volume that follow the revs. Each clip is queued to follow the last so it sounds
+ * continuous. The clips take turns on two channels the vehicle keeps for itself, so between clips the one playing can
+ * be retuned whenever the revs move: a shift is heard as the note dropping, not several seconds later.
+ */
 /obj/vehicle/sealed/modular/proc/engine_noise(forced = FALSE)
-	if(!engine_on || (!forced && world.time + 10 < next_engine_noise))
+	if(!engine_on)
 		return
-	var/list/engines = get_functional_engines()
-	if(!length(engines))
+	var/datum/vehicle_part/engine/lead_engine = get_engine_voice()
+	if(!lead_engine)
 		return
-	var/datum/vehicle_part/engine/lead_engine = engines[1]
-	if(!lead_engine.idle_sound)
+	if(!forced && world.time + 10 < next_engine_noise)
+		retune_engine_noise()
 		return
 	var/rev_ratio = get_rpm() / VEHICLE_REDLINE_RPM
-	var/frequency = 0.7 + rev_ratio * 0.9
-	next_engine_noise = world.time + lead_engine.engine_sound_length / frequency
-	playsound(src, lead_engine.engine_sound, 35 + rev_ratio * 65, FALSE, frequency = frequency)
+	engine_frequency = get_engine_frequency(rev_ratio)
+	engine_volume = get_engine_volume(rev_ratio)
+	next_engine_noise = world.time + lead_engine.engine_sound_length / engine_frequency
+	playsound(src, lead_engine.engine_sound, engine_volume, FALSE, frequency = engine_frequency, channel = get_engine_channel())
+
+/// The engine the vehicle is heard by, or null if none of its working ones can be heard
+/obj/vehicle/sealed/modular/proc/get_engine_voice()
+	RETURN_TYPE(/datum/vehicle_part/engine)
+	var/list/engines = get_functional_engines()
+	if(!length(engines))
+		return null
+	var/datum/vehicle_part/engine/lead_engine = engines[1]
+	return lead_engine.idle_sound ? lead_engine : null
+
+/obj/vehicle/sealed/modular/proc/get_engine_frequency(rev_ratio)
+	return 0.7 + rev_ratio * 0.9
+
+/obj/vehicle/sealed/modular/proc/get_engine_volume(rev_ratio)
+	return 35 + rev_ratio * 65
+
+/// The next of the engine's two channels, kept for it the first time it is heard. Returns 0 if none could be had, for any free channel.
+/obj/vehicle/sealed/modular/proc/get_engine_channel()
+	if(!length(engine_channels))
+		engine_channels = list()
+		for(var/i in 1 to 2)
+			var/channel = SSsounds.reserve_sound_channel(src)
+			if(!channel)
+				break
+			engine_channels += channel
+	if(!length(engine_channels))
+		return 0
+	engine_channel_index = engine_channel_index % length(engine_channels) + 1
+	return engine_channels[engine_channel_index]
+
+/// Everyone close enough to hear the engine: as playsound() picks them, and the riders inside
+/obj/vehicle/sealed/modular/proc/get_engine_listeners(turf/source)
+	. = SSmobs.clients_by_zlevel[source.z] & hearers(SOUND_RANGE, source)
+	for(var/mob/occupant as anything in occupants)
+		. |= occupant
+	. |= SSmobs.dead_players_by_zlevel[source.z]
+
+/// Bends the clips playing to the pitch and volume of the revs now, if they have moved far enough to be heard
+/obj/vehicle/sealed/modular/proc/retune_engine_noise()
+	if(!length(engine_channels) || !engine_frequency || world.time >= next_engine_noise)
+		return
+	var/turf/source = get_turf(src)
+	if(!source)
+		return
+	var/rev_ratio = get_rpm() / VEHICLE_REDLINE_RPM
+	var/frequency = get_engine_frequency(rev_ratio)
+	if(abs(frequency - engine_frequency) < VEHICLE_ENGINE_PITCH_STEP)
+		return
+	// A clip played faster ends sooner, so the next one is queued for when this one now runs out
+	next_engine_noise = world.time + (next_engine_noise - world.time) * engine_frequency / frequency
+	engine_frequency = frequency
+	engine_volume = get_engine_volume(rev_ratio)
+	var/sound/update = sound(null)
+	update.status = SOUND_UPDATE
+	for(var/mob/listener as anything in get_engine_listeners(source))
+		if(get_dist(listener, source) > SOUND_RANGE)
+			continue
+		for(var/channel in engine_channels)
+			listener.playsound_local(source, null, engine_volume, FALSE, frequency, SOUND_FALLOFF_EXPONENT, channel, FALSE, update, SOUND_RANGE)
+
+/// Cuts the engine's clips off when it stops, rather than letting it be heard running for seconds after, and gives back its channels
+/obj/vehicle/sealed/modular/proc/silence_engine_noise()
+	next_engine_noise = 0
+	engine_frequency = 0
+	if(!length(engine_channels))
+		return
+	var/turf/source = get_turf(src)
+	if(source)
+		var/list/listeners = SSmobs.clients_by_zlevel[source.z] | SSmobs.dead_players_by_zlevel[source.z]
+		for(var/mob/occupant as anything in occupants)
+			listeners |= occupant
+		for(var/mob/listener as anything in listeners)
+			for(var/channel in engine_channels)
+				SEND_SOUND(listener, sound(null, channel = channel))
+	for(var/channel in engine_channels)
+		SSsounds.free_sound_channel(channel)
+	engine_channels = null
+	engine_channel_index = 0
 
 /// A running engine shakes the whole vehicle a little
 /obj/vehicle/sealed/modular/proc/idle_shudder()

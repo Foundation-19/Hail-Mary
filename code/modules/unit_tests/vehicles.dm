@@ -1437,14 +1437,96 @@
 	car.get_rpm()
 	TEST_ASSERT_EQUAL(car.get_rpm(), VEHICLE_IDLE_RPM, "The revs did not fall back to idle with the pedal up")
 
-	// An automatic box climbs through its gears with speed
+	// An automatic box shifts by the revs and the pedal: late with a heavy foot, early with a light one, and it kicks down
 	car.set_gear(VGEAR_DRIVE)
+	car.brake_until = 0
 	car.last_drive_time = world.time
-	car.speed_frac = 0.1
-	TEST_ASSERT_EQUAL(car.get_auto_gear(), 1, "An automatic box was not in first at a crawl")
+	car.last_drive_delay = 0
 	car.speed_frac = 0.6
-	TEST_ASSERT_EQUAL(car.get_auto_gear(), 3, "An automatic box did not climb to third")
+	car.pedal = 1
+	for(var/i in 1 to 4)
+		car.shift_time = -1000
+		car.update_auto_gear()
+	TEST_ASSERT_EQUAL(car.get_gear_number(), 3, "An automatic box with the pedal floored did not hold third")
+	car.pedal = 0
+	for(var/i in 1 to 4)
+		car.shift_time = -1000
+		car.update_auto_gear()
+	TEST_ASSERT_EQUAL(car.get_gear_number(), 4, "An automatic box with a light foot did not change up into top")
+	car.speed_frac = 0.3
+	car.pedal = 1
+	car.shift_time = -1000
+	car.update_auto_gear()
+	TEST_ASSERT_EQUAL(car.get_gear_number(), 3, "Flooring an automatic box in top at low speed did not kick it down")
+	car.speed_frac = 0.1
+	for(var/i in 1 to 4)
+		car.shift_time = -1000
+		car.update_auto_gear()
+	TEST_ASSERT_EQUAL(car.get_gear_number(), 1, "An automatic box was not in first pulling at a crawl")
+
+	// The speed wavering around a shift point through turns and rough ground doesn't make the box hunt between gears
+	car.pedal = 0.7
+	car.auto_gear = 2
+	var/changes = 0
+	for(var/i in 1 to 40)
+		car.speed_frac = i % 2 ? 0.3 : 0.37
+		var/was = car.auto_gear
+		car.shift_time = -1000
+		car.update_auto_gear()
+		if(car.auto_gear != was)
+			changes++
+	TEST_ASSERT(changes <= 1, "An automatic box hunted between gears [changes] times as the speed wavered")
+
+	// A gear going in eases the drive off, and a manual's clutch cuts it harder
+	car.speed_frac = 0.3
+	car.pedal = 1
+	car.auto_gear = 2
+	car.shift_time = world.time
+	car.shift_until = 0
+	car.rpm = 3500
+	car.rpm_time = world.time
+	var/free_gain = car.get_next_speed_frac(TRUE) ** 2 - 0.09
+	car.shift_until = world.time + VEHICLE_SHIFT_TIME
+	car.shift_clutch = FALSE
+	var/shifting_gain = car.get_next_speed_frac(TRUE) ** 2 - 0.09
+	car.shift_clutch = TRUE
+	var/clutch_gain = car.get_next_speed_frac(TRUE) ** 2 - 0.09
+	TEST_ASSERT(free_gain > 0 && shifting_gain < free_gain && clutch_gain < shifting_gain, "A gear change did not ease off the drive: [free_gain], [shifting_gain], [clutch_gain]")
+	car.shift_until = 0
+
+	// The engine drags harder the faster it spins, and a torque converter passes on less of it than a clutch
+	car.manual_mode = TRUE
+	car.manual_gear = 2
+	car.rpm = 1000
+	var/drag_low = car.get_decel()
+	car.rpm = 5000
+	var/drag_high = car.get_decel()
+	car.manual_mode = FALSE
+	var/drag_auto = car.get_decel()
+	TEST_ASSERT(drag_high > drag_low, "The engine did not drag harder at high revs")
+	TEST_ASSERT(drag_auto < drag_high, "An automatic box engine braked as hard as a manual")
+
+	// A manual box in too tall a gear for the speed lugs and pulls weakly
+	car.speed_frac = 0.15
+	car.rpm = 3000
+	car.auto_gear = 4
+	car.shift_time = world.time
+	var/auto_gain = car.get_next_speed_frac(TRUE) ** 2 - 0.0225
+	car.manual_mode = TRUE
+	car.manual_gear = 4
+	var/lug_gain = car.get_next_speed_frac(TRUE) ** 2 - 0.0225
+	TEST_ASSERT(lug_gain > 0 && lug_gain < auto_gain * 0.6, "A manual box in top gear at a crawl did not lug: [lug_gain] against [auto_gain]")
+	car.manual_mode = FALSE
+
+	// Going back on the pedal while rolling picks up at the speed the vehicle is doing rather than asking for a crawl
+	car.speed_frac = 0.49
+	car.pedal = 0
+	TEST_ASSERT(abs(car.get_pedal_after_step() - 0.7) < 0.001, "Going back on the pedal at speed asked for [car.get_pedal_after_step()] rather than the speed already held")
+	car.pedal = 0
 	car.speed_frac = 0
+	car.rpm = VEHICLE_IDLE_RPM
+	car.come_to_rest()
+	TEST_ASSERT_EQUAL(car.get_gear_number(), 1, "An automatic box did not drop back to first at a standstill")
 
 	// A manual box stalls in too tall a gear from rest, and wears the engine when dropped too low at speed
 	TEST_ASSERT(car.toggle_manual(driver), "The gearbox did not switch to manual")
@@ -1460,6 +1542,12 @@
 
 	car.engine_noise(TRUE)
 	car.idle_shudder()
+
+	// The engine keeps two channels of its own so its note can be retuned as the revs move, and gives them back when it stops
+	TEST_ASSERT_EQUAL(length(car.engine_channels), 2, "A running engine did not keep its own sound channels")
+	car.stop_engine()
+	TEST_ASSERT(!length(car.engine_channels) && !SSsounds.using_channels_by_datum[car], "A stopped engine kept its sound channels")
+	TEST_ASSERT(car.start_engine(driver), "The engine did not start again")
 
 	// With nobody at the wheel the lever drops into Park, and the engine keeps idling
 	car.set_gear(VGEAR_DRIVE)
@@ -2294,7 +2382,11 @@
 			var/next_frac = car.get_next_speed_frac(TRUE)
 			if(next_frac <= car.speed_frac)
 				break
-			elapsed += car.movedelay / next_frac
+			// The clock stands still in a test, so the gearbox's own timers are aged by the time the tile took
+			var/tile_time = car.movedelay / next_frac
+			car.shift_time -= tile_time
+			car.shift_until -= tile_time
+			elapsed += tile_time
 			car.speed_frac = next_frac
 			if(!time_to_30 && next_frac * top_mph >= 30)
 				time_to_30 = elapsed

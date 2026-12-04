@@ -105,11 +105,27 @@
 #define VEHICLE_COAST_TIME 6 //deciseconds without a move before a vehicle counts as stopped
 #define VEHICLE_STALL_GEAR_CAP 0.55 //a manual gearbox stalls if the vehicle pulls away from rest in a gear taller than this
 #define VEHICLE_SHIFT_MPH 12 //fastest a vehicle can be going and still be put in Park or swapped between Drive and Reverse
-#define VEHICLE_OVERREV_SPEED_RATIO 1.6 //downshifting into a gear this far below the current speed over-revs the engine
+#define VEHICLE_OVERREV_RPM_RATIO 1.1 //a manual downshift that would spin the engine this far past the redline over-revs it
 #define VEHICLE_OVERREV_WEAR 3
 #define VEHICLE_REV_TIME 10 //deciseconds an engine stays revved after the rev action
+#define VEHICLE_GEAR_TOP_RPM 5520 //revs the wheels turn the engine at when a gear is at its top speed, a little short of the redline
 #define VEHICLE_TOP_GEAR_RPM_RELIEF 1.45 //the top gear is an overdrive: the engine turns this much slower for the same speed
-#define VEHICLE_AUTO_SHIFT_POINT 0.85 //an automatic gearbox changes up once the vehicle passes this share of the gear's top speed
+#define VEHICLE_UPSHIFT_RPM_LIGHT 2300 //revs an automatic changes up at with the pedal up, so it settles into a tall gear to cruise
+#define VEHICLE_UPSHIFT_RPM_FULL 5200 //revs it changes up at with the pedal on the floor, near the top of the power band. Between the two it follows the square of the pedal
+#define VEHICLE_DOWNSHIFT_RPM_LIGHT 900 //revs an automatic changes down at with the pedal up, so coasting it drops gears without the revs flaring
+#define VEHICLE_DOWNSHIFT_RPM_FULL 2100 //revs it changes down at with the pedal on the floor: a kickdown. Each must stay under half its upshift revs, or the box would hunt
+#define VEHICLE_FORCED_UPSHIFT 0.97 //share of the redline at which an automatic changes up however recently it last shifted
+#define VEHICLE_SHIFT_SETTLE 10 //deciseconds an automatic holds a gear after changing before it will change again
+#define VEHICLE_SHIFT_TIME 3 //deciseconds an automatic's shift takes, the drive easing off while it does
+#define VEHICLE_SHIFT_PULL 0.4 //share of its pull an automatic keeps through a shift
+#define VEHICLE_CLUTCH_TIME 4 //deciseconds a manual shift has the clutch in, with no drive at all
+#define VEHICLE_RPM_SHIFT 9000 //rpm per second the revs swing to the new gear's while it goes in
+#define VEHICLE_CONVERTER_RPM 0.55 //share of the redline the torque converter lets an automatic rev to with the pedal down and the wheels slow
+#define VEHICLE_CLUTCH_SLIP_RPM 0.3 //share of the redline a manual's driver slips the clutch at to pull away
+#define VEHICLE_LUG_RPM 1500 //revs below which a manual box in too tall a gear lugs and pulls weakly
+#define VEHICLE_LUG_MIN 0.3 //least of its pull a lugging engine keeps
+#define VEHICLE_CONVERTER_BRAKE 0.5 //share of the engine's braking an automatic's torque converter passes on to the wheels
+#define VEHICLE_ENGINE_PITCH_STEP 0.03 //change in the engine note's pitch that is worth retuning the clip already playing for
 #define VEHICLE_DRIVER_AIM_GRACE 10 //deciseconds after a move that the driver still counts as steering with both hands
 
 //Pedal, brakes, rolling and cruise control
@@ -120,7 +136,7 @@
 #define VEHICLE_THROTTLE_CURVE 1.25 //the engine's pull is the pedal's travel to this power, so a light touch pulls away gently while a hard one still launches
 #define VEHICLE_ROLL_DRAG 1.5 //m/s^2 a vehicle sheds to rolling resistance when nothing is driving it, before its weight
 #define VEHICLE_AERO_DRAG 2.5 //m/s^2 the air takes at top speed, growing with the square of the speed
-#define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released, before the gear's pull
+#define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released at the redline, before the gear's pull. It falls with the revs
 #define VEHICLE_BRAKE_DECEL 8 //m/s^2 the brakes shed with the pedal stamped on
 #define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
 #define VEHICLE_HOLD_LATCH 3 //deciseconds after a gas key was last seen that it still counts as held when its next repeat is late
