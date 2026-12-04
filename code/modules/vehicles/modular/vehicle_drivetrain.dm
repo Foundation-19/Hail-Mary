@@ -71,13 +71,19 @@
 	var/next_ui_push = 0
 	/// Exactly where the nose points, in degrees clockwise from north. The vehicle's dir is this rounded to the nearest of the eight directions
 	var/nose_angle
+	/// The way the sprite faced and the nose angle it was last leant to, so a sprite swapped for the next facing turns on from where it was
+	var/drawn_dir
+	var/drawn_nose
 	/// How far the path actually driven has fallen behind the path the nose asked for, in tiles
 	var/steer_err_x = 0
 	var/steer_err_y = 0
-	/// The heading the nose was lined up on when the driver began a turn, or null when no turn is under way. Letting go finishes the turn on the next heading
+	/// The heading the nose was lined up on when the wheels were wound into a turn, or null when no turn is under way. Letting go finishes the turn on a heading past it
 	var/steer_from
-	/// Whether the key held now has already used up its notch
-	var/steer_notched = FALSE
+	/// The heading the nose is being brought onto with the wheels straight, or null once it is there
+	var/steer_target
+	/// The side (-1 or 1) of a steering key pressed whose notch hasn't turned the nose yet, and until when it waits for a tile to do it on
+	var/steer_tap = 0
+	var/steer_tap_until = 0
 	/// How readily this vehicle turns: long, heavy ones swing their noses round more slowly
 	var/steer_agility = 1
 	/// How quickly this vehicle gets going compared with a car of its power: heavy trucks pull away slower, 1 is the norm
@@ -651,7 +657,7 @@
 		come_to_rest()
 		return
 	update_cruise_pedal()
-	var/needed = lastmove + (movedelay / next_frac) * get_terrain_drag(get_step(src, driven ? get_latched_dir() : last_travel_dir))
+	var/needed = lastmove + get_step_time(movedelay / next_frac) * get_terrain_drag(get_step(src, driven ? get_latched_dir() : last_travel_dir))
 	if(world.time < needed)
 		schedule_coast(needed - world.time)
 		return
@@ -843,6 +849,7 @@
 		steer_err_x = 0
 		steer_err_y = 0
 		steer_from = null
+		steer_target = null
 	return nose_angle
 
 /// Whether a movement key is the brake. Keys work like a car's pedals, whichever way the vehicle faces: up is the gas
@@ -863,16 +870,30 @@
 
 /// The driver's hands on the wheel: the key they hold turns the road wheels toward that side and letting go lets them
 /// straighten. The wheels follow the keys over time rather than per tile, so they answer the same standing still or at speed.
-/obj/vehicle/sealed/modular/proc/hold_wheel(steer_key)
+/// A fresh press is also remembered as a tap, which turns the nose a notch on the next tile whenever that comes, unless
+/// can_tap is FALSE because the press did something else.
+/obj/vehicle/sealed/modular/proc/hold_wheel(steer_key, can_tap = TRUE)
 	settle_wheel()
+	if(steer_key && can_tap && (steer_key != steer_hold || world.time >= steer_hold_until))
+		steer_tap = steer_key
+		steer_tap_until = world.time + VEHICLE_STEER_TAP_MEMORY
 	steer_hold = steer_key
 	steer_hold_until = world.time + VEHICLE_STEER_HOLD
 	push_driver_ui()
 
 /// How far the road wheels can be turned either way at the speed the vehicle is doing: a car at 50 mph has half the lock
-/// it has parked, because a wheel wound further than that would only skid
-/obj/vehicle/sealed/modular/proc/get_steer_lock()
+/// it has parked. The driver's hands keep within this; only something else can leave the wheels wound further.
+/obj/vehicle/sealed/modular/proc/get_wheel_limit()
 	return max(VEHICLE_STEER_MIN_ANGLE, VEHICLE_STEER_MAX_ANGLE * (0.6 + 0.4 * get_steer_lock_factor()) / (1 + get_speed_mph() / VEHICLE_STEER_LOCK_MPH))
+
+/// How far the driver winds the road wheels at the speed the vehicle is doing: the full lock it has, but at speed no
+/// further than the tyres have grip for, as more would only make the nose turn less and the vehicle skid
+/obj/vehicle/sealed/modular/proc/get_steer_lock()
+	var/lock = get_wheel_limit()
+	var/speed_ratio = get_speed_mph() / VEHICLE_GRIP_MPH
+	if(speed_ratio > 0)
+		lock = min(lock, VEHICLE_STEER_MAX_ANGLE * VEHICLE_STEER_GRIP_CAP * get_cornering_grip() / (speed_ratio * speed_ratio))
+	return max(VEHICLE_STEER_MIN_ANGLE, lock)
 
 /// Brings the road wheels up to date: they turn toward the key the driver has been holding at VEHICLE_STEER_WIND degrees
 /// a second and, for as long as it wasn't held, straighten at VEHICLE_STEER_RETURN
@@ -880,15 +901,15 @@
 	var/now = world.time
 	var/elapsed = now - steer_time
 	steer_time = now
-	var/lock = get_steer_lock()
 	if(elapsed > 0)
 		var/held = steer_hold ? clamp(steer_hold_until - (now - elapsed), 0, elapsed) : 0
 		if(held > 0)
 			var/wind = VEHICLE_STEER_WIND * held * 0.1
-			wheel_angle += clamp(steer_hold * lock - wheel_angle, -wind, wind)
+			wheel_angle += clamp(steer_hold * get_steer_lock() - wheel_angle, -wind, wind)
 		var/free = VEHICLE_STEER_RETURN * (elapsed - held) * 0.1
 		wheel_angle -= clamp(wheel_angle, -free, free)
-	wheel_angle = clamp(wheel_angle, -lock, lock)
+	var/limit = get_wheel_limit()
+	wheel_angle = clamp(wheel_angle, -limit, limit)
 
 /// Where the road wheels point right now, in degrees from straight with right as positive
 /obj/vehicle/sealed/modular/proc/get_wheel_angle()
@@ -909,81 +930,119 @@
 	var/wheelbase = VEHICLE_WHEELBASE / max(steer_agility, 0.1)
 	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) / wheelbase * (0.4 + 0.6 * get_handling_traction())
 
-/// Where a nose ends up when drawn toward the nearest of the eight directions, by no more than a limit in degrees. A
-/// turn under way (steer_from) that hasn't got past the heading it started on is finished on the next one in the
-/// direction of the push, -1 or 1, instead of falling back.
-/obj/vehicle/sealed/modular/proc/get_aligned_nose(nose, limit, push = 0)
-	var/target = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
-	if(push && target == steer_from)
-		target = SIMPLIFY_DEGREES(target + push * VEHICLE_HEADING_STEP)
-	var/error = get_heading_error(target, nose)
-	if(abs(error) <= limit)
-		return SIMPLIFY_DEGREES(target)
-	return SIMPLIFY_DEGREES(nose + (error > 0 ? limit : -limit))
+/// The heading a turn let go of finishes on. Swung only a little from the heading it began on, the nose goes back to the
+/// nearest; past that it carries on the way it was going, to the next heading it hasn't swung more than
+/// VEHICLE_ALIGN_OVERSHOOT degrees past, so it never swings back far.
+/obj/vehicle/sealed/modular/proc/get_release_heading(nose)
+	var/swung = get_heading_error(nose, steer_from)
+	if(abs(swung) < VEHICLE_ALIGN_NOTCH)
+		return SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
+	var/notches = max(1, CEILING((abs(swung) - VEHICLE_ALIGN_OVERSHOOT) / VEHICLE_HEADING_STEP, 1))
+	return SIMPLIFY_DEGREES(steer_from + (swung > 0 ? notches : -notches) * VEHICLE_HEADING_STEP)
+
+/// The heading a tap toward a side (-1 or 1) sends the nose to: the next heading that way, or one further if the nose is
+/// already being brought round that way, though never more than a quarter turn off where it points
+/obj/vehicle/sealed/modular/proc/get_tap_heading(nose, target, side)
+	if(!isnull(target) && get_heading_error(target, nose) * side > 0)
+		var/further = SIMPLIFY_DEGREES(target + side * VEHICLE_HEADING_STEP)
+		return abs(get_heading_error(further, nose)) <= 2 * VEHICLE_HEADING_STEP ? further : target
+	if(nose == FLOOR(nose, VEHICLE_HEADING_STEP))
+		return SIMPLIFY_DEGREES(nose + side * VEHICLE_HEADING_STEP)
+	return SIMPLIFY_DEGREES(side > 0 ? CEILING(nose, VEHICLE_HEADING_STEP) : FLOOR(nose, VEHICLE_HEADING_STEP))
 
 /**
- * Works out where the next tile goes and how far the nose turns for it, without changing anything. Returns
- * list(direction, new nose angle, error x, error y, yaw). Once the step is made, commit_steer_step records it.
+ * Works out where the next tile goes and how far the nose turns for it. Returns list(direction, new nose angle, error x,
+ * error y, yaw). Once the step is made, commit_steer_step records it. The turn under way (steer_from, steer_target and
+ * steer_tap) is brought up to date, so vehicle_move puts those back if the step isn't made after all.
  *
- * The nose swings by the yaw the road wheels' angle gives for a tile, so the vehicle carves a smooth arc. A tile-based
- * map can't show a vehicle pointing 93 degrees, and a path that wanders off the grid is hard to keep on course, so with the
- * wheels straight (within a few degrees of play) the nose is drawn onto the nearest heading, an 8th of a turn apart, quickly
- * but not instantly, and a vehicle that comes to rest settles onto one. In Reverse the same wheel angle swings the nose
- * the other way, which is the tail going the way the wheels point. The tile is whichever of the eight directions keeps
- * the vehicle closest to the path the heading asked for.
+ * With the road wheels wound past a few degrees of play, the nose swings by the yaw their angle gives for a tile and the
+ * vehicle carves a smooth arc. A tile-based map can't show a vehicle pointing 93 degrees, and a path that wanders off the
+ * grid is hard to keep on course, so with the wheels straight the nose is brought onto one of the eight headings, as
+ * quickly as the wheels could turn it at that speed and no more than VEHICLE_ALIGN_RATE a tile. Which heading:
+ * - a tap on a steering key is a notch, the next heading that way, whenever the next tile comes;
+ * - a turn the driver let go of finishes on a heading past where it began (get_release_heading);
+ * - otherwise, the nearest.
+ * In Reverse the same wheel angle swings the nose the other way, which is the tail going the way the wheels point. The
+ * tile is whichever of the two directions either side of the heading keeps the vehicle closest to the path it asked for,
+ * a diagonal tile being the longer way across.
  */
 /obj/vehicle/sealed/modular/proc/plan_steer_step()
 	var/nose = get_nose_angle()
 	var/wheel = get_wheel_angle()
+	var/reverse = gear == VGEAR_REVERSE
 	// A wheel that grips less than the one across from it drags the vehicle toward its side
 	wheel = clamp(wheel + get_wheel_pull(), -VEHICLE_STEER_MAX_ANGLE, VEHICLE_STEER_MAX_ANGLE)
 	// In a drift the wheels are held on full lock whatever the driver's hands do
 	if(drift_dir)
-		wheel = drift_dir * max(abs(wheel), get_steer_lock())
+		wheel = drift_dir * max(abs(wheel), get_wheel_limit())
 	var/yaw = 0
 	var/base_x = steer_err_x
 	var/base_y = steer_err_y
 	if(abs(wheel) >= VEHICLE_ALIGN_WHEEL)
 		if(isnull(steer_from))
 			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
-		yaw = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (gear == VGEAR_REVERSE ? -1 : 1)
+		steer_target = null
+		yaw = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (reverse ? -1 : 1)
 		nose = SIMPLIFY_DEGREES(nose + yaw)
+		// A turn held all the way round keeps its start within reach, or how far it has swung would wrap round
+		var/swung = get_heading_error(nose, steer_from)
+		if(abs(swung) > 2 * VEHICLE_HEADING_STEP)
+			steer_from = SIMPLIFY_DEGREES(steer_from + (swung > 0 ? VEHICLE_HEADING_STEP : -VEHICLE_HEADING_STEP))
 	else
-		var/push = 0
-		var/notched = FALSE
-		// A key let go of stops counting as touched once its hold runs out, or its notch would never be cleared
-		if(!inertia_step && steer_hold && world.time <= steer_hold_until)
-			// A key just touched, with the wheels not yet wound far: the driver means to turn, so a tap is one notch
-			if(!steer_notched)
-				if(isnull(steer_from))
-					steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
-				push = steer_hold * (gear == VGEAR_REVERSE ? -1 : 1)
-				notched = TRUE
-		else
-			steer_notched = FALSE
-			if(!isnull(steer_from))
-				// Let go partway round: carry on to the next heading the way the nose was going
-				var/swung = get_heading_error(nose, steer_from)
-				if(abs(swung) >= VEHICLE_ALIGN_NOTCH)
-					push = swung > 0 ? 1 : -1
-		nose = get_aligned_nose(nose, VEHICLE_ALIGN_RATE, push)
-		// Lined up on a heading the tiles follow exactly, there is no drift left to make up and the turn is done
-		if(nose == round(nose, VEHICLE_HEADING_STEP))
+		var/target = steer_target
+		var/released = !isnull(steer_from)
+		if(released)
+			target = get_release_heading(nose)
+		if(steer_tap && world.time <= steer_tap_until)
+			var/side = reverse ? -steer_tap : steer_tap
+			var/swung = released ? get_heading_error(nose, steer_from) : 0
+			if(released && (abs(swung) < VEHICLE_ALIGN_NOTCH || swung * side > 0))
+				// The press that began the turn: however little the wheels were wound, it is at least a notch
+				var/least = SIMPLIFY_DEGREES(steer_from + side * VEHICLE_HEADING_STEP)
+				if(get_heading_error(least, target) * side > 0)
+					target = least
+			else
+				// A tap the other way as the turn is let go of stops it on the heading just passed
+				target = get_tap_heading(nose, released ? null : target, side)
+		steer_tap = 0
+		steer_from = null
+		if(isnull(target))
+			target = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
+		// No quicker than the wheels could swing it, or a heavy vehicle at speed would snap round a corner it couldn't make
+		var/limit = min(VEHICLE_ALIGN_RATE, get_yaw_per_tile(get_steer_lock()))
+		var/error = get_heading_error(target, nose)
+		if(abs(error) <= limit)
+			nose = target
+			steer_target = null
+			// Lined up on a heading the tiles follow exactly, there is no drift left to make up
 			base_x = 0
 			base_y = 0
-			steer_from = null
-			// One press is one notch, however long the key is held after
-			if(notched)
-				steer_notched = TRUE
-	var/travel = SIMPLIFY_DEGREES(nose + (gear == VGEAR_REVERSE ? 180 : 0))
-	var/err_x = base_x + sin(travel)
-	var/err_y = base_y + cos(travel)
-	var/step_dir = angle2dir(90 - ATAN2(err_x, err_y))
-	// A diagonal tile is a unit of distance along its diagonal, not a unit along each axis
-	var/step_x = (step_dir & EAST) ? 1 : ((step_dir & WEST) ? -1 : 0)
-	var/step_y = (step_dir & NORTH) ? 1 : ((step_dir & SOUTH) ? -1 : 0)
-	var/step_len = (step_x && step_y) ? 0.7071 : 1
-	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw))
+		else
+			nose = SIMPLIFY_DEGREES(nose + (error > 0 ? limit : -limit))
+			steer_target = target
+	var/travel = SIMPLIFY_DEGREES(nose + (reverse ? 180 : 0))
+	var/along_x = sin(travel)
+	var/along_y = cos(travel)
+	var/low = FLOOR(travel, VEHICLE_HEADING_STEP)
+	var/step_dir
+	var/best_miss
+	var/err_x
+	var/err_y
+	for(var/heading in list(low, low + VEHICLE_HEADING_STEP))
+		var/option = angle2dir(SIMPLIFY_DEGREES(heading))
+		var/step_x = (option & EAST) ? 1 : ((option & WEST) ? -1 : 0)
+		var/step_y = (option & NORTH) ? 1 : ((option & SOUTH) ? -1 : 0)
+		// A diagonal tile is further across, so the vehicle goes further along its heading in the time it takes
+		var/step_len = (step_x && step_y) ? SQRT_2 : 1
+		var/miss_x = base_x + along_x * step_len - step_x
+		var/miss_y = base_y + along_y * step_len - step_y
+		var/miss = miss_x * miss_x + miss_y * miss_y
+		if(isnull(best_miss) || miss < best_miss - 0.0001)
+			best_miss = miss
+			step_dir = option
+			err_x = miss_x
+			err_y = miss_y
+	return list(step_dir, nose, err_x, err_y, abs(yaw))
 
 /**
  * A heading between the eight directions takes the odd diagonal tile, and a diagonal into a corner, fence or wall would
@@ -1013,8 +1072,9 @@
 		var/old_y = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
 		var/new_x = (option & EAST) ? 1 : ((option & WEST) ? -1 : 0)
 		var/new_y = (option & NORTH) ? 1 : ((option & SOUTH) ? -1 : 0)
-		var/err_x = clamp(plan[3] + old_x * 0.7071 - new_x, -1, 1)
-		var/err_y = clamp(plan[4] + old_y * 0.7071 - new_y, -1, 1)
+		// Undo the diagonal, which went the longer way across, and make the straight step instead
+		var/err_x = clamp(plan[3] + old_x + (1 - SQRT_2) * sin(travel) - new_x, -1, 1)
+		var/err_y = clamp(plan[4] + old_y + (1 - SQRT_2) * cos(travel) - new_y, -1, 1)
 		return list(option, plan[2], err_x, err_y, plan[5])
 	return plan
 
@@ -1059,12 +1119,13 @@
 	steer_time = world.time
 	forget_steer_path()
 
-/// Forgets the line the vehicle was being kept to
+/// Forgets the line the vehicle was being kept to and any turn under way
 /obj/vehicle/sealed/modular/proc/forget_steer_path()
 	steer_err_x = 0
 	steer_err_y = 0
 	steer_from = null
-	steer_notched = FALSE
+	steer_target = null
+	steer_tap = 0
 
 /// The way the sprite faces for a nose angle. The vehicle sprites only have the four compass points, so the dir is the
 /// nearest of those and lean_to_nose turns the sprite the rest of the way.
@@ -1073,9 +1134,20 @@
 
 /// Turns the sprite from the way it faces to the exact nose angle, never more than 45 degrees, about the joint it hangs on
 /obj/vehicle/sealed/modular/proc/lean_to_nose(time = 2)
-	var/lean = get_heading_error(get_nose_angle(), dir2angle(dir) || 0)
-	animate(src, transform = get_lean_matrix(lean), time = time, flags = ANIMATION_PARALLEL)
-	apply_body_shift(time, get_nose_angle())
+	var/facing = dir2angle(dir) || 0
+	var/nose = get_nose_angle()
+	// The sprite has just been swapped for the next way it faces while still leant for the last one, which would show it a
+	// quarter turn out for a moment. It is put back where it was drawn, leant from the new facing, to turn on from there.
+	if(!isnull(drawn_nose) && drawn_dir != dir)
+		transform = get_lean_matrix(get_heading_error(drawn_nose, facing))
+	drawn_dir = dir
+	drawn_nose = nose
+	animate(src, transform = get_lean_matrix(get_heading_error(nose, facing)), time = time, flags = ANIMATION_PARALLEL)
+	apply_body_shift(time, nose)
+
+/// How long a step in a direction takes for a vehicle at a delay: a diagonal tile is the longer way across
+/obj/vehicle/sealed/modular/proc/get_step_time(delay, direction = last_travel_dir)
+	return (direction & (direction - 1)) ? delay * SQRT_2 : delay
 
 //Driving
 
@@ -1093,22 +1165,23 @@
 	if(!has_transmission)
 		return
 	var/standing_start = get_speed_fraction() <= 0
+	var/step_time = get_step_time(step_delay, direction)
 	// A step due between two ticks happens on the later one. Without crediting that back, every tile would cost up to a
 	// tick extra and a vehicle would never quite reach the speed it is rated for (a 60 mph delay of 1.67 ds became 2 ds)
 	var/late = world.time - step_due
 	if(step_due && late > 0 && late <= world.tick_lag)
 		lastmove -= late
-	step_due = lastmove + step_delay
+	step_due = lastmove + step_time
 	var/new_pedal = (!inertia_step && !cruise_speed) ? get_pedal_after_step() : pedal
 	if(turn_angle)
 		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
 	speed_frac = new_speed_frac
 	last_drive_time = world.time
-	last_drive_delay = step_delay
+	last_drive_delay = step_time
 	last_travel_dir = direction
 	pedal = new_pedal
 	update_cruise_pedal()
-	schedule_coast(step_delay + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
+	schedule_coast(step_time + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
 	if(standing_start)
 		emit_tyre_smoke()
 	if(gear != VGEAR_REVERSE)

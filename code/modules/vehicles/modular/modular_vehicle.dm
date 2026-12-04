@@ -1073,14 +1073,16 @@
 	var/turn_angle = 0
 	var/list/steer
 	var/saved_from = steer_from
-	var/saved_notched = steer_notched
+	var/saved_target = steer_target
+	var/saved_tap = steer_tap
 	var/top_delay = movedelay
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
 			if(!latched_step)
-				note_steer_tap(get_steer_key(direction))
-				hold_wheel(get_steer_key(direction))
+				var/steer_key = get_steer_key(direction)
+				// The second tap of a swerve has done its work and doesn't turn the nose as well
+				hold_wheel(steer_key, !note_steer_tap(steer_key))
 			if(is_brake_key(direction))
 				var/mob/driver = get_driver()
 				brake_input(driver)
@@ -1092,16 +1094,16 @@
 			if(!latched_step)
 				held_dir = direction & (NORTH | SOUTH)
 				held_time = world.time
-		if(lastmove + movedelay > world.time)
+		if(lastmove + get_step_time(movedelay) > world.time)
 			return FALSE
 	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
 	var/step_delay = begin_drive_step(get_driver(), top_delay, next_frac)
 	if(!step_delay)
 		return FALSE
+	// The step can't be made before the last one is over, a diagonal being the longer way across. Planning it earlier would use up a tap on the key for nothing
+	if(lastmove + get_step_time(step_delay) > world.time)
+		return FALSE
 	if(steered)
-		// The step can't be made before this one's time is up. Planning it earlier would use up a tap on the key for nothing
-		if(lastmove + step_delay > world.time)
-			return FALSE
 		steer = slide_steer_step(plan_steer_step())
 		direction = steer[1]
 		turn_angle = steer[5]
@@ -1111,23 +1113,25 @@
 	var/turf/caught_on = get_body_blocker(destination, steer ? steer[2] : get_nose_angle())
 	if(caught_on)
 		steer_from = saved_from
-		steer_notched = saved_notched
+		steer_target = saved_target
+		steer_tap = saved_tap
 		scrape_tail(caught_on)
 		return FALSE
 	movedelay = step_delay
 	var/drag = get_terrain_drag(destination)
-	if(drag > 1 && lastmove + movedelay * drag > world.time)
-		if(lastmove + movedelay <= world.time)
+	if(drag > 1 && lastmove + get_step_time(movedelay) * drag > world.time)
+		if(lastmove + get_step_time(movedelay) <= world.time)
 			warn_bogged_down(destination)
 		movedelay = top_delay
 		steer_from = saved_from
-		steer_notched = saved_notched
+		steer_target = saved_target
+		steer_tap = saved_tap
 		return FALSE
 	var/last_attempt = lastmove
 	plowed = FALSE
 	collision_handled = FALSE
 	// Slide across the tile in just the time the step takes, rounded up to the server's ticks as the step can't come any sooner, or the vehicle jerks along a tile at a time
-	var/glide = DELAY_TO_GLIDE_SIZE(CEILING(step_delay, world.tick_lag) * ((direction & (direction - 1)) ? SQRT_2 : 1))
+	var/glide = DELAY_TO_GLIDE_SIZE(CEILING(get_step_time(step_delay, direction), world.tick_lag))
 	set_glide_size(glide)
 	// The riders' view follows them, so it has to glide at the vehicle's pace or the screen moves in jerks
 	for(var/mob/rider as anything in occupants)

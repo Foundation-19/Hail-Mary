@@ -126,6 +126,8 @@
 		side = wheel > 0 ? 1 : -1
 	else if(steer_hold && world.time < steer_hold_until)
 		side = steer_hold
+	else if(steer_tap && world.time <= steer_tap_until)
+		side = steer_tap
 	if(!side || mph < VEHICLE_HANDBRAKE_MPH || gear != VGEAR_DRIVE)
 		brake_input(user)
 		speed_frac = max(get_min_speed_frac(), speed_frac * VEHICLE_HANDBRAKE_STOP)
@@ -134,6 +136,8 @@
 		return TRUE
 	drift_dir = side
 	drift_tiles_left = VEHICLE_DRIFT_TILES
+	// The press that pointed the drift is spent on it, not saved for a notch once it ends
+	steer_tap = 0
 	skid_effects(TRUE)
 	to_chat(user, span_warning("You yank the handbrake and the tail swings out! Steer the other way to catch it."))
 	return TRUE
@@ -148,7 +152,8 @@
 	if(get_speed_mph() < VEHICLE_HANDBRAKE_MPH)
 		end_drift()
 		return
-	if(steer_hold && steer_hold == -drift_dir && world.time < steer_hold_until)
+	if((steer_hold && steer_hold == -drift_dir && world.time < steer_hold_until) || (steer_tap == -drift_dir && world.time <= steer_tap_until))
+		steer_tap = 0
 		end_drift()
 		tell_driver(span_notice("You catch the slide."))
 		return
@@ -176,22 +181,21 @@
 
 /**
  * Notes a steering key being pressed. A second tap of the same key straight after the first, at speed, swerves the
- * vehicle a tile sideways. Does nothing while the key is only being held.
+ * vehicle a tile sideways. Does nothing while the key is only being held. Returns TRUE if the vehicle swerved.
  */
 /obj/vehicle/sealed/modular/proc/note_steer_tap(steer_key)
 	if(!steer_key)
-		return
+		return FALSE
 	if(steer_key == steer_hold && world.time < steer_hold_until)
 		steer_run++
-		return
+		return FALSE
 	var/now = world.time
 	var/was_tap = steer_run <= VEHICLE_JUKE_TAP_CALLS
 	steer_run = 1
 	var/double_tap = was_tap && steer_key == swerve_key && now <= swerve_time + VEHICLE_JUKE_WINDOW
 	swerve_key = double_tap ? 0 : steer_key
 	swerve_time = now
-	if(double_tap)
-		swerve(steer_key)
+	return double_tap && swerve(steer_key)
 
 /// Snaps the vehicle a tile to one side without turning it. Fast, and the vehicle spins out if it is too heavy or the
 /// ground too loose for the speed.
@@ -201,10 +205,16 @@
 	var/mph = get_speed_mph()
 	if(mph < VEHICLE_JUKE_MPH || !isturf(loc))
 		return FALSE
+	// The first of the two taps has started the nose round toward the next heading. The swerve keeps the one it was on.
+	var/nose = get_nose_angle()
+	if(!isnull(steer_target))
+		var/heading = SIMPLIFY_DEGREES(steer_target - steer_key * VEHICLE_HEADING_STEP)
+		if(abs(get_heading_error(nose, heading)) < VEHICLE_HEADING_STEP)
+			nose = heading
 	var/turf/vacated = get_rear_turf()
 	var/facing = dir
-	var/side_dir = angle2dir(SIMPLIFY_DEGREES(round(get_nose_angle() + 90 * steer_key, VEHICLE_ALIGN_STEP)))
-	if(get_body_blocker(get_step(src, side_dir), get_nose_angle()))
+	var/side_dir = angle2dir(SIMPLIFY_DEGREES(round(nose + 90 * steer_key, VEHICLE_ALIGN_STEP)))
+	if(get_body_blocker(get_step(src, side_dir), nose))
 		return FALSE
 	plowed = FALSE
 	set_glide_size(DELAY_TO_GLIDE_SIZE(2))
@@ -216,6 +226,10 @@
 	lastmove = world.time
 	speed_frac = max(get_min_speed_frac(), speed_frac * (1 - VEHICLE_JUKE_SCRUB))
 	centre_wheel()
+	if(nose != get_nose_angle())
+		nose_angle = nose
+		face_nose()
+		lean_to_nose(2)
 	skid_effects(TRUE)
 	run_over_prone()
 	pull_trailer(vacated)

@@ -1940,7 +1940,9 @@
 	TEST_ASSERT_EQUAL(car.get_steer_lock(), VEHICLE_STEER_MAX_ANGLE, "A vehicle at rest did not have the full lock")
 	car.speed_frac = 1
 	TEST_ASSERT(car.get_steer_lock() < VEHICLE_STEER_MAX_ANGLE * 0.75 && car.get_steer_lock() >= VEHICLE_STEER_MIN_ANGLE, "The lock did not narrow at speed")
-	TEST_ASSERT(abs(car.get_wheel_angle()) <= car.get_steer_lock(), "The wheels stayed turned past the lock at speed")
+	TEST_ASSERT(abs(car.get_wheel_angle()) <= car.get_wheel_limit(), "The wheels stayed turned past the lock at speed")
+	turn_wheel(car, -1, 20)
+	TEST_ASSERT(abs(car.get_wheel_angle() + car.get_steer_lock()) < 0.01, "Holding a key at speed did not wind the wheels to the lock and stop there")
 	car.speed_frac = 0
 	car.centre_wheel()
 	car.setDir(NORTH)
@@ -1965,7 +1967,7 @@
 	TEST_ASSERT(abs(car.get_wheel_angle()) < VEHICLE_ALIGN_WHEEL, "A tap wound the wheel past its play")
 	var/list/tap_plan = car.plan_steer_step()
 	TEST_ASSERT(tap_plan[2] > 90 && tap_plan[2] <= 90 + VEHICLE_ALIGN_RATE, "A tap on the wheel did not start the nose toward the next direction")
-	TEST_ASSERT_EQUAL(car.steer_from, 90, "A tap did not remember the heading the turn began on")
+	TEST_ASSERT_EQUAL(car.steer_target, 90 + VEHICLE_HEADING_STEP, "A tap did not set the nose heading for the next direction")
 	car.commit_steer_step(tap_plan)
 	car.hold_wheel(0)
 	car.steer_time = world.time - 20
@@ -1974,20 +1976,50 @@
 		car.commit_steer_step(car.plan_steer_step())
 		notch_steps++
 	TEST_ASSERT_EQUAL(car.nose_angle, 90 + VEHICLE_HEADING_STEP, "Letting go after a tap did not finish the turn on the next heading")
-	TEST_ASSERT(isnull(car.steer_from), "A finished turn was still being tracked")
+	TEST_ASSERT(isnull(car.steer_from) && isnull(car.steer_target), "A finished turn was still being tracked")
+	// A tap let go of before the next tile came, as at a crawl, still turns the nose a notch on that tile
+	car.centre_wheel()
+	car.nose_angle = 90
+	car.setDir(EAST)
+	turn_wheel(car, 1, 1)
+	car.steer_hold_until = world.time - 10
+	car.steer_time = world.time - 10
+	TEST_ASSERT(car.plan_steer_step()[2] > 90, "A tap let go of before the next tile was lost")
+	// One press is one notch, however long the key is held after
+	car.centre_wheel()
+	car.nose_angle = 90
+	car.setDir(EAST)
+	turn_wheel(car, 1, 1)
+	car.commit_steer_step(car.plan_steer_step())
+	notch_steps = 0
+	while(car.nose_angle != 90 + VEHICLE_HEADING_STEP && notch_steps < 6)
+		// Still held from the tick before, as a held key is seen every tick
+		car.steer_hold_until = world.time + 1
+		car.hold_wheel(1)
+		car.commit_steer_step(car.plan_steer_step())
+		notch_steps++
+	TEST_ASSERT_EQUAL(car.nose_angle, 90 + VEHICLE_HEADING_STEP, "A key held on after a tap turned the nose more than a notch")
+	TEST_ASSERT(isnull(car.steer_target), "A key held on after a tap left the nose heading further round")
 	// Letting go partway round carries on to the next direction, however little or much of it was turned
+	car.centre_wheel()
+	car.hold_wheel(0)
 	car.nose_angle = 110
 	car.steer_from = 90
 	car.setDir(EAST)
 	TEST_ASSERT(car.plan_steer_step()[2] > 110, "Letting go early did not carry the turn on to the next direction")
 	car.nose_angle = 130
 	car.steer_from = 90
-	car.setDir(SOUTH)
+	car.setDir(EAST)
 	TEST_ASSERT(car.plan_steer_step()[2] > 130, "Letting go just short of a direction did not finish on it")
 	car.nose_angle = 80
 	car.steer_from = 90
 	car.setDir(EAST)
 	TEST_ASSERT(car.plan_steer_step()[2] < 80, "Turning left and letting go did not carry on to the next direction to the left")
+	// Swung well past a direction, letting go carries on to the next one rather than swinging back
+	car.nose_angle = 155
+	car.steer_from = 90
+	car.setDir(SOUTH)
+	TEST_ASSERT(car.plan_steer_step()[2] > 155, "Letting go well past a direction swung the nose back onto it")
 	// Drift is only squared up, not mistaken for a turn
 	car.nose_angle = 93
 	car.steer_from = 90
@@ -2013,7 +2045,6 @@
 	for(var/start in list(43, 203, 22.5, 67.5, 112.5, 337))
 		car.centre_wheel()
 		car.steer_hold = 0
-		car.steer_notched = FALSE
 		car.nose_angle = start
 		car.setDir(car.get_facing_for(start))
 		var/settle_steps = 0
@@ -2021,15 +2052,30 @@
 			car.commit_steer_step(car.plan_steer_step())
 			settle_steps++
 		TEST_ASSERT_EQUAL(car.nose_angle % VEHICLE_ALIGN_STEP, 0, "A nose left at [start] degrees was not squared up onto a direction within a few tiles")
-	// A key let go of long ago does not hold the nose in a turn
+	// A tap from long ago does not turn the nose a notch when it is next squared up
 	car.centre_wheel()
 	car.hold_wheel(1)
 	car.steer_hold_until = world.time - 5
-	car.steer_notched = TRUE
+	car.steer_tap_until = world.time - 1
 	car.nose_angle = 43
 	car.setDir(NORTH)
-	car.commit_steer_step(car.plan_steer_step())
-	TEST_ASSERT(!car.steer_notched, "A key let go of long ago kept its notch")
+	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 45, "A tap from long ago turned the nose past the nearest direction")
+	TEST_ASSERT_EQUAL(car.steer_tap, 0, "A tap from long ago was kept")
+	// Holding one way and tapping the other as the key comes up stops the turn on the heading just passed, not back where it began
+	car.centre_wheel()
+	car.nose_angle = 120
+	car.steer_from = 90
+	car.setDir(EAST)
+	turn_wheel(car, -1, 0)
+	var/list/counter_plan = car.plan_steer_step()
+	TEST_ASSERT(counter_plan[2] < 120 && counter_plan[2] >= 90, "A tap against a released turn did not stop it")
+	car.commit_steer_step(counter_plan)
+	car.hold_wheel(0)
+	var/counter_steps = 0
+	while(!isnull(car.steer_target) && counter_steps < 6)
+		car.commit_steer_step(car.plan_steer_step())
+		counter_steps++
+	TEST_ASSERT_EQUAL(car.nose_angle, 90, "A tap against a released turn did not settle on the heading just passed")
 	// A diagonal tile into something solid slides along it on the straight step nearest the heading, and keeps the error in check
 	car.centre_wheel()
 	car.nose_angle = 202.5
@@ -2376,6 +2422,8 @@
 	set_car_speed(car, 1.4)
 	var/shortfall = car.get_grip_shortfall(car.get_steer_lock())
 	TEST_ASSERT(shortfall > 0, "Full lock at 70 mph asked for no more grip than there is")
+	TEST_ASSERT(shortfall <= (VEHICLE_STEER_GRIP_CAP - 1) * car.get_cornering_grip() + 0.001, "A held key at 70 mph wound the wheels far past what the tyres can grip")
+	TEST_ASSERT(car.get_grip_shortfall(car.get_wheel_limit()) >= shortfall, "The wheels could not be wound as far as the driver winds them")
 	TEST_ASSERT(car.get_slide_yaw_factor(car.get_steer_lock()) < 1, "Tyres out of grip still turned the nose all the way")
 	var/mph = car.get_speed_mph()
 	set_car_wheel(car, car.get_steer_lock())
@@ -2406,11 +2454,11 @@
 	TEST_ASSERT(car.spin_until <= world.time, "Full lock at 80 mph on a dry road spun the vehicle out")
 	car.speed_frac = 1
 
-	// Far too much grip asked for, on loose ground with worn suspension, and the vehicle spins, out of the driver's hands for a moment
+	// Far too much grip asked for, with the wheels wound right over on loose ground with worn suspension, and the vehicle spins, out of the driver's hands for a moment
 	ground.slowdown = 3
 	car.suspension_wear = 1
 	set_car_speed(car, 1.2)
-	set_car_wheel(car, car.get_steer_lock())
+	set_car_wheel(car, car.get_wheel_limit())
 	car.nose_angle = 0
 	var/before = car.speed_frac
 	car.skid_step()
@@ -2480,6 +2528,16 @@
 	car.drift_tick()
 	TEST_ASSERT_EQUAL(car.drift_dir, 0, "Steering into the slide did not end the drift")
 
+	// So does a quick tap the other way, let go of before the next tile
+	set_car_speed(car, 2)
+	set_car_wheel(car, 15)
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir == 1, "The drift to catch with a tap did not start")
+	car.steer_tap = -1
+	car.steer_tap_until = world.time + 10
+	car.drift_tick()
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "A quick tap into the slide did not catch it")
+	TEST_ASSERT_EQUAL(car.steer_tap, 0, "The tap that caught a slide was kept to turn the nose as well")
+
 	// A heavy rig can't hold it
 	car.steer_hold = 0
 	car.steer_agility = VEHICLE_DRIFT_HEAVY_AGILITY - 0.2
@@ -2504,7 +2562,8 @@
 	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not pull away")
 	// A tap that lands while the tile is still being driven waits for the next one, instead of being thrown away
 	TEST_ASSERT(!car.vehicle_move(NORTHEAST), "The vehicle took a step before its tile was up")
-	TEST_ASSERT(isnull(car.steer_from) && !car.steer_notched, "A tap that came mid tile was used up without a step")
+	TEST_ASSERT(isnull(car.steer_from) && isnull(car.steer_target), "A tap that came mid tile was used up without a step")
+	TEST_ASSERT_EQUAL(car.steer_tap, 1, "A tap that came mid tile was not kept for the next one")
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not turn on the next tile")
 	TEST_ASSERT(car.nose_angle > 0, "A tap that came mid tile did not turn the vehicle on the next tile")
@@ -2567,6 +2626,19 @@
 	car.lastmove = world.time - 1000
 	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not make its step after a pause")
 	TEST_ASSERT_EQUAL(car.lastmove, world.time, "A step after a long pause was credited time it had not lost")
+	// A diagonal tile is further across, so at the same speed it takes longer, and the next step waits for it
+	TEST_ASSERT(abs(car.last_drive_delay - car.movedelay / max(car.speed_frac, car.get_min_speed_frac())) < 0.01, "A straight step did not take the time its speed gives")
+	set_car_speed(car, 2)
+	car.nose_angle = 45
+	car.setDir(EAST)
+	car.step_due = world.time - 5
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not make a diagonal step")
+	TEST_ASSERT_EQUAL(car.last_travel_dir, NORTHEAST, "A vehicle heading north-east did not step diagonally")
+	var/straight_time = car.movedelay / max(car.speed_frac, car.get_min_speed_frac())
+	TEST_ASSERT(abs(car.last_drive_delay - straight_time * SQRT_2) < 0.01, "A diagonal step took [car.last_drive_delay] deciseconds where a straight one at that speed takes [straight_time]")
+	car.lastmove = world.time - straight_time * 1.2
+	TEST_ASSERT(!car.vehicle_move(NORTH), "The step after a diagonal came as soon as it would after a straight one")
 	// The rolling loop wakes on the tick, not on the next whole decisecond
 	car.schedule_coast(1.67)
 	TEST_ASSERT(abs(timeleft(car.coast_timer) - 2) < 0.001, "A step of 1.67 deciseconds was not rounded up to the next tick, 2 deciseconds")

@@ -158,14 +158,17 @@
 #define VEHICLE_SKID_COOLDOWN 8 //deciseconds between skid noises and smoke puffs
 #define VEHICLE_STEER_WIND 50 //degrees per second the driver turns the road wheels while a steering key is held
 #define VEHICLE_STEER_RETURN 100 //degrees per second the wheels straighten themselves once the driver lets go
-#define VEHICLE_STEER_HOLD 2.5 //deciseconds a left or right key counts as still held after it was last pressed
+#define VEHICLE_STEER_HOLD 1 //deciseconds a left or right key counts as still held after it was last seen. Held keys are seen every tick, so a bare tap winds the wheels less than VEHICLE_ALIGN_WHEEL
+#define VEHICLE_STEER_TAP_MEMORY 25 //deciseconds a tap on a steering key waits for the next tile to turn the nose on, longer than a tile takes at a crawl
+#define VEHICLE_STEER_GRIP_CAP 1.1 //how far past the grip the tyres have the driver winds the wheels at speed. Beyond that more lock only skids, so the driver doesn't spin a car on a dry road by holding a key
 #define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
 #define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
 #define VEHICLE_ALIGN_STEP 45 //the headings a stopped vehicle settles onto, in degrees: the eight directions the tiles run in
 #define VEHICLE_HEADING_STEP 45 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it: the directions the tiles and the body follow
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
-#define VEHICLE_ALIGN_RATE 14 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
-#define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
+#define VEHICLE_ALIGN_RATE 14 //most degrees per tile that a vehicle with straight wheels swings onto a heading, and never more than its wheels could turn it at that speed
+#define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on a heading past it rather than falling back
+#define VEHICLE_ALIGN_OVERSHOOT 15 //most degrees a released turn swings back to finish on a heading. Swung further past one, it carries on to the next
 #define VEHICLE_UNSTICK_MPH 6 //speed below which a vehicle pressed against something with its nose between two directions swings round onto a clear one
 
 //Modular vehicle rig: the joints a body turns and hangs on, in pixels from the middle of its sprite with the nose pointing up
