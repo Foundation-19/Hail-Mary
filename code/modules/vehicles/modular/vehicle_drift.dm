@@ -62,8 +62,7 @@
 	if(!force && world.time < next_skid)
 		return
 	next_skid = world.time + VEHICLE_SKID_COOLDOWN
-	if(isturf(loc))
-		new /obj/effect/temp_visual/small_smoke(loc)
+	emit_tyre_smoke()
 	playsound(src, 'sound/vehicles/carrev.ogg', 30, TRUE)
 	for(var/mob/living/rider in occupants)
 		shake_camera(rider, 2, 1)

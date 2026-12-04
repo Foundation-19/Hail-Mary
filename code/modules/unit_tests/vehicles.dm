@@ -1411,8 +1411,9 @@
 
 	// The pedal sets the speed asked for, and Reverse is slower than Drive
 	car.set_gear(VGEAR_DRIVE)
-	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), max(VEHICLE_PEDAL_START, car.get_min_speed_frac()), "A first touch of the pedal did not ask for its starting speed")
-	TEST_ASSERT(car.get_creep_target() > 0 && car.get_creep_target() <= max(VEHICLE_PEDAL_START, car.get_min_speed_frac()), "An automatic box in Drive did not idle along gently")
+	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), max(car.get_pedal_speed(VEHICLE_PEDAL_START), car.get_min_speed_frac()), "A first touch of the pedal did not ask for its starting speed")
+	TEST_ASSERT(car.get_speed_target(TRUE) * car.get_top_mph() <= 8, "A first touch of the pedal asked for more than a crawl")
+	TEST_ASSERT(car.get_creep_target() > 0 && car.get_creep_target() <= max(car.get_pedal_speed(VEHICLE_PEDAL_START), car.get_min_speed_frac()), "An automatic box in Drive did not idle along gently")
 	TEST_ASSERT_EQUAL(car.get_speed_target(FALSE), car.get_creep_target(), "Letting go of the pedal in Drive did not leave the vehicle creeping")
 	car.pedal = 1
 	TEST_ASSERT_EQUAL(car.get_speed_target(TRUE), 1, "A pedal on the floor did not ask for full speed")
@@ -1682,8 +1683,10 @@
 	TEST_ASSERT(!car.is_occupant(driver), "An unbelted driver stayed in through a hard crash")
 	TEST_ASSERT(car.is_occupant(passenger), "A belted passenger was thrown out")
 
-	// A real stop reads the speed before it is lost
-	set_car_speed(car, 2)
+	// A real stop reads the speed before it is lost. It is a moderate one on a repaired vehicle, so no seat gives way under the passenger.
+	for(var/datum/vehicle_part/part in car.parts)
+		part.repair(1000)
+	set_car_speed(car, 2, 0.4)
 	var/crashing_speed = car.get_speed_mph()
 	var/before_stop = car.obj_integrity
 	car.crash_stop()
@@ -1696,6 +1699,177 @@
 	TEST_ASSERT(!car.get_exit_blocker(passenger), "An unbuckled passenger was kept in")
 	car.toggle_seatbelt(passenger)
 	TEST_ASSERT(car.mob_exit(passenger, TRUE) && !passenger_seat.belted, "Leaving a seat left the seatbelt fastened for the next rider")
+
+/// Vehicle against vehicle: the closing speed counts both, the lighter one takes the worst of it, a glancing blow from
+/// something heavy enough spins the other round, a heavy one shoves a light one aside, and a pair can't collide twice at once
+/datum/unit_test/modular_vehicle_ram/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 1, run_loc_bottom_left.z)
+	var/turf/ahead = locate(here.x, here.y + 1, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/rammer = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/unit_test/target = allocate(/obj/vehicle/sealed/modular/unit_test, ahead)
+	rammer.setDir(NORTH)
+	target.setDir(NORTH)
+
+	// Head on adds the speeds, a vehicle ahead going the same way takes its own off
+	set_car_speed(rammer, 2)
+	TEST_ASSERT(abs(rammer.get_closing_speed(target) - 50) < 0.5, "Ramming something at a standstill did not close at its own speed")
+	set_car_speed(target, 2, 0.6)
+	TEST_ASSERT(abs(rammer.get_closing_speed(target) - 20) < 0.5, "A vehicle ahead going the same way did not take its speed off the closing speed")
+	target.last_travel_dir = SOUTH
+	TEST_ASSERT(abs(rammer.get_closing_speed(target) - 80) < 0.5, "Meeting head on did not add the two speeds")
+	target.speed_frac = 0
+	target.last_travel_dir = NORTH
+
+	// The lighter vehicle takes the worst of it, and a heavy one carries on
+	rammer.total_mass = 600
+	target.total_mass = 200
+	TEST_ASSERT(target.get_crash_share(rammer.total_mass) > rammer.get_crash_share(target.total_mass), "The lighter vehicle did not take the bigger share")
+	var/rammer_start = rammer.obj_integrity
+	var/target_start = target.obj_integrity
+	TEST_ASSERT(rammer.collide_with_vehicle(target), "A collision between two vehicles was not dealt with")
+	var/rammer_lost = rammer_start - rammer.obj_integrity
+	var/target_lost = target_start - target.obj_integrity
+	TEST_ASSERT(target_lost > rammer_lost, "The lighter vehicle did not take more damage ([target_lost] against [rammer_lost])")
+	TEST_ASSERT(target_lost > 0, "A hard ram did no damage")
+	TEST_ASSERT_EQUAL(target.y, here.y + 2, "A heavy vehicle did not shove a light one aside")
+	TEST_ASSERT(rammer.plowed && !rammer.collision_handled, "Shoving something aside still counted as hitting a wall")
+	TEST_ASSERT(target.spin_until <= world.time, "A hit from behind spun the other vehicle")
+
+	// The same two can't collide again straight away
+	var/after_first = target.obj_integrity
+	TEST_ASSERT(rammer.collide_with_vehicle(target), "A repeat collision was passed on to the ordinary stop")
+	TEST_ASSERT_EQUAL(target.obj_integrity, after_first, "The same collision was counted twice")
+
+	// A glancing blow at speed spins the other round, but not one from behind or head on, and not from something too light
+	target.forceMove(ahead)
+	rammer.total_mass = 400
+	target.total_mass = 400
+	rammer.next_collision_time = 0
+	target.next_collision_time = 0
+	target.setDir(EAST)
+	target.spin_until = 0
+	set_car_speed(rammer, 2)
+	target.speed_frac = 0
+	rammer.collide_with_vehicle(target)
+	TEST_ASSERT(target.spin_until > world.time, "A side on hit at speed did not spin the other vehicle")
+
+	target.forceMove(ahead)
+	rammer.next_collision_time = 0
+	target.next_collision_time = 0
+	target.spin_until = 0
+	target.setDir(SOUTH)
+	set_car_speed(rammer, 2)
+	rammer.collide_with_vehicle(target)
+	TEST_ASSERT(target.spin_until <= world.time, "A head on hit spun the other vehicle")
+
+	target.forceMove(ahead)
+	rammer.next_collision_time = 0
+	target.next_collision_time = 0
+	target.setDir(EAST)
+	rammer.total_mass = 100
+	set_car_speed(rammer, 2)
+	rammer.collide_with_vehicle(target)
+	TEST_ASSERT(target.spin_until <= world.time, "A light vehicle spun a much heavier one")
+
+	// A slow touch spins nothing
+	target.forceMove(ahead)
+	rammer.next_collision_time = 0
+	target.next_collision_time = 0
+	rammer.total_mass = 400
+	set_car_speed(rammer, 2, 0.2)
+	rammer.collide_with_vehicle(target)
+	TEST_ASSERT(target.spin_until <= world.time, "A slow touch spun the other vehicle")
+
+	// A vehicle being towed is left to the ordinary stop
+	rammer.next_collision_time = 0
+	target.next_collision_time = 0
+	rammer.collision_handled = FALSE
+	rammer.towing = target
+	TEST_ASSERT(!rammer.collide_with_vehicle(target) && !rammer.collision_handled, "A towed vehicle was treated as a collision")
+	rammer.towing = null
+
+	// A collision that has been dealt with doesn't crash the vehicle a second time against the same thing
+	rammer.collision_handled = TRUE
+	set_car_speed(rammer, 2)
+	var/before_stop = rammer.obj_integrity
+	rammer.crash_stop()
+	TEST_ASSERT_EQUAL(rammer.obj_integrity, before_stop, "A handled collision still crashed the vehicle into the stop")
+	TEST_ASSERT(!rammer.collision_handled, "The handled collision was not cleared")
+
+/// Spike strips and caltrops: laid once to a tile, they puncture the tyres of a vehicle that rolls over them and wear out,
+/// a vehicle drops them behind it from its trunk or the driver's hands, and they can be gathered up again
+/datum/unit_test/modular_vehicle_road_hazards/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/item/road_hazard/spikes/kit = new(here)
+	var/obj/structure/road_hazard/spikes/strip = kit.lay(here, null)
+	TEST_ASSERT(istype(strip), "A spike strip would not lay on a clear tile")
+	var/obj/item/road_hazard/spikes/extra = new(here)
+	TEST_ASSERT(!extra.lay(here, null), "A second strip was laid on the same tile")
+
+	// A fast vehicle has its front tyres burst, and the strip is worn down
+	set_car_speed(car, 2)
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), 0, "The test car started with a flat tyre")
+	var/charges = strip.charges
+	car.hit_road_hazards()
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), 2, "A strip did not burst the two front tyres")
+	for(var/datum/vehicle_part/wheel/wheel in car.get_front_wheels())
+		TEST_ASSERT(wheel.is_flat(), "A front tyre was left holding air after a strip")
+	TEST_ASSERT_EQUAL(strip.charges, charges - 1, "A strip was not worn down by the vehicle that crossed it")
+
+	// Rolling on over the same strip goes for the tyres that are left, and skips the ones that are already flat
+	car.hit_road_hazards()
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), 4, "A strip did not go on to the rear tyres")
+	TEST_ASSERT_EQUAL(strip.charges, charges - 2, "A strip was not worn down again by the rear tyres")
+	strip.charges = 3
+	car.hit_road_hazards()
+	TEST_ASSERT_EQUAL(strip.charges, 3, "A strip was spent on tyres that were already flat")
+
+	// At a crawl a strip only punctures, so the tyre leaks instead of bursting
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		wheel.on_repair()
+	set_car_speed(car, 2, 0.2)
+	strip.catch_vehicle(car)
+	for(var/datum/vehicle_part/wheel/wheel in car.get_front_wheels())
+		TEST_ASSERT(wheel.leak > 0 && !wheel.is_flat(), "A slow roll over a strip burst a tyre instead of puncturing it")
+
+	// A strip that is used up is gone
+	strip.charges = 1
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		wheel.on_repair()
+	strip.catch_vehicle(car)
+	TEST_ASSERT(QDELETED(strip), "A used up strip was left on the road")
+
+	// Caltrops catch fewer tyres, and only puncture
+	var/obj/item/road_hazard/caltrops/bag = new(here)
+	var/obj/structure/road_hazard/caltrops/scatter = bag.lay(here, null)
+	scatter.catch_chance = 100
+	scatter.wheel_hits = 1
+	set_car_speed(car, 2)
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		wheel.on_repair()
+	TEST_ASSERT_EQUAL(scatter.catch_vehicle(car), 1, "Caltrops caught more tyres than they can")
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), 1, "Caltrops did not puncture a tyre")
+	for(var/datum/vehicle_part/wheel/wheel in car.parts)
+		TEST_ASSERT(!wheel.is_flat(), "Caltrops burst a tyre outright")
+	qdel(scatter)
+
+	// A vehicle drops one behind it from the driver's hands, or from the trunk
+	var/turf/start = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/pickup = allocate(/obj/vehicle/sealed/modular/unit_test, start)
+	TEST_ASSERT(pickup.install_part(new /datum/vehicle_part/cargo(1, 0)), "The trunk could not be installed")
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, start)
+	TEST_ASSERT(pickup.mob_enter(driver, TRUE), "The driver could not board")
+	pickup.last_travel_dir = NORTH
+	var/turf/behind = locate(start.x, start.y - 1, start.z)
+	TEST_ASSERT(!pickup.drop_hazard(driver), "A vehicle with nothing to drop dropped something")
+	var/datum/vehicle_part/cargo/trunk = pickup.get_cargo_part()
+	var/obj/item/road_hazard/stored = new(trunk.holder)
+	TEST_ASSERT_EQUAL(pickup.find_hazard(driver), stored, "A hazard in the trunk was not found")
+	TEST_ASSERT(pickup.drop_hazard(driver), "A hazard in the trunk was not dropped")
+	TEST_ASSERT(locate(/obj/structure/road_hazard) in behind, "A dropped hazard did not land behind the vehicle")
+	TEST_ASSERT(!(locate(/obj/structure/road_hazard) in start), "A hazard landed under the vehicle that dropped it")
+	TEST_ASSERT(!length(trunk.holder.contents), "A dropped hazard stayed in the trunk")
 
 /// Winds the road wheels as if the driver had held a steering key for that many deciseconds, since no time passes in a test
 /datum/unit_test/modular_vehicle_driving/proc/turn_wheel(obj/vehicle/sealed/modular/car, steer_key, time)
@@ -1979,7 +2153,7 @@
 		car.rpm = 1500
 		car.rpm_time = world.time
 		var/first_mph = car.get_next_speed_frac(TRUE) * top_mph
-		TEST_ASSERT(first_mph > 0 && first_mph <= 12, "A [car.name] pulled away at [first_mph] mph on the first tile of a light touch")
+		TEST_ASSERT(first_mph > 0 && first_mph <= 8, "A [car.name] pulled away at [first_mph] mph on the first tile of a light touch")
 
 		// Flat out, the pedal going down as it would over time, and the clock running at the time each tile takes
 		var/elapsed = 0
@@ -2279,6 +2453,129 @@
 	car.brake_input(driver)
 	TEST_ASSERT(!car.is_key_latched(driver), "The brake did not release the held key")
 
+/// Steps land on the server's ticks, so a vehicle's pace has to carry the lateness over or it never reaches its rated speed
+/datum/unit_test/modular_vehicle_pacing/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.start_engine(driver), "The driver could not get the engine going")
+	car.gear = VGEAR_DRIVE
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	set_car_speed(car, 2)
+	// A step that came a part of a tick after it was due hands that time back
+	var/late = world.tick_lag * 0.4
+	car.step_due = world.time - late
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not make its step")
+	TEST_ASSERT(abs(car.lastmove - (world.time - late)) < 0.001, "A late step did not give the lost time back to the next one")
+	TEST_ASSERT(abs(car.step_due - (car.lastmove + car.last_drive_delay)) < 0.001, "The next step was not due a whole step after the last one")
+	// A driver who simply paused is owed nothing
+	car.step_due = world.time - 5
+	car.lastmove = world.time - 1000
+	TEST_ASSERT(car.vehicle_move(NORTH), "The vehicle would not make its step after a pause")
+	TEST_ASSERT_EQUAL(car.lastmove, world.time, "A step after a long pause was credited time it had not lost")
+	// The rolling loop wakes on the tick, not on the next whole decisecond
+	car.schedule_coast(1.67)
+	TEST_ASSERT(abs(timeleft(car.coast_timer) - 2) < 0.001, "A step of 1.67 deciseconds was not rounded up to the next tick, 2 deciseconds")
+	car.schedule_coast(1.1)
+	TEST_ASSERT(abs(timeleft(car.coast_timer) - 1.5) < 0.001, "A step of 1.1 deciseconds was rounded up to a whole decisecond, not a tick")
+
+/// A body turns about its rear axle, a trailer swings in behind what hauls it, and smoke comes from where the tyres and the engine are
+/datum/unit_test/modular_vehicle_rig/Run()
+	var/turf/start = run_loc_bottom_left
+	var/turf/middle = locate(start.x + 1, start.y, start.z)
+	var/turf/far = locate(start.x + 2, start.y, start.z)
+	var/obj/vehicle/sealed/modular/unit_test/hauler/truck = allocate(/obj/vehicle/sealed/modular/unit_test/hauler, middle)
+	var/obj/vehicle/sealed/modular/unit_test/trailer = allocate(/obj/vehicle/sealed/modular/unit_test, start)
+	var/obj/vehicle/sealed/modular/unit_test/skiff/skiff = allocate(/obj/vehicle/sealed/modular/unit_test/skiff, far)
+
+	// The joints follow the part grid: the axles through the wheels, the hitch at the back and the eye at the front
+	var/list/rear = trailer.get_rig_point(VRIG_REAR_AXLE)
+	var/list/front = trailer.get_rig_point(VRIG_FRONT_AXLE)
+	TEST_ASSERT(rear[1] == 0 && rear[2] == -16 - VEHICLE_RIG_AXLE_INSET, "The rear axle was at [rear[1]],[rear[2]]")
+	TEST_ASSERT(front[1] == 0 && front[2] == 16 + VEHICLE_RIG_AXLE_INSET, "The front axle was at [front[1]],[front[2]]")
+	var/list/bar = truck.get_rig_point(VRIG_TOW_BAR)
+	TEST_ASSERT(bar[1] == -16 && bar[2] == -32, "The tow bar was at [bar[1]],[bar[2]], not on the hitch at the back")
+	var/list/eye = truck.get_rig_point(VRIG_TOW_EYE)
+	TEST_ASSERT(eye[1] == 0 && eye[2] == 32, "The tow eye was at [eye[1]],[eye[2]], not at the front")
+	var/list/rear_wheels = trailer.get_rear_wheel_points()
+	TEST_ASSERT_EQUAL(length(rear_wheels), 2, "A car has two rear tyres")
+	var/list/axle = skiff.get_rig_point(VRIG_REAR_AXLE)
+	TEST_ASSERT(axle[1] == 0 && axle[2] == 0, "A vehicle without wheels has an axle off its middle")
+	TEST_ASSERT_EQUAL(length(skiff.get_rear_wheel_points()), 1, "A vehicle without wheels did not fall back to a single point")
+	trailer.rig_overrides = list(VRIG_REAR_AXLE = list(5, -20))
+	trailer.recalculate_stats()
+	TEST_ASSERT_EQUAL(trailer.get_rig_point(VRIG_REAR_AXLE)[1], 5, "A sprite's own rear axle was ignored")
+	trailer.rig_overrides = null
+	trailer.recalculate_stats()
+	TEST_ASSERT_EQUAL(trailer.get_rig_point(VRIG_REAR_AXLE)[2], -16 - VEHICLE_RIG_AXLE_INSET, "The rig was not worked out again once the override went")
+
+	// Leaning turns the body, and only the body, about the joint: the joint itself stays where it is
+	var/matrix/spin = trailer.get_pivot_matrix(30, 10, -18)
+	var/matrix/plain = turn(matrix(), 30)
+	TEST_ASSERT(abs(spin.a - plain.a) < 0.001 && abs(spin.b - plain.b) < 0.001 && abs(spin.d - plain.d) < 0.001 && abs(spin.e - plain.e) < 0.001, "A pivot turn does not turn by the angle it was asked to")
+	TEST_ASSERT(abs(spin.a * 10 + spin.b * -18 + spin.c - 10) < 0.001 && abs(spin.d * 10 + spin.e * -18 + spin.f + 18) < 0.001, "The pivot moved when the body turned about it")
+	TEST_ASSERT(abs(spin.c) > 1 || abs(spin.f) > 1, "Turning about a point off the middle did not shift the sprite")
+	var/matrix/straight = trailer.get_lean_matrix(0)
+	TEST_ASSERT(straight.a == 1 && straight.e == 1 && straight.c == 0 && straight.f == 0, "A body leaning nowhere was not left alone")
+	for(var/facing in list(NORTH, EAST, SOUTH, WEST))
+		trailer.setDir(facing)
+		var/list/pivot = trailer.rotate_rig_point(trailer.get_rig_point(VRIG_REAR_AXLE), dir2angle(facing))
+		var/matrix/leaned = trailer.get_lean_matrix(30)
+		TEST_ASSERT(abs(leaned.a * pivot[1] + leaned.b * pivot[2] + leaned.c - pivot[1]) < 0.01 && abs(leaned.d * pivot[1] + leaned.e * pivot[2] + leaned.f - pivot[2]) < 0.01, "Facing [dir2text(facing)], the rear axle moved when the body leaned")
+	var/list/behind = trailer.rotate_rig_point(trailer.get_rig_point(VRIG_REAR_AXLE), 90)
+	TEST_ASSERT(abs(behind[1] - (-16 - VEHICLE_RIG_AXLE_INSET)) < 0.01 && abs(behind[2]) < 0.01, "The rear axle of a vehicle facing east is not to its west")
+	skiff.setDir(NORTH)
+	TEST_ASSERT(skiff.get_lean_matrix(20).c == 0, "A vehicle without wheels did not turn about its middle")
+
+	// Smoke comes out where the thing smoking is, turned with the nose
+	trailer.setDir(EAST)
+	trailer.nose_angle = 90
+	var/list/centre = trailer.get_sprite_centre()
+	var/obj/effect/puff = trailer.emit_at(/obj/effect/temp_visual/small_smoke, trailer.get_rig_point(VRIG_TOW_BAR))
+	TEST_ASSERT(puff && puff.loc == trailer.loc, "No smoke came out of the vehicle")
+	TEST_ASSERT(puff.pixel_x == round(centre[1] - 32) && puff.pixel_y == round(centre[2]), "The smoke of a vehicle facing east did not come out of its back, at [puff.pixel_x],[puff.pixel_y]")
+	qdel(puff)
+	trailer.setDir(NORTH)
+	trailer.nose_angle = 0
+
+	// A trailer swings in behind what hauls it, quickly if short, never beyond the jackknife limit
+	TEST_ASSERT(trailer.get_trailer_length() > 1, "A trailer has no length")
+	trailer.swing_to_follow(90, VEHICLE_METERS_PER_TILE)
+	var/swung = trailer.get_nose_angle()
+	TEST_ASSERT(swung > 5 && swung < 90, "A trailer pulled round by 90 degrees swung to [swung], not partway")
+	TEST_ASSERT_EQUAL(trailer.dir, trailer.get_facing_for(swung), "A swung trailer faces a way that does not match its nose")
+	for(var/count in 1 to 12)
+		trailer.swing_to_follow(90, VEHICLE_METERS_PER_TILE)
+	TEST_ASSERT(abs(trailer.get_nose_angle() - 90) < 3, "A trailer did not settle in behind what hauls it")
+	trailer.nose_angle = 0
+	trailer.setDir(NORTH)
+	trailer.swing_to_follow(180, VEHICLE_METERS_PER_TILE)
+	TEST_ASSERT(abs(abs(trailer.get_heading_error(trailer.get_nose_angle(), 180)) - VEHICLE_TRAILER_MAX_ANGLE) < 0.01, "A trailer folded in further than the limit")
+
+	// And it does so as the tow vehicle drags it along
+	trailer.nose_angle = 0
+	trailer.setDir(NORTH)
+	truck.setDir(EAST)
+	truck.nose_angle = 45
+	TEST_ASSERT(truck.start_towing(trailer), "The trailer could not be hitched")
+	truck.forceMove(far)
+	truck.pull_trailer(middle)
+	TEST_ASSERT(trailer.loc == middle && truck.towing == trailer, "The trailer did not follow the truck")
+	TEST_ASSERT(trailer.nose_angle > 10 && trailer.nose_angle < 45, "The trailer was at [trailer.nose_angle] degrees after being dragged round")
+	var/matrix/hanging = trailer.get_lean_matrix(20)
+	TEST_ASSERT(hanging.c != 0 || hanging.f != 0, "A towed trailer did not swing about its tow eye")
+
+/// A body with no wheels to hang its axles on
+/obj/vehicle/sealed/modular/unit_test/skiff
+	starting_parts = list(
+		list(/datum/vehicle_part/frame, 0, 0),
+		list(/datum/vehicle_part/frame, 0, 1),
+		list(/datum/vehicle_part/seat/driver, 0, 0),
+		list(/datum/vehicle_part/engine/v8, 0, 1),
+	)
 
 /// A double tap of left or right at speed swerves the vehicle a tile sideways, without turning it
 /datum/unit_test/modular_vehicle_swerve/Run()
@@ -2365,6 +2662,24 @@
 	// A shot from the front lands on a front wheel, and from the right on a right-hand one
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(NORTH).y_offset, 1, "A shot from the front did not find a front wheel")
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(EAST).x_offset, 1, "A shot from the right did not find a right-hand wheel")
+
+	// Running into something hits the bodywork and not the tyres, only a hard crash can leave one leaking, and it never bursts it
+	for(var/datum/vehicle_part/wheel/tyre in car.parts)
+		tyre.integrity = tyre.max_integrity
+		tyre.pressure = initial(tyre.pressure)
+		tyre.leak = 0
+	car.body_impact = TRUE
+	for(var/attempt in 1 to 40)
+		var/datum/vehicle_part/hit = car.get_exposed_part(NORTH)
+		TEST_ASSERT(hit && hit.slot != VPART_SLOT_WHEEL, "A crash picked out a tyre of [car] to hit")
+	car.body_impact = FALSE
+	car.take_impact_damage(wheel.max_integrity, NORTH)
+	TEST_ASSERT(!car.body_impact, "Impact damage left the vehicle flagged as in a crash")
+	for(var/datum/vehicle_part/wheel/tyre in car.parts)
+		TEST_ASSERT(tyre.leak <= 0 && !tyre.is_flat(), "Bashing the bodywork punctured a tyre")
+	TEST_ASSERT_EQUAL(car.get_crash_tyre_chance(VEHICLE_CRASH_HEAVY_MPH), 0, "A crash no harder than a heavy one could puncture a tyre")
+	TEST_ASSERT(car.get_crash_tyre_chance(VEHICLE_CRASH_HEAVY_MPH + 10) > 0, "A very hard crash could not puncture a tyre")
+	TEST_ASSERT_EQUAL(car.get_crash_tyre_chance(500), VEHICLE_CRASH_TYRE_MAX, "The chance of a tyre going in a crash had no limit")
 
 /// Tape on a tyre only holds for a while, a plug with the wheel off holds for good, the flattest tyre is the one a spare replaces,
 /// and tyres and engines say so when they wear thin

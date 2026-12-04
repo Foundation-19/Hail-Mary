@@ -73,7 +73,7 @@
 	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
 	playsound(victim, pick('sound/effects/flesh_impact_1.ogg', 'sound/effects/flesh_impact_2.ogg'), 60, TRUE)
 	speed_frac = max(get_min_speed_frac(), speed_frac * VEHICLE_RUNOVER_DRAG)
-	take_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), BRUTE, "melee", FALSE, get_dir(src, victim))
+	take_impact_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), get_dir(src, victim))
 	return TRUE
 
 /// Rolls over anybody lying where the vehicle has just got to
@@ -106,10 +106,10 @@
 	var/list/riders = list()
 	for(var/mob/living/rider in occupants)
 		riders += rider
-	take_damage(over * VEHICLE_CRASH_DAMAGE * get_recoil_multiplier(), BRUTE, "melee", FALSE, impact_dir)
+	take_impact_damage(over * VEHICLE_CRASH_DAMAGE * get_recoil_multiplier(), impact_dir)
 	if(QDELETED(src))
 		return
-	crash_chassis(over, heavy)
+	crash_chassis(over, heavy, impact_dir)
 	for(var/mob/living/rider in riders)
 		crash_hurt(rider, mph, impact_dir)
 

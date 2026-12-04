@@ -7,7 +7,9 @@
  * Holding a move key presses the accelerator. The pedal goes down a little further with each second the key is held, and
  * the engine's revs lag behind it like a flywheel. How hard the vehicle pulls follows the pedal, the gear and the grip,
  * and each tile's speed comes from the one before it by v^2 = u^2 + 2as, so a vehicle takes its time getting up to speed:
- * about 11 seconds from 0 to 60 mph for a pickup, under 6 for a highwayman. A tile a second is 10 mph. Let go and the
+ * about 11 seconds from 0 to 60 mph for a pickup, under 6 for a highwayman. A tile a second is 10 mph. The pedal is progressive,
+ * like a throttle in a low gear: a light touch asks for a crawl of about 5 mph (the slowest a vehicle goes, a tile every two
+ * seconds) and a driver feathers it up from there, the speed it asks for growing with the square of the travel. Let go and the
  * vehicle keeps rolling on its own momentum: rolling resistance, the air and, in gear, the engine drag it down, in Neutral
  * it coasts, and the brake key stops it quicker. An automatic box in Drive or Reverse with nobody on the pedal or the
  * brake idles along at a few mph, as a torque converter does. Cruise control holds a speed with no key held.
@@ -93,6 +95,8 @@
 	var/inertia_step = FALSE
 	/// Set while the rolling loop makes a step for a driver whose key is still down, because the key's repeat came late
 	var/latched_step = FALSE
+	/// When the last step was meant to happen. Steps can only come on the server's ticks, so one that came late gives the lateness back to the next
+	var/step_due = 0
 	/// The gas or brake key the driver last pressed and when, so a late key repeat doesn't leave the vehicle coasting
 	var/held_dir = 0
 	var/held_time = 0
@@ -146,6 +150,11 @@
 	var/seconds = clamp((world.time - last_drive_time) * 0.1, 0, VEHICLE_PEDAL_MAX_DT)
 	return min(1, pedal + VEHICLE_PEDAL_RISE * seconds)
 
+/// The share of the gear's speed a pedal this far down is asking for. The pedal is progressive: the first part of its travel
+/// opens the throttle only a little, so low revs in a low gear is a crawl, and the speed comes on as it goes down.
+/obj/vehicle/sealed/modular/proc/get_pedal_speed(amount)
+	return clamp(amount, 0, 1) ** VEHICLE_PEDAL_CURVE
+
 /// Share of its top speed the gear lets a vehicle reach going forward
 /obj/vehicle/sealed/modular/proc/get_forward_cap()
 	return manual_mode ? gear_caps[manual_gear] : 1
@@ -179,14 +188,14 @@
 		if(VGEAR_REVERSE)
 			if(!pedal_down)
 				return get_creep_target()
-			return max(get_pedal_after_step() * get_reverse_cap(), get_min_speed_frac())
+			return max(get_pedal_speed(get_pedal_after_step()) * get_reverse_cap(), get_min_speed_frac())
 		if(VGEAR_DRIVE)
 			var/cap = get_forward_cap()
 			if(cruise_speed)
 				return min(cruise_speed, cap)
 			if(!pedal_down)
 				return get_creep_target()
-			return min(cap, max(get_pedal_after_step() * cap, get_min_speed_frac()))
+			return min(cap, max(get_pedal_speed(get_pedal_after_step()) * cap, get_min_speed_frac()))
 	return 0
 
 /// How hard the gear pulls: low gears pull hard and drag the vehicle down hard
@@ -224,13 +233,13 @@
  *
  * A tile is a known distance, so the speed at its end follows from the one at its start as v^2 = u^2 + 2as. The pull
  * comes from the pedal, the gear, the revs and the grip, and fades as the speed reaches the one the pedal is asking for.
- * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal of a pickup is about 10 mph for the first tile.
+ * Leaving a standstill, a light pedal pulls away gently: a tap on the pedal is a walking-pace crawl of about 5 mph for the first tile.
  */
 /obj/vehicle/sealed/modular/proc/get_next_speed_frac(pedal_down = TRUE)
 	var/target = get_speed_target(pedal_down)
 	var/current = get_speed_fraction()
 	if(target > current)
-		var/throttle = pedal_down ? get_pedal_after_step() : (cruise_speed ? 0.6 : VEHICLE_CREEP_THROTTLE)
+		var/throttle = pedal_down ? clamp(get_pedal_after_step(), 0, 1) ** VEHICLE_THROTTLE_CURVE : (cruise_speed ? 0.6 : VEHICLE_CREEP_THROTTLE)
 		var/ratio = current / (target * VEHICLE_LIMITER_MARGIN)
 		var/pull = accel_rate * get_gear_pull() * get_torque_factor() * throttle * (0.25 + 0.75 * get_drive_traction()) * max(0, 1 - ratio * ratio)
 		var/new_speed = max(sqrt(current * current + 0.2 * movedelay * pull), get_min_speed_frac())
@@ -584,7 +593,7 @@
 /obj/vehicle/sealed/modular/proc/schedule_coast(wait)
 	if(coast_timer)
 		deltimer(coast_timer)
-	coast_timer = addtimer(CALLBACK(src, PROC_REF(coast_tick)), max(1, ROUND_UP(wait)), TIMER_STOPPABLE)
+	coast_timer = addtimer(CALLBACK(src, PROC_REF(coast_tick)), max(world.tick_lag, wait), TIMER_STOPPABLE)
 
 /// The vehicle has stopped dead: nothing is rolling it on
 /obj/vehicle/sealed/modular/proc/come_to_rest()
@@ -618,6 +627,9 @@
 	last_bump_dir = null
 	cancel_cruise(get_driver(), "Cruise control cuts out.")
 	come_to_rest()
+	if(collision_handled)
+		collision_handled = FALSE
+		return
 	crash_impact(mph, impact_dir)
 
 /// Called when no key has moved the vehicle for a moment. Lets it roll on a tile, slowing as it goes, or holds it at its cruise speed.
@@ -998,10 +1010,10 @@
 /obj/vehicle/sealed/modular/proc/get_facing_for(angle)
 	return angle2dir(SIMPLIFY_DEGREES(round(angle, 90)))
 
-/// Turns the sprite from the way it faces to the exact nose angle, never more than 45 degrees
+/// Turns the sprite from the way it faces to the exact nose angle, never more than 45 degrees, about the joint it hangs on
 /obj/vehicle/sealed/modular/proc/lean_to_nose(time = 2)
 	var/lean = get_heading_error(get_nose_angle(), dir2angle(dir) || 0)
-	animate(src, transform = turn(matrix(), lean), time = time, flags = ANIMATION_PARALLEL)
+	animate(src, transform = get_lean_matrix(lean), time = time, flags = ANIMATION_PARALLEL)
 
 //Driving
 
@@ -1019,6 +1031,12 @@
 	if(!has_transmission)
 		return
 	var/standing_start = get_speed_fraction() <= 0
+	// A step due between two ticks happens on the later one. Without crediting that back, every tile would cost up to a
+	// tick extra and a vehicle would never quite reach the speed it is rated for (a 60 mph delay of 1.67 ds became 2 ds)
+	var/late = world.time - step_due
+	if(step_due && late > 0 && late <= world.tick_lag)
+		lastmove -= late
+	step_due = lastmove + step_delay
 	var/new_pedal = (!inertia_step && !cruise_speed) ? get_pedal_after_step() : pedal
 	if(turn_angle)
 		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
@@ -1029,8 +1047,8 @@
 	pedal = new_pedal
 	update_cruise_pedal()
 	schedule_coast(step_delay + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
-	if(standing_start && isturf(loc))
-		new /obj/effect/temp_visual/small_smoke(loc)
+	if(standing_start)
+		emit_tyre_smoke()
 	if(gear != VGEAR_REVERSE)
 		return
 	if(world.time >= next_reverse_beep)

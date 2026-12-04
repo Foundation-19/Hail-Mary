@@ -1,0 +1,145 @@
+//The rig: where the axles, the hitch and the wheels of a vehicle are. A vehicle is a single sprite, so these joints are what
+//it turns on, what a trailer hangs from and where its smoke comes out, instead of everything happening at the middle of the tile.
+//Every point is a list(x, y) in pixels from the middle of the sprite, in the frame of the body with its nose pointing up:
+//x runs to the right and y toward the front.
+
+/// How many cells wide and long the part grid is, as list(width, length)
+/obj/vehicle/sealed/modular/proc/get_grid_size()
+	var/width = 1
+	var/length = 1
+	for(var/datum/vehicle_part/frame in get_parts_by_slot(VPART_SLOT_FRAME))
+		width = max(width, frame.x_offset + 1)
+		length = max(length, frame.y_offset + 1)
+	return list(width, length)
+
+/// The middle of a part's cell on the grid
+/obj/vehicle/sealed/modular/proc/get_part_point(datum/vehicle_part/part)
+	var/list/grid = get_grid_size()
+	return list((part.x_offset + 0.5) * VEHICLE_RIG_CELL - grid[1] * VEHICLE_RIG_CELL / 2, (part.y_offset + 0.5) * VEHICLE_RIG_CELL - grid[2] * VEHICLE_RIG_CELL / 2)
+
+/// The middle of the wheels at the rear or the front of the vehicle, pushed out to where the axle really is. Null without wheels.
+/obj/vehicle/sealed/modular/proc/get_axle_point(front)
+	var/row
+	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
+		if(isnull(row))
+			row = wheel.y_offset
+		else
+			row = front ? max(row, wheel.y_offset) : min(row, wheel.y_offset)
+	if(isnull(row))
+		return null
+	var/total_x = 0
+	var/total_y = 0
+	var/count = 0
+	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
+		if(wheel.y_offset != row)
+			continue
+		var/list/point = get_part_point(wheel)
+		total_x += point[1]
+		total_y += point[2]
+		count++
+	return list(total_x / count, total_y / count + (front ? VEHICLE_RIG_AXLE_INSET : -VEHICLE_RIG_AXLE_INSET))
+
+/// All the joints of the vehicle, by name. Worked out from the part grid and kept until the parts change.
+/obj/vehicle/sealed/modular/proc/get_rig()
+	if(rig)
+		return rig
+	rig = list()
+	var/list/grid = get_grid_size()
+	var/half_length = grid[2] * VEHICLE_RIG_CELL / 2
+	rig[VRIG_REAR_AXLE] = get_axle_point(FALSE) || list(0, 0)
+	rig[VRIG_FRONT_AXLE] = get_axle_point(TRUE) || list(0, 0)
+	var/datum/vehicle_part/hitch/hitch = get_hitch()
+	rig[VRIG_TOW_BAR] = list(hitch ? get_part_point(hitch)[1] : 0, -half_length)
+	rig[VRIG_TOW_EYE] = list(0, half_length)
+	for(var/joint in rig_overrides)
+		rig[joint] = rig_overrides[joint]
+	return rig
+
+/obj/vehicle/sealed/modular/proc/get_rig_point(joint)
+	var/list/joints = get_rig()
+	return joints[joint]
+
+/// The points where the rear tyres meet the road, or the rear axle if the vehicle has no wheels
+/obj/vehicle/sealed/modular/proc/get_rear_wheel_points()
+	. = list()
+	var/list/axle = get_axle_point(FALSE)
+	if(axle)
+		for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
+			var/list/point = get_part_point(wheel)
+			if(abs(point[2] - axle[2]) <= VEHICLE_RIG_CELL / 2)
+				. += list(point)
+	if(!length(.))
+		. += list(get_rig_point(VRIG_REAR_AXLE))
+
+/// Turns a point from the frame of a body with its nose up round to where it lies when the nose points at the angle
+/obj/vehicle/sealed/modular/proc/rotate_rig_point(list/point, angle)
+	var/sine = round(sin(angle), 0.0001)
+	var/cosine = round(cos(angle), 0.0001)
+	return list(point[1] * cosine + point[2] * sine, -point[1] * sine + point[2] * cosine)
+
+/// The middle of the sprite in pixels from the middle of the tile. The sprites are bigger than a tile and hang off its corner.
+/obj/vehicle/sealed/modular/proc/get_sprite_centre()
+	if(sprite_centre)
+		return sprite_centre
+	var/width = VEHICLE_RIG_CELL
+	var/height = VEHICLE_RIG_CELL
+	var/icon/base = icon ? icon(icon) : null
+	if(base && base.Width())
+		width = base.Width()
+		height = base.Height()
+	sprite_centre = list(pixel_x + (width - VEHICLE_RIG_CELL) / 2, pixel_y + (height - VEHICLE_RIG_CELL) / 2)
+	return sprite_centre
+
+/// Where a point of the rig is in the world right now, in pixels from the middle of the tile
+/obj/vehicle/sealed/modular/proc/get_point_offset(list/point)
+	var/list/centre = get_sprite_centre()
+	var/list/turned = rotate_rig_point(point, get_nose_angle())
+	return list(centre[1] + turned[1], centre[2] + turned[2])
+
+/// Puts an effect on the vehicle's tile, shifted to a point of the rig
+/obj/vehicle/sealed/modular/proc/emit_at(effect_type, list/point)
+	RETURN_TYPE(/obj/effect)
+	if(!isturf(loc))
+		return null
+	var/list/offset = get_point_offset(point)
+	var/obj/effect/effect = new effect_type(loc)
+	effect.pixel_x += round(offset[1])
+	effect.pixel_y += round(offset[2])
+	return effect
+
+/// Smoke off each of the rear tyres
+/obj/vehicle/sealed/modular/proc/emit_tyre_smoke()
+	for(var/list/point in get_rear_wheel_points())
+		emit_at(/obj/effect/temp_visual/small_smoke, point)
+
+/// A matrix that turns a sprite by the angle, clockwise, about a point in pixels from its middle. The point stays where it is.
+/obj/vehicle/sealed/modular/proc/get_pivot_matrix(angle, pivot_x, pivot_y)
+	var/sine = sin(angle)
+	var/cosine = cos(angle)
+	return matrix(cosine, sine, pivot_x - cosine * pivot_x - sine * pivot_y, -sine, cosine, pivot_y + sine * pivot_x - cosine * pivot_y)
+
+/// The matrix that leans the sprite by the angle off the way it faces. A steering body swings about its rear axle and a
+/// trailer about its tow eye, rather than both spinning on the spot.
+/obj/vehicle/sealed/modular/proc/get_lean_matrix(lean)
+	if(!lean)
+		return matrix()
+	var/list/pivot = rotate_rig_point(get_rig_point(towed_by ? VRIG_TOW_EYE : VRIG_REAR_AXLE), dir2angle(dir) || 0)
+	return get_pivot_matrix(lean, pivot[1], pivot[2])
+
+/// How long a trailer is in metres, from its tow eye back to its axle
+/obj/vehicle/sealed/modular/proc/get_trailer_length()
+	var/list/eye = get_rig_point(VRIG_TOW_EYE)
+	var/list/axle = get_rig_point(VRIG_REAR_AXLE)
+	return max(1, abs(eye[2] - axle[2]) / VEHICLE_RIG_CELL * VEHICLE_METERS_PER_TILE)
+
+/// Swings the nose of a trailer round toward the nose of what hauls it, for a step of the given length in metres. A short
+/// trailer swings in quickly and a long one lags behind, and it never folds in further than the jackknife limit.
+/obj/vehicle/sealed/modular/proc/swing_to_follow(tower_nose, step_metres, trailer_nose = get_nose_angle())
+	var/error = get_heading_error(tower_nose, trailer_nose)
+	var/swing = 57.2958 * step_metres / get_trailer_length() * sin(error)
+	if(abs(swing) > abs(error))
+		swing = error
+	var/folded = get_heading_error(trailer_nose + swing, tower_nose)
+	folded = clamp(folded, -VEHICLE_TRAILER_MAX_ANGLE, VEHICLE_TRAILER_MAX_ANGLE)
+	nose_angle = SIMPLIFY_DEGREES(tower_nose + folded)
+	setDir(get_facing_for(nose_angle))

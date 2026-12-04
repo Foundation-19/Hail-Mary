@@ -154,9 +154,15 @@
 		return
 	var/obj/vehicle/sealed/modular/trailer = towing
 	if(trailer.z == vacated.z && get_dist(trailer, vacated) <= 1)
-		trailer.Move(vacated, get_dir(trailer, vacated))
+		var/step_dir = get_dir(trailer, vacated)
+		var/step_metres = VEHICLE_METERS_PER_TILE * ((step_dir & (step_dir - 1)) ? SQRT_2 : 1)
+		// Moving turns the trailer to face the step, so where its nose pointed has to be noted first
+		var/trailer_nose = trailer.get_nose_angle()
+		trailer.set_glide_size(glide_size)
+		trailer.Move(vacated, step_dir)
 		if(trailer.loc == vacated)
-			trailer.setDir(dir)
+			trailer.swing_to_follow(get_nose_angle(), step_metres, trailer_nose)
+			trailer.lean_to_nose(max(1, last_drive_delay))
 			return
 	visible_message(span_warning("The tow line between [src] and [trailer] snaps!"))
 	stop_towing(TRUE)

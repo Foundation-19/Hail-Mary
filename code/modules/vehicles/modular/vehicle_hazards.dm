@@ -47,6 +47,16 @@
 	if(istype(part, /datum/vehicle_part/fuel_tank))
 		hit_tank(part, damage_type, damage_flag)
 
+/// Damage from the vehicle running into something rather than being shot at: it lands on the bodywork and never picks out a tyre
+/obj/vehicle/sealed/modular/proc/take_impact_damage(amount, impact_dir)
+	body_impact = TRUE
+	take_damage(amount, BRUTE, "melee", FALSE, impact_dir)
+	body_impact = FALSE
+
+/// Percent chance that a crash at this speed leaves the tyre on the side that took it leaking. Nothing below a heavy crash.
+/obj/vehicle/sealed/modular/proc/get_crash_tyre_chance(mph)
+	return clamp((mph - VEHICLE_CRASH_HEAVY_MPH) * VEHICLE_CRASH_TYRE_CHANCE, 0, VEHICLE_CRASH_TYRE_MAX)
+
 /// A hit that lands on a wheel: a big one bursts the tyre, a lesser one may only puncture it
 /obj/vehicle/sealed/modular/proc/hit_tyre(datum/vehicle_part/wheel/wheel, damage)
 	if(!wheel.is_functional() || damage >= wheel.max_integrity * VEHICLE_BLOWOUT_FRACTION)
@@ -92,10 +102,14 @@
 	to_chat(victim, span_userdanger("The hit throws your aim off the road!"))
 
 /// What a crash does to the chassis beyond the hit itself: the suspension takes a beating, and a split tank may catch
-/obj/vehicle/sealed/modular/proc/crash_chassis(over, heavy)
+/obj/vehicle/sealed/modular/proc/crash_chassis(over, heavy, impact_dir)
 	add_suspension_wear(over * VEHICLE_SUSPENSION_CRASH_WEAR)
 	if(!heavy)
 		return
+	var/datum/vehicle_part/wheel/wheel = impact_dir ? get_exposed_wheel(impact_dir) : null
+	if(wheel && prob(get_crash_tyre_chance(over + VEHICLE_CRASH_MPH)))
+		wheel.puncture(TRUE)
+		on_tyre_hit(wheel, FALSE)
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
 		if(tank.leaking && tank.fuel_amount > 0 && prob(VEHICLE_CRASH_IGNITE_CHANCE))
 			ignite_vehicle()
@@ -236,8 +250,7 @@
 			tell_driver(span_warning("The engine is running hot. Ease off before it boils over!"))
 		if(2)
 			engine.add_wear(VEHICLE_WEAR_MAX * 0.1)
-			if(isturf(loc))
-				new /obj/effect/temp_visual/small_smoke(loc)
+			emit_at(/obj/effect/temp_visual/small_smoke, get_part_point(engine))
 			playsound(src, 'sound/machines/hiss.ogg', 60, TRUE)
 			tell_occupants(span_userdanger("The engine boils over and cuts out!"))
 			stop_engine()

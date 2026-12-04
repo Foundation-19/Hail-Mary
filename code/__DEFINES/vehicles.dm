@@ -38,7 +38,16 @@
 #define VEHICLE_RUNOVER_MPH 5 //speed from which a vehicle hits anybody in its way, whatever the driver's intent
 #define VEHICLE_RUNOVER_THROW_MPH 15 //speed from which somebody hit is flung ahead of the vehicle
 #define VEHICLE_RUNOVER_DRAG 0.75 //share of its speed a vehicle keeps after plowing through somebody
-#define VEHICLE_CRASH_MPH 8 //speed below which hitting something is a thud and no more
+#define VEHICLE_COLLISION_COOLDOWN 10 //deciseconds before the same two vehicles can collide again
+#define VEHICLE_COLLISION_SCRUB 0.5 //share of its speed a vehicle keeps after another runs into it
+#define VEHICLE_PIT_MPH 15 //closing speed from which a glancing hit spins the other vehicle round
+#define VEHICLE_PIT_MIN_ANGLE 25 //degrees between the two headings, below which the hit is from behind and only shoves
+#define VEHICLE_PIT_MAX_ANGLE 155 //degrees between the two headings, above which the hit is head on
+#define VEHICLE_PIT_MASS_RATIO 0.5 //how light a vehicle can be, against the one it spins out, and still manage it
+#define VEHICLE_SHOVE_MASS_RATIO 1.5 //how much heavier than the other a vehicle must be to shove it aside and carry on
+#define VEHICLE_SHOVE_MPH 15 //closing speed from which a heavy vehicle shoves a lighter one aside
+#define VEHICLE_SHOVE_DRAG 0.6 //share of its speed a vehicle keeps after shoving another aside
+#define VEHICLE_CRASH_MPH 12 //speed below which hitting something is a thud and no more, so a crawl into a wall is harmless
 #define VEHICLE_CRASH_DAMAGE 1.2 //damage to the vehicle per mph over that
 #define VEHICLE_CRASH_BODY_DAMAGE 1 //damage to each person aboard per mph over that, before a seatbelt
 #define VEHICLE_CRASH_HEAVY_MPH 20 //speed from which a crash throws sparks and rattles everybody
@@ -89,8 +98,8 @@
 #define VEHICLE_ZERO_SIXTY_MPH 60
 #define VEHICLE_ZERO_SIXTY_MAX_REACH 0.9 //a vehicle that can't reach 60 mph is timed to this share of its top speed instead
 #define VEHICLE_LIMITER_MARGIN 1.04 //the engine's pull only dies away this far above the speed the pedal is asking for, so that speed is actually reached
-#define VEHICLE_MIN_TILE_SPEED 1 //slowest a moving vehicle goes, in tiles per second. Steering only acts once a tile, so a tile taking much over a second leaves the controls feeling dead
-#define VEHICLE_CREEP_MPH 4 //where an automatic box in gear idles along with nobody on the pedal
+#define VEHICLE_MIN_TILE_SPEED 0.5 //slowest a moving vehicle goes, in tiles per second: a walking pace of 5 mph, the crawl of a low gear at idle revs. Steering only acts once a tile, so much slower leaves the controls feeling dead
+#define VEHICLE_CREEP_MPH 5 //where an automatic box in gear idles along with nobody on the pedal
 #define VEHICLE_CREEP_THROTTLE 0.3 //how much pull the torque converter has at idle
 #define VEHICLE_CREEP_DELAY 5 //deciseconds after the lever goes into gear or the brake comes off before an automatic box starts to creep
 #define VEHICLE_COAST_TIME 6 //deciseconds without a move before a vehicle counts as stopped
@@ -106,7 +115,9 @@
 //Pedal, brakes, rolling and cruise control
 #define VEHICLE_PEDAL_START 0.25 //how far down the pedal goes the moment the driver asks for power
 #define VEHICLE_PEDAL_RISE 0.4 //further pedal travel for each second the driver keeps asking for power
+#define VEHICLE_PEDAL_CURVE 2 //how progressive the pedal is: the speed it asks for is its travel to this power, so a light touch is a crawl and the top end comes late
 #define VEHICLE_PEDAL_MAX_DT 1.5 //longest stretch, in seconds, a single tile counts toward the pedal's travel
+#define VEHICLE_THROTTLE_CURVE 1.25 //the engine's pull is the pedal's travel to this power, so a light touch pulls away gently while a hard one still launches
 #define VEHICLE_ROLL_DRAG 1.5 //m/s^2 a vehicle sheds to rolling resistance when nothing is driving it, before its weight
 #define VEHICLE_AERO_DRAG 2.5 //m/s^2 the air takes at top speed, growing with the square of the speed
 #define VEHICLE_ENGINE_BRAKE 2 //extra m/s^2 shed by an engine in gear with the pedal released, before the gear's pull
@@ -154,6 +165,15 @@
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
 #define VEHICLE_ALIGN_RATE 15 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
 #define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
+
+//Modular vehicle rig: the joints a body turns and hangs on, in pixels from the middle of its sprite with the nose pointing up
+#define VRIG_REAR_AXLE "rear_axle" //the body turns about this when it steers
+#define VRIG_FRONT_AXLE "front_axle"
+#define VRIG_TOW_BAR "tow_bar" //where a trailer is hooked on, at the back
+#define VRIG_TOW_EYE "tow_eye" //where it hooks on to whatever hauls it, at the front
+#define VEHICLE_RIG_CELL 32 //pixels a cell of the part grid is across
+#define VEHICLE_RIG_AXLE_INSET 2 //pixels the axles sit outside the middle of the end cells
+#define VEHICLE_TRAILER_MAX_ANGLE 80 //most degrees a trailer folds in against what hauls it, short of jackknifing
 #define VEHICLE_FLIP_GRACE 3 //deciseconds without the key before that wait starts over
 #define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
@@ -188,6 +208,8 @@
 #define VEHICLE_SOFT_PRESSURE 0.8 //pressure below which the driver feels a leaking tyre go soft
 #define VEHICLE_TIRE_SHOT_CHANCE 20 //percent of the bullets that hit a vehicle's side that are aimed at a tyre
 #define VEHICLE_PUNCTURE_CHANCE 40 //percent chance a tyre hit that doesn't wreck it lets the air out slowly
+#define VEHICLE_CRASH_TYRE_CHANCE 1.5 //percent chance per mph over a heavy crash that the tyre on the side that took it starts to leak
+#define VEHICLE_CRASH_TYRE_MAX 40 //most that chance can come to
 #define VEHICLE_BLOWOUT_FRACTION 0.4 //a hit of this share of a tyre's integrity bursts it at once
 #define VEHICLE_BLOWOUT_SPIN_MPH 55 //speed from which a burst tyre spins the vehicle out
 #define VEHICLE_RIM_WEAR 0.5 //wear per tile a wheel picks up riding on its rim, times how flat it is

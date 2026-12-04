@@ -122,6 +122,7 @@
 #define CAT_VEHICLES "Vehicles"
 #define CAT_VEHICLEPARTS "Vehicle Parts"
 #define CAT_VEHICLECOREPARTS "Vehicle Core Parts"
+#define CAT_VEHICLEHAZARDS "Road Hazards"
 #define CAT_CARS "Cars"
 #define CAT_VERTIBIRD "Vertibirds"
 #define CAT_SETTLEMENT "Settlement"

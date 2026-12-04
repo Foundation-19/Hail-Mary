@@ -225,6 +225,7 @@
 
 /// Everything a tile of travel does to the tyres, brakes and suspension
 /obj/vehicle/sealed/modular/proc/roll_chassis()
+	hit_road_hazards()
 	roll_tyres()
 	update_brakes()
 	wear_suspension()

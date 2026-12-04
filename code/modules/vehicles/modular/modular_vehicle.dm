@@ -65,6 +65,14 @@
 	/// The vehicle hitched behind this one, and the one this one is hitched behind
 	var/obj/vehicle/sealed/modular/towing
 	var/obj/vehicle/sealed/modular/towed_by
+	/// The joints of the body, worked out from the part grid the first time they are wanted and forgotten when the parts change. See vehicle_rig.dm.
+	var/list/rig
+	/// Joints that sit somewhere other than the grid says, for sprites drawn differently: name = list(x, y)
+	var/list/rig_overrides
+	/// Where the middle of the sprite is, in pixels from the middle of the tile
+	var/list/sprite_centre
+	/// Set while the vehicle takes the damage of running into something, which hits the bodywork and not the tyres
+	var/body_impact = FALSE
 	/// Whether the vehicle has a battery and electrics at all. Cleared on its own for rigs with nothing that uses one, like animal carts.
 	var/uses_electrics = TRUE
 	/// Battery fitted at the first engine that wants one, when the vehicle has none of its own
@@ -172,6 +180,8 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/locks, VEHICLE_CONTROL_DRIVE)
 	if(starting_parts_include(/datum/vehicle_part/window))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/windows, VEHICLE_CONTROL_DRIVE)
+	if(starting_parts_include(/datum/vehicle_part/cargo))
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hazard, VEHICLE_CONTROL_DRIVE)
 	if(starting_parts_include(/datum/vehicle_part/hitch))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hitch, VEHICLE_CONTROL_DRIVE)
 
@@ -342,6 +352,7 @@
 //Stats
 
 /obj/vehicle/sealed/modular/proc/recalculate_stats()
+	rig = null
 	total_mass = 0
 	total_power = 0
 	functional_wheels = 0
@@ -960,7 +971,7 @@
 		return
 	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
 		if(engine.get_integrity_ratio() < VEHICLE_DAMAGE_SMOKE_FRACTION)
-			new /obj/effect/temp_visual/small_smoke(loc)
+			emit_at(/obj/effect/temp_visual/small_smoke, get_part_point(engine))
 			return
 
 /// Sparks fly when a part is hit, and a lot more when it gives out
@@ -1079,6 +1090,7 @@
 		return FALSE
 	var/last_attempt = lastmove
 	plowed = FALSE
+	collision_handled = FALSE
 	// Slide across the tile in just the time the step takes, rounded up to the server's ticks as the step can't come any sooner, or the vehicle jerks along a tile at a time
 	var/glide = DELAY_TO_GLIDE_SIZE(CEILING(step_delay, world.tick_lag) * ((direction & (direction - 1)) ? SQRT_2 : 1))
 	set_glide_size(glide)
@@ -1347,7 +1359,7 @@
 	var/list/inner_parts = list()
 	var/datum/vehicle_part/frame
 	for(var/datum/vehicle_part/part in stack)
-		if(!part.is_functional())
+		if(!part.is_functional() || (body_impact && part.slot == VPART_SLOT_WHEEL))
 			continue
 		if(part.slot == VPART_SLOT_ARMOR)
 			armor_parts += part
@@ -1393,6 +1405,8 @@
 /obj/vehicle/sealed/modular/Bump(atom/A)
 	. = ..()
 	last_bump_dir = get_dir(src, A)
+	if(!QDELETED(A) && istype(A, /obj/vehicle/sealed/modular) && collide_with_vehicle(A))
+		return
 	if(!engine_on || QDELETED(A) || isturf(A))
 		return
 	var/mob/living/driver = get_driver()
@@ -1409,7 +1423,7 @@
 	target.take_damage(damage * 2, BRUTE, "melee", FALSE)
 	visible_message(span_danger("[src] crashes into [A]!"))
 	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
-	take_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), BRUTE, "melee", FALSE, get_dir(src, A))
+	take_impact_damage(damage * 0.25 * get_recoil_multiplier() / get_ram_multiplier(), get_dir(src, A))
 
 //Actions
 

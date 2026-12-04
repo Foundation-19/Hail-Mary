@@ -468,3 +468,26 @@
 	time = 20
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLECOREPARTS
+
+//Road hazards
+
+/datum/crafting_recipe/roadhazard/spikes
+	name = "Spike Strip"
+	result = /obj/item/road_hazard/spikes
+	reqs = list(/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/rods = 6,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEHAZARDS
+
+/datum/crafting_recipe/roadhazard/caltrops
+	name = "Bag of Caltrops"
+	result = /obj/item/road_hazard/caltrops
+	reqs = list(/obj/item/stack/rods = 4,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEHAZARDS
