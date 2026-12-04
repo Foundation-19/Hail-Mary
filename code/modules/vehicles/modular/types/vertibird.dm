@@ -62,6 +62,7 @@
 	icon = 'icons/mecha/vb-vertibird.dmi'
 	icon_state = "vb"
 	has_transmission = FALSE
+	body_tiles = 1
 	pixel_x = -138
 	pixel_y = -138
 	layer = ABOVE_MOB_LAYER

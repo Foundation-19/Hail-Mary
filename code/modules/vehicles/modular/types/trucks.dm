@@ -54,6 +54,7 @@
 	icon_state = "ncrtruck"
 	drive_layout = VDRIVE_AWD
 	differential = VDIFF_LOCKED
+	body_tiles = 2
 	starting_parts = list(
 		list(/datum/vehicle_part/frame, 0, 0),
 		list(/datum/vehicle_part/frame, 1, 0),

@@ -12,6 +12,9 @@
 	move_resist = MOVE_FORCE_VERY_STRONG
 	move_force = MOVE_FORCE_VERY_STRONG
 	pull_force = MOVE_FORCE_VERY_STRONG
+	// Headlights are a beam that follows the way the vehicle faces, not a lantern
+	light_system = MOVABLE_LIGHT_DIRECTIONAL
+	light_on = FALSE
 	/// Part types to install on spawn. Entries are either a type or list(type, x, y)
 	var/list/starting_parts
 	/// Dropped from starting_parts, so a variant can leave out a seat or trunk without repeating the whole list. Entries are an exact part type or list(type, x, y)
@@ -71,6 +74,20 @@
 	var/list/rig_overrides
 	/// Where the middle of the sprite is, in pixels from the middle of the tile
 	var/list/sprite_centre
+	/// How many tiles long the body is. The home tile is the front of it and the rest trails behind along the nose. Worked out from the length of the part grid when null.
+	var/body_tiles
+	/// body_tiles, or the length of the part grid, kept until the parts change
+	var/body_length
+	/// Where the sprite is drawn before it is slid back along the body, remembered when the vehicle is made
+	var/base_pixel_x
+	var/base_pixel_y
+	var/next_tail_warning = 0
+	/// Set while the vehicle turns to its nose, so the sprite slides back along its body with the lean instead of jumping
+	var/steering_to_nose = FALSE
+	/// The wider view the driver has been given, who has it, and the timer that keeps it in step with the vehicle
+	var/look_view
+	var/datum/weakref/look_driver_ref
+	var/look_timer
 	/// Set while the vehicle takes the damage of running into something, which hits the bodywork and not the tyres
 	var/body_impact = FALSE
 	/// Whether the vehicle has a battery and electrics at all. Cleared on its own for rigs with nothing that uses one, like animal carts.
@@ -98,6 +115,8 @@
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
+	base_pixel_x = pixel_x
+	base_pixel_y = pixel_y
 	parts = list()
 	for(var/entry in starting_parts)
 		install_spec(entry, TRUE)
@@ -105,6 +124,8 @@
 		install_spec(entry, FALSE)
 	install_default_battery()
 	recalculate_stats()
+	apply_body_shift(0)
+	refresh_light_offset()
 
 /// Builds and installs one starting_parts entry
 /obj/vehicle/sealed/modular/proc/install_spec(entry, skippable)
@@ -137,6 +158,11 @@
 
 /obj/vehicle/sealed/modular/Destroy()
 	STOP_PROCESSING(SSobj, src)
+	release_look_view(look_driver_ref?.resolve())
+	look_driver_ref = null
+	if(look_timer)
+		deltimer(look_timer)
+		look_timer = null
 	if(coast_timer)
 		deltimer(coast_timer)
 		coast_timer = null
@@ -353,6 +379,7 @@
 
 /obj/vehicle/sealed/modular/proc/recalculate_stats()
 	rig = null
+	body_length = null
 	total_mass = 0
 	total_power = 0
 	functional_wheels = 0
@@ -1040,7 +1067,7 @@
 
 /obj/vehicle/sealed/modular/vehicle_move(direction)
 	var/facing = dir
-	var/turf/vacated = get_turf(src)
+	var/turf/vacated = get_rear_turf()
 	var/steered = steers_by_wheel()
 	var/pedal_down = !inertia_step && !cruise_speed
 	var/turn_angle = 0
@@ -1075,10 +1102,18 @@
 		// The step can't be made before this one's time is up. Planning it earlier would use up a tap on the key for nothing
 		if(lastmove + step_delay > world.time)
 			return FALSE
-		steer = plan_steer_step()
+		steer = slide_steer_step(plan_steer_step())
 		direction = steer[1]
 		turn_angle = steer[5]
 	var/turf/destination = get_step(src, direction)
+	if(steer && destination && is_body_blocked(destination) && swing_off_obstacle(get_nose_angle()))
+		return FALSE
+	var/turf/caught_on = get_body_blocker(destination, steer ? steer[2] : get_nose_angle())
+	if(caught_on)
+		steer_from = saved_from
+		steer_notched = saved_notched
+		scrape_tail(caught_on)
+		return FALSE
 	movedelay = step_delay
 	var/drag = get_terrain_drag(destination)
 	if(drag > 1 && lastmove + movedelay * drag > world.time)
@@ -1123,7 +1158,7 @@
 	pull_trailer(vacated)
 	close_doors_for_travel()
 	engine_noise()
-
+	update_look_ahead()
 //Seating
 
 /// The seat a mob would be given on boarding, or null if there is none it may use.
@@ -1201,6 +1236,7 @@
 	if(engine_on && !driver_amount())
 		park_unattended()
 	to_chat(M, span_notice("You move to the [seat.name]."))
+	update_look_ahead()
 	return TRUE
 
 /// The turf an occupant can step out onto without falling: the vehicle's own turf, else a solid open neighbour.
@@ -1233,6 +1269,10 @@
 		to_chat(user, span_notice("You unbuckle [target]'s seatbelt."))
 	return ..()
 
+/obj/vehicle/sealed/modular/after_add_occupant(mob/M)
+	. = ..()
+	update_look_ahead()
+
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
 	. = ..()
 	if(zoomed && zoomer_ref?.resolve() == M)
@@ -1242,6 +1282,7 @@
 			seat.clear_occupant()
 	if(!driver_amount())
 		park_unattended(M)
+	update_look_ahead()
 
 //Crewed mounts
 

@@ -827,7 +827,7 @@
 						C.change_view(get_view_at_step(new_step))
 					if(new_step)
 						view_reduced[M] = new_step
-			else if(new_step && C.view == CONFIG_GET(string/default_view))
+			else if(new_step && (C.view == CONFIG_GET(string/default_view) || C.has_vehicle_look_view()))
 				C.change_view(get_view_at_step(new_step))
 				view_reduced[M] = new_step
 	for(var/mob/M as anything in blurred_mobs - blurred)

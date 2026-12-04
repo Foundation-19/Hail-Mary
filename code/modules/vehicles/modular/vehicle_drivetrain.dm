@@ -617,7 +617,7 @@
 	if(aligned == nose)
 		return
 	nose_angle = aligned
-	setDir(get_facing_for(aligned))
+	face_nose()
 	lean_to_nose(2)
 
 /// The vehicle has run into something
@@ -913,9 +913,9 @@
 /// turn under way (steer_from) that hasn't got past the heading it started on is finished on the next one in the
 /// direction of the push, -1 or 1, instead of falling back.
 /obj/vehicle/sealed/modular/proc/get_aligned_nose(nose, limit, push = 0)
-	var/target = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+	var/target = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
 	if(push && target == steer_from)
-		target = SIMPLIFY_DEGREES(target + push * VEHICLE_ALIGN_STEP)
+		target = SIMPLIFY_DEGREES(target + push * VEHICLE_HEADING_STEP)
 	var/error = get_heading_error(target, nose)
 	if(abs(error) <= limit)
 		return SIMPLIFY_DEGREES(target)
@@ -927,7 +927,7 @@
  *
  * The nose swings by the yaw the road wheels' angle gives for a tile, so the vehicle carves a smooth arc. A tile-based
  * map can't show a vehicle pointing 93 degrees, and a path that wanders off the grid is hard to keep on course, so with the
- * wheels straight (within a few degrees of play) the nose is drawn onto the nearest of the eight directions, quickly
+ * wheels straight (within a few degrees of play) the nose is drawn onto the nearest heading, a 16th of a turn apart, quickly
  * but not instantly, and a vehicle that comes to rest settles onto one. In Reverse the same wheel angle swings the nose
  * the other way, which is the tail going the way the wheels point. The tile is whichever of the eight directions keeps
  * the vehicle closest to the path the heading asked for.
@@ -945,7 +945,7 @@
 	var/base_y = steer_err_y
 	if(abs(wheel) >= VEHICLE_ALIGN_WHEEL)
 		if(isnull(steer_from))
-			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
 		yaw = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (gear == VGEAR_REVERSE ? -1 : 1)
 		nose = SIMPLIFY_DEGREES(nose + yaw)
 	else
@@ -955,7 +955,7 @@
 			// A key just touched, with the wheels not yet wound far: the driver means to turn, so a tap is one notch
 			if(!steer_notched)
 				if(isnull(steer_from))
-					steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_ALIGN_STEP))
+					steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
 				push = steer_hold * (gear == VGEAR_REVERSE ? -1 : 1)
 				notched = TRUE
 		else
@@ -967,7 +967,7 @@
 					push = swung > 0 ? 1 : -1
 		nose = get_aligned_nose(nose, VEHICLE_ALIGN_RATE, push)
 		// Lined up on a heading the tiles follow exactly, there is no drift left to make up and the turn is done
-		if(nose == round(nose, VEHICLE_ALIGN_STEP))
+		if(nose == round(nose, VEHICLE_HEADING_STEP))
 			base_x = 0
 			base_y = 0
 			steer_from = null
@@ -984,12 +984,72 @@
 	var/step_len = (step_x && step_y) ? 0.7071 : 1
 	return list(step_dir, nose, err_x - step_x * step_len, err_y - step_y * step_len, abs(yaw))
 
+/**
+ * A heading between the eight directions takes the odd diagonal tile, and a diagonal into a corner, fence or wall would
+ * only stop the vehicle dead. Steer assist slides along it instead: the diagonal becomes whichever of its two straight
+ * steps is clear and nearer the heading, and the error left over is kept within a tile so the vehicle doesn't lurch
+ * sideways once the way is open. Returns the plan, changed if it had to be.
+ */
+/obj/vehicle/sealed/modular/proc/slide_steer_step(list/plan)
+	var/direction = plan[1]
+	if(!(direction & (direction - 1)))
+		return plan
+	var/turf/ahead = get_step(src, direction)
+	if(!ahead || !is_body_blocked(ahead))
+		return plan
+	var/travel = SIMPLIFY_DEGREES(plan[2] + (gear == VGEAR_REVERSE ? 180 : 0))
+	var/dir_a = direction & (NORTH | SOUTH)
+	var/dir_b = direction & (EAST | WEST)
+	if(abs(get_heading_error(dir2angle(dir_b), travel)) < abs(get_heading_error(dir2angle(dir_a), travel)))
+		var/swap = dir_a
+		dir_a = dir_b
+		dir_b = swap
+	for(var/option in list(dir_a, dir_b))
+		var/turf/slide = get_step(src, option)
+		if(!slide || is_body_blocked(slide))
+			continue
+		var/old_x = (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
+		var/old_y = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
+		var/new_x = (option & EAST) ? 1 : ((option & WEST) ? -1 : 0)
+		var/new_y = (option & NORTH) ? 1 : ((option & SOUTH) ? -1 : 0)
+		var/err_x = clamp(plan[3] + old_x * 0.7071 - new_x, -1, 1)
+		var/err_y = clamp(plan[4] + old_y * 0.7071 - new_y, -1, 1)
+		return list(option, plan[2], err_x, err_y, plan[5])
+	return plan
+
+/**
+ * A vehicle that has ended up against something with its nose between two of the eight directions would stay there, as
+ * the nose only turns with a tile made. Pressing the gas swings it round instead, onto whichever of the two directions
+ * either side of the nose has open road, the nearer one first. Returns TRUE if the nose was swung.
+ */
+/obj/vehicle/sealed/modular/proc/swing_off_obstacle(nose)
+	if(get_speed_mph() > VEHICLE_UNSTICK_MPH)
+		return FALSE
+	var/near = round(nose, VEHICLE_ALIGN_STEP)
+	if(near == nose)
+		return FALSE
+	var/far = near + (nose > near ? VEHICLE_ALIGN_STEP : -VEHICLE_ALIGN_STEP)
+	for(var/heading in list(near, far))
+		heading = SIMPLIFY_DEGREES(heading)
+		var/turf/ahead = get_step(src, angle2dir(heading))
+		if(!ahead || is_body_blocked(ahead))
+			continue
+		var/swung = SIMPLIFY_DEGREES(nose + clamp(get_heading_error(heading, nose), -VEHICLE_HEADING_STEP, VEHICLE_HEADING_STEP))
+		if(get_body_blocker(get_turf(src), swung))
+			continue
+		nose_angle = swung
+		forget_steer_path()
+		face_nose()
+		lean_to_nose(2)
+		return TRUE
+	return FALSE
+
 /// Records a planned step as made: the nose turns and the sprite follows
 /obj/vehicle/sealed/modular/proc/commit_steer_step(list/plan, time = 2)
 	nose_angle = plan[2]
 	steer_err_x = plan[3]
 	steer_err_y = plan[4]
-	setDir(get_facing_for(nose_angle))
+	face_nose()
 	lean_to_nose(time)
 
 /// Straightens the wheels and forgets the line the vehicle was being kept to
@@ -1014,6 +1074,7 @@
 /obj/vehicle/sealed/modular/proc/lean_to_nose(time = 2)
 	var/lean = get_heading_error(get_nose_angle(), dir2angle(dir) || 0)
 	animate(src, transform = get_lean_matrix(lean), time = time, flags = ANIMATION_PARALLEL)
+	apply_body_shift(time, get_nose_angle())
 
 //Driving
 

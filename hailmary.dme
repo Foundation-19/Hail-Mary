@@ -3831,6 +3831,7 @@
 #include "code\modules\vehicles\modular\vehicle_rig.dm"
 #include "code\modules\vehicles\modular\vehicle_tyres.dm"
 #include "code\modules\vehicles\modular\vehicle_ui.dm"
+#include "code\modules\vehicles\modular\vehicle_view.dm"
 #include "code\modules\vehicles\modular\types\buggy.dm"
 #include "code\modules\vehicles\modular\types\cars.dm"
 #include "code\modules\vehicles\modular\types\trucks.dm"

@@ -42,7 +42,7 @@
 		plating.add_dents(damage)
 		return
 	if(istype(part, /datum/vehicle_part/wheel))
-		hit_tyre(part, damage)
+		hit_tyre(part, damage, damage_flag)
 		return
 	if(istype(part, /datum/vehicle_part/fuel_tank))
 		hit_tank(part, damage_type, damage_flag)
@@ -53,12 +53,24 @@
 	take_damage(amount, BRUTE, "melee", FALSE, impact_dir)
 	body_impact = FALSE
 
-/// Percent chance that a crash at this speed leaves the tyre on the side that took it leaking. Nothing below a heavy crash.
-/obj/vehicle/sealed/modular/proc/get_crash_tyre_chance(mph)
-	return clamp((mph - VEHICLE_CRASH_HEAVY_MPH) * VEHICLE_CRASH_TYRE_CHANCE, 0, VEHICLE_CRASH_TYRE_MAX)
+/// Rubber doesn't give way to a blunt blow, and a crash bends the wheel rather than letting its air out. The wheel is
+/// knocked out of true, which shows as wear and a pull to one side, and the tyre keeps its air.
+/obj/vehicle/sealed/modular/proc/knock_wheel(datum/vehicle_part/wheel/wheel, wear)
+	if(!wheel || !wheel.add_wear(wear))
+		return
+	recalculate_stats()
+	tell_driver(span_warning("The blow knocks a wheel of [src] out of true!"))
 
-/// A hit that lands on a wheel: a big one bursts the tyre, a lesser one may only puncture it
-/obj/vehicle/sealed/modular/proc/hit_tyre(datum/vehicle_part/wheel/wheel, damage)
+/// Only something sharp or fast lets the air out of a tyre: bullets and shrapnel do, a swung club or a crash does not
+/obj/vehicle/sealed/modular/proc/can_pierce_tyre(damage_flag)
+	return damage_flag == "bullet"
+
+/// A hit that lands on a wheel. A bullet may puncture the tyre, and a big enough one bursts it at once. Any other blow
+/// only knocks the wheel about.
+/obj/vehicle/sealed/modular/proc/hit_tyre(datum/vehicle_part/wheel/wheel, damage, damage_flag)
+	if(!can_pierce_tyre(damage_flag))
+		knock_wheel(wheel, damage * VEHICLE_BLUNT_WHEEL_WEAR)
+		return
 	if(!wheel.is_functional() || damage >= wheel.max_integrity * VEHICLE_BLOWOUT_FRACTION)
 		wheel.puncture(FALSE)
 		on_tyre_hit(wheel, TRUE)
@@ -107,9 +119,8 @@
 	if(!heavy)
 		return
 	var/datum/vehicle_part/wheel/wheel = impact_dir ? get_exposed_wheel(impact_dir) : null
-	if(wheel && prob(get_crash_tyre_chance(over + VEHICLE_CRASH_MPH)))
-		wheel.puncture(TRUE)
-		on_tyre_hit(wheel, FALSE)
+	if(wheel)
+		knock_wheel(wheel, over * VEHICLE_CRASH_WHEEL_WEAR)
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
 		if(tank.leaking && tank.fuel_amount > 0 && prob(VEHICLE_CRASH_IGNITE_CHANCE))
 			ignite_vehicle()

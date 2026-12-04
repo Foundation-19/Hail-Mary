@@ -131,13 +131,13 @@
 #define VEHICLE_STEER_MAX_ANGLE 35 //degrees the road wheels turn either way from straight at a standstill
 #define VEHICLE_STEER_MIN_ANGLE 6 //the least lock a vehicle keeps however fast it goes
 #define VEHICLE_STEER_LOCK_MPH 65 //speed at which the lock is down to half: a wheel wound far at speed would only skid
-#define VEHICLE_GRIP_MPH 40 //speed at which full lock asks for as much grip as good tyres on a dry road have. The ask grows with the square of the speed
-#define VEHICLE_SLIDE_SCRUB 0.25 //share of its speed a vehicle sheds per tile for each point of grip it asks for beyond what it has (understeer)
+#define VEHICLE_GRIP_MPH 45 //speed at which full lock asks for as much grip as good tyres on a dry road have. The ask grows with the square of the speed
+#define VEHICLE_SLIDE_SCRUB 0.2 //share of its speed a vehicle sheds per tile for each point of grip it asks for beyond what it has (understeer)
 #define VEHICLE_SLIDE_WEAR 6 //tyre wear, in moves' worth, for each point of grip asked for beyond what there is
 #define VEHICLE_SLIDE_YAW 2 //how fast the nose stops answering the wheel as the grip runs out: the yaw is divided by 1 + this * the shortfall
 #define VEHICLE_SLIP_PER_SLOWDOWN 0.12 //grip a point of ground slowdown (sand, mud, wet) takes off, before off-road treads
 #define VEHICLE_MAX_SLIP 0.5 //most of its grip the ground can take away
-#define VEHICLE_SPINOUT_SHORTFALL 0.6 //grip asked for beyond what there is that sends the vehicle spinning
+#define VEHICLE_SPINOUT_SHORTFALL 0.8 //grip asked for beyond what there is that sends the vehicle spinning. Short of it the vehicle only understeers and scrubs speed
 #define VEHICLE_SPIN_DEGREES 90 //how far a spin-out swings the nose
 #define VEHICLE_SPIN_TIME 12 //deciseconds the driver has no say in a spin-out
 #define VEHICLE_SPIN_SPEED 0.35 //share of its speed a vehicle keeps through a spin-out
@@ -161,10 +161,12 @@
 #define VEHICLE_STEER_HOLD 2.5 //deciseconds a left or right key counts as still held after it was last pressed
 #define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
 #define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
-#define VEHICLE_ALIGN_STEP 45 //the headings a vehicle settles onto, in degrees: the eight directions the tiles run in
+#define VEHICLE_ALIGN_STEP 45 //the headings a stopped vehicle settles onto, in degrees: the eight directions the tiles run in
+#define VEHICLE_HEADING_STEP 22.5 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
-#define VEHICLE_ALIGN_RATE 15 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
+#define VEHICLE_ALIGN_RATE 8 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
 #define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
+#define VEHICLE_UNSTICK_MPH 6 //speed below which a vehicle pressed against something with its nose between two directions swings round onto a clear one
 
 //Modular vehicle rig: the joints a body turns and hangs on, in pixels from the middle of its sprite with the nose pointing up
 #define VRIG_REAR_AXLE "rear_axle" //the body turns about this when it steers
@@ -174,6 +176,9 @@
 #define VEHICLE_RIG_CELL 32 //pixels a cell of the part grid is across
 #define VEHICLE_RIG_AXLE_INSET 2 //pixels the axles sit outside the middle of the end cells
 #define VEHICLE_TRAILER_MAX_ANGLE 80 //most degrees a trailer folds in against what hauls it, short of jackknifing
+#define VEHICLE_TAIL_WARN_DELAY 20 //deciseconds between complaints that the back of the body has caught on something
+#define VEHICLE_LOOK_AHEAD_TILES 2 //tiles the driver's view is widened by on every side, and pushed ahead of the vehicle by at top speed
+#define VEHICLE_LOOK_REFRESH 4 //deciseconds between checks on the driver's view, and what its movement takes
 #define VEHICLE_FLIP_GRACE 3 //deciseconds without the key before that wait starts over
 #define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
@@ -208,8 +213,8 @@
 #define VEHICLE_SOFT_PRESSURE 0.8 //pressure below which the driver feels a leaking tyre go soft
 #define VEHICLE_TIRE_SHOT_CHANCE 20 //percent of the bullets that hit a vehicle's side that are aimed at a tyre
 #define VEHICLE_PUNCTURE_CHANCE 40 //percent chance a tyre hit that doesn't wreck it lets the air out slowly
-#define VEHICLE_CRASH_TYRE_CHANCE 1.5 //percent chance per mph over a heavy crash that the tyre on the side that took it starts to leak
-#define VEHICLE_CRASH_TYRE_MAX 40 //most that chance can come to
+#define VEHICLE_CRASH_WHEEL_WEAR 1.2 //wear the wheel on the side that took a heavy crash picks up per mph over the crash speed: knocked out of true, it pulls to one side, but the tyre holds its air
+#define VEHICLE_BLUNT_WHEEL_WEAR 0.6 //wear a wheel picks up per point of damage from a blow that can't pierce a tyre
 #define VEHICLE_BLOWOUT_FRACTION 0.4 //a hit of this share of a tyre's integrity bursts it at once
 #define VEHICLE_BLOWOUT_SPIN_MPH 55 //speed from which a burst tyre spins the vehicle out
 #define VEHICLE_RIM_WEAR 0.5 //wear per tile a wheel picks up riding on its rim, times how flat it is

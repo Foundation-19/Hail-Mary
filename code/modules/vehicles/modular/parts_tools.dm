@@ -80,12 +80,16 @@
 		if(tool.is_functional())
 			. += tool.light_bonus
 
-/// Changes the light to match the lamps that are still working
+/// Changes the light to match the lamps that are still working. The light is a beam in the way the vehicle faces.
 /obj/vehicle/sealed/modular/proc/refresh_headlights()
 	var/powered = !uses_electrics || get_battery_charge() > 0
 	var/wanted = headlights_on && powered ? get_headlight_range() : 0
-	if(light_range != wanted)
-		set_light(wanted)
+	if(!wanted)
+		set_light_on(FALSE)
+		set_light_range(0)
+		return
+	set_light_range(wanted)
+	set_light_on(TRUE)
 
 //Towing
 
@@ -159,7 +163,9 @@
 		// Moving turns the trailer to face the step, so where its nose pointed has to be noted first
 		var/trailer_nose = trailer.get_nose_angle()
 		trailer.set_glide_size(glide_size)
-		trailer.Move(vacated, step_dir)
+		// A trailer already on that turf has the tail of this vehicle clear of it once the vehicle has moved on
+		if(trailer.loc != vacated)
+			trailer.Move(vacated, step_dir)
 		if(trailer.loc == vacated)
 			trailer.swing_to_follow(get_nose_angle(), step_metres, trailer_nose)
 			trailer.lean_to_nose(max(1, last_drive_delay))

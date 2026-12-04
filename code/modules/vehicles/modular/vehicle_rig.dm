@@ -12,10 +12,12 @@
 		length = max(length, frame.y_offset + 1)
 	return list(width, length)
 
-/// The middle of a part's cell on the grid
+/// The middle of a part's cell on the grid. Lengthways the grid is stretched or squeezed to the length of the body, for
+/// the vehicles whose sprite is shorter or longer than their grid.
 /obj/vehicle/sealed/modular/proc/get_part_point(datum/vehicle_part/part)
 	var/list/grid = get_grid_size()
-	return list((part.x_offset + 0.5) * VEHICLE_RIG_CELL - grid[1] * VEHICLE_RIG_CELL / 2, (part.y_offset + 0.5) * VEHICLE_RIG_CELL - grid[2] * VEHICLE_RIG_CELL / 2)
+	var/body = get_body_tiles() * VEHICLE_RIG_CELL
+	return list((part.x_offset + 0.5) * VEHICLE_RIG_CELL - grid[1] * VEHICLE_RIG_CELL / 2, (part.y_offset + 0.5) * body / grid[2] - body / 2)
 
 /// The middle of the wheels at the rear or the front of the vehicle, pushed out to where the axle really is. Null without wheels.
 /obj/vehicle/sealed/modular/proc/get_axle_point(front)
@@ -44,8 +46,7 @@
 	if(rig)
 		return rig
 	rig = list()
-	var/list/grid = get_grid_size()
-	var/half_length = grid[2] * VEHICLE_RIG_CELL / 2
+	var/half_length = get_body_tiles() * VEHICLE_RIG_CELL / 2
 	rig[VRIG_REAR_AXLE] = get_axle_point(FALSE) || list(0, 0)
 	rig[VRIG_FRONT_AXLE] = get_axle_point(TRUE) || list(0, 0)
 	var/datum/vehicle_part/hitch/hitch = get_hitch()
@@ -87,14 +88,16 @@
 	if(base && base.Width())
 		width = base.Width()
 		height = base.Height()
-	sprite_centre = list(pixel_x + (width - VEHICLE_RIG_CELL) / 2, pixel_y + (height - VEHICLE_RIG_CELL) / 2)
+	sprite_centre = list(base_pixel_x + (width - VEHICLE_RIG_CELL) / 2, base_pixel_y + (height - VEHICLE_RIG_CELL) / 2)
 	return sprite_centre
 
 /// Where a point of the rig is in the world right now, in pixels from the middle of the tile
 /obj/vehicle/sealed/modular/proc/get_point_offset(list/point)
+	var/angle = peek_nose_angle()
 	var/list/centre = get_sprite_centre()
-	var/list/turned = rotate_rig_point(point, get_nose_angle())
-	return list(centre[1] + turned[1], centre[2] + turned[2])
+	var/list/shift = get_body_shift(angle)
+	var/list/turned = rotate_rig_point(point, angle)
+	return list(centre[1] + shift[1] + turned[1], centre[2] + shift[2] + turned[2])
 
 /// Puts an effect on the vehicle's tile, shifted to a point of the rig
 /obj/vehicle/sealed/modular/proc/emit_at(effect_type, list/point)
@@ -121,6 +124,7 @@
 /// The matrix that leans the sprite by the angle off the way it faces. A steering body swings about its rear axle and a
 /// trailer about its tow eye, rather than both spinning on the spot.
 /obj/vehicle/sealed/modular/proc/get_lean_matrix(lean)
+	RETURN_TYPE(/matrix)
 	if(!lean)
 		return matrix()
 	var/list/pivot = rotate_rig_point(get_rig_point(towed_by ? VRIG_TOW_EYE : VRIG_REAR_AXLE), dir2angle(dir) || 0)
@@ -142,4 +146,118 @@
 	var/folded = get_heading_error(trailer_nose + swing, tower_nose)
 	folded = clamp(folded, -VEHICLE_TRAILER_MAX_ANGLE, VEHICLE_TRAILER_MAX_ANGLE)
 	nose_angle = SIMPLIFY_DEGREES(tower_nose + folded)
+	face_nose()
+
+//The body: how many tiles long it is, which tiles it lies on and where its sprite sits along them. The home tile of the
+//vehicle is the front of the body and the rest of it trails behind along the nose, so the sprite is slid back to fill them.
+
+/// How many tiles long the body is
+/obj/vehicle/sealed/modular/proc/get_body_tiles()
+	if(isnull(body_length))
+		var/list/grid = get_grid_size()
+		body_length = max(1, round(body_tiles || grid[2]))
+	return body_length
+
+/// Where the nose points, leaving it alone if something has turned the vehicle since it was last worked out
+/obj/vehicle/sealed/modular/proc/peek_nose_angle()
+	if(isnull(nose_angle) || get_facing_for(nose_angle) != dir)
+		return dir2angle(dir) || 0
+	return nose_angle
+
+/// How far the sprite is slid back from the middle of the home tile, in pixels, for a nose at the angle: half of the body
+/// behind the front tile
+/obj/vehicle/sealed/modular/proc/get_body_shift(angle)
+	var/back = (get_body_tiles() - 1) * VEHICLE_RIG_CELL / 2
+	if(back <= 0)
+		return list(0, 0)
+	return rotate_rig_point(list(0, -back), angle)
+
+/// Slides the sprite onto the tiles the body lies on, over the time given in deciseconds
+/obj/vehicle/sealed/modular/proc/apply_body_shift(time = 0, angle)
+	if(isnull(base_pixel_x) || get_body_tiles() <= 1)
+		return
+	var/list/shift = get_body_shift(isnull(angle) ? peek_nose_angle() : angle)
+	var/new_x = base_pixel_x + round(shift[1])
+	var/new_y = base_pixel_y + round(shift[2])
+	if(new_x == pixel_x && new_y == pixel_y)
+		return
+	if(time > 0)
+		animate(src, pixel_x = new_x, pixel_y = new_y, time = time, flags = ANIMATION_PARALLEL)
+	else
+		pixel_x = new_x
+		pixel_y = new_y
+	refresh_light_offset()
+
+/// The cone of the headlights hangs off the sprite, so it is moved back to the vehicle's own tile as the sprite slides
+/obj/vehicle/sealed/modular/proc/refresh_light_offset()
+	var/datum/component/overlay_lighting/lighting = GetComponent(/datum/component/overlay_lighting)
+	if(!lighting?.cone)
+		return
+	lighting.cone.transform = matrix().Translate(-32 - pixel_x, -32 - pixel_y)
+
+/// Turns to the way the nose points. The sprite follows once lean_to_nose has it turning, rather than jumping.
+/obj/vehicle/sealed/modular/proc/face_nose()
+	steering_to_nose = TRUE
 	setDir(get_facing_for(nose_angle))
+	steering_to_nose = FALSE
+
+/// A vehicle that is turned by anything other than its own steering, such as a bump, slides its sprite along with it
+/obj/vehicle/sealed/modular/setDir(newdir)
+	. = ..()
+	if(!steering_to_nose)
+		apply_body_shift(0)
+
+/// The turfs the body lies on when its front is on a turf and its nose points at the angle, front first. The body lies along
+/// whichever of the eight directions the nose is nearest to.
+/obj/vehicle/sealed/modular/proc/get_body_turfs(turf/front, angle)
+	. = list()
+	if(!front)
+		return
+	. += front
+	var/back_dir = turn(angle2dir(SIMPLIFY_DEGREES(round(angle, VEHICLE_ALIGN_STEP))), 180)
+	var/back_x = (back_dir & EAST ? 1 : 0) - (back_dir & WEST ? 1 : 0)
+	var/back_y = (back_dir & NORTH ? 1 : 0) - (back_dir & SOUTH ? 1 : 0)
+	for(var/count in 1 to get_body_tiles() - 1)
+		var/turf/tile = locate(front.x + back_x * count, front.y + back_y * count, front.z)
+		if(!tile)
+			break
+		. += tile
+
+/// The turf at the back end of the body
+/obj/vehicle/sealed/modular/proc/get_rear_turf()
+	RETURN_TYPE(/turf)
+	var/list/covered = get_body_turfs(get_turf(src), get_nose_angle())
+	return covered[length(covered)]
+
+/// Whether something solid stands on a turf, for the body to lie across. Mobs get out of the way.
+/obj/vehicle/sealed/modular/proc/is_body_blocked(turf/tile)
+	if(tile.density)
+		return TRUE
+	for(var/atom/movable/thing in tile)
+		if(thing == src || thing == towing || thing == towed_by || ismob(thing) || !thing.density)
+			continue
+		return TRUE
+	return FALSE
+
+/// The first turf the body would newly lie across, if its front moved to a turf with the nose at the angle, that is blocked.
+/// Turfs it already lies on do not count, or a vehicle that has ended up half inside something could never leave.
+/obj/vehicle/sealed/modular/proc/get_body_blocker(turf/new_front, angle)
+	RETURN_TYPE(/turf)
+	if(get_body_tiles() <= 1 || !new_front)
+		return null
+	var/list/lying_on = get_body_turfs(get_turf(src), get_nose_angle())
+	for(var/turf/tile as anything in get_body_turfs(new_front, angle))
+		if(tile == new_front || (tile in lying_on))
+			continue
+		if(is_body_blocked(tile))
+			return tile
+	return null
+
+/// The back of the body has caught on something while the vehicle turned or backed up: it stops dead, as if it had hit it
+/obj/vehicle/sealed/modular/proc/scrape_tail(turf/blocked)
+	last_bump_dir = get_dir(src, blocked)
+	if(world.time >= next_tail_warning)
+		next_tail_warning = world.time + VEHICLE_TAIL_WARN_DELAY
+		tell_driver(span_warning("The back of [src] catches on something."))
+	if(has_transmission)
+		crash_stop()

@@ -1952,10 +1952,10 @@
 	car.nose_angle = 93
 	car.setDir(EAST)
 	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 90, "A nose a few degrees off a direction was not squared up")
-	car.nose_angle = 70
+	car.nose_angle = 80
 	car.setDir(EAST)
 	var/list/align_plan = car.plan_steer_step()
-	TEST_ASSERT(align_plan[2] > 70 && align_plan[2] < 90, "A nose well off a direction was not drawn gradually toward the nearest one")
+	TEST_ASSERT(align_plan[2] > 80 && align_plan[2] < 90, "A nose well off a heading was not drawn gradually toward the nearest one")
 	TEST_ASSERT_EQUAL(align_plan[5], 0, "Squaring up the nose counted as turning")
 	// A touch on the wheel inside its play still counts as a turn: the nose heads for the next direction, and letting go finishes it
 	car.centre_wheel()
@@ -1970,10 +1970,10 @@
 	car.hold_wheel(0)
 	car.steer_time = world.time - 20
 	var/notch_steps = 0
-	while(car.nose_angle != 135 && notch_steps < 6)
+	while(car.nose_angle != 90 + VEHICLE_HEADING_STEP && notch_steps < 6)
 		car.commit_steer_step(car.plan_steer_step())
 		notch_steps++
-	TEST_ASSERT_EQUAL(car.nose_angle, 135, "Letting go after a tap did not finish the turn on the next direction")
+	TEST_ASSERT_EQUAL(car.nose_angle, 90 + VEHICLE_HEADING_STEP, "Letting go after a tap did not finish the turn on the next heading")
 	TEST_ASSERT(isnull(car.steer_from), "A finished turn was still being tracked")
 	// Letting go partway round carries on to the next direction, however little or much of it was turned
 	car.nose_angle = 110
@@ -1994,6 +1994,64 @@
 	car.setDir(EAST)
 	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 90, "A nose a few degrees off its heading was treated as a turn")
 	car.steer_from = null
+	// A tap back from between two directions goes the way it was tapped and lands on the direction it was heading for
+	car.centre_wheel()
+	car.nose_angle = 202.5
+	car.setDir(SOUTH)
+	turn_wheel(car, -1, 1)
+	var/list/back_plan = car.plan_steer_step()
+	TEST_ASSERT(back_plan[2] < 202.5 && back_plan[2] >= 180, "A tap to the left from south-south-west did not swing the nose back toward south")
+	car.commit_steer_step(back_plan)
+	car.hold_wheel(0)
+	car.steer_time = world.time - 20
+	var/back_steps = 0
+	while(car.nose_angle != 180 && back_steps < 6)
+		car.commit_steer_step(car.plan_steer_step())
+		back_steps++
+	TEST_ASSERT_EQUAL(car.nose_angle, 180, "A tap back from south-south-west did not finish on south")
+	// A diagonal tile into something solid slides along it on the straight step nearest the heading, and keeps the error in check
+	car.centre_wheel()
+	car.nose_angle = 202.5
+	car.setDir(SOUTH)
+	var/obj/post = allocate(/obj, get_step(car, SOUTHWEST))
+	post.density = TRUE
+	var/list/slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0.2, 0.3, 0))
+	TEST_ASSERT_EQUAL(slid[1], SOUTH, "A blocked diagonal did not slide onto the straight step nearer the heading")
+	TEST_ASSERT(abs(slid[3]) <= 1 && abs(slid[4]) <= 1, "Sliding let the error build up past a tile")
+	var/obj/south_post = allocate(/obj, get_step(car, SOUTH))
+	south_post.density = TRUE
+	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
+	TEST_ASSERT_EQUAL(slid[1], WEST, "A diagonal with the nearer straight step also blocked did not try the other one")
+	var/obj/west_post = allocate(/obj, get_step(car, WEST))
+	west_post.density = TRUE
+	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
+	TEST_ASSERT_EQUAL(slid[1], SOUTHWEST, "A diagonal boxed in on every side was changed")
+	post.density = FALSE
+	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
+	TEST_ASSERT_EQUAL(slid[1], SOUTHWEST, "A clear diagonal was not left alone")
+	qdel(post)
+	qdel(south_post)
+	qdel(west_post)
+	// Pressed against something with the nose between two directions, the gas swings it onto one with a clear tile ahead
+	car.centre_wheel()
+	car.speed_frac = 0
+	car.nose_angle = 43
+	car.setDir(NORTH)
+	var/obj/north_post = allocate(/obj, get_step(car, NORTH))
+	north_post.density = TRUE
+	TEST_ASSERT(car.swing_off_obstacle(43), "A vehicle jammed against something at 43 degrees did not swing")
+	TEST_ASSERT_EQUAL(car.nose_angle, 45, "A vehicle jammed at 43 degrees did not swing onto the clear direction beside it")
+	car.nose_angle = 43
+	car.setDir(NORTH)
+	var/obj/east_post = allocate(/obj, get_step(car, NORTHEAST))
+	east_post.density = TRUE
+	TEST_ASSERT(!car.swing_off_obstacle(43), "A vehicle swung onto a direction that was also blocked")
+	TEST_ASSERT_EQUAL(car.nose_angle, 43, "A vehicle with nowhere to swing turned anyway")
+	qdel(north_post)
+	qdel(east_post)
+	car.nose_angle = 90
+	car.setDir(EAST)
+	TEST_ASSERT(!car.swing_off_obstacle(90), "A vehicle square on a direction was swung off it")
 	// A vehicle that stops sits square on a direction
 	car.centre_wheel()
 	car.nose_angle = 100
@@ -2319,12 +2377,24 @@
 	TEST_ASSERT(car.get_grip_shortfall(20) > 0, "The same bend that was fine on a dry road was fine in the mud")
 	ground.slowdown = old_slowdown
 
-	// Far too much grip asked for and the vehicle spins, out of the driver's hands for a moment
+	// Full lock at 80 mph on a dry road is understeer and scrubbed speed, not a spin
+	set_car_speed(car, 1.2)
+	set_car_wheel(car, car.get_steer_lock())
+	car.nose_angle = 0
+	car.skid_step()
+	TEST_ASSERT(car.spin_until <= world.time, "Full lock at 80 mph on a dry road spun the vehicle out")
+	car.speed_frac = 1
+
+	// Far too much grip asked for, on loose ground with worn suspension, and the vehicle spins, out of the driver's hands for a moment
+	ground.slowdown = 3
+	car.suspension_wear = 1
 	set_car_speed(car, 1.2)
 	set_car_wheel(car, car.get_steer_lock())
 	car.nose_angle = 0
 	var/before = car.speed_frac
 	car.skid_step()
+	ground.slowdown = old_slowdown
+	car.suspension_wear = 0
 	TEST_ASSERT(car.spin_until > world.time, "Asking for far too much grip did not spin the vehicle out")
 	TEST_ASSERT(car.get_drive_blocker(), "The driver kept the controls through a spin")
 	TEST_ASSERT_EQUAL(abs(car.get_heading_error(car.get_nose_angle(), 0)), VEHICLE_SPIN_DEGREES, "A spin-out did not swing the nose round")
@@ -2536,7 +2606,7 @@
 	var/list/centre = trailer.get_sprite_centre()
 	var/obj/effect/puff = trailer.emit_at(/obj/effect/temp_visual/small_smoke, trailer.get_rig_point(VRIG_TOW_BAR))
 	TEST_ASSERT(puff && puff.loc == trailer.loc, "No smoke came out of the vehicle")
-	TEST_ASSERT(puff.pixel_x == round(centre[1] - 32) && puff.pixel_y == round(centre[2]), "The smoke of a vehicle facing east did not come out of its back, at [puff.pixel_x],[puff.pixel_y]")
+	TEST_ASSERT(puff.pixel_x == round(centre[1] - 32 - 16) && puff.pixel_y == round(centre[2]), "The smoke of a vehicle facing east did not come out of its back, at [puff.pixel_x],[puff.pixel_y]")
 	qdel(puff)
 	trailer.setDir(NORTH)
 	trailer.nose_angle = 0
@@ -2567,6 +2637,103 @@
 	TEST_ASSERT(trailer.nose_angle > 10 && trailer.nose_angle < 45, "The trailer was at [trailer.nose_angle] degrees after being dragged round")
 	var/matrix/hanging = trailer.get_lean_matrix(20)
 	TEST_ASSERT(hanging.c != 0 || hanging.f != 0, "A towed trailer did not swing about its tow eye")
+
+/// Something solid for the body of a vehicle to catch on
+/obj/structure/unit_test_block
+	name = "block"
+	density = TRUE
+	anchored = TRUE
+
+/// The body of a vehicle lies along its nose from its front tile, its sprite is slid back over the tiles it lies on, and its
+/// back catches on what it was not already lying across
+/datum/unit_test/modular_vehicle_body/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/truck/ncr/hauler = allocate(/obj/vehicle/sealed/modular/truck/ncr, locate(here.x + 1, here.y + 1, here.z))
+	TEST_ASSERT_EQUAL(car.get_body_tiles(), 2, "A two row vehicle was not two tiles long")
+	TEST_ASSERT_EQUAL(hauler.get_body_tiles(), 2, "The NCR truck was not two tiles long")
+	TEST_ASSERT_EQUAL(hauler.get_rig()[VRIG_TOW_EYE][2], 32, "The rig of a two tile vehicle did not reach a tile from its middle")
+	car.body_tiles = 3
+	car.body_length = null
+	TEST_ASSERT_EQUAL(car.get_body_tiles(), 3, "A set body length was ignored")
+	car.body_tiles = null
+	car.body_length = null
+
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	var/list/covered = car.get_body_turfs(here, 0)
+	TEST_ASSERT(length(covered) == 2 && covered[1] == here && covered[2] == get_step(here, SOUTH), "A vehicle facing north did not trail south of its front")
+	covered = car.get_body_turfs(here, 90)
+	TEST_ASSERT(covered[2] == get_step(here, WEST), "A vehicle facing east did not trail west of its front")
+	covered = car.get_body_turfs(here, 45)
+	TEST_ASSERT(covered[2] == get_step(here, SOUTHWEST), "A vehicle facing north east did not trail south west of its front")
+	TEST_ASSERT_EQUAL(car.get_rear_turf(), get_step(here, SOUTH), "The back of the vehicle was not the tile behind it")
+
+	car.apply_body_shift(0)
+	TEST_ASSERT_EQUAL(car.pixel_y, car.base_pixel_y - 16, "The sprite of a vehicle facing north was not slid back")
+	car.nose_angle = 90
+	car.setDir(EAST)
+	car.apply_body_shift(0)
+	TEST_ASSERT(car.pixel_x == car.base_pixel_x - 16 && car.pixel_y == car.base_pixel_y, "The sprite of a vehicle facing east was not slid back")
+	car.nose_angle = 0
+	car.setDir(NORTH)
+	car.apply_body_shift(0)
+
+	// Swinging the back round into a wall is caught, the tile it already lay on is not
+	var/obj/structure/unit_test_block/wall = allocate(/obj/structure/unit_test_block, get_step(here, WEST))
+	TEST_ASSERT_EQUAL(car.get_body_blocker(here, 90), wall.loc, "Turning the tail into a wall was not caught")
+	TEST_ASSERT(!car.get_body_blocker(get_step(here, NORTH), 0), "Driving straight on was blocked by a wall beside the body")
+	wall.forceMove(get_step(here, SOUTH))
+	TEST_ASSERT(!car.get_body_blocker(here, 0), "A body was blocked by something on the tile it already lies across")
+	wall.forceMove(get_step(get_step(here, SOUTH), SOUTH))
+	TEST_ASSERT_EQUAL(car.get_body_blocker(get_step(here, SOUTH), 0), wall.loc, "Backing into a wall was not caught")
+	TEST_ASSERT(!car.vehicle_move(SOUTH) && car.loc == here, "A vehicle backed up with its tail in a wall")
+
+/// Headlights are a beam in the way the vehicle faces, lit and put out with the lamps
+/datum/unit_test/modular_vehicle_headlights/Run()
+	var/obj/vehicle/sealed/modular/unit_test/tooled/car = allocate(/obj/vehicle/sealed/modular/unit_test/tooled)
+	TEST_ASSERT(!car.light_on, "A vehicle with its lights off was lit")
+	car.headlights_on = TRUE
+	car.refresh_headlights()
+	var/datum/component/overlay_lighting/beam = car.GetComponent(/datum/component/overlay_lighting)
+	TEST_ASSERT(beam && beam.directional, "The headlights were not a directional light")
+	TEST_ASSERT(car.light_on && car.light_range == car.get_headlight_range(), "The headlights did not light up")
+	var/old_dir = car.dir
+	car.setDir(turn(old_dir, 90))
+	TEST_ASSERT_EQUAL(beam.current_direction, car.dir, "The beam did not turn with the vehicle")
+	car.headlights_on = FALSE
+	car.refresh_headlights()
+	TEST_ASSERT(!car.light_on, "The headlights stayed lit after they were switched off")
+
+/// The driver's view is pushed ahead of the vehicle along its heading with its speed, and back when reversing or stopped, and is
+/// only kept up for whoever is driving
+/datum/unit_test/modular_vehicle_look_ahead/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	car.setDir(EAST)
+	car.nose_angle = 90
+	car.gear = VGEAR_DRIVE
+	var/list/offset = car.get_look_ahead_offset()
+	TEST_ASSERT(offset[1] == 0 && offset[2] == 0, "A stopped vehicle pushed the view ahead: [offset[1]],[offset[2]]")
+	set_car_speed(car, 2, 1)
+	offset = car.get_look_ahead_offset()
+	TEST_ASSERT(offset[1] == VEHICLE_LOOK_AHEAD_TILES * world.icon_size && offset[2] == 0, "The view of a vehicle at full speed east was not pushed east: [offset[1]],[offset[2]]")
+	set_car_speed(car, 2, 0.5)
+	offset = car.get_look_ahead_offset()
+	TEST_ASSERT_EQUAL(offset[1], VEHICLE_LOOK_AHEAD_TILES * world.icon_size / 2, "Half the speed did not push the view half as far")
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	offset = car.get_look_ahead_offset()
+	TEST_ASSERT(offset[1] == 0 && offset[2] > 0, "The view of a vehicle heading north was not pushed north")
+	car.gear = VGEAR_REVERSE
+	offset = car.get_look_ahead_offset()
+	TEST_ASSERT(offset[2] < 0, "The view of a vehicle backing up was not pushed behind it")
+
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not get in")
+	TEST_ASSERT(car.look_driver_ref?.resolve() == driver && car.look_timer, "Nobody was given the view of the driver")
+	car.mob_exit(driver, TRUE)
+	TEST_ASSERT(!car.look_driver_ref && !car.look_timer, "The view of a driver who had left was kept up")
 
 /// A body with no wheels to hang its axles on
 /obj/vehicle/sealed/modular/unit_test/skiff
@@ -2652,7 +2819,7 @@
 
 	// A hard hit bursts the tyre at once, and at speed that spins the vehicle
 	set_car_speed(car, 1.2)
-	car.hit_tyre(wheel, wheel.max_integrity)
+	car.hit_tyre(wheel, wheel.max_integrity, "bullet")
 	TEST_ASSERT(wheel.is_flat() && wheel.pressure <= 0, "A heavy hit did not burst the tyre")
 	TEST_ASSERT(car.spin_until > world.time, "A blowout at 80 mph did not spin the vehicle")
 
@@ -2663,11 +2830,12 @@
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(NORTH).y_offset, 1, "A shot from the front did not find a front wheel")
 	TEST_ASSERT_EQUAL(car.get_exposed_wheel(EAST).x_offset, 1, "A shot from the right did not find a right-hand wheel")
 
-	// Running into something hits the bodywork and not the tyres, only a hard crash can leave one leaking, and it never bursts it
+	// Running into something hits the bodywork and not the tyres, and a crash bends a wheel out of true but never lets its air out
 	for(var/datum/vehicle_part/wheel/tyre in car.parts)
 		tyre.integrity = tyre.max_integrity
 		tyre.pressure = initial(tyre.pressure)
 		tyre.leak = 0
+		tyre.wear = 0
 	car.body_impact = TRUE
 	for(var/attempt in 1 to 40)
 		var/datum/vehicle_part/hit = car.get_exposed_part(NORTH)
@@ -2675,11 +2843,20 @@
 	car.body_impact = FALSE
 	car.take_impact_damage(wheel.max_integrity, NORTH)
 	TEST_ASSERT(!car.body_impact, "Impact damage left the vehicle flagged as in a crash")
+	for(var/attempt in 1 to 20)
+		car.crash_chassis(VEHICLE_EJECT_MPH, TRUE, NORTH)
+	var/datum/vehicle_part/wheel/crashed = car.get_exposed_wheel(NORTH)
+	TEST_ASSERT(crashed.wear > 0, "A hard crash left the wheel on the side that took it untouched")
 	for(var/datum/vehicle_part/wheel/tyre in car.parts)
-		TEST_ASSERT(tyre.leak <= 0 && !tyre.is_flat(), "Bashing the bodywork punctured a tyre")
-	TEST_ASSERT_EQUAL(car.get_crash_tyre_chance(VEHICLE_CRASH_HEAVY_MPH), 0, "A crash no harder than a heavy one could puncture a tyre")
-	TEST_ASSERT(car.get_crash_tyre_chance(VEHICLE_CRASH_HEAVY_MPH + 10) > 0, "A very hard crash could not puncture a tyre")
-	TEST_ASSERT_EQUAL(car.get_crash_tyre_chance(500), VEHICLE_CRASH_TYRE_MAX, "The chance of a tyre going in a crash had no limit")
+		TEST_ASSERT(tyre.leak <= 0 && !tyre.is_flat() && tyre.pressure >= 1, "A crash let the air out of a tyre")
+
+	// A blunt blow on a wheel doesn't puncture it however hard it lands, and a bullet is what does
+	crashed.wear = 0
+	car.hit_tyre(crashed, crashed.max_integrity, "melee")
+	TEST_ASSERT(crashed.leak <= 0 && crashed.pressure >= 1, "A blunt blow punctured a tyre")
+	TEST_ASSERT(crashed.wear > 0, "A blunt blow did nothing to the wheel")
+	car.hit_tyre(crashed, crashed.max_integrity, "bullet")
+	TEST_ASSERT(crashed.is_flat(), "A heavy bullet did not burst the tyre")
 
 /// Tape on a tyre only holds for a while, a plug with the wheel off holds for good, the flattest tyre is the one a spare replaces,
 /// and tyres and engines say so when they wear thin

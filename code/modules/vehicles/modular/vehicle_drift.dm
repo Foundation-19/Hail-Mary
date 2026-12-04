@@ -94,7 +94,7 @@
 	nose_angle = SIMPLIFY_DEGREES(get_nose_angle() + side * VEHICLE_SPIN_DEGREES)
 	speed_frac = max(get_min_speed_frac(), speed_frac * VEHICLE_SPIN_SPEED)
 	centre_wheel()
-	setDir(get_facing_for(nose_angle))
+	face_nose()
 	lean_to_nose(VEHICLE_SPIN_TIME)
 	wear_tyres(VEHICLE_SLIDE_WEAR)
 	skid_effects(TRUE)
@@ -201,9 +201,11 @@
 	var/mph = get_speed_mph()
 	if(mph < VEHICLE_JUKE_MPH || !isturf(loc))
 		return FALSE
-	var/turf/vacated = loc
+	var/turf/vacated = get_rear_turf()
 	var/facing = dir
 	var/side_dir = angle2dir(SIMPLIFY_DEGREES(round(get_nose_angle() + 90 * steer_key, VEHICLE_ALIGN_STEP)))
+	if(get_body_blocker(get_step(src, side_dir), get_nose_angle()))
+		return FALSE
 	plowed = FALSE
 	set_glide_size(DELAY_TO_GLIDE_SIZE(2))
 	var/moved = step(src, side_dir)
