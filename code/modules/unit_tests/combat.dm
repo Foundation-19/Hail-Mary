@@ -929,16 +929,22 @@
 	var/datum/weather_cell/cell = new(list(here.z), here.x, here.y, 10, 10, 0, 0)
 	cell.scale = 1
 	storm.unique_cells = list(cell)
+	// Only this tray, so the sweep doesn't stop to wait for the next tick partway through every tray on a full map before it gets here
+	var/list/old_bins = GLOB.plant_bins
+	GLOB.plant_bins = list(tray)
 	storm.sweep_remote()
-	TEST_ASSERT(tray.waterlevel > 0, "Rain did not water a tray nobody was near")
 	var/watered = tray.waterlevel
 	storm.sweep_remote()
-	TEST_ASSERT_EQUAL(tray.waterlevel, watered, "Rain watered the same tray twice in one pass")
+	var/watered_twice = tray.waterlevel
 	cell.x = here.x + 100
 	tray.waterlevel = 0
 	storm.turfs_done = list()
 	storm.sweep_remote()
-	TEST_ASSERT_EQUAL(tray.waterlevel, 0, "Rain watered a tray it had not reached")
+	var/out_of_reach = tray.waterlevel
+	GLOB.plant_bins = old_bins
+	TEST_ASSERT(watered > 0, "Rain did not water a tray nobody was near")
+	TEST_ASSERT_EQUAL(watered_twice, watered, "Rain watered the same tray twice in one pass")
+	TEST_ASSERT_EQUAL(out_of_reach, 0, "Rain watered a tray it had not reached")
 
 /datum/unit_test/weather_sandstorm_details/Run()
 	var/datum/weather/sandstorm/storm = allocate(/datum/weather/sandstorm, list(run_loc_bottom_left.z))

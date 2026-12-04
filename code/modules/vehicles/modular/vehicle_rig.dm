@@ -97,7 +97,9 @@
 	var/list/centre = get_sprite_centre()
 	var/list/shift = get_body_shift(angle)
 	var/list/turned = rotate_rig_point(point, angle)
-	return list(centre[1] + shift[1] + turned[1], centre[2] + shift[2] + turned[2])
+	var/facing = dir2angle(dir) || 0
+	var/list/lean_offset = get_lean_offset(get_heading_error(angle, facing), facing)
+	return list(centre[1] + shift[1] + turned[1] + lean_offset[1], centre[2] + shift[2] + turned[2] + lean_offset[2])
 
 /// Puts an effect on the vehicle's tile, shifted to a point of the rig
 /obj/vehicle/sealed/modular/proc/emit_at(effect_type, list/point)
@@ -127,8 +129,25 @@
 	RETURN_TYPE(/matrix)
 	if(!lean)
 		return matrix()
-	var/list/pivot = rotate_rig_point(get_rig_point(towed_by ? VRIG_TOW_EYE : VRIG_REAR_AXLE), dir2angle(dir) || 0)
-	return get_pivot_matrix(lean, pivot[1], pivot[2])
+	var/list/offset = get_lean_offset(lean, dir2angle(dir) || 0)
+	return matrix(cos(lean), sin(lean), offset[1], -sin(lean), cos(lean), offset[2])
+
+/**
+ * How far, in pixels, the middle of the sprite is moved by leaning it by the angle off the way it faces. A trailer turns
+ * about its tow eye, which stays on the hitch. A steering body turns about its rear axle while it leans a little, but at a
+ * diagonal it is drawn leant 45 degrees off either of two ways it might face, and each would hold a different axle still,
+ * so it would jump as the nose crossed the diagonal. The point held still slides round with the lean instead, staying
+ * on the axle through ordinary steering and reaching the middle of the body only at the diagonal, so the body lies in the
+ * same place there whichever way it is drawn facing.
+ */
+/obj/vehicle/sealed/modular/proc/get_lean_offset(lean, facing)
+	RETURN_TYPE(/list)
+	var/list/joint = lean && get_rig_point(towed_by ? VRIG_TOW_EYE : VRIG_REAR_AXLE)
+	if(!joint)
+		return list(0, 0)
+	var/list/held = rotate_rig_point(joint, towed_by ? facing : facing + lean * (abs(lean) / 45) ** 3)
+	var/list/turned = rotate_rig_point(joint, facing + lean)
+	return list(held[1] - turned[1], held[2] - turned[2])
 
 /// How long a trailer is in metres, from its tow eye back to its axle
 /obj/vehicle/sealed/modular/proc/get_trailer_length()
@@ -229,35 +248,21 @@
 	var/list/covered = get_body_turfs(get_turf(src), get_nose_angle())
 	return covered[length(covered)]
 
-/// Whether something solid stands on a turf, for the body to lie across. Mobs get out of the way.
-/obj/vehicle/sealed/modular/proc/is_body_blocked(turf/tile)
-	if(tile.density)
-		return TRUE
-	for(var/atom/movable/thing in tile)
-		if(thing == src || thing == towing || thing == towed_by || ismob(thing) || !thing.density)
-			continue
-		return TRUE
-	return FALSE
+/// The vehicle has run into something with its hitbox. Whatever it is takes the bump, and the driver is told if it was the
+/// back of the body that caught it, which they can't see.
+/obj/vehicle/sealed/modular/proc/run_into(atom/obstacle, direction)
+	var/list/body = get_hitbox(get_turf(src), get_nose_angle())
+	var/half_tile = world.icon_size / 2
+	var/travel = dir2angle(direction) || 0
+	var/ahead = (obstacle.x * world.icon_size - half_tile - body[1]) * sin(travel) + (obstacle.y * world.icon_size - half_tile - body[2]) * cos(travel)
+	if(ahead < 0)
+		scrape_tail(TRUE)
+	Bump(obstacle)
 
-/// The first turf the body would newly lie across, if its front moved to a turf with the nose at the angle, that is blocked.
-/// Turfs it already lies on do not count, or a vehicle that has ended up half inside something could never leave.
-/obj/vehicle/sealed/modular/proc/get_body_blocker(turf/new_front, angle)
-	RETURN_TYPE(/turf)
-	if(get_body_tiles() <= 1 || !new_front)
-		return null
-	var/list/lying_on = get_body_turfs(get_turf(src), get_nose_angle())
-	for(var/turf/tile as anything in get_body_turfs(new_front, angle))
-		if(tile == new_front || (tile in lying_on))
-			continue
-		if(is_body_blocked(tile))
-			return tile
-	return null
-
-/// The back of the body has caught on something while the vehicle turned or backed up: it stops dead, as if it had hit it
-/obj/vehicle/sealed/modular/proc/scrape_tail(turf/blocked)
-	last_bump_dir = get_dir(src, blocked)
-	if(world.time >= next_tail_warning)
-		next_tail_warning = world.time + VEHICLE_TAIL_WARN_DELAY
-		tell_driver(span_warning("The back of [src] catches on something."))
-	if(has_transmission)
-		crash_stop()
+/// Tells the driver the back of the body has caught on something, or scraped along it, while the vehicle turned or backed up
+/obj/vehicle/sealed/modular/proc/scrape_tail(caught = TRUE)
+	if(world.time < next_tail_warning)
+		return
+	next_tail_warning = world.time + VEHICLE_TAIL_WARN_DELAY
+	var/message = caught ? "The back of [src] catches on something." : "The back of [src] scrapes along something."
+	tell_driver(span_warning(message))

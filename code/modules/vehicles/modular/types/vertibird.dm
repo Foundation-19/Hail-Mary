@@ -63,6 +63,7 @@
 	icon_state = "vb"
 	has_transmission = FALSE
 	body_tiles = 1
+	hitbox_size = list(32, 32) // the rotors sweep far wider than the tile, but they fly over what's below
 	pixel_x = -138
 	pixel_y = -138
 	layer = ABOVE_MOB_LAYER

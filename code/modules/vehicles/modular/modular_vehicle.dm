@@ -1109,15 +1109,22 @@
 		direction = steer[1]
 		turn_angle = steer[5]
 	var/turf/destination = get_step(src, direction)
-	if(steer && destination && is_body_blocked(destination) && swing_off_obstacle(get_nose_angle()))
-		return FALSE
-	var/turf/caught_on = get_body_blocker(destination, steer ? steer[2] : get_nose_angle())
-	if(caught_on)
+	plowed = FALSE
+	collision_handled = FALSE
+	// Something the body would run into stops the step, whichever part of the body meets it
+	var/new_nose = steer ? steer[2] : ((strafing || inertia_step) ? get_nose_angle() : (dir2angle(direction) || 0))
+	var/atom/obstacle = destination && get_hitbox_blocker(destination, new_nose)
+	if(obstacle)
+		if(steer && swing_off_obstacle(get_nose_angle()))
+			return FALSE
 		steer_from = saved_from
 		steer_target = saved_target
 		steer_tap = saved_tap
-		scrape_tail(caught_on)
+		run_into(obstacle, direction)
+		if(has_transmission && !plowed && !QDELETED(src))
+			crash_stop()
 		return FALSE
+	var/scraped = hitbox_scrape
 	// Rough ground makes the tile itself take longer, so the vehicle crawls across it instead of crossing at speed and sitting there
 	var/drag = get_terrain_drag(destination)
 	if(drag > 1)
@@ -1126,15 +1133,15 @@
 	// The sprite slides across the tile in just the time until the next step can come, so it never stops between tiles or lags behind
 	var/glide_time = step_time - get_step_lateness()
 	var/glide = get_step_glide(glide_time, direction)
-	plowed = FALSE
-	collision_handled = FALSE
 	set_glide_size(glide)
 	// The riders' view follows them, so it has to glide at the vehicle's pace or the screen moves in jerks
 	for(var/mob/rider as anything in occupants)
 		rider.set_glide_size(glide)
 	// The wait for the last step to be over has been checked above, which the base vehicle's check on the top speed knows nothing of
 	lastmove = min(lastmove, world.time - movedelay)
+	hitbox_cleared = TRUE
 	. = ..()
+	hitbox_cleared = FALSE
 	if(!.)
 		if(steered || inertia_step || strafing)
 			setDir(facing)
@@ -1145,6 +1152,8 @@
 		commit_steer_step(steer, glide_time)
 	else if(strafing || inertia_step)
 		setDir(facing)
+	if(scraped)
+		scrape_tail(FALSE)
 	finish_drive_step(direction, step_time, next_frac, turn_angle)
 	if(steered)
 		skid_step()

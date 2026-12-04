@@ -2164,36 +2164,39 @@
 		car.commit_steer_step(car.plan_steer_step())
 		counter_steps++
 	TEST_ASSERT_EQUAL(car.nose_angle, 90, "A tap against a released turn did not settle on the heading just passed")
-	// A diagonal tile into something solid slides along it on the straight step nearest the heading, and keeps the error in check
+	// A diagonal tile into something solid slides along it on the straight step nearest the heading, and keeps the error in check.
+	// The leant body reaches well into the tiles beside it, so the posts stand where only the step they are meant to block meets them.
 	car.centre_wheel()
+	var/turf/middle = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	car.forceMove(middle)
 	car.nose_angle = 202.5
 	car.setDir(SOUTH)
-	var/obj/post = allocate(/obj, get_step(car, SOUTHWEST))
+	var/obj/post = allocate(/obj, locate(middle.x - 2, middle.y - 1, middle.z))
 	post.density = TRUE
 	var/list/slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0.2, 0.3, 0))
 	TEST_ASSERT_EQUAL(slid[1], SOUTH, "A blocked diagonal did not slide onto the straight step nearer the heading")
 	TEST_ASSERT(abs(slid[3]) <= 1 && abs(slid[4]) <= 1, "Sliding let the error build up past a tile")
-	var/obj/south_post = allocate(/obj, get_step(car, SOUTH))
+	var/obj/south_post = allocate(/obj, locate(middle.x - 1, middle.y - 1, middle.z))
 	south_post.density = TRUE
 	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
 	TEST_ASSERT_EQUAL(slid[1], WEST, "A diagonal with the nearer straight step also blocked did not try the other one")
-	var/obj/west_post = allocate(/obj, get_step(car, WEST))
+	var/obj/west_post = allocate(/obj, locate(middle.x - 2, middle.y, middle.z))
 	west_post.density = TRUE
 	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
 	TEST_ASSERT_EQUAL(slid[1], SOUTHWEST, "A diagonal boxed in on every side was changed")
-	post.density = FALSE
-	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
-	TEST_ASSERT_EQUAL(slid[1], SOUTHWEST, "A clear diagonal was not left alone")
 	qdel(post)
 	qdel(south_post)
 	qdel(west_post)
+	slid = car.slide_steer_step(list(SOUTHWEST, 202.5, 0, 0, 0))
+	TEST_ASSERT_EQUAL(slid[1], SOUTHWEST, "A clear diagonal was not left alone")
 	// Pressed against something with the nose between two directions, the gas swings it onto one with a clear tile ahead
 	car.centre_wheel()
 	car.speed_frac = 0
 	car.nose_angle = 43
 	car.setDir(NORTH)
-	var/obj/north_post = allocate(/obj, get_step(car, NORTH))
+	var/obj/north_post = allocate(/obj, locate(car.x, car.y + 2, car.z))
 	north_post.density = TRUE
+	TEST_ASSERT(car.get_hitbox_blocker(get_step(car, NORTH), 43) || car.get_hitbox_blocker(get_step(car, NORTHEAST), 43), "A vehicle at 43 degrees could drive on past the post meant to jam it")
 	TEST_ASSERT(car.swing_off_obstacle(43), "A vehicle jammed against something at 43 degrees did not swing")
 	TEST_ASSERT_EQUAL(car.nose_angle, 45, "A vehicle jammed at 43 degrees did not swing onto the clear direction beside it")
 	car.nose_angle = 43
@@ -2811,8 +2814,14 @@
 	for(var/facing in list(NORTH, EAST, SOUTH, WEST))
 		trailer.setDir(facing)
 		var/list/pivot = trailer.rotate_rig_point(trailer.get_rig_point(VRIG_REAR_AXLE), dir2angle(facing))
-		var/matrix/leaned = trailer.get_lean_matrix(30)
-		TEST_ASSERT(abs(leaned.a * pivot[1] + leaned.b * pivot[2] + leaned.c - pivot[1]) < 0.01 && abs(leaned.d * pivot[1] + leaned.e * pivot[2] + leaned.f - pivot[2]) < 0.01, "Facing [dir2text(facing)], the rear axle moved when the body leaned")
+		var/matrix/leaned = trailer.get_lean_matrix(5)
+		TEST_ASSERT(abs(leaned.a * pivot[1] + leaned.b * pivot[2] + leaned.c - pivot[1]) < 0.5 && abs(leaned.d * pivot[1] + leaned.e * pivot[2] + leaned.f - pivot[2]) < 0.5, "Facing [dir2text(facing)], the rear axle moved when the body leaned a little")
+	// At a diagonal the body lies in the same place whichever of the two ways it is drawn facing, so it doesn't jump across it
+	trailer.setDir(NORTH)
+	var/matrix/from_north = trailer.get_lean_matrix(45)
+	trailer.setDir(EAST)
+	var/matrix/from_east = trailer.get_lean_matrix(-45)
+	TEST_ASSERT(abs(from_north.c - from_east.c) < 0.01 && abs(from_north.f - from_east.f) < 0.01, "The body jumped as its nose crossed a diagonal")
 	var/list/behind = trailer.rotate_rig_point(trailer.get_rig_point(VRIG_REAR_AXLE), 90)
 	TEST_ASSERT(abs(behind[1] - (-16 - VEHICLE_RIG_AXLE_INSET)) < 0.01 && abs(behind[2]) < 0.01, "The rear axle of a vehicle facing east is not to its west")
 	skiff.setDir(NORTH)
@@ -2871,6 +2880,8 @@
 	TEST_ASSERT_EQUAL(car.get_body_tiles(), 2, "A two row vehicle was not two tiles long")
 	TEST_ASSERT_EQUAL(hauler.get_body_tiles(), 2, "The NCR truck was not two tiles long")
 	TEST_ASSERT_EQUAL(hauler.get_rig()[VRIG_TOW_EYE][2], 32, "The rig of a two tile vehicle did not reach a tile from its middle")
+	// The truck's wide body reaches across into the car's lane, so it is moved out of the way of what follows
+	qdel(hauler)
 	car.body_tiles = 3
 	car.body_length = null
 	TEST_ASSERT_EQUAL(car.get_body_tiles(), 3, "A set body length was ignored")
@@ -2897,15 +2908,71 @@
 	car.setDir(NORTH)
 	car.apply_body_shift(0)
 
-	// Swinging the back round into a wall is caught, the tile it already lay on is not
+	// Swinging the back round into a wall is caught, something it already lay across is not
 	var/obj/structure/unit_test_block/wall = allocate(/obj/structure/unit_test_block, get_step(here, WEST))
-	TEST_ASSERT_EQUAL(car.get_body_blocker(here, 90), wall.loc, "Turning the tail into a wall was not caught")
-	TEST_ASSERT(!car.get_body_blocker(get_step(here, NORTH), 0), "Driving straight on was blocked by a wall beside the body")
+	TEST_ASSERT_EQUAL(car.get_hitbox_blocker(here, 90), wall, "Turning the tail into a wall was not caught")
+	TEST_ASSERT(!car.get_hitbox_blocker(get_step(here, NORTH), 0), "Driving straight on was blocked by a wall beside the body")
 	wall.forceMove(get_step(here, SOUTH))
-	TEST_ASSERT(!car.get_body_blocker(here, 0), "A body was blocked by something on the tile it already lies across")
+	TEST_ASSERT(!car.get_hitbox_blocker(here, 0), "A body was blocked by something it already lies across")
 	wall.forceMove(get_step(get_step(here, SOUTH), SOUTH))
-	TEST_ASSERT_EQUAL(car.get_body_blocker(get_step(here, SOUTH), 0), wall.loc, "Backing into a wall was not caught")
+	TEST_ASSERT_EQUAL(car.get_hitbox_blocker(get_step(here, SOUTH), 0), wall, "Backing into a wall was not caught")
+	car.strafing = TRUE
 	TEST_ASSERT(!car.vehicle_move(SOUTH) && car.loc == here, "A vehicle backed up with its tail in a wall")
+	car.strafing = FALSE
+
+/// Vehicles run into the solid part of what is drawn in each tile and the true width of their own body, not whole tiles
+/datum/unit_test/modular_vehicle_hitbox/Run()
+	// A thin post in the corner of its tile is only that corner, and a tall sprite only counts below the top of its own tile
+	var/icon/sprite = icon('icons/effects/effects.dmi', "nothing")
+	sprite.Scale(world.icon_size, world.icon_size)
+	sprite.DrawBox(null, 1, 1, world.icon_size, world.icon_size)
+	sprite.DrawBox("#000000", 1, 1, 4, 4)
+	var/list/rects = trace_sprite_cells(sprite, 0, 0, 0, 0, world.icon_size, world.icon_size)
+	TEST_ASSERT(length(rects) == 1 && rects[1][1] == 0 && rects[1][2] == 0 && rects[1][3] == 4 && rects[1][4] == 4, "A thin post was not traced as just its corner of the tile")
+	sprite.DrawBox("#000000", 1, 1, 32, 32)
+	rects = trace_sprite_cells(sprite, 0, 16, 0, 0, world.icon_size, world.icon_size)
+	TEST_ASSERT(length(rects) == 1 && rects[1][2] == 16 && rects[1][4] == 32, "A sprite drawn up over the tile above counted outside its own tile")
+
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	car.nose_angle = 0
+
+	// A person just off the corner of the lane is missed by a narrow body and clipped by the side of a wide one
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, get_step(here, NORTHEAST))
+	TEST_ASSERT(!car.get_hitbox_blocker(get_step(here, NORTH), 0), "A narrow car ran into a person beside its lane")
+	car.hitbox_size = list(64, 64)
+	TEST_ASSERT_EQUAL(car.get_hitbox_blocker(get_step(here, NORTH), 0), walker, "The side of a wide car went through a person")
+	car.hitbox_size = null
+	qdel(walker)
+
+	// Flush against a wall, turning away swings the tail into it a little, which scrapes along rather than stopping the car
+	var/obj/structure/unit_test_block/wall = allocate(/obj/structure/unit_test_block, get_step(here, WEST))
+	TEST_ASSERT(!car.get_hitbox_blocker(get_step(here, NORTH), 14), "A car flush against a wall could not steer away from it")
+	TEST_ASSERT(car.hitbox_scrape, "The tail swinging into a wall did not scrape")
+	// The nose turning into a wall still hits it
+	wall.forceMove(get_step(here, NORTHWEST))
+	TEST_ASSERT_EQUAL(car.get_hitbox_blocker(get_step(here, NORTH), 346), wall, "Turning the nose into a wall was let through")
+	TEST_ASSERT(!car.hitbox_scrape, "The nose turning into a wall was taken for the tail scraping")
+	qdel(wall)
+
+	// A sprite measures to the length of the body it shows, and however wide it is drawn the body is a lane wide
+	var/obj/vehicle/sealed/modular/car/pickup/unequipped/pickup = allocate(/obj/vehicle/sealed/modular/car/pickup/unequipped, locate(here.x + 2, here.y + 2, here.z))
+	var/list/size = pickup.get_hitbox_size()
+	TEST_ASSERT(size[1] == world.icon_size && size[2] > size[1], "The pickup measured [size[1]] by [size[2]], not a body a lane wide and longer than it is wide")
+
+	// It drives down a lane a tile wide between rows of wrecks, steering a little as it goes, but a hard turn still meets them
+	qdel(car)
+	pickup.forceMove(locate(run_loc_bottom_left.x + 1, here.y, here.z))
+	pickup.setDir(EAST)
+	pickup.nose_angle = 90
+	for(var/lane_x in run_loc_bottom_left.x to run_loc_bottom_left.x + 3)
+		allocate(/obj/structure/unit_test_block, locate(lane_x, here.y + 1, here.z))
+		allocate(/obj/structure/unit_test_block, locate(lane_x, here.y - 1, here.z))
+	var/turf/ahead = get_step(pickup, EAST)
+	TEST_ASSERT(!pickup.get_hitbox_blocker(ahead, 90), "A car could not drive down a lane a tile wide")
+	TEST_ASSERT(!pickup.get_hitbox_blocker(ahead, 85), "A car could not steer a little in a lane a tile wide")
+	TEST_ASSERT(pickup.get_hitbox_blocker(ahead, 60), "A car turned hard in a lane a tile wide without meeting its side")
 
 /// Headlights are a beam in the way the vehicle faces, lit and put out with the lamps
 /datum/unit_test/modular_vehicle_headlights/Run()

@@ -3824,6 +3824,7 @@
 #include "code\modules\vehicles\modular\vehicle_drivetrain.dm"
 #include "code\modules\vehicles\modular\vehicle_environment.dm"
 #include "code\modules\vehicles\modular\vehicle_hazards.dm"
+#include "code\modules\vehicles\modular\vehicle_hitbox.dm"
 #include "code\modules\vehicles\modular\vehicle_part.dm"
 #include "code\modules\vehicles\modular\vehicle_part_item.dm"
 #include "code\modules\vehicles\modular\vehicle_ram.dm"

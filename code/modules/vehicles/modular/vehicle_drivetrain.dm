@@ -1263,7 +1263,7 @@
 	if(!(direction & (direction - 1)))
 		return plan
 	var/turf/ahead = get_step(src, direction)
-	if(!ahead || !is_body_blocked(ahead))
+	if(!ahead || !get_hitbox_blocker(ahead, plan[2]))
 		return plan
 	var/travel = SIMPLIFY_DEGREES(plan[2] + (gear == VGEAR_REVERSE ? 180 : 0))
 	var/dir_a = direction & (NORTH | SOUTH)
@@ -1274,7 +1274,7 @@
 		dir_b = swap
 	for(var/option in list(dir_a, dir_b))
 		var/turf/slide = get_step(src, option)
-		if(!slide || is_body_blocked(slide))
+		if(!slide || get_hitbox_blocker(slide, plan[2]))
 			continue
 		var/old_x = (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
 		var/old_y = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
@@ -1301,10 +1301,10 @@
 	for(var/heading in list(near, far))
 		heading = SIMPLIFY_DEGREES(heading)
 		var/turf/ahead = get_step(src, angle2dir(heading))
-		if(!ahead || is_body_blocked(ahead))
+		if(!ahead || get_hitbox_blocker(ahead, heading))
 			continue
 		var/swung = SIMPLIFY_DEGREES(nose + clamp(get_heading_error(heading, nose), -VEHICLE_HEADING_STEP, VEHICLE_HEADING_STEP))
-		if(get_body_blocker(get_turf(src), swung))
+		if(get_hitbox_blocker(get_turf(src), swung))
 			continue
 		nose_angle = swung
 		forget_steer_path()

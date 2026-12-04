@@ -196,6 +196,13 @@
 #define VRIG_TOW_EYE "tow_eye" //where it hooks on to whatever hauls it, at the front
 #define VEHICLE_RIG_CELL 32 //pixels a cell of the part grid is across
 #define VEHICLE_RIG_AXLE_INSET 2 //pixels the axles sit outside the middle of the end cells
+#define VEHICLE_HITBOX_ALPHA 160 //alpha a pixel of a sprite needs to be solid enough to run into, so shadows, glass and haze are left out
+#define VEHICLE_HITBOX_SLOP 1 //pixels a vehicle may push further into something it is already into, so rounding never stops it
+#define VEHICLE_HITBOX_GRAZE 4 //pixels a vehicle may brush into anything without being stopped, like paint scraping a post
+#define VEHICLE_TAIL_SCRAPE 16 //pixels the trailing end of a body may swing into scenery as it turns, scraping along it rather than stopping dead, as a real car's overhang does
+#define VEHICLE_FOOTPRINT_CELL 4 //pixels across the squares a sprite's solid parts are traced out in
+#define VEHICLE_MOB_HITBOX 20 //pixels across the middle of their tile a person takes up, whatever they wear
+#define VEHICLE_HITBOX_REACH 2 //tiles beyond the ones a vehicle's box lies across that another vehicle's body could reach in from
 #define VEHICLE_TRAILER_MAX_ANGLE 80 //most degrees a trailer folds in against what hauls it, short of jackknifing
 #define VEHICLE_TAIL_WARN_DELAY 20 //deciseconds between complaints that the back of the body has caught on something
 #define VEHICLE_LOOK_AHEAD_TILES 2 //tiles the driver's view is widened by on every side, and pushed ahead of the vehicle by at top speed

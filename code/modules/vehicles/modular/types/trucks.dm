@@ -125,6 +125,7 @@
 	icon = 'icons/mecha/truckcaravan.dmi'
 	icon_state = "truckcaravan"
 	has_transmission = FALSE
+	hitbox_size = list(32, 80) // the cart and the team ahead of it, a lane wide like any other body
 	pixel_x = -20
 	enclosed = FALSE
 	max_integrity = 250

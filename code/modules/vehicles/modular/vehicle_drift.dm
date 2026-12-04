@@ -214,11 +214,13 @@
 	var/turf/vacated = get_rear_turf()
 	var/facing = dir
 	var/side_dir = angle2dir(SIMPLIFY_DEGREES(round(nose + 90 * steer_key, VEHICLE_ALIGN_STEP)))
-	if(get_body_blocker(get_step(src, side_dir), nose))
+	if(get_hitbox_blocker(get_step(src, side_dir), nose))
 		return FALSE
 	plowed = FALSE
 	set_glide_size(get_step_glide(VEHICLE_JUKE_STEP_TIME, side_dir))
+	hitbox_cleared = TRUE
 	var/moved = step(src, side_dir)
+	hitbox_cleared = FALSE
 	setDir(facing)
 	if(!moved)
 		return FALSE
