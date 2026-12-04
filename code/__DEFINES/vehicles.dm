@@ -162,9 +162,9 @@
 #define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
 #define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
 #define VEHICLE_ALIGN_STEP 45 //the headings a stopped vehicle settles onto, in degrees: the eight directions the tiles run in
-#define VEHICLE_HEADING_STEP 22.5 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it
+#define VEHICLE_HEADING_STEP 45 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it: the directions the tiles and the body follow
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
-#define VEHICLE_ALIGN_RATE 8 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
+#define VEHICLE_ALIGN_RATE 14 //most degrees per tile that a vehicle with straight wheels swings onto the nearest of its headings
 #define VEHICLE_ALIGN_NOTCH 5 //degrees a released turn must have swung from the heading it started on to count as a deliberate turn, finishing on the next heading rather than falling back
 #define VEHICLE_UNSTICK_MPH 6 //speed below which a vehicle pressed against something with its nose between two directions swings round onto a clear one
 

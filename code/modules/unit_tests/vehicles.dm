@@ -1952,10 +1952,10 @@
 	car.nose_angle = 93
 	car.setDir(EAST)
 	TEST_ASSERT_EQUAL(car.plan_steer_step()[2], 90, "A nose a few degrees off a direction was not squared up")
-	car.nose_angle = 80
+	car.nose_angle = 70
 	car.setDir(EAST)
 	var/list/align_plan = car.plan_steer_step()
-	TEST_ASSERT(align_plan[2] > 80 && align_plan[2] < 90, "A nose well off a heading was not drawn gradually toward the nearest one")
+	TEST_ASSERT(align_plan[2] > 70 && align_plan[2] < 90, "A nose well off a heading was not drawn gradually toward the nearest one")
 	TEST_ASSERT_EQUAL(align_plan[5], 0, "Squaring up the nose counted as turning")
 	// A touch on the wheel inside its play still counts as a turn: the nose heads for the next direction, and letting go finishes it
 	car.centre_wheel()
@@ -2009,6 +2009,27 @@
 		car.commit_steer_step(car.plan_steer_step())
 		back_steps++
 	TEST_ASSERT_EQUAL(car.nose_angle, 180, "A tap back from south-south-west did not finish on south")
+	// Straight wheels bring any heading onto one of the eight directions within a few tiles, however it was left
+	for(var/start in list(43, 203, 22.5, 67.5, 112.5, 337))
+		car.centre_wheel()
+		car.steer_hold = 0
+		car.steer_notched = FALSE
+		car.nose_angle = start
+		car.setDir(car.get_facing_for(start))
+		var/settle_steps = 0
+		while(car.nose_angle % VEHICLE_ALIGN_STEP && settle_steps < 6)
+			car.commit_steer_step(car.plan_steer_step())
+			settle_steps++
+		TEST_ASSERT_EQUAL(car.nose_angle % VEHICLE_ALIGN_STEP, 0, "A nose left at [start] degrees was not squared up onto a direction within a few tiles")
+	// A key let go of long ago does not hold the nose in a turn
+	car.centre_wheel()
+	car.hold_wheel(1)
+	car.steer_hold_until = world.time - 5
+	car.steer_notched = TRUE
+	car.nose_angle = 43
+	car.setDir(NORTH)
+	car.commit_steer_step(car.plan_steer_step())
+	TEST_ASSERT(!car.steer_notched, "A key let go of long ago kept its notch")
 	// A diagonal tile into something solid slides along it on the straight step nearest the heading, and keeps the error in check
 	car.centre_wheel()
 	car.nose_angle = 202.5

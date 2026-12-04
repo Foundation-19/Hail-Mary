@@ -927,7 +927,7 @@
  *
  * The nose swings by the yaw the road wheels' angle gives for a tile, so the vehicle carves a smooth arc. A tile-based
  * map can't show a vehicle pointing 93 degrees, and a path that wanders off the grid is hard to keep on course, so with the
- * wheels straight (within a few degrees of play) the nose is drawn onto the nearest heading, a 16th of a turn apart, quickly
+ * wheels straight (within a few degrees of play) the nose is drawn onto the nearest heading, an 8th of a turn apart, quickly
  * but not instantly, and a vehicle that comes to rest settles onto one. In Reverse the same wheel angle swings the nose
  * the other way, which is the tail going the way the wheels point. The tile is whichever of the eight directions keeps
  * the vehicle closest to the path the heading asked for.
@@ -951,7 +951,8 @@
 	else
 		var/push = 0
 		var/notched = FALSE
-		if(!inertia_step && steer_hold)
+		// A key let go of stops counting as touched once its hold runs out, or its notch would never be cleared
+		if(!inertia_step && steer_hold && world.time <= steer_hold_until)
 			// A key just touched, with the wheels not yet wound far: the driver means to turn, so a tap is one notch
 			if(!steer_notched)
 				if(isnull(steer_from))
