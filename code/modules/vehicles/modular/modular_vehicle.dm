@@ -1077,7 +1077,6 @@
 	var/saved_from = steer_from
 	var/saved_target = steer_target
 	var/saved_tap = steer_tap
-	var/top_delay = movedelay
 	if(steered)
 		// A rolling vehicle has nobody's hands on the wheel, so it carries on along its heading as the wheels straighten
 		if(!inertia_step)
@@ -1096,14 +1095,14 @@
 			if(!latched_step)
 				held_dir = direction & (NORTH | SOUTH)
 				held_time = world.time
-		if(lastmove + get_step_time(movedelay) > world.time)
-			return FALSE
-	var/next_frac = has_transmission ? get_next_speed_frac(pedal_down) : 1
-	var/step_delay = begin_drive_step(get_driver(), top_delay, next_frac)
-	if(!step_delay)
+	// The next step comes once the last one is over, a diagonal being the longer way across, and the sprite is across its
+	// tile. Working the step out any sooner would use up a tap on the key for nothing.
+	if(get_step_wait() > 0)
 		return FALSE
-	// The step can't be made before the last one is over, a diagonal being the longer way across. Planning it earlier would use up a tap on the key for nothing
-	if(lastmove + get_step_time(step_delay) > world.time)
+	// A shove sets its own pace: the vehicle is pushed along, not rolling on what it had
+	var/next_frac = shove_speed || (has_transmission ? get_next_speed_frac(pedal_down) : 1)
+	var/step_delay = begin_drive_step(get_driver(), movedelay, next_frac)
+	if(!step_delay)
 		return FALSE
 	if(steered)
 		steer = slide_steer_step(plan_steer_step())
@@ -1119,41 +1118,34 @@
 		steer_tap = saved_tap
 		scrape_tail(caught_on)
 		return FALSE
-	movedelay = step_delay
+	// Rough ground makes the tile itself take longer, so the vehicle crawls across it instead of crossing at speed and sitting there
 	var/drag = get_terrain_drag(destination)
-	if(drag > 1 && lastmove + get_step_time(movedelay) * drag > world.time)
-		if(lastmove + get_step_time(movedelay) <= world.time)
-			warn_bogged_down(destination)
-		movedelay = top_delay
-		steer_from = saved_from
-		steer_target = saved_target
-		steer_tap = saved_tap
-		return FALSE
-	var/last_attempt = lastmove
+	if(drag > 1)
+		warn_bogged_down(destination)
+	var/step_time = get_step_time(step_delay, direction) * drag
+	// The sprite slides across the tile in just the time until the next step can come, so it never stops between tiles or lags behind
+	var/glide_time = step_time - get_step_lateness()
+	var/glide = get_step_glide(glide_time, direction)
 	plowed = FALSE
 	collision_handled = FALSE
-	// Slide across the tile in just the time the step takes, rounded up to the server's ticks as the step can't come any sooner, or the vehicle jerks along a tile at a time
-	var/glide = DELAY_TO_GLIDE_SIZE(CEILING(get_step_time(step_delay, direction), world.tick_lag))
 	set_glide_size(glide)
 	// The riders' view follows them, so it has to glide at the vehicle's pace or the screen moves in jerks
 	for(var/mob/rider as anything in occupants)
 		rider.set_glide_size(glide)
+	// The wait for the last step to be over has been checked above, which the base vehicle's check on the top speed knows nothing of
+	lastmove = min(lastmove, world.time - movedelay)
 	. = ..()
-	if(movedelay == step_delay)
-		movedelay = top_delay
 	if(!.)
-		if(lastmove == last_attempt)
-			return
 		if(steered || inertia_step || strafing)
 			setDir(facing)
 		if(has_transmission && !plowed)
 			crash_stop()
 		return
 	if(steered)
-		commit_steer_step(steer, step_delay)
+		commit_steer_step(steer, glide_time)
 	else if(strafing || inertia_step)
 		setDir(facing)
-	finish_drive_step(direction, step_delay, next_frac, turn_angle)
+	finish_drive_step(direction, step_time, next_frac, turn_angle)
 	if(steered)
 		skid_step()
 	run_over_prone()

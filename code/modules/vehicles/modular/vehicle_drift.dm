@@ -217,19 +217,22 @@
 	if(get_body_blocker(get_step(src, side_dir), nose))
 		return FALSE
 	plowed = FALSE
-	set_glide_size(DELAY_TO_GLIDE_SIZE(2))
+	set_glide_size(get_step_glide(VEHICLE_JUKE_STEP_TIME, side_dir))
 	var/moved = step(src, side_dir)
 	setDir(facing)
 	if(!moved)
 		return FALSE
 	swerve_ready = world.time + VEHICLE_JUKE_COOLDOWN
+	// The next step waits for the swerve's own to be over
 	lastmove = world.time
+	step_due = world.time + VEHICLE_JUKE_STEP_TIME
+	last_drive_delay = VEHICLE_JUKE_STEP_TIME
 	speed_frac = max(get_min_speed_frac(), speed_frac * (1 - VEHICLE_JUKE_SCRUB))
 	centre_wheel()
 	if(nose != get_nose_angle())
 		nose_angle = nose
 		face_nose()
-		lean_to_nose(2)
+		lean_to_nose(VEHICLE_JUKE_STEP_TIME)
 	skid_effects(TRUE)
 	run_over_prone()
 	pull_trailer(vacated)

@@ -2479,6 +2479,7 @@
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle turned it")
 	TEST_ASSERT_EQUAL(car.last_travel_dir, NORTH, "A pushed vehicle did not remember which way it rolled")
 	TEST_ASSERT(car.speed_frac > 0, "A pushed vehicle was given no speed to roll on")
+	TEST_ASSERT(car.last_drive_delay >= VEHICLE_PUSH_DELAY * 0.5 - 0.01 && car.last_drive_delay <= VEHICLE_PUSH_DELAY + 0.01, "A shoved tile took [car.last_drive_delay] deciseconds, not the wait until the next shove, so its slide would be cut short or sit still")
 	TEST_ASSERT(second.getStaminaLoss() > 0, "Pushing a vehicle cost nothing")
 
 	if(car.coast_timer)
@@ -2697,7 +2698,8 @@
 
 /// Steps land on the server's ticks, so a vehicle's pace has to carry the lateness over or it never reaches its rated speed
 /datum/unit_test/modular_vehicle_pacing/Run()
-	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	// Low in the room, so the steps north and the diagonal after them all stay on its plain floor
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 1, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
 	car.add_fuel(/datum/reagent/fuel, 100)
@@ -2731,11 +2733,42 @@
 	TEST_ASSERT(abs(car.last_drive_delay - straight_time * SQRT_2) < 0.01, "A diagonal step took [car.last_drive_delay] deciseconds where a straight one at that speed takes [straight_time]")
 	car.lastmove = world.time - straight_time * 1.2
 	TEST_ASSERT(!car.vehicle_move(NORTH), "The step after a diagonal came as soon as it would after a straight one")
+	// The sprite slides the straight line between the tiles, so a diagonal slide covers the longer way, and arrives just as the next step may come
+	var/ticks = max(1, CEILING((car.last_drive_delay - VEHICLE_STEP_TOLERANCE) / world.tick_lag, 1))
+	TEST_ASSERT(abs(car.glide_size * ticks - world.icon_size * SQRT_2 * GLOB.glide_size_multiplier) < 0.01, "A diagonal slide of [car.glide_size] pixels a tick did not carry the sprite across in the [car.last_drive_delay] deciseconds its step takes")
+	car.lastmove = world.time - car.last_drive_delay
+	TEST_ASSERT(car.get_step_wait() <= 0, "The next step was held back once the last one was over")
+	car.lastmove += world.tick_lag
+	TEST_ASSERT(car.get_step_wait() > 0, "The next step could come while the sprite was still sliding across the last tile")
+	// A slow step slides at under a pixel a tick rather than crossing early and sitting still for the rest of it
+	TEST_ASSERT(car.get_step_glide(20, NORTH) * 20 / world.tick_lag <= world.icon_size * GLOB.glide_size_multiplier + 0.01, "A slow step's slide crossed the tile early and left the sprite sat still")
 	// The rolling loop wakes on the tick, not on the next whole decisecond
 	car.schedule_coast(1.67)
 	TEST_ASSERT(abs(timeleft(car.coast_timer) - 2) < 0.001, "A step of 1.67 deciseconds was not rounded up to the next tick, 2 deciseconds")
 	car.schedule_coast(1.1)
 	TEST_ASSERT(abs(timeleft(car.coast_timer) - 1.5) < 0.001, "A step of 1.1 deciseconds was rounded up to a whole decisecond, not a tick")
+	deltimer(car.coast_timer)
+	car.coast_timer = null
+
+	// Rough ground makes the tile itself take longer to cross, rather than the vehicle crossing at speed and sitting there
+	car.come_to_rest()
+	car.forceMove(here)
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	var/turf/open/mud = get_step(here, NORTH)
+	var/old_slowdown = mud.slowdown
+	mud.slowdown = 3
+	var/drag = car.get_terrain_drag(mud)
+	set_car_speed(car, 2)
+	car.step_due = world.time - 5
+	car.lastmove = world.time - 1000
+	var/moved = car.vehicle_move(NORTH)
+	mud.slowdown = old_slowdown
+	TEST_ASSERT(drag > 1, "The test mud did not slow the vehicle")
+	TEST_ASSERT(moved && car.loc == mud, "The vehicle would not step onto rough ground")
+	var/clear_time = car.movedelay / max(car.speed_frac, car.get_min_speed_frac())
+	TEST_ASSERT(abs(car.last_drive_delay - clear_time * drag) < 0.01, "A step through mud took [car.last_drive_delay] deciseconds where [clear_time * drag] were expected")
+	TEST_ASSERT(car.glide_size * car.last_drive_delay / world.tick_lag <= world.icon_size * GLOB.glide_size_multiplier + 0.01, "The slide through mud crossed the tile early and left the sprite sat still")
 
 /// A body turns about its rear axle, a trailer swings in behind what hauls it, and smoke comes from where the tyres and the engine are
 /datum/unit_test/modular_vehicle_rig/Run()

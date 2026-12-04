@@ -141,6 +141,7 @@
 #define VEHICLE_BRAKE_HOLD 4 //deciseconds one brake input keeps the brake pressed
 #define VEHICLE_HOLD_LATCH 3 //deciseconds after a gas key was last seen that it still counts as held when its next repeat is late
 #define VEHICLE_KEY_GRACE 3 //deciseconds past the end of a step before a driver who hasn't moved again counts as having let go. Held keys repeat unevenly on a laggy connection, so it is more than a tick or two
+#define VEHICLE_STEP_TOLERANCE 0.05 //deciseconds a step may come before the last one is quite over. Tick times are not exact sums, and a step due on a tick must not slip to the next one
 #define VEHICLE_CRUISE_MIN 0.2 //slowest speed share cruise control can hold
 #define VEHICLE_CRUISE_STEP 0.05
 #define VEHICLE_STEER_SCRUB 0.06 //share of its speed a vehicle sheds for turning through 45 degrees, before grip and differential
@@ -169,6 +170,7 @@
 #define VEHICLE_JUKE_WINDOW 4 //deciseconds within which a second tap of the same steering key counts as a double tap
 #define VEHICLE_JUKE_TAP_CALLS 3 //most key repeats a press can have before it is a held key rather than a tap, which a gap in a laggy connection must not turn into half of a double tap
 #define VEHICLE_JUKE_COOLDOWN 10 //deciseconds before the next swerve
+#define VEHICLE_JUKE_STEP_TIME 2 //deciseconds the sideways hop of a swerve takes
 #define VEHICLE_JUKE_SCRUB 0.12 //share of its speed a swerve costs
 #define VEHICLE_JUKE_ROLL_MPH 60 //a swerve above this speed times the vehicle's agility spins it out. Slippery ground lowers it
 #define VEHICLE_SKID_COOLDOWN 8 //deciseconds between skid noises and smoke puffs
@@ -202,8 +204,7 @@
 #define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
 #define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
 #define VEHICLE_PUSH_WINDOW 10 //deciseconds a shove counts toward the crowd pushing together
-#define VEHICLE_PUSH_DELAY 8 //deciseconds between shoves when the crowd only just manages, down to half of that when they have plenty to spare
-#define VEHICLE_PUSH_STEP_DELAY 6 //the delay a shoved vehicle takes a tile at before its speed is counted in
+#define VEHICLE_PUSH_DELAY 8 //deciseconds between shoves when the crowd only just manages, down to half of that when they have plenty to spare. A shoved tile takes just that long
 #define VEHICLE_RPM_RISE 6000 //rpm per second an engine gains when it is asked for more revs
 #define VEHICLE_RPM_FALL 3500 //rpm per second an engine loses when it is let off
 

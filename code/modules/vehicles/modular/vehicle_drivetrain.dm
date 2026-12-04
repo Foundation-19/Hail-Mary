@@ -116,6 +116,8 @@
 	var/inertia_step = FALSE
 	/// Set while the rolling loop makes a step for a driver whose key is still down, because the key's repeat came late
 	var/latched_step = FALSE
+	/// Set while a shove makes the step, to the share of the top speed it pushes the vehicle at
+	var/shove_speed = 0
 	/// When the last step was meant to happen. Steps can only come on the server's ticks, so one that came late gives the lateness back to the next
 	var/step_due = 0
 	/// The gas or brake key the driver last pressed and when, so a late key repeat doesn't leave the vehicle coasting
@@ -773,15 +775,15 @@
 	if(!isturf(loc) || !last_travel_dir || towed_by || zoomed || functional_wheels < min_functional_wheels)
 		come_to_rest()
 		return
+	var/wait = get_step_wait()
+	if(wait > 0)
+		schedule_coast(wait)
+		return
 	var/next_frac = get_next_speed_frac(!driven)
 	if(next_frac < get_min_speed_frac())
 		come_to_rest()
 		return
 	update_cruise_pedal()
-	var/needed = lastmove + get_step_time(movedelay / next_frac) * get_terrain_drag(get_step(src, driven ? get_latched_dir() : last_travel_dir))
-	if(world.time < needed)
-		schedule_coast(needed - world.time)
-		return
 	var/attempted_from = lastmove
 	var/moved
 	if(driven)
@@ -877,7 +879,9 @@
 			to_chat(pusher, span_warning("[src] is too heavy to budge[crew > 1 ? " even with all of you pushing" : ""]. It takes more people."))
 		return FALSE
 	var/spare = 1 - total_mass / force
-	if(world.time < lastmove + VEHICLE_PUSH_DELAY * (1 - 0.5 * spare))
+	var/push_interval = VEHICLE_PUSH_DELAY * (1 - 0.5 * spare)
+	// A shove waits for the last step to be over as well, slowed by rough ground or rolling on from the last shove, so it never cuts a slide short
+	if(world.time < lastmove + push_interval || get_step_wait() > 0)
 		return FALSE
 	pusher.adjustStaminaLoss(clamp(total_mass / crew / 100, 1, 8))
 	var/push_speed = 0.2 + 0.2 * spare
@@ -885,9 +889,12 @@
 	last_drive_time = world.time
 	last_drive_delay = 0
 	var/old_delay = movedelay
-	movedelay = VEHICLE_PUSH_STEP_DELAY
+	// The top delay at which the push speed crosses the tile in the time until the next shove, so the sprite slides across it in just that time
+	movedelay = push_interval * push_speed
 	inertia_step = TRUE
+	shove_speed = push_speed
 	. = vehicle_move(push_dir)
+	shove_speed = 0
 	inertia_step = FALSE
 	movedelay = old_delay
 	if(!.)
@@ -968,12 +975,16 @@
 	engine_channel_index = engine_channel_index % length(engine_channels) + 1
 	return engine_channels[engine_channel_index]
 
-/// Everyone close enough to hear the engine: as playsound() picks them, and the riders inside
+/// Everyone near enough to be hearing the engine: the players about on its level, and the riders inside. A retune only bends
+/// a clip already playing on the engine's own channels, so this skips the costly hearing check playsound() makes: anyone it
+/// reaches who isn't hearing a clip is left alone.
 /obj/vehicle/sealed/modular/proc/get_engine_listeners(turf/source)
-	. = SSmobs.clients_by_zlevel[source.z] & hearers(SOUND_RANGE, source)
+	. = list()
+	for(var/mob/listener as anything in SSmobs.clients_by_zlevel[source.z] | SSmobs.dead_players_by_zlevel[source.z])
+		if(get_dist(listener, source) <= SOUND_RANGE)
+			. += listener
 	for(var/mob/occupant as anything in occupants)
 		. |= occupant
-	. |= SSmobs.dead_players_by_zlevel[source.z]
 
 /// Bends the clips playing to the pitch and volume of the revs now, if they have moved far enough to be heard
 /obj/vehicle/sealed/modular/proc/retune_engine_noise()
@@ -993,8 +1004,6 @@
 	var/sound/update = sound(null)
 	update.status = SOUND_UPDATE
 	for(var/mob/listener as anything in get_engine_listeners(source))
-		if(get_dist(listener, source) > SOUND_RANGE)
-			continue
 		for(var/channel in engine_channels)
 			listener.playsound_local(source, null, engine_volume, FALSE, frequency, SOUND_FALLOFF_EXPONENT, channel, FALSE, update, SOUND_RANGE)
 
@@ -1017,17 +1026,12 @@
 	engine_channels = null
 	engine_channel_index = 0
 
-/// A running engine shakes the whole vehicle a little
+/// A running engine shakes a vehicle standing still a little. On the move the road hides it, and a shake would only jar the sprite's slide.
 /obj/vehicle/sealed/modular/proc/idle_shudder()
-	if(!engine_on || !isturf(loc))
+	if(!engine_on || !isturf(loc) || get_speed_fraction() > 0 || !get_engine_voice())
 		return
-	var/list/engines = get_functional_engines()
-	if(!length(engines))
-		return
-	var/datum/vehicle_part/engine/lead_engine = engines[1]
-	if(!lead_engine.idle_sound)
-		return
-	animate(src, pixel_y = 1, time = 1, flags = ANIMATION_RELATIVE)
+	// Parallel, so it plays alongside a lean or a slide of the sprite instead of freezing it part way
+	animate(src, pixel_y = 1, time = 1, flags = ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 	animate(pixel_y = -2, time = 1, flags = ANIMATION_RELATIVE)
 	animate(pixel_y = 1, time = 1, flags = ANIMATION_RELATIVE)
 
@@ -1353,6 +1357,29 @@
 /obj/vehicle/sealed/modular/proc/get_step_time(delay, direction = last_travel_dir)
 	return (direction & (direction - 1)) ? delay * SQRT_2 : delay
 
+/// How long, in deciseconds, until the vehicle may make its next step. That is once the last step is over, as until then
+/// the sprite is still sliding across the tile. Zero or less if it may step now.
+/obj/vehicle/sealed/modular/proc/get_step_wait()
+	return lastmove + last_drive_delay - world.time - VEHICLE_STEP_TOLERANCE
+
+/// How far after it was due a step made now comes. Steps can only happen on the server's ticks, so one due between two ticks
+/// comes on the later one, and the time is given back by starting the next step that much sooner. A step after a pause is owed nothing.
+/obj/vehicle/sealed/modular/proc/get_step_lateness()
+	if(!step_due)
+		return 0
+	var/late = world.time - step_due
+	return (late >= -VEHICLE_STEP_TOLERANCE && late <= world.tick_lag) ? late : 0
+
+/**
+ * The glide that carries the sprite across a step in a direction in just the time given, rounded up to the tick the next
+ * step comes on. It arrives as the next step begins, rather than early and waiting there, or late and jumping. A glide
+ * runs along the straight line between the tiles, so a diagonal one has further to go in its time.
+ */
+/obj/vehicle/sealed/modular/proc/get_step_glide(time, direction)
+	var/ticks = max(1, CEILING((time - VEHICLE_STEP_TOLERANCE) / world.tick_lag, 1))
+	var/length = (direction & (direction - 1)) ? SQRT_2 : 1
+	return world.icon_size * length / ticks * GLOB.glide_size_multiplier
+
 //Driving
 
 /// Called just before a step with the delay at top speed and the speed share the step is made at. Returns the delay this step should take, or 0 if the step should not happen at all.
@@ -1364,18 +1391,16 @@
 		return 0
 	return top_delay / max(next_frac, get_min_speed_frac())
 
-/// Called after a successful step: remembers the speed reached, schedules the roll on and puts the vehicle in the right pose for its gear
-/obj/vehicle/sealed/modular/proc/finish_drive_step(direction, step_delay, new_speed_frac, turn_angle = 0)
+/// Called after a successful step taking step_time deciseconds: paces the next one, remembers the speed reached, schedules the roll on and puts the vehicle in the right pose for its gear
+/obj/vehicle/sealed/modular/proc/finish_drive_step(direction, step_time, new_speed_frac, turn_angle = 0)
+	// Without the lateness credited back, every tile would cost up to a tick extra and a vehicle would never quite reach
+	// the speed it is rated for (a 60 mph delay of 1.67 ds became 2 ds)
+	lastmove -= get_step_lateness()
+	step_due = lastmove + step_time
 	if(!has_transmission)
+		last_drive_delay = step_time
 		return
 	var/standing_start = get_speed_fraction() <= 0
-	var/step_time = get_step_time(step_delay, direction)
-	// A step due between two ticks happens on the later one. Without crediting that back, every tile would cost up to a
-	// tick extra and a vehicle would never quite reach the speed it is rated for (a 60 mph delay of 1.67 ds became 2 ds)
-	var/late = world.time - step_due
-	if(step_due && late > 0 && late <= world.tick_lag)
-		lastmove -= late
-	step_due = lastmove + step_time
 	var/new_pedal = (!inertia_step && !cruise_speed) ? get_pedal_after_step() : pedal
 	if(turn_angle)
 		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
@@ -1385,7 +1410,8 @@
 	last_travel_dir = direction
 	pedal = new_pedal
 	update_cruise_pedal()
-	schedule_coast(step_time + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
+	// The roll on wakes on the tick the next step is due, the one the glide was sized to end on
+	schedule_coast(step_due - world.time - VEHICLE_STEP_TOLERANCE + (steers_by_wheel() ? 0 : VEHICLE_KEY_GRACE))
 	if(standing_start)
 		emit_tyre_smoke()
 	if(gear != VGEAR_REVERSE)
