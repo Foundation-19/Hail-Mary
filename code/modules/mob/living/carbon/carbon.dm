@@ -274,7 +274,10 @@
 		do_attack_animation(target, no_effect = 1)
 		playsound(loc, 'sound/weapons/punchmiss.ogg', 50, 1, -1)
 		newtonian_move(get_dir(target, src))
-		thrown_thing.safe_throw_at(target, thrown_thing.throw_range, thrown_thing.throw_speed + power_throw, src, null, null, null, move_force, random_turn)
+		var/throw_speed_total = thrown_thing.throw_speed + power_throw
+		if(HAS_TRAIT(src, TRAIT_LOOSE_CANNON))
+			throw_speed_total *= 1.25
+		thrown_thing.safe_throw_at(target, thrown_thing.throw_range, throw_speed_total, src, null, null, null, move_force, random_turn)
 
 /mob/living/carbon/restrained(ignore_grab)
 	. = (handcuffed || (!ignore_grab && pulledby && pulledby.grab_state >= GRAB_AGGRESSIVE))

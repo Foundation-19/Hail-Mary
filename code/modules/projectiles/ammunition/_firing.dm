@@ -28,6 +28,8 @@
 				if(HAS_TRAIT(user,TRAIT_TRIGGER_DISCIPLINE)) // real FNV perk, -25% recoil
 					max_spread *= 0.75
 				max_spread *= user.get_gun_perk_spread_mult(fired_from)
+				if(HAS_TRAIT(user, TRAIT_FAST_SHOT) && target && get_dist(user, target) > 7)
+					max_spread *= 1.25
 				max_spread = clamp(max_spread, 0, 90)
 				angle_out = clamp(rand(-max_spread, max_spread), -MAX_ACCURACY_OFFSET, MAX_ACCURACY_OFFSET)
 
@@ -58,6 +60,8 @@
 	BB.fired_from = fired_from
 	if (zone_override)
 		BB.def_zone = zone_override
+	else if(HAS_TRAIT(user, TRAIT_FAST_SHOT))
+		BB.def_zone = BODY_ZONE_CHEST
 	else
 		BB.def_zone = user.zone_selected
 	BB.suppressed = quiet
@@ -72,6 +76,8 @@
 			BB.is_critical = TRUE
 	if(isgun(fired_from))
 		var/obj/item/gun/G = fired_from
+		if(HAS_TRAIT(user, TRAIT_ONE_HANDER))
+			BB.damage *= (G.weapon_weight < GUN_TWO_HAND_ONLY) ? 1.15 : 0.85
 		G.post_modify_projectile(BB)
 		BB.damage *= G.damage_multiplier
 		BB.damage_mod = G.damage_multiplier

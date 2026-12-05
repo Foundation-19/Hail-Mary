@@ -13,6 +13,8 @@
 	var/health_bonus = 0 //flat maxHealth change, applied once on spawn like Life Giver
 	var/list/applied_special = list() //actual (post-clamp) deltas applied, so removal reverses exactly
 	var/list/active_dyn = list() //currently-applied conditional physiology additions (see set_dyn)
+	var/list/active_cond_special = list() //actual (post-clamp) conditional SPECIAL deltas currently applied (see set_cond_special)
+	var/active_cond_key //state the conditional SPECIAL deltas were applied for
 
 /datum/quirk/modular/proc/shift_special(mob/living/L, stat, delta)
 	var/old_value = L.vars["special_[stat]"]
@@ -57,6 +59,7 @@
 	if(QDELETED(H))
 		return
 	set_dyn(null)
+	set_cond_special(null, null)
 	for(var/stat in applied_special)
 		shift_special(H, stat, -applied_special[stat])
 	applied_special = list()
@@ -81,11 +84,35 @@
 	for(var/v in active_dyn)
 		H.physiology.vars[v] += active_dyn[v]
 
+/// Swaps the conditional SPECIAL deltas for a new state. Nothing happens while state_key is unchanged, so it is safe to call every tick.
+/// Never put "e" in these: Endurance moves maxHealth, and health only ever clamps down, so a toggled END shift would bleed health for good.
+/datum/quirk/modular/proc/set_cond_special(state_key, list/mods)
+	var/mob/living/carbon/human/H = quirk_holder
+	if(!istype(H) || state_key == active_cond_key)
+		return
+	for(var/stat in active_cond_special)
+		shift_special(H, stat, -active_cond_special[stat])
+	active_cond_special = list()
+	active_cond_key = state_key
+	for(var/stat in mods)
+		active_cond_special[stat] = shift_special(H, stat, mods[stat])
+
 /datum/quirk/modular/proc/nearby_people(range = 7)
 	. = 0
 	for(var/mob/living/carbon/human/O in oview(range, quirk_holder))
 		if(O.stat != DEAD && O.client)
 			.++
+
+/// Living members of the holder's party, other than the holder, within range on the same level
+/datum/quirk/modular/proc/party_mates_nearby(range = 7)
+	. = list()
+	var/mob/living/L = quirk_holder
+	if(!L?.party)
+		return
+	for(var/mob/living/M as anything in L.party.members)
+		if(M == L || QDELETED(M) || M.stat == DEAD || M.z != L.z || get_dist(L, M) > range)
+			continue
+		. += M
 
 /// Living hostile mobs in sight of the holder that currently have the holder as their target
 /datum/quirk/modular/proc/hostile_threats(range = 7)
@@ -615,6 +642,128 @@
 	else if(!wearing && glasses_bonus)
 		glasses_bonus = FALSE
 		H.set_special_p(H.special_p - 1)
+
+/datum/quirk/modular/trait_early_bird
+	name = "Early Bird"
+	desc = "You live by the sun. In bright light you are sharper and quicker: +1 Agility. Somewhere dark you lose your edge: -1 Perception. Dusk and dim indoor lighting do nothing either way."
+	value = 0
+	is_trait = TRUE
+	gain_text = span_notice("The brighter the day, the better you feel.")
+	lose_text = span_danger("Daylight stops feeling like a head start.")
+	medical_record_text = "Patient's alertness tracks ambient lighting."
+
+/datum/quirk/modular/trait_early_bird/on_process()
+	var/turf/T = get_turf(quirk_holder)
+	if(!T)
+		return
+	var/lums = T.get_lumcount()
+	if(lums >= 0.6)
+		set_cond_special("bright", list("a" = 1))
+	else if(lums <= 0.3)
+		set_cond_special("dark", list("p" = -1))
+	else
+		set_cond_special("dusk", null)
+
+/datum/quirk/modular/trait_claustrophobia
+	name = "Claustrophobia"
+	desc = "Walls close in on you. Outdoors you tire 20% less from stamina damage. Indoors you are on edge: -1 Perception and -1 Agility."
+	value = 0
+	is_trait = TRUE
+	gain_text = span_notice("You breathe easier the moment you step outside.")
+	lose_text = span_danger("Enclosed spaces stop bothering you.")
+	medical_record_text = "Patient is visibly uneasy in enclosed spaces."
+
+/datum/quirk/modular/trait_claustrophobia/on_process()
+	var/area/A = get_area(quirk_holder)
+	if(!A)
+		return
+	if(A.outdoors)
+		set_cond_special("outdoors", null)
+		set_dyn(list("stamina_mod" = -0.2))
+	else
+		set_cond_special("indoors", list("p" = -1, "a" = -1))
+		set_dyn(null)
+
+/datum/quirk/modular/trait_desert_born
+	name = "Desert Born"
+	desc = "You grew up under a merciless sun. Heat exposure builds up 15% slower, but the cold bites you 25% harder."
+	value = 0
+	is_trait = TRUE
+	physio_mult = list("heat_mod" = 0.85, "cold_mod" = 1.25)
+	gain_text = span_notice("The heat feels like home.")
+	lose_text = span_danger("The sun feels like an enemy again.")
+	medical_record_text = "Patient is acclimated to extreme heat and poorly suited to cold."
+
+/datum/quirk/modular/trait_stoic
+	name = "Stoic"
+	desc = "You grit your teeth and take it: stuns and knockdowns last 15% shorter. The price is a slower reaction: -1 Agility."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("a" = -1)
+	physio_mult = list("stun_mod" = 0.85)
+	gain_text = span_notice("Nothing is going to rattle you.")
+	lose_text = span_danger("You flinch like everyone else.")
+	medical_record_text = "Patient shows a flat affect and a slow reaction time."
+
+//Backgrounds: where you came from. One per character (see the background group in SSquirks), shared with Vault Educated and Tribal Roots.
+
+/datum/quirk/modular/trait_caravan_brat
+	name = "Caravan Brat"
+	desc = "You grew up on the road between settlements, walking beside the brahmin: +1 Endurance. But hauling and fighting were left to the grown-ups: -1 Strength."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("e" = 1, "s" = -1)
+	gain_text = span_notice("The road is the only home you ever needed.")
+	lose_text = span_danger("You haven't walked a long road in a while.")
+	medical_record_text = "Patient was raised travelling with a caravan."
+
+/datum/quirk/modular/trait_ex_legion_slave
+	name = "Ex-Legion Slave"
+	desc = "You survived years under the lash: +1 Endurance and stuns last 10% shorter. A lifetime of obedience left you with little to say: -1 Charisma."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("e" = 1, "c" = -1)
+	physio_mult = list("stun_mod" = 0.9)
+	gain_text = span_notice("Nothing they did to you can hurt you now.")
+	lose_text = span_danger("The memory of the lash fades.")
+	medical_record_text = "Patient bears old scarring consistent with long-term servitude."
+
+/datum/quirk/modular/trait_bunker_bred
+	name = "Bunker Bred"
+	desc = "You grew up behind sealed doors, drilled in upkeep and repair: +1 Intelligence and timed tasks such as crafting and repairs finish 5% quicker. The open sky still unnerves you: -1 Perception outdoors."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("i" = 1)
+	physio_mult = list("do_after_speed" = 0.95)
+	gain_text = span_notice("Every machine hums a lesson you learned by heart.")
+	lose_text = span_danger("The old maintenance routines fade from memory.")
+	medical_record_text = "Patient shows formal technical training and mild agoraphobia."
+
+/datum/quirk/modular/trait_bunker_bred/on_process()
+	var/area/A = get_area(quirk_holder)
+	if(!A)
+		return
+	set_cond_special(A.outdoors ? "outdoors" : "indoors", A.outdoors ? list("p" = -1) : null)
+
+/datum/quirk/modular/trait_clinic_raised
+	name = "Clinic Raised"
+	desc = "You grew up in a free clinic and library, learning from healers and teachers: +1 Intelligence and +1 Perception. Books are no substitute for a hard day's work: -1 Strength and -1 Agility."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("i" = 1, "p" = 1, "s" = -1, "a" = -1)
+	gain_text = span_notice("Knowledge is the only thing that has ever saved anyone.")
+	lose_text = span_danger("The lessons of your teachers fade.")
+	medical_record_text = "Patient is well-read and physically unremarkable."
+
+/datum/quirk/modular/trait_khan_past
+	name = "Khan Past"
+	desc = "You were raised among the Great Khans: +1 Strength and +1 Endurance. Raiding taught you little else: -1 Charisma and -1 Intelligence."
+	value = 0
+	is_trait = TRUE
+	special_mods = list("s" = 1, "e" = 1, "c" = -1, "i" = -1)
+	gain_text = span_notice("Violence is the only language you were ever taught.")
+	lose_text = span_danger("The Khan's lessons feel far away.")
+	medical_record_text = "Patient shows multiple old injuries consistent with gang violence."
 
 /* ------------------------------ Ranked Perk families ------------------------------ */
 
@@ -1197,6 +1346,217 @@
 	required_special_value = 6
 	gain_text = span_notice("You learn to fire with your momentum instead of against it.")
 	lose_text = span_danger("Your shots stop carrying your momentum.")
+
+/* ------------------------------ Gun, melee and explosive specialists ------------------------------ */
+
+/datum/quirk/modular/rapid_reload
+	name = "Rapid Reload"
+	desc = "You swap magazines and clear jams 25% faster."
+	value = 2
+	trait_flags = list(TRAIT_RAPID_RELOAD)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 5
+	gain_text = span_notice("Your hands know the magazine well before your eyes do.")
+	lose_text = span_danger("Your reloads slow back down.")
+
+/datum/quirk/modular/run_n_gun
+	name = "Run n' Gun"
+	desc = "One-handed guns have 20% less spread while you are moving. Requires Gunslinger I."
+	value = 3
+	prereq_names = "Gunslinger I"
+	trait_flags = list(TRAIT_RUN_N_GUN)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 6
+	gain_text = span_notice("You learn to shoot between footfalls.")
+	lose_text = span_danger("You need to plant your feet to shoot again.")
+
+/datum/quirk/modular/shotgun_surgeon
+	name = "Shotgun Surgeon"
+	desc = "Pellet weapons spread 25% tighter and each pellet deals 10% more damage."
+	value = 2
+	trait_flags = list(TRAIT_SHOTGUN_SURGEON)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 5
+	gain_text = span_notice("You know exactly where a shotgun pattern will land.")
+	lose_text = span_danger("Your shotgun patterns widen again.")
+
+/datum/quirk/modular/laser_commander
+	name = "Laser Commander"
+	desc = "Energy weapons drain 20% less charge per shot while you hold them. Requires Science! I."
+	value = 3
+	prereq_names = "Science! I"
+	trait_flags = list(TRAIT_LASER_COMMANDER)
+	required_special_stat = "special_i"
+	required_special_name = "Intelligence"
+	required_special_value = 6
+	gain_text = span_notice("You get far more out of a fusion cell than the manual says is possible.")
+	lose_text = span_danger("Your cells drain at the usual rate again.")
+
+/datum/quirk/modular/opening_shot
+	name = "Opening Shot"
+	desc = "The first shot after three seconds without firing deals 25% more damage. Cannot be taken with Fast Shot."
+	value = 3
+	trait_flags = list(TRAIT_OPENING_SHOT)
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 7
+	gain_text = span_notice("You learn to make the first shot count.")
+	lose_text = span_danger("Your first shot is no longer special.")
+
+/datum/quirk/modular/piercing_strike
+	name = "Piercing Strike"
+	desc = "Your melee and unarmed hits ignore 15% of the target's armor. Requires Brawler II or Blademaster II."
+	value = 3
+	prereq_names = "Brawler II|Blademaster II"
+	trait_flags = list(TRAIT_PIERCING_STRIKE)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 6
+	gain_text = span_notice("You find the gaps in the armor.")
+	lose_text = span_danger("You stop finding the gaps in armor.")
+
+/datum/quirk/modular/super_slam
+	name = "Super Slam!"
+	desc = "Hits with heavy blunt melee weapons have a 15% chance to knock the target down for 2 seconds. Requires Big Leagues."
+	value = 3
+	prereq_names = "Big Leagues"
+	trait_flags = list(TRAIT_SUPER_SLAM)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("You swing for the fences, and people fall over.")
+	lose_text = span_danger("Your swings stop knocking people off their feet.")
+
+/datum/quirk/modular/paralyzing_palm
+	name = "Paralyzing Palm"
+	desc = "Your unarmed strikes have a 10% chance to knock the target down for 2 seconds. Requires Brawler II."
+	value = 3
+	prereq_names = "Brawler II"
+	trait_flags = list(TRAIT_PARALYZING_PALM)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 7
+	gain_text = span_notice("You learn where the nerves run.")
+	lose_text = span_danger("You forget where the nerves run.")
+
+/datum/quirk/modular/riposte
+	name = "Riposte"
+	desc = "When you dodge or block a melee attack, your next hit within a few seconds deals 50% more damage. Requires Dodger I."
+	value = 3
+	prereq_names = "Dodger I"
+	trait_flags = list(TRAIT_RIPOSTE)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 6
+	gain_text = span_notice("Every miss against you is an opening.")
+	lose_text = span_danger("You stop punishing your opponents' misses.")
+
+/datum/quirk/modular/grenadier
+	name = "Grenadier"
+	desc = "Grenades you prime have a 40% shorter fuse. Requires Demolition Expert I."
+	value = 2
+	prereq_names = "Demolition Expert I"
+	trait_flags = list(TRAIT_GRENADIER)
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 5
+	gain_text = span_notice("You can feel a fuse's length in your hand.")
+	lose_text = span_danger("Fuses stop feeling short in your hand.")
+
+/datum/quirk/modular/hit_the_deck
+	name = "Hit the Deck"
+	desc = "You take 30% less damage from explosions while lying down."
+	value = 2
+	trait_flags = list(TRAIT_HIT_THE_DECK)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 5
+	gain_text = span_notice("When the whistle comes, your body hits the dirt before your mind catches up.")
+	lose_text = span_danger("Your instinct to hit the dirt fades.")
+
+/* ------------------------------ Power Attack specialists ------------------------------ */
+//Power Attacks are charged heavy swings (hold the attack, release on a target). Each perk below supports one lane:
+//Heavy Strike/Breaker (armor), Cleave (crowds), Guard Break (control), Execute (finishers), Lunge (mobility), or the whole system.
+
+/datum/quirk/modular/snap_swing
+	name = "Snap Swing"
+	desc = "Your Power Attacks wind up 25% faster, stacking with Agility. A shorter windup means fewer chances to be hit while charging."
+	value = 3
+	trait_flags = list(TRAIT_SNAP_SWING)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 7
+	gain_text = span_notice("You stop winding up and start snapping through.")
+	lose_text = span_danger("Your heavy swings take their usual time to build.")
+
+/datum/quirk/modular/conserve_strength
+	name = "Conserve Strength"
+	desc = "Power Attacks cost 25% less stamina, and a Power Attack that hits nothing refunds all of its stamina instead of half."
+	value = 2
+	trait_flags = list(TRAIT_CONSERVE_STRENGTH)
+	required_special_stat = "special_e"
+	required_special_name = "Endurance"
+	required_special_value = 6
+	gain_text = span_notice("You learn to spend your strength only where it counts.")
+	lose_text = span_danger("Heavy swings drain you as much as they used to.")
+
+/datum/quirk/modular/momentum
+	name = "Momentum"
+	desc = "When a fully charged Power Attack connects, your next hit within 2 seconds deals 50% more damage. This is the same bonus Riposte gives and the two do not stack."
+	value = 3
+	trait_flags = list(TRAIT_MOMENTUM)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("Your swing carries you straight into the next one.")
+	lose_text = span_danger("Your swings stop carrying into one another.")
+
+/datum/quirk/modular/sweeping_arc
+	name = "Sweeping Arc"
+	desc = "Cleave hits everyone next to your target for as much damage as the target takes, instead of 75%."
+	value = 2
+	trait_flags = list(TRAIT_SWEEPING_ARC)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("You swing wide, and nobody in reach is safe.")
+	lose_text = span_danger("Your wide swings lose their bite.")
+
+/datum/quirk/modular/headsman
+	name = "Headsman"
+	desc = "Execute never hits weaker than a normal swing, even on healthy targets, and it also finishes anyone below 35% health as if they were downed."
+	value = 2
+	trait_flags = list(TRAIT_HEADSMAN)
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 6
+	gain_text = span_notice("You can see exactly when a fight is ready to be ended.")
+	lose_text = span_danger("You lose your eye for the killing blow.")
+
+/datum/quirk/modular/concussive_blow
+	name = "Concussive Blow"
+	desc = "A fully charged Guard Break also staggers your target for 2 seconds, slowing them and breaking their rhythm."
+	value = 3
+	trait_flags = list(TRAIT_CONCUSSIVE_BLOW)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 7
+	gain_text = span_notice("Your heavy blows rattle more than the guard.")
+	lose_text = span_danger("Your blows stop rattling your targets.")
+
+/datum/quirk/modular/pounce
+	name = "Pounce"
+	desc = "Lunge carries you 1 tile further, and you are no longer staggered when a Lunge falls short of its target."
+	value = 2
+	trait_flags = list(TRAIT_POUNCE)
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 7
+	gain_text = span_notice("You close distance like a coiled spring.")
+	lose_text = span_danger("Your lunges lose their spring.")
 
 /* ------------------------------ Defense & Detection (Batch C) ------------------------------ */
 
@@ -2090,6 +2450,353 @@
 	M.ai_stagger(15)
 	source.visible_message(span_danger("[source] slams [M] with a shoulder!"), span_danger("You slam [M] with your shoulder!"), vision_distance = COMBAT_MESSAGE_RANGE)
 
+GLOBAL_LIST_INIT(entomologist_targets, typecacheof(list(
+	/mob/living/simple_animal/hostile/giantant,
+	/mob/living/simple_animal/hostile/fireant,
+	/mob/living/simple_animal/hostile/giantantqueen,
+	/mob/living/simple_animal/hostile/radscorpion,
+	/mob/living/simple_animal/hostile/cazador,
+	/mob/living/simple_animal/hostile/bloatfly,
+	/mob/living/simple_animal/hostile/radroach,
+	/mob/living/simple_animal/hostile/mantis,
+)))
+
+/datum/quirk/modular/entomologist
+	name = "Entomologist I"
+	desc = "You know where a bug's armor ends. Every hit you land on an insect (ants, radroaches, bloatflies, mantises, radscorpions, cazadores) does 25% extra damage."
+	value = 2
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 5
+	gain_text = span_notice("You start seeing the seams in every carapace.")
+	lose_text = span_danger("Carapaces look solid again.")
+	/// Extra damage as a fraction of each hit that lands on an insect
+	var/damage_bonus = 0.25
+
+/datum/quirk/modular/entomologist/add()
+	. = ..()
+	RegisterSignal(quirk_holder, COMSIG_MOB_LANDED_HIT, PROC_REF(on_hit))
+
+/datum/quirk/modular/entomologist/remove()
+	if(quirk_holder)
+		UnregisterSignal(quirk_holder, COMSIG_MOB_LANDED_HIT)
+	return ..()
+
+/datum/quirk/modular/entomologist/proc/on_hit(mob/living/source, mob/living/victim, damage, atom/hit_source)
+	SIGNAL_HANDLER
+	if(!is_type_in_typecache(victim, GLOB.entomologist_targets) || victim.stat == DEAD || damage <= 0)
+		return
+	victim.adjustBruteLoss(damage * damage_bonus)
+
+/datum/quirk/modular/entomologist/rank_two
+	name = "Entomologist II"
+	desc = "You have dissected more bugs than most people have seen. Every hit you land on an insect does 50% extra damage. Requires Entomologist I."
+	value = 3
+	requires_quirk = "Entomologist I"
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 6
+	required_special_stat_2 = "special_i"
+	required_special_name_2 = "Intelligence"
+	required_special_value_2 = 5
+	damage_bonus = 0.5
+	gain_text = span_notice("You could take a roach apart blindfolded.")
+	lose_text = span_danger("You forget the finer points of bug anatomy.")
+
+/datum/quirk/modular/ferocious_loyalty
+	name = "Ferocious Loyalty"
+	desc = "You don't go down while your party is watching your back. While below 40% health with a party member within 7 tiles, you take 8% less damage (2% more for each extra party member nearby, up to 12%) and are stunned 20% shorter."
+	value = 2
+	required_special_stat = "special_c"
+	required_special_name = "Charisma"
+	required_special_value = 5
+	gain_text = span_notice("You'd rather die than let your party down.")
+	lose_text = span_danger("You look out for yourself again.")
+
+/datum/quirk/modular/ferocious_loyalty/on_process()
+	var/list/mates = party_mates_nearby()
+	if(length(mates) && health_fraction() < 0.4)
+		set_dyn(list("damage_resistance" = 6 + 2 * min(length(mates), 3), "stun_mod" = -0.2))
+	else
+		set_dyn(null)
+
+/datum/quirk/modular/cult_of_personality
+	name = "Cult of Personality"
+	desc = "Your party can't help but rally around you. Other party members within 7 tiles recover a little stamina every second, on top of whatever aura you radiate. Requires Leader I or Ferocious Loyalty."
+	value = 3
+	prereq_names = "Leader I|Ferocious Loyalty"
+	required_special_stat = "special_c"
+	required_special_name = "Charisma"
+	required_special_value = 8
+	gain_text = span_notice("Heads turn when you walk in.")
+	lose_text = span_danger("Nobody turns to look at you anymore.")
+
+/datum/quirk/modular/cult_of_personality/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H.stat != CONSCIOUS)
+		return
+	for(var/mob/living/M as anything in party_mates_nearby())
+		M.adjustStaminaLoss(-1)
+		M.adjustStaminaLossBuffered(-1)
+
+/* ------------------------------ Faction role perks (listed under the Other tab by faction, see faction_lock) ------------------------------ */
+
+/datum/quirk/modular/centurions_eye
+	name = "Centurion's Eye"
+	desc = "You hold a line together by sheer presence. Party members within 7 tiles of you are stunned 15% shorter. Legion jobs only; requires Leader I."
+	value = 3
+	faction_lock = FACTION_LEGION
+	prereq_names = "Leader I"
+	required_special_stat = "special_c"
+	required_special_name = "Charisma"
+	required_special_value = 6
+	gain_text = span_notice("Your cohort watches you, and you do not waver.")
+	lose_text = span_danger("Your cohort has to find its own courage.")
+
+/datum/quirk/modular/centurions_eye/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H.stat != CONSCIOUS)
+		return
+	for(var/mob/living/carbon/human/M in party_mates_nearby())
+		M.apply_status_effect(/datum/status_effect/centurion_ward)
+
+/datum/quirk/modular/ncr_trooper_training
+	name = "NCR Trooper Training"
+	desc = "You were drilled to shoot as part of a squad. While a party member is within 7 tiles of you, you gain +1 Perception. NCR and Ranger jobs only."
+	value = 2
+	faction_lock = FACTION_LOCK_NCR_RANGERS
+	required_special_stat = "special_a"
+	required_special_name = "Agility"
+	required_special_value = 4
+	gain_text = span_notice("Check your sectors. Cover your partner.")
+	lose_text = span_danger("The drill sergeant's voice fades from your head.")
+
+/datum/quirk/modular/ncr_trooper_training/on_process()
+	var/squad = length(party_mates_nearby())
+	set_cond_special(squad ? "squad" : "alone", squad ? list("p" = 1) : null)
+
+/datum/quirk/modular/paladins_resolve
+	name = "Paladin's Resolve"
+	desc = "You were trained to fight inside the steel. While wearing powered power armor, you take 8% less damage. Brotherhood jobs only."
+	value = 3
+	faction_lock = FACTION_BROTHERHOOD
+	required_special_stat = "special_e"
+	required_special_name = "Endurance"
+	required_special_value = 6
+	gain_text = span_notice("The armor feels like a second skin.")
+	lose_text = span_danger("The armor feels like a cage again.")
+
+/datum/quirk/modular/paladins_resolve/on_process()
+	set_dyn(HAS_TRAIT(quirk_holder, TRAIT_POWER_ARMOR) ? list("damage_resistance" = 8) : null)
+
+/datum/quirk/modular/ranger_camo
+	name = "Ranger Camo"
+	desc = "You know how to vanish into the desert. After standing still for 3 seconds you become hard to see, until you move again. Ranger jobs only."
+	value = 3
+	faction_lock = FACTION_RANGER
+	required_special_stat = "special_p"
+	required_special_name = "Perception"
+	required_special_value = 6
+	gain_text = span_notice("You settle into the scenery.")
+	lose_text = span_danger("You stop blending in.")
+	var/camo_active = FALSE
+
+#define RANGER_CAMO_ALPHA 140
+
+/datum/quirk/modular/ranger_camo/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	var/still = H.client && (world.time - H.client.last_move) >= 30
+	if(still && !camo_active && H.stat == CONSCIOUS && H.alpha == initial(H.alpha))
+		camo_active = TRUE
+		animate(H, alpha = RANGER_CAMO_ALPHA, time = 2 SECONDS)
+	else if(camo_active && (!still || H.stat != CONSCIOUS))
+		drop_camo()
+
+/datum/quirk/modular/ranger_camo/proc/drop_camo()
+	camo_active = FALSE
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H && H.alpha == RANGER_CAMO_ALPHA)
+		animate(H, alpha = initial(H.alpha), time = 1 SECONDS)
+
+/datum/quirk/modular/ranger_camo/remove()
+	if(camo_active)
+		drop_camo()
+	return ..()
+
+#undef RANGER_CAMO_ALPHA
+
+/datum/quirk/modular/field_surgeon
+	name = "Field Surgeon"
+	desc = "You have operated in worse places than this. Every step of a surgery you perform takes 20% less time. Followers jobs only."
+	value = 3
+	faction_lock = FACTION_FOLLOWERS
+	trait_flags = list(TRAIT_FIELD_SURGEON)
+	required_special_stat = "special_i"
+	required_special_name = "Intelligence"
+	required_special_value = 7
+	gain_text = span_notice("Your hands know the way through a body.")
+	lose_text = span_danger("Your surgical instincts dull.")
+	medical_record_text = "Patient has extensive field surgery experience."
+
+/datum/quirk/modular/doctrine_of_the_apocalypse
+	name = "Doctrine of the Apocalypse"
+	desc = "You treat the person, not just the wound. Dressings and sutures you apply to other people heal 10% more, and leave them in a better mood. Followers jobs only."
+	value = 3
+	faction_lock = FACTION_FOLLOWERS
+	trait_flags = list(TRAIT_DOCTRINE)
+	required_special_stat = "special_i"
+	required_special_name = "Intelligence"
+	required_special_value = 6
+	required_special_stat_2 = "special_c"
+	required_special_name_2 = "Charisma"
+	required_special_value_2 = 4
+	gain_text = span_notice("Everyone deserves care, and you can give it.")
+	lose_text = span_danger("Your bedside manner fades.")
+	medical_record_text = "Patient is trained in compassionate care."
+
+/* ------------------------------ Combat, chem and luck traits ------------------------------ */
+
+/datum/quirk/modular/trait_fast_shot
+	name = "Fast Shot"
+	desc = "You trade precision for speed. Guns fire 20% faster, but you can't aim at specific body parts, and shots at targets more than 7 tiles away have 25% more spread."
+	value = 0
+	is_trait = TRUE
+	trait_flags = list(TRAIT_FAST_SHOT)
+	gain_text = span_notice("Your trigger finger is quick.")
+	lose_text = span_danger("You slow down and start taking your time.")
+	medical_record_text = "Patient is quick on the draw."
+
+/datum/quirk/modular/trait_one_hander
+	name = "One Hander"
+	desc = "You're at your best with one hand on the grip. One-handed guns have 20% less spread and deal 15% more damage; two-handed guns have 20% more spread and deal 15% less."
+	value = 0
+	is_trait = TRUE
+	trait_flags = list(TRAIT_ONE_HANDER)
+	gain_text = span_notice("A single hand is all you need.")
+	lose_text = span_danger("You feel like you could use a second hand on that.")
+	medical_record_text = "Patient favors one-handed weapons."
+
+/datum/quirk/modular/trait_loose_cannon
+	name = "Loose Cannon"
+	desc = "You throw things like you mean it. Thrown items fly 25% faster and hit 15% harder, but you're a little less bright (-1 Intelligence) and your guns have 10% more spread."
+	value = 0
+	is_trait = TRUE
+	trait_flags = list(TRAIT_LOOSE_CANNON)
+	special_mods = list("i" = -1)
+	gain_text = span_notice("Why shoot it when you can throw it?")
+	lose_text = span_danger("Throwing things just doesn't feel as good anymore.")
+	medical_record_text = "Patient has an unusual affinity for throwing objects."
+
+/datum/quirk/modular/trait_chem_reliant
+	name = "Chem Reliant"
+	desc = "Your body leans on chems and recovers from them quickly: withdrawal and addiction recovery take half as long, but addiction builds twice as fast."
+	value = 0
+	is_trait = TRUE
+	trait_flags = list(TRAIT_CHEM_RELIANT)
+	gain_text = span_notice("Your body takes to chems like it was made for them.")
+	lose_text = span_danger("Your body stops craving chems quite so much.")
+	medical_record_text = "Patient forms chemical dependence quickly but recovers quickly."
+
+/datum/quirk/modular/trait_chem_resistant
+	name = "Chem Resistant"
+	desc = "Your body fights chemical dependence: addiction builds half as fast, but drugs and medicines are only half as effective."
+	value = 0
+	is_trait = TRUE
+	trait_flags = list(TRAIT_CHEM_RESISTANT)
+	gain_text = span_notice("Your body shrugs off foreign chemicals.")
+	lose_text = span_danger("Your body starts accepting chems again.")
+	medical_record_text = "Patient shows a strong resistance to drugs and medicine."
+
+GLOBAL_LIST_INIT(blood_oath_rivals, list(FACTION_LEGION = list(FACTION_NCR, FACTION_RANGER), FACTION_NCR = list(FACTION_LEGION), FACTION_RANGER = list(FACTION_LEGION)))
+
+/// Faction names (strings) of the mob's job, as a flat list
+/datum/quirk/modular/proc/job_factions(mob/living/M)
+	. = list()
+	var/datum/job/J = M.GetJob()
+	if(!J || !J.faction)
+		return
+	. += J.faction
+
+/datum/quirk/modular/trait_blood_oath
+	name = "Blood Oath"
+	desc = "You live and die by your people. +1 Charisma while a player of your own faction is within 7 tiles, -1 Charisma while one of a rival faction is (Legion against NCR and Rangers). Both nearby cancels out."
+	value = 0
+	is_trait = TRUE
+	gain_text = span_notice("You'd bleed for your own.")
+	lose_text = span_danger("Your loyalties loosen.")
+	medical_record_text = "Patient has strong tribal loyalties."
+
+/datum/quirk/modular/trait_blood_oath/on_process()
+	var/list/mine = job_factions(quirk_holder) - FACTION_WASTELAND
+	if(!length(mine))
+		set_cond_special("none", null)
+		return
+	var/list/rivals = list()
+	for(var/f in mine)
+		var/list/enemies = GLOB.blood_oath_rivals[f]
+		if(enemies)
+			rivals |= enemies
+	var/ally = FALSE
+	var/enemy = FALSE
+	for(var/mob/living/carbon/human/O in oview(7, quirk_holder))
+		if(O.stat == DEAD || !O.client)
+			continue
+		var/list/theirs = job_factions(O)
+		if(length(theirs & mine))
+			ally = TRUE
+		if(length(theirs & rivals))
+			enemy = TRUE
+	if(ally && !enemy)
+		set_cond_special("ally", list("c" = 1))
+	else if(enemy && !ally)
+		set_cond_special("enemy", list("c" = -1))
+	else
+		set_cond_special("none", null)
+
+/datum/quirk/modular/trait_wild_wasteland
+	name = "Wild Wasteland"
+	desc = "The wasteland is stranger around you. Every so often something odd turns up at your feet, or the world plays a small, harmless prank on you."
+	value = 0
+	is_trait = TRUE
+	gain_text = span_notice("The wasteland feels... playful.")
+	lose_text = span_danger("The wasteland goes back to being merely hostile.")
+	medical_record_text = "Patient reports frequent improbable occurrences."
+
+/datum/quirk/modular/trait_wild_wasteland/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H.stat != CONSCIOUS || rand(1, 900) != 1)
+		return
+	switch(rand(1, 4))
+		if(1)
+			new /obj/item/toy/plush/carpplushie(get_turf(H))
+			to_chat(H, span_notice("Something soft thumps onto the ground beside you. A fish plushie. Of course."))
+		if(2)
+			new /obj/item/reagent_containers/food/snacks/candy(get_turf(H))
+			to_chat(H, span_notice("A wrapped candy bounces off your head and lands at your feet. Nobody is nearby."))
+		if(3)
+			H.hallucination = max(H.hallucination, 20)
+			to_chat(H, span_warning("For a moment the wasteland whispers your name in a voice you almost recognize."))
+		if(4)
+			H.adjustStaminaLoss(15)
+			to_chat(H, span_warning("You trip over absolutely nothing. The wasteland giggles."))
+
+/* ------------------------------ Utility perks ------------------------------ */
+
+/datum/quirk/modular/pipboy_wearer
+	name = "Pip-Boy Wearer"
+	desc = "You keep a Pip-Boy strapped to your wrist: a flavor and utility item that goes with you everywhere. Requires the Vault Educated trait."
+	value = 1
+	prereq_names = "Vault Educated"
+	gain_text = span_notice("The Pip-Boy hums on your wrist.")
+	lose_text = span_danger("Your wrist feels strangely bare.")
+
+/datum/quirk/modular/pipboy_wearer/on_spawn()
+	..()
+	var/mob/living/carbon/human/H = quirk_holder
+	var/obj/item/pda/pipboy = new(get_turf(H))
+	if(!H.equip_to_slot_if_possible(pipboy, SLOT_GLOVES))
+		H.put_in_hands(pipboy)
+
 /* ------------------------------ Liabilities (give Perk Points back) ------------------------------ */
 
 /datum/quirk/modular/hemophilia
@@ -2359,3 +3066,48 @@
 			to_chat(H, span_warning("The sight of [corpse] turns your stomach."))
 			H.vomit(5, FALSE, FALSE, 1, TRUE)
 			return
+
+/datum/quirk/modular/radiation_prone
+	name = "Radiation Prone"
+	desc = "Your body soaks up the wasteland's radiation: you gain 25% more radiation from every source. Can't be taken with any Radiation perk."
+	value = -2
+	trait_flags = list(TRAIT_RAD_PRONE)
+	gain_text = span_danger("You can feel every stray particle.")
+	lose_text = span_notice("The background radiation bothers you less.")
+	medical_record_text = "Patient shows abnormally high radiation uptake."
+
+/datum/quirk/modular/dust_lung
+	name = "Dust Lung"
+	desc = "Years of wasteland dust have left your chest raw: while outdoors you cough every so often and lose a little stamina each time. Can't be taken with Weak Lungs or Steady Breather."
+	value = -1
+	gain_text = span_danger("Your chest feels full of grit.")
+	lose_text = span_notice("Your chest clears up.")
+	medical_record_text = "Patient has a chronic dry cough."
+
+/datum/quirk/modular/dust_lung/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H.stat != CONSCIOUS || !prob(4))
+		return
+	var/area/A = get_area(H)
+	if(!A?.outdoors)
+		return
+	H.emote("cough")
+	H.adjustStaminaLoss(6)
+
+/datum/quirk/modular/addictive_personality
+	name = "Addictive Personality"
+	desc = "You get hooked easily: addiction to drugs and chems builds 50% faster. Can't be taken with Chem Resistant, Iron Liver, Clean Living or Careful Dosing."
+	value = -2
+	trait_flags = list(TRAIT_ADDICTIVE_PERSONALITY)
+	gain_text = span_danger("One more won't hurt, right?")
+	lose_text = span_notice("The pull of a quick fix weakens.")
+	medical_record_text = "Patient shows a strong tendency toward substance dependence."
+
+/datum/quirk/modular/shell_shocked
+	name = "Shell-Shocked"
+	desc = "Explosions leave you reeling: any blast that reaches you also staggers you for several seconds. Can't be taken with Hit the Deck, Cool Under Fire or Steady Breather."
+	value = -2
+	trait_flags = list(TRAIT_SHELL_SHOCKED)
+	gain_text = span_danger("Every loud bang makes your hands shake.")
+	lose_text = span_notice("Loud noises stop haunting you.")
+	medical_record_text = "Patient displays signs of combat stress and explosion-related trauma."

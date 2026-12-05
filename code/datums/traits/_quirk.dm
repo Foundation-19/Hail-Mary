@@ -15,12 +15,14 @@
 	var/is_trait = FALSE //TRUE for Fallout-style paired Traits: a free pick bundling one buff and one drawback together, shown in its own UI tab and exempt from the quirk point economy entirely (see MAX_TRAITS)
 	var/abstract_type //set to the base's own path on abstract bases (e.g. /datum/quirk/modular) so SetupQuirks skips them; subtypes inherit the value but never equal it
 	var/requires_quirk //name string of a lower-rank quirk this one replaces/upgrades from (see ranked Wasteland Perks in fallout_perks.dm)
+	var/prereq_names //"|"-separated quirk names where owning ANY one (or a higher rank of it) unlocks this quirk. Unlike requires_quirk nothing is replaced; a string so initial() reads it reliably
 	var/required_special_stat //S.P.E.C.I.A.L. var name string (e.g. "special_p") this quirk is gated behind, if any - too strong to be pickable without a matching stat investment
 	var/required_special_name //display name of required_special_stat (e.g. "Perception"), shown in the chargen lock message
 	var/required_special_value = 0 //minimum value required_special_stat must be at to unlock this quirk in chargen
 	var/required_special_stat_2 //optional second S.P.E.C.I.A.L. gate, same format as required_special_stat
 	var/required_special_name_2
 	var/required_special_value_2 = 0
+	var/faction_lock //"|"-separated job factions (FACTION_* values) whose jobs alone may use this perk; null means any job. Listed under the Other tab by faction (see GLOB.perk_faction_tabs). A string so initial() reads it reliably
 	var/species_whitelist //species id (e.g. "ghoul") that alone may take this quirk; null means any species. A string so initial() reads it reliably
 	var/list/species_mults //species id -> multiplier for this quirk's numeric benefit (see species_mult()); unlisted species get 1
 	var/mob/living/quirk_holder

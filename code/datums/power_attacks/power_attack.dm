@@ -56,7 +56,7 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 	return
 
 /// Max tiles this attack will physically dash the user forward to close distance. 0 = melee-only, no dash (default).
-/datum/power_attack/proc/get_lunge_range(obj/item/weapon)
+/datum/power_attack/proc/get_lunge_range(obj/item/weapon, mob/living/user)
 	return 0
 
 /// Called on release if the target isn't already adjacent (only possible when get_lunge_range() > 0) - move the user in.
@@ -108,11 +108,12 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 /datum/power_attack/cleave/on_release(mob/living/user, obj/item/weapon, atom/target, fraction = 1)
 	if(!isturf(user.loc))
 		return
+	var/splash = HAS_TRAIT(user, TRAIT_SWEEPING_ARC) ? POWER_ATTACK_SWEEPING_ARC_SPLASH : cleave_splash_multiplier
 	for(var/mob/living/bystander in orange(1, target))
 		if(bystander == user || bystander == target || !user.Adjacent(bystander))
 			continue
 		user.do_attack_animation(bystander, null, weapon)
-		weapon.melee_attack_chain(user, bystander, null, ATTACK_POWER_ATTACK | ATTACK_IGNORE_CLICKDELAY | NO_AUTO_CLICKDELAY_HANDLING, damage_multiplier * cleave_splash_multiplier)
+		weapon.melee_attack_chain(user, bystander, null, ATTACK_POWER_ATTACK | ATTACK_IGNORE_CLICKDELAY | NO_AUTO_CLICKDELAY_HANDLING, damage_multiplier * splash)
 
 /datum/power_attack/guard_break
 	name = "Guard Break"
@@ -131,6 +132,8 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 	if(isliving(target))
 		var/mob/living/target_living = target
 		target_living.adjustStaminaLoss(weapon.force * 0.8 * get_charge_scale(fraction))
+		if(fraction >= 1 && HAS_TRAIT(user, TRAIT_CONCUSSIVE_BLOW))
+			target_living.Stagger(POWER_ATTACK_CONCUSSIVE_STAGGER)
 
 /datum/power_attack/execute
 	name = "Execute"
@@ -143,9 +146,14 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 
 /datum/power_attack/execute/get_effective_damage_multiplier(mob/living/user, obj/item/weapon, atom/target, fraction = 1)
 	var/base_multiplier = damage_multiplier * 0.5
+	if(HAS_TRAIT(user, TRAIT_HEADSMAN))
+		base_multiplier = damage_multiplier // a headsman's swing is never worse than a plain hit
 	if(isliving(target))
 		var/mob/living/target_living = target
-		if(target_living.IsKnockdown() || target_living.IsStun() || target_living.restrained() || !CHECK_MOBILITY(target_living, MOBILITY_STAND))
+		var/vulnerable = target_living.IsKnockdown() || target_living.IsStun() || target_living.restrained() || !CHECK_MOBILITY(target_living, MOBILITY_STAND)
+		if(!vulnerable && HAS_TRAIT(user, TRAIT_HEADSMAN))
+			vulnerable = target_living.health <= target_living.maxHealth * POWER_ATTACK_HEADSMAN_HEALTH_FRACTION
+		if(vulnerable)
 			base_multiplier = damage_multiplier * 2.2
 	return 1 + (base_multiplier - 1) * get_charge_scale(fraction)
 
@@ -163,11 +171,13 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 	return weapon.sharpness != SHARP_NONE || istype(weapon, /obj/item/twohanded/spear)
 
 /// Lighter weapons are easier to dash forward with, heavier ones still get a short hop - never zero. Value = actual tiles dashed, not target reach.
-/datum/power_attack/lunge/get_lunge_range(obj/item/weapon)
+/datum/power_attack/lunge/get_lunge_range(obj/item/weapon, mob/living/user)
+	. = 1 // normal weight and up still get a 1-tile lunge
 	switch(weapon.w_class)
 		if(WEIGHT_CLASS_TINY, WEIGHT_CLASS_SMALL)
-			return 2
-	return 1 // normal weight and up still get a 1-tile lunge
+			. = 2
+	if(user && HAS_TRAIT(user, TRAIT_POUNCE))
+		. += 1
 
 /// How much of the bonus damage a lunge keeps scales with how much of its max range it actually closed - see get_effective_damage_multiplier().
 /datum/power_attack/lunge/get_effective_damage_multiplier(mob/living/user, obj/item/weapon, atom/target, fraction = 1)
@@ -187,7 +197,7 @@ GLOBAL_LIST_EMPTY(power_attack_data)
 	if(!isturf(user.loc) || !target_turf)
 		return
 	var/approach_dir = get_dir(user, target_turf)
-	var/max_steps = get_lunge_range(weapon)
+	var/max_steps = get_lunge_range(weapon, user)
 	var/steps_taken = 0
 	while(steps_taken < max_steps && !user.Adjacent(target_turf))
 		var/turf/next_turf = get_step(user, approach_dir)

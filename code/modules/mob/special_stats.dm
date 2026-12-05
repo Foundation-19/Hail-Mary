@@ -112,7 +112,9 @@ proc/get_top_level_mob(mob/S)
 
 /// Brawnier fighters gas out less from winding up a Power Attack; weaklings pay more stamina for the same swing.
 /mob/living/proc/get_strength_power_attack_stamina_multiplier()
-	return CLAMP(1 - ((special_s - SPECIAL_DEFAULT_ATTR_VALUE) * 0.06), 0.6, 1.6)
+	. = CLAMP(1 - ((special_s - SPECIAL_DEFAULT_ATTR_VALUE) * 0.06), 0.6, 1.6)
+	if(HAS_TRAIT(src, TRAIT_CONSERVE_STRENGTH))
+		. *= POWER_ATTACK_CONSERVE_STAMINA_MULT
 
 /// Strength 9+ makes charging a Power Attack less restrictive to move through.
 /mob/living/proc/get_strength_power_attack_windup_slowdown()
@@ -199,7 +201,9 @@ proc/get_top_level_mob(mob/S)
 	return endurance_health_bonus[clamped_e] || 0 // falls back to 0 if SPECIAL_MAX_ATTR_VALUE grows past the table without a matching row being added
 
 /mob/living/proc/get_special_rad_resist_multiplier()
-	return ((special_e - SPECIAL_DEFAULT_ATTR_VALUE) * -0.1 + 1)
+	. = ((special_e - SPECIAL_DEFAULT_ATTR_VALUE) * -0.1 + 1)
+	if(HAS_TRAIT(src, TRAIT_RAD_PRONE))
+		. *= 1.25
 
 /mob/living/proc/get_special_poison_resist_multiplier()
 	// Index N corresponds directly to a special_e value of N (SPECIAL_MIN_ATTR_VALUE starts at 1)
@@ -537,11 +541,15 @@ proc/get_top_level_mob(mob/S)
 
 /// Nimble hands clear gun jams and swap magazines faster - multiplies the relevant do_after duration
 /mob/proc/get_agility_gun_speed_multiplier()
-	return CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.05), 0.5, 1.5)
+	. = CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.05), 0.5, 1.5)
+	if(HAS_TRAIT(src, TRAIT_RAPID_RELOAD))
+		. *= 0.75
 
 /// Quick hands commit to a Power Attack windup faster/slower. Multiplies the required windup time.
 /mob/living/proc/get_power_attack_windup_multiplier()
-	return CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.08), 0.5, 1.5)
+	. = CLAMP(1 - ((special_a - SPECIAL_DEFAULT_ATTR_VALUE) * 0.08), 0.5, 1.5)
+	if(HAS_TRAIT(src, TRAIT_SNAP_SWING))
+		. *= POWER_ATTACK_SNAP_SWING_WINDUP_MULT
 
 /// Nimble fighters land basic melee swings faster too, not just Power Attacks. Multiplies the weapon's attack_speed.
 /mob/living/proc/get_agility_melee_speed_multiplier()
@@ -570,7 +578,15 @@ proc/get_top_level_mob(mob/S)
 
 /// Damage (after armor) a hit must exceed to break a Power Attack windup. Endurance mostly, Strength a little.
 /mob/living/proc/get_power_attack_flinch_threshold()
-	return 3 + (2 * special_e) + (0.5 * max(0, special_s - SPECIAL_DEFAULT_ATTR_VALUE))
+	. = 3 + (2 * special_e) + (0.5 * max(0, special_s - SPECIAL_DEFAULT_ATTR_VALUE))
+	if(HAS_TRAIT(src, TRAIT_IRON_GRIP))
+		. *= POWER_ATTACK_IRON_GRIP_THRESHOLD_MULT
+
+/// How many light hits one Power Attack charge can grit through before the next one breaks it.
+/mob/living/proc/get_power_attack_max_shrugs()
+	. = POWER_ATTACK_MAX_SHRUGS
+	if(HAS_TRAIT(src, TRAIT_IRON_GRIP))
+		. += POWER_ATTACK_IRON_GRIP_EXTRA_SHRUGS
 
 /// LUCK
 
@@ -611,7 +627,15 @@ proc/get_top_level_mob(mob/S)
 		. *= 0.9
 	if(HAS_TRAIT(src, TRAIT_SHAKY_AIM) && !is_standing_still())
 		. *= 1.25
+	if(HAS_TRAIT(src, TRAIT_ONE_HANDER))
+		. *= (G.weapon_weight < GUN_TWO_HAND_ONLY) ? 0.8 : 1.2
+	if(HAS_TRAIT(src, TRAIT_LOOSE_CANNON))
+		. *= 1.1
+	if(HAS_TRAIT(src, TRAIT_RUN_N_GUN) && G.weapon_weight < GUN_TWO_HAND_ONLY && !is_standing_still())
+		. *= 0.8
 
+/mob/living/var/os_last_shot_time = 0
+/mob/living/var/os_volley_open = FALSE
 /mob/living/var/cf_target_ref
 /mob/living/var/cf_stacks = 0
 /mob/living/var/cf_last_time = 0
@@ -634,6 +658,13 @@ proc/get_top_level_mob(mob/S)
 		. += 0.04 * cf_stacks
 	if(HAS_TRAIT(src, TRAIT_FOLLOW_THROUGH) && client && (world.time - client.last_move) <= 10)
 		. += 0.1
+	if(HAS_TRAIT(src, TRAIT_OPENING_SHOT))
+		// Every pellet of one volley lands on the same tick and shares the verdict of its first pellet
+		if(world.time != os_last_shot_time)
+			os_volley_open = (world.time - os_last_shot_time) >= 30
+		os_last_shot_time = world.time
+		if(os_volley_open)
+			. += 0.25
 
 /// Critical hit chance in percent: 1% per point of Luck, plus 3% per More Criticals rank, +10% for Finesse or +6% for Built to Destroy.
 /mob/proc/get_critical_hit_chance()
@@ -663,6 +694,15 @@ proc/get_top_level_mob(mob/S)
 	if(prob(get_critical_hit_chance()))
 		return get_critical_hit_multiplier()
 	return 1
+
+/// Super Slam!: 15% chance for a heavy blunt melee hit to put the target on the floor for 2 seconds.
+/mob/proc/try_super_slam(mob/living/target, obj/item/I)
+	if(!HAS_TRAIT(src, TRAIT_SUPER_SLAM) || target == src || !istype(target) || target.stat == DEAD)
+		return
+	if(I.damtype != BRUTE || I.sharpness != SHARP_NONE || I.w_class < WEIGHT_CLASS_BULKY || !prob(15))
+		return
+	target.visible_message(span_danger("[src] slams [target] off [target.p_their()] feet with [I]!"), span_userdanger("[src] slams you off your feet with [I]!"))
+	target.DefaultCombatKnockdown(20)
 
 /// Gametime (world.time) when Second Wind can save this mob again.
 /mob/living/var/second_wind_ready_at = 0

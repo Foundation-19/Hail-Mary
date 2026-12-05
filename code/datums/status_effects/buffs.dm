@@ -27,6 +27,29 @@
 	to_chat(owner, span_notice("The bolstered feeling fades and your step returns to normal."))
 	return ..()
 
+/// Granted every second by a party member with Centurion's Eye; the shield lapses a few seconds after the Centurion's party is out of reach
+/datum/status_effect/centurion_ward
+	id = "centurion_ward"
+	duration = 4 SECONDS
+	status_type = STATUS_EFFECT_REFRESH
+	alert_type = null
+	var/applied = FALSE
+
+/datum/status_effect/centurion_ward/on_apply()
+	var/mob/living/carbon/human/H = owner
+	if(!istype(H) || !H.physiology)
+		return FALSE
+	H.physiology.stun_mod *= 0.85
+	applied = TRUE
+	return TRUE
+
+/datum/status_effect/centurion_ward/on_remove()
+	var/mob/living/carbon/human/H = owner
+	if(applied && istype(H) && H.physiology)
+		H.physiology.stun_mod /= 0.85
+	applied = FALSE
+	return ..()
+
 /// S.P.E.C.I.A.L. - granted to party members while they stay near their Charisma-leading party leader.
 /datum/status_effect/party_rally
 	id = "party_rally"

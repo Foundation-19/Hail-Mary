@@ -12,6 +12,7 @@ GLOBAL_LIST_INIT(quirk_species_blacklist, build_quirk_species_blacklist())
 		/datum/quirk/radresist_rank2,
 		/datum/quirk/radresist_rank3,
 		/datum/quirk/blooddeficiency,
+		/datum/quirk/modular/radiation_prone,
 	)
 	//no blood to lose or thicken
 	var/list/blood = list(
@@ -22,6 +23,7 @@ GLOBAL_LIST_INIT(quirk_species_blacklist, build_quirk_species_blacklist())
 	var/list/breathing = list(
 		/datum/quirk/modular/steady_breather,
 		/datum/quirk/modular/weak_lungs,
+		/datum/quirk/modular/dust_lung,
 	)
 	//ghouls and C-27s don't need food, and the stomach perks are about what a stomach does
 	var/list/eating = list(
@@ -607,3 +609,43 @@ GLOBAL_LIST_INIT(quirk_species_blacklist, build_quirk_species_blacklist())
 	if(H.stat == DEAD || H.health >= H.maxHealth || H.radiation < 100)
 		return
 	H.heal_overall_damage(0.2, 0.2, updating_health = TRUE)
+
+/* ------------------------------ Capstone perks and flashbacks ------------------------------ */
+
+//Needs Hulking Frame but does not replace it (prereq_names, not requires_quirk), so you keep your extra health.
+/datum/quirk/modular/smutant_mutant_hide
+	name = "Mutant Hide"
+	desc = "Your skin has thickened to something like hide armor. You take 6% less damage from everything. Requires Hulking Frame. Super Mutants only."
+	value = 3
+	species_whitelist = "smutant"
+	prereq_names = "Hulking Frame"
+	physio_add = list("damage_resistance" = 6)
+	required_special_stat = "special_s"
+	required_special_name = "Strength"
+	required_special_value = 6
+	gain_text = span_notice("Your skin hardens into hide.")
+	lose_text = span_danger("Your skin softens again.")
+
+/datum/quirk/modular/ghoul_prewar_flashbacks
+	name = "Pre-War Flashbacks"
+	desc = "The old world sometimes drowns out the new one. Now and then a memory grips you and you stumble along slowly for a few seconds. Ghouls only."
+	value = -2
+	species_whitelist = "ghoul"
+	gain_text = span_danger("Sirens you can't hear start to wail in your head.")
+	lose_text = span_notice("The old world stays where it belongs.")
+	medical_record_text = "Patient suffers episodic dissociation tied to pre-war memories."
+
+/datum/quirk/modular/ghoul_prewar_flashbacks/on_process()
+	var/mob/living/carbon/human/H = quirk_holder
+	if(H.stat != CONSCIOUS || !prob(1.5))
+		return
+	to_chat(H, span_warning("A pre-war memory seizes you, and for a moment you are not sure where you are."))
+	H.add_movespeed_modifier(/datum/movespeed_modifier/prewar_flashback)
+	addtimer(CALLBACK(src, PROC_REF(end_flashback)), 5 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+
+/datum/quirk/modular/ghoul_prewar_flashbacks/proc/end_flashback()
+	quirk_holder?.remove_movespeed_modifier(/datum/movespeed_modifier/prewar_flashback)
+
+/datum/quirk/modular/ghoul_prewar_flashbacks/remove()
+	quirk_holder?.remove_movespeed_modifier(/datum/movespeed_modifier/prewar_flashback)
+	return ..()

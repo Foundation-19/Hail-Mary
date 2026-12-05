@@ -102,6 +102,14 @@
 	log_game("[key_name(user)] has primed \a [src] for detonation at [AREACOORD(T)].")
 
 
+/// Fuse length in deciseconds. Grenadiers prime a 40% shorter fuse, so the target has less time to throw it back.
+/obj/item/grenade/proc/get_fuse_time(mob/user, delayoverride)
+	if(!isnull(delayoverride))
+		return delayoverride
+	if(user && HAS_TRAIT(user, TRAIT_GRENADIER))
+		return max(round(det_time * 0.6), 1)
+	return det_time
+
 // for electric beep on activation
 /obj/item/grenade/proc/preprime(mob/user, delayoverride, msg = TRUE, volume = 60)
 	var/turf/T = get_turf(src)
@@ -118,7 +126,7 @@
 	active = TRUE
 	icon_state = initial(icon_state) + "_active"
 	item_state = initial(item_state) + "_active"
-	addtimer(CALLBACK(src, PROC_REF(prime)), isnull(delayoverride)? det_time : delayoverride)
+	addtimer(CALLBACK(src, PROC_REF(prime)), get_fuse_time(user, delayoverride))
 
 // Turn on the grenade if shot
 /obj/item/grenade/bullet_act(obj/item/projectile/P)
@@ -146,7 +154,7 @@
 	active = TRUE
 	icon_state = initial(icon_state) + "_active"
 	item_state = initial(item_state) + "_active"
-	addtimer(CALLBACK(src, PROC_REF(prime)), isnull(delayoverride)? det_time : delayoverride)
+	addtimer(CALLBACK(src, PROC_REF(prime)), get_fuse_time(user, delayoverride))
 
 // For hissing fuse sound
 /obj/item/grenade/proc/primefuse(mob/user, delayoverride, msg = TRUE, volume = 60)
@@ -164,7 +172,7 @@
 	active = TRUE
 	icon_state = initial(icon_state) + "_active"
 	item_state = initial(item_state) + "_active"
-	addtimer(CALLBACK(src, PROC_REF(prime)), isnull(delayoverride)? det_time : delayoverride)
+	addtimer(CALLBACK(src, PROC_REF(prime)), get_fuse_time(user, delayoverride))
 
 
 /obj/item/grenade/proc/prime(mob/living/lanced_by)
