@@ -182,7 +182,7 @@
 	c += "<div class='rule'>"
 	if(accepting)
 		c += "<input type='checkbox' class='rc' id='r10' onchange='upd()'>"
-		c += "<label for='r10'><span class='n'>7.</span> Make an ahelp before you raid &mdash; all we require is a good IC reason. &#91;WAIT FOR ADMIN APPROVAL&#93;"
+		c += "<label for='r10'><span class='n'>10.</span> Make an ahelp before you raid &mdash; all we require is a good IC reason. &#91;WAIT FOR ADMIN APPROVAL&#93;"
 		c += "<span class='sub'>&bull; Make it known to your target that you are raiding them before going in. (e.g. &ldquo;Hello NCR, we are here to raid you.&rdquo;)</span>"
 		c += "<span class='sub'>&bull; Do not linger too long after the raid is complete, or risk getting admin-killed.</span>"
 		c += "<span class='sub'>&bull; If no admins are online, raids may be permitted 2 hours into the round.</span>"
@@ -195,7 +195,7 @@
 		c += "</p>"
 	c += "</div>"
 
-	// Rules 11-15
+	// Rules 11-14
 	var/list/tail_rules = list(
 		"No cheating.",
 		"Do not interact/abuse/harm AFK players outside of putting them in the matrix.",
