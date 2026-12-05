@@ -478,9 +478,9 @@
 	blades.take_damage(VEHICLE_BLADE_WEAR)
 	return TRUE
 
-/// How hard the vehicle hits when it rams, from its mounted tools
+/// How hard the vehicle hits when it rams, from its mounted tools and any spikes on its front
 /obj/vehicle/sealed/modular/proc/get_ram_multiplier()
-	. = 1
+	. = 1 + get_spike_damage(dir) * VEHICLE_SPIKE_RAM_PER_POINT
 	for(var/datum/vehicle_part/tool/tool in parts)
 		if(tool.is_functional())
 			. *= tool.ram_damage_mult

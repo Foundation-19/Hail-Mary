@@ -53,22 +53,67 @@
 	take_damage(amount, BRUTE, "melee", FALSE, impact_dir)
 	body_impact = FALSE
 
-/// How much damage the hull turns aside from every blow of a claw, fist or club: what its own armor gives, and each plate of plating still on it
-/obj/vehicle/sealed/modular/proc/get_melee_deflection()
-	var/datum/armor/hull = armor
-	. = istype(hull) ? hull.damage_threshold : 0
-	for(var/datum/vehicle_part/armor/plating in parts)
-		. += plating.get_deflection()
+/// Average, over the cells a hit from that direction can land on, of what the plating standing in each cell turns aside,
+/// for a kind of hit: "melee", "bullet" or "energy". A hit with no direction counts all four sides alike.
+/obj/vehicle/sealed/modular/proc/get_plating_deflection(attack_dir, kind = "melee")
+	var/total = 0
+	if(!attack_dir)
+		for(var/side in list(NORTH, SOUTH, EAST, WEST))
+			total += get_plating_deflection(side, kind)
+		return total / 4
+	var/list/cells = get_exposed_cells(attack_dir)
+	if(!length(cells))
+		return 0
+	for(var/cell in cells)
+		var/datum/vehicle_part/anchor = cells[cell]
+		for(var/datum/vehicle_part/armor/plating in get_parts_at(anchor.x_offset, anchor.y_offset))
+			switch(kind)
+				if("bullet")
+					total += plating.get_bullet_deflection()
+				if("energy")
+					total += plating.get_energy_deflection()
+				else
+					total += plating.get_deflection()
+	return total / length(cells)
 
-/// How much damage the plating turns aside from every bullet
-/obj/vehicle/sealed/modular/proc/get_bullet_deflection()
-	. = 0
+/// How much damage the hull turns aside from every blow of a claw, fist or club: what its own armor gives, and the plating on the side it comes from
+/obj/vehicle/sealed/modular/proc/get_melee_deflection(attack_dir)
+	var/datum/armor/hull = armor
+	return (istype(hull) ? hull.damage_threshold : 0) + get_plating_deflection(attack_dir)
+
+/// How much damage the plating on the side a shot comes from turns aside from every bullet
+/obj/vehicle/sealed/modular/proc/get_bullet_deflection(attack_dir)
+	return get_plating_deflection(attack_dir, "bullet")
+
+/// How much damage the plating on the side a beam comes from turns aside from every laser or energy bolt
+/obj/vehicle/sealed/modular/proc/get_energy_deflection(attack_dir)
+	return get_plating_deflection(attack_dir, "energy")
+
+/// Share of an explosion the plating turns aside: each plate's resistance spread over every cell of the vehicle, so a
+/// vehicle covered in blast plating is spared most and one with a single slab is spared little
+/obj/vehicle/sealed/modular/proc/get_blast_resist()
+	var/cells = length(get_parts_by_slot(VPART_SLOT_FRAME))
+	if(!cells)
+		return 0
+	var/total = 0
 	for(var/datum/vehicle_part/armor/plating in parts)
-		. += plating.get_bullet_deflection()
+		total += plating.get_blast_resist()
+	return clamp(total / cells, 0, VEHICLE_MAX_BLAST_RESIST)
+
+/// Share of a fire the plating turns aside, worked out like the blast resistance
+/obj/vehicle/sealed/modular/proc/get_heat_resist()
+	var/cells = length(get_parts_by_slot(VPART_SLOT_FRAME))
+	if(!cells)
+		return 0
+	var/total = 0
+	for(var/datum/vehicle_part/armor/plating in parts)
+		total += plating.get_heat_resist()
+	return clamp(total / cells, 0, VEHICLE_MAX_HEAT_RESIST)
 
 /// Steel bodywork doesn't take a swung or clawed blow like a wall of flesh would: some of it glances off, and what gets
-/// through is less each plate that is still sound. Plating turns a share of every bullet aside too, less so the more armor
-/// piercing it is. A crash is the vehicle's own weight, not a blow, so none of this applies to it.
+/// through is less each plate that is still sound on the side it lands. Plating turns a share of every bullet aside too,
+/// and of a laser or energy bolt, less so the more armor piercing it is. An explosion is eased by the plating all over
+/// the vehicle. A crash is the vehicle's own weight, not a blow, so none of this applies to it.
 /obj/vehicle/sealed/modular/run_obj_armor(damage_amount, damage_type, damage_flag = 0, attack_dir, armour_penetration = 0)
 	. = ..()
 	if(body_impact || . <= 0)
@@ -76,9 +121,15 @@
 	var/penetration = 1 - clamp(armour_penetration, 0, 1)
 	if(damage_flag == "melee")
 		var/blow = . * VEHICLE_MELEE_FACTOR
-		return round(max(blow - get_melee_deflection() * penetration, blow * VEHICLE_MIN_HIT_SHARE), DAMAGE_PRECISION)
+		return round(max(blow - get_melee_deflection(attack_dir) * penetration, blow * VEHICLE_MIN_HIT_SHARE), DAMAGE_PRECISION)
 	if(damage_flag == "bullet")
-		return round(max(. - get_bullet_deflection() * penetration, . * VEHICLE_MIN_BULLET_SHARE), DAMAGE_PRECISION)
+		return round(max(. - get_bullet_deflection(attack_dir) * penetration, . * VEHICLE_MIN_BULLET_SHARE), DAMAGE_PRECISION)
+	if(damage_flag == "laser" || damage_flag == "energy")
+		return round(max(. - get_energy_deflection(attack_dir) * penetration, . * VEHICLE_MIN_BULLET_SHARE), DAMAGE_PRECISION)
+	if(damage_flag == "bomb")
+		return round(. * (1 - get_blast_resist()), DAMAGE_PRECISION)
+	if(damage_flag == "fire")
+		return round(. * (1 - get_heat_resist()), DAMAGE_PRECISION)
 
 /// Rubber doesn't give way to a blunt blow, and a crash bends the wheel rather than letting its air out. The wheel is
 /// knocked out of true, which shows as wear and a pull to one side, and the tyre keeps its air.
@@ -119,7 +170,18 @@
 	var/chance = VEHICLE_IGNITE_CHANCE
 	if(damage_type == BURN || damage_flag == "laser" || damage_flag == "energy")
 		chance *= 3
-	if(prob(chance))
+	if(prob(chance * (1 - get_heat_resist())))
+		ignite_vehicle()
+
+/// Tries to set the vehicle alight from an incendiary hit. A leaking tank always goes up; otherwise there is only a chance.
+/obj/vehicle/sealed/modular/proc/catch_incendiary(chance)
+	if(blazing || QDELETED(src))
+		return
+	for(var/datum/vehicle_part/fuel_tank/tank in parts)
+		if(tank.leaking && tank.fuel_amount > 0)
+			ignite_vehicle()
+			return
+	if(prob(chance * (1 - get_heat_resist())))
 		ignite_vehicle()
 
 /// Glass blown out of a window cuts whoever is sitting there
@@ -300,6 +362,8 @@
 	. = list()
 	if(blazing)
 		. += span_danger("It is on fire!")
+	if(is_emp_dead())
+		. += span_warning("Its electrics are dead, fried by a pulse.")
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
 		if(tank.leaking && tank.fuel_amount > 0)
 			. += span_warning("Fuel is running out of it.")

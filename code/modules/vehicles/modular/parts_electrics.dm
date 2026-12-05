@@ -104,6 +104,8 @@
 
 /obj/vehicle/sealed/modular/proc/get_battery_charge()
 	. = 0
+	if(is_emp_dead())
+		return
 	for(var/datum/vehicle_part/battery/battery in get_batteries())
 		. += battery.get_charge()
 
@@ -116,9 +118,11 @@
 /obj/vehicle/sealed/modular/proc/has_ignition_power()
 	return !uses_electrics || get_battery_charge() >= VEHICLE_BATTERY_START_COST
 
-/// Takes charge out of the batteries. Returns how much was actually drawn.
+/// Takes charge out of the batteries. Returns how much was actually drawn. A pulse has cut them out of the circuit.
 /obj/vehicle/sealed/modular/proc/draw_power(amount)
 	. = 0
+	if(is_emp_dead())
+		return
 	for(var/datum/vehicle_part/battery/battery in get_batteries())
 		if(. >= amount)
 			break
@@ -127,6 +131,8 @@
 /// Puts charge into the batteries. Returns how much was stored.
 /obj/vehicle/sealed/modular/proc/add_power(amount)
 	. = 0
+	if(is_emp_dead())
+		return
 	for(var/datum/vehicle_part/battery/battery in get_batteries())
 		if(. >= amount)
 			break

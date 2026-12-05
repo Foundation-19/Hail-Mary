@@ -86,6 +86,6 @@
 		if(seat_side && attack_side && seat_side != attack_side)
 			continue
 		exposed += rider
-	if(!length(exposed) || !prob(VEHICLE_EXPOSED_HIT_CHANCE))
+	if(!length(exposed) || !prob(VEHICLE_EXPOSED_HIT_CHANCE * (1 - get_side_cover(angle2dir(Proj.Angle + 180)))))
 		return null
 	return pick(exposed)

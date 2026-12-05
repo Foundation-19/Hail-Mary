@@ -23,6 +23,9 @@
 #define VPART_SLOT_HITCH "hitch"
 #define VPART_SLOT_TOOL "tool"
 #define VPART_SLOT_BATTERY "battery"
+#define VPART_SLOT_WHEEL_GUARD "wheel_guard"
+#define VPART_SLOT_ENGINE_GUARD "engine_guard"
+#define VPART_SLOT_TANK_GUARD "tank_guard"
 
 //Modular vehicle part flags
 #define VPART_ESSENTIAL (1<<0) //The vehicle cannot be driven while this part is broken.
@@ -293,6 +296,32 @@
 #define VEHICLE_MELEE_FACTOR 0.6 //share of a swung or clawed blow that gets through steel bodywork, after armor
 #define VEHICLE_MIN_HIT_SHARE 0.2 //share of a blow that always gets through however much it is deflected, so nothing is immune
 #define VEHICLE_MIN_BULLET_SHARE 0.25 //the same for a bullet
+#define VEHICLE_PLATE_ENERGY_DEFLECTION 3 //damage each undented plate turns aside from every laser or energy bolt
+#define VEHICLE_HEAVY_PLATE_ENERGY_DEFLECTION 5 //the same on heavy plating
+#define VEHICLE_HEAVY_PLATE_BLAST_RESIST 0.15 //share of an explosion that heavy plating, over every cell of the vehicle, turns aside
+#define VEHICLE_MAX_BLAST_RESIST 0.6 //most of an explosion that plating can ever turn aside
+#define VEHICLE_SCRAP_PLATE_SOAK 0.2 //share of the damage hitting scrap plating the hull is spared
+#define VEHICLE_SCRAP_PLATE_DEFLECTION 2 //damage scrap plating turns aside from a blow
+#define VEHICLE_SCRAP_PLATE_BULLET_DEFLECTION 3 //and from a bullet
+#define VEHICLE_SCRAP_PLATE_ENERGY_DEFLECTION 2 //and from a laser or energy bolt
+#define VEHICLE_ABLATIVE_PLATE_DEFLECTION 2 //damage ablative plating turns aside from a blow
+#define VEHICLE_ABLATIVE_PLATE_BULLET_DEFLECTION 4 //and from a bullet
+#define VEHICLE_ABLATIVE_PLATE_ENERGY_DEFLECTION 12 //and from a laser or energy bolt
+#define VEHICLE_ABLATIVE_DENT_RATE 2 //how many times faster ablative plating cracks than steel
+#define VEHICLE_BLAST_PLATE_SOAK 0.45 //share of the damage hitting blast plating the hull is spared
+#define VEHICLE_BLAST_PLATE_DEFLECTION 4 //damage blast plating turns aside from a blow
+#define VEHICLE_BLAST_PLATE_BULLET_DEFLECTION 6 //and from a bullet
+#define VEHICLE_BLAST_PLATE_ENERGY_DEFLECTION 4 //and from a laser or energy bolt
+#define VEHICLE_BLAST_PLATE_BLAST_RESIST 0.4 //share of an explosion that blast plating, over every cell of the vehicle, turns aside
+#define VEHICLE_SPIKED_PLATE_SOAK 0.3 //share of the damage hitting spiked plating the hull is spared
+#define VEHICLE_SPIKED_PLATE_DAMAGE 12 //damage spiked plating deals back to whatever claws at the side it is on
+#define VEHICLE_SPIKE_RAM_PER_POINT 0.02 //extra ramming damage, as a share, for each point of spike damage on the front
+#define VEHICLE_HEAT_PLATE_SOAK 0.3 //share of the damage hitting heat-shielded plating the hull is spared
+#define VEHICLE_HEAT_PLATE_HEAT_RESIST 0.5 //share of fire damage that heat-shielded plating, over every cell of the vehicle, turns aside
+#define VEHICLE_MAX_HEAT_RESIST 0.7 //most of a fire that plating can ever turn aside
+#define VEHICLE_PLATE_COVER 0.6 //share of the shots that would reach somebody inside that a fully plated side stops
+#define VEHICLE_SHEET_REPAIR 50 //integrity a sheet of steel puts back into plating. Plasteel puts back twice as much
+#define VEHICLE_PLATE_SCRAP_SHEETS 2 //sheets of steel left behind by a plate that is torn off
 #define VEHICLE_RUNFLAT_BLOWOUT 2.5 //how many times harder a hit has to be to burst a run-flat tyre
 #define VEHICLE_RUNFLAT_LEAK 0.25 //share of the usual air a punctured run-flat tyre loses
 #define VEHICLE_RUNFLAT_GRIP 0.7 //share of its grip a run-flat tyre with no air in it keeps
@@ -300,6 +329,7 @@
 #define VEHICLE_CAGE_CRASH_FACTOR 0.55 //share of a crash's injury a roll cage lets through to the people inside
 #define VEHICLE_ARMOR_DENT_RATE 2 //dents gained for each point of plating integrity a hit takes, per point of plating integrity
 #define VEHICLE_ARMOR_NOTICE 0.2 //dents from which plating is described as dented
+#define VEHICLE_GUARD_INTEGRITY 90 //how much a guard over a tyre, engine or fuel tank takes before it gives way
 
 //Oil slicks, mines and the rack that drops them
 #define VEHICLE_OIL_MIN_MPH 8 //slower than this a vehicle crosses an oil slick without trouble
@@ -330,6 +360,44 @@
 #define VEHICLE_HARPOON_DRAG 1.5 //how much slower a hooked vehicle's delay gets
 #define VEHICLE_HARPOON_PULL_DRAG 1.15 //how much slower the vehicle holding the chain gets
 #define VEHICLE_HARPOON_DAMAGE 15 //damage the harpoon does where it lands
+
+//Weapon heat, jams and special rounds
+#define VEHICLE_GUN_JAM_HEAT 1 //heat at which a gun jams after the shot that reached it
+#define SPECIAL_AMMO_AP "ap"
+#define SPECIAL_AMMO_INCENDIARY "incendiary"
+#define VEHICLE_GUN_UNJAM_HEAT 0.4 //heat a jammed gun has to cool to before it frees itself
+#define VEHICLE_GUN_CLEARED_HEAT 0.7 //most heat a gun is left with after somebody clears the jam by hand
+#define VEHICLE_GUN_SPREAD_HEAT 0.3 //heat from which a gun starts to throw its shots wide
+#define VEHICLE_GUN_HEAT_SPREAD 20 //extra degrees of spread at full heat
+#define VEHICLE_SPECIAL_AMMO_SHARE 0.5 //share of a gun's magazine special rounds can fill
+#define VEHICLE_SPECIAL_AMMO_BELT 30 //rounds in a belt of special ammunition
+#define VEHICLE_AP_PENETRATION 0.6 //armour penetration armor-piercing rounds add
+#define VEHICLE_AP_DAMAGE 0.9 //what armor-piercing rounds do compared with the standard round
+#define VEHICLE_INCENDIARY_CHANCE 35 //chance an incendiary round sets a vehicle alight when its tank is sound
+
+//Flamethrower
+#define VEHICLE_FLAME_RANGE 4 //tiles a flamethrower reaches
+#define VEHICLE_FLAME_FUEL 4 //units of fuel a burst takes
+#define VEHICLE_FLAME_STACKS 4 //fire stacks a burst puts on whoever it catches
+#define VEHICLE_FLAME_DAMAGE 25 //burn damage a burst does to a vehicle it catches
+
+//Ordnance, recoil, ammo racks and pulses
+#define VEHICLE_ROCKET_CALIBER "vehicle rocket" //what a rocket pod and an ammo rack call a rocket
+#define VEHICLE_ROCKET_DAMAGE 70 //damage of a rocket that hits something, taken as a blast
+#define VEHICLE_ROCKET_CAPACITY 4 //rockets a pod holds
+#define VEHICLE_GRENADE_CAPACITY 6 //grenades a launcher holds
+#define VEHICLE_GRENADE_RANGE 7 //tiles a launched grenade flies
+#define VEHICLE_GRENADE_FUSE 15 //deciseconds a launched grenade burns before it goes off
+#define VEHICLE_RECOIL_SLOW 0.06 //share of its speed a forward gun costs per point of recoil, on a vehicle of VEHICLE_RECOIL_MASS
+#define VEHICLE_RECOIL_MASS 1000 //mass at which a point of recoil costs the full VEHICLE_RECOIL_SLOW; heavier vehicles shrug it off
+#define VEHICLE_RECOIL_MAX_SLOW 0.5 //most of its speed one shot can cost
+#define VEHICLE_RECOIL_JOLT 2 //degrees the wheel is jerked per point of recoil above 1
+#define VEHICLE_AMMO_RACK_CAPACITY 120 //casings an ammo rack holds
+#define VEHICLE_RACK_RELOAD_TIME 15 //deciseconds a gun waits while the rack feeds it
+#define VEHICLE_RACK_BLAST 1.5 //blast damage per stored casing when a loaded rack is wrecked
+#define VEHICLE_RACK_FIRE_CHANCE 60 //chance a wrecked loaded rack sets the vehicle alight
+#define VEHICLE_EMP_TIME 300 //deciseconds the electrics stay dead after a full-strength pulse
+#define VEHICLE_EMP_DRAIN 1 //share of the battery a full-strength pulse drains
 
 //Side blades
 #define VEHICLE_BLADE_MPH 8 //closing speed from which a blade scrapes a tyre

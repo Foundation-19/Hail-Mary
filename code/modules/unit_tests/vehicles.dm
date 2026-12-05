@@ -3410,13 +3410,13 @@
 	// Claws and clubs glance off sound plating, and a crash isn't a blow
 	for(var/datum/vehicle_part/armor/each in car.get_parts_by_slot(VPART_SLOT_ARMOR))
 		each.dents = 1
-	var/bare = car.run_obj_armor(100, BRUTE, "melee")
+	var/bare = car.run_obj_armor(100, BRUTE, "melee", NORTH)
 	for(var/datum/vehicle_part/armor/each in car.get_parts_by_slot(VPART_SLOT_ARMOR))
 		each.dents = 0
-	var/plated = car.run_obj_armor(100, BRUTE, "melee")
-	TEST_ASSERT(abs((bare - plated) - 2 * VEHICLE_PLATE_DEFLECTION) < 0.5, "Two plates did not turn aside their share of a blow, [bare] against [plated]")
+	var/plated = car.run_obj_armor(100, BRUTE, "melee", NORTH)
+	TEST_ASSERT(abs((bare - plated) - VEHICLE_PLATE_DEFLECTION) < 0.5, "The plating on the hit side did not turn aside its share of a blow, [bare] against [plated]")
 	car.body_impact = TRUE
-	TEST_ASSERT(car.run_obj_armor(100, BRUTE, "melee") > plated, "A crash was treated as a blow that glances off")
+	TEST_ASSERT(car.run_obj_armor(100, BRUTE, "melee", NORTH) > plated, "A crash was treated as a blow that glances off")
 	car.body_impact = FALSE
 
 	// The bodywork crumples before the part behind it does
@@ -3452,20 +3452,20 @@
 	var/list/plates = car.get_parts_by_slot(VPART_SLOT_ARMOR)
 	for(var/datum/vehicle_part/armor/each in plates)
 		each.dents = 1
-	var/bare = car.run_obj_armor(100, BRUTE, "bullet")
+	var/bare = car.run_obj_armor(100, BRUTE, "bullet", NORTH)
 	for(var/datum/vehicle_part/armor/each in plates)
 		each.dents = 0
-	var/plated = car.run_obj_armor(100, BRUTE, "bullet")
-	TEST_ASSERT(abs((bare - plated) - 2 * VEHICLE_PLATE_BULLET_DEFLECTION) < 0.5, "Two plates did not turn aside their share of a bullet, [bare] against [plated]")
+	var/plated = car.run_obj_armor(100, BRUTE, "bullet", NORTH)
+	TEST_ASSERT(abs((bare - plated) - VEHICLE_PLATE_BULLET_DEFLECTION) < 0.5, "The plating on the hit side did not turn aside its share of a bullet, [bare] against [plated]")
 	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BRUTE, "bullet", NORTH, 1), 100, "A fully armor piercing bullet was still turned aside")
 	var/half_pierce = car.run_obj_armor(100, BRUTE, "bullet", NORTH, 0.5)
 	TEST_ASSERT(half_pierce > plated && half_pierce < 100, "A half armor piercing bullet was not half turned aside")
 
 	for(var/datum/vehicle_part/armor/each in plates)
 		each.bullet_deflection = 10000
-	TEST_ASSERT(abs(car.run_obj_armor(100, BRUTE, "bullet") - bare * VEHICLE_MIN_BULLET_SHARE) < 0.5, "Plating made the hull immune to bullets")
+	TEST_ASSERT(abs(car.run_obj_armor(100, BRUTE, "bullet", NORTH) - bare * VEHICLE_MIN_BULLET_SHARE) < 0.5, "Plating made the hull immune to bullets")
 	car.body_impact = TRUE
-	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BRUTE, "bullet"), bare, "A crash was turned aside like a bullet")
+	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BRUTE, "bullet", NORTH), bare, "A crash was turned aside like a bullet")
 	car.body_impact = FALSE
 
 	var/datum/vehicle_part/armor/light = new
@@ -3540,6 +3540,14 @@
 	var/list/expected = list(
 		/obj/item/vehicle_part/armor_plate = /datum/vehicle_part/armor,
 		/obj/item/vehicle_part/heavy_armor_plate = /datum/vehicle_part/armor/heavy,
+		/obj/item/vehicle_part/scrap_armor_plate = /datum/vehicle_part/armor/scrap,
+		/obj/item/vehicle_part/ablative_armor_plate = /datum/vehicle_part/armor/ablative,
+		/obj/item/vehicle_part/blast_armor_plate = /datum/vehicle_part/armor/blast,
+		/obj/item/vehicle_part/heat_armor_plate = /datum/vehicle_part/armor/heat,
+		/obj/item/vehicle_part/spiked_armor_plate = /datum/vehicle_part/armor/spiked,
+		/obj/item/vehicle_part/wheel_guard = /datum/vehicle_part/guard/wheel,
+		/obj/item/vehicle_part/engine_guard = /datum/vehicle_part/guard/engine,
+		/obj/item/vehicle_part/tank_guard = /datum/vehicle_part/guard/tank,
 		/obj/item/vehicle_part/runflat_wheel = /datum/vehicle_part/wheel/runflat,
 		/obj/item/vehicle_part/armored_window = /datum/vehicle_part/window/armored,
 		/obj/item/vehicle_part/roll_cage = /datum/vehicle_part/tool/roll_cage,
@@ -4179,3 +4187,525 @@
 	old_save.add_missing_keybindings()
 	TEST_ASSERT_EQUAL(length(old_save.key_bindings["P"]), 1, "Adding the missing keys twice doubled them up")
 	qdel(old_save)
+
+/// A gun heats as it fires, throws its shots wide when hot, jams at full heat, frees itself once it has cooled and can be cleared by hand
+/datum/unit_test/modular_vehicle_weapon_heat/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/lmg/gun = new(0, 0)
+	TEST_ASSERT(car.install_part(gun), "A machine gun could not be bolted on")
+	var/turf/target = locate(here.x, here.y + 4, here.z)
+
+	TEST_ASSERT(gun.fire(driver, target), "A cold gun did not fire")
+	TEST_ASSERT(gun.get_heat() > 0, "Firing did not heat the barrel")
+	TEST_ASSERT_EQUAL(gun.get_heat_spread(), 0, "A barely warm gun threw its shots wide")
+
+	gun.heat = 0.8
+	gun.heat_time = world.time
+	TEST_ASSERT(gun.get_heat_spread() > 0, "A hot gun did not lose accuracy")
+	gun.heat = 0.95
+	gun.next_fire_time = 0
+	TEST_ASSERT(gun.fire(driver, target), "The shot that overheated the gun did not fire")
+	TEST_ASSERT(gun.jammed, "A gun at full heat did not jam")
+	TEST_ASSERT(findtext(gun.get_condition_text(), "JAMMED"), "A jammed gun did not say so")
+
+	gun.next_fire_time = 0
+	var/ammo_before = gun.ammo
+	TEST_ASSERT(!gun.fire(driver, target), "A jammed gun fired")
+	TEST_ASSERT_EQUAL(gun.ammo, ammo_before, "A jammed gun used ammo")
+
+	gun.heat_time = world.time - 600
+	TEST_ASSERT(!gun.is_jammed(), "A jammed gun did not free itself after cooling")
+	TEST_ASSERT_EQUAL(gun.get_heat(), 0, "A gun left to cool kept its heat")
+	gun.next_fire_time = 0
+	TEST_ASSERT(gun.fire(driver, target), "A cooled gun did not fire")
+
+	gun.heat = 1
+	gun.heat_time = world.time
+	gun.jammed = TRUE
+	gun.clear_jam()
+	TEST_ASSERT(!gun.jammed, "Clearing a jam did not free the gun")
+	TEST_ASSERT(gun.heat <= VEHICLE_GUN_CLEARED_HEAT, "A cleared gun was left cold")
+	TEST_ASSERT(gun.heat > VEHICLE_GUN_UNJAM_HEAT, "A gun cleared by hand did not stay hot")
+	TEST_ASSERT(car.remove_part(gun), "The machine gun could not come off")
+	qdel(gun)
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// Belts of armor-piercing and incendiary rounds load into a gun, refuse to mix, are fired ahead of standard rounds and run out
+/datum/unit_test/modular_vehicle_special_ammo/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/scattershot/gun = new(0, 0)
+	TEST_ASSERT(car.install_part(gun), "A cannon could not be bolted on")
+	var/turf/target = locate(here.x, here.y + 4, here.z)
+	var/cap = round(gun.max_ammo * VEHICLE_SPECIAL_AMMO_SHARE)
+	TEST_ASSERT(!car.has_special_ammo(), "A fresh gun had special rounds")
+
+	var/obj/item/vehicle_ammo/armor_piercing/belt = allocate(/obj/item/vehicle_ammo/armor_piercing)
+	var/obj/item/vehicle_ammo/incendiary/other_belt = allocate(/obj/item/vehicle_ammo/incendiary)
+	TEST_ASSERT(car.try_load_special(belt, driver), "A belt of armor-piercing rounds was not taken")
+	TEST_ASSERT_EQUAL(gun.special_ammo, cap, "The gun did not fill with armor-piercing rounds")
+	TEST_ASSERT_EQUAL(gun.special_kind, SPECIAL_AMMO_AP, "The gun did not know what it was loaded with")
+	TEST_ASSERT_EQUAL(belt.rounds, VEHICLE_SPECIAL_AMMO_BELT - cap, "The belt was not used up by what went in")
+	TEST_ASSERT(gun.uses_special(), "Loading special rounds did not select them")
+	TEST_ASSERT(car.has_special_ammo(), "The vehicle did not know it had special rounds")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/ammo in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "Loading special rounds did not bring the ammo button")
+	TEST_ASSERT(car.try_load_special(other_belt, driver), "A belt that did not fit was not at least answered")
+	TEST_ASSERT_EQUAL(gun.special_kind, SPECIAL_AMMO_AP, "Incendiary rounds were mixed into armor-piercing")
+	TEST_ASSERT_EQUAL(other_belt.rounds, VEHICLE_SPECIAL_AMMO_BELT, "A refused belt lost rounds")
+
+	var/standard = gun.ammo
+	TEST_ASSERT(gun.fire(driver, target), "The gun did not fire special rounds")
+	TEST_ASSERT_EQUAL(gun.special_ammo, cap - 1, "A special shot did not use a special round")
+	TEST_ASSERT_EQUAL(gun.ammo, standard, "A special shot used a standard round")
+	TEST_ASSERT(car.cycle_ammo(driver), "The ammo button did nothing")
+	TEST_ASSERT(!gun.uses_special(), "Cycling did not go back to standard rounds")
+	gun.next_fire_time = 0
+	gun.heat = 0
+	TEST_ASSERT(gun.fire(driver, target), "The gun did not fire standard rounds")
+	TEST_ASSERT_EQUAL(gun.ammo, standard - 1, "A standard shot did not use a standard round")
+	TEST_ASSERT_EQUAL(gun.special_ammo, cap - 1, "A standard shot used a special round")
+	TEST_ASSERT(car.cycle_ammo(driver) && gun.uses_special(), "Cycling did not go back to special rounds")
+
+	gun.special_ammo = 1
+	gun.next_fire_time = 0
+	gun.heat = 0
+	TEST_ASSERT(gun.fire(driver, target), "The last special round did not fire")
+	TEST_ASSERT_EQUAL(gun.special_ammo, 0, "The last special round was not spent")
+	TEST_ASSERT(!gun.uses_special() && !gun.special_kind, "A gun out of special rounds did not go back to standard")
+	TEST_ASSERT(!car.cycle_ammo(driver), "Cycling with nothing loaded did something")
+	TEST_ASSERT(car.remove_part(gun), "The cannon could not come off")
+	qdel(gun)
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// An incendiary round sets people alight, and sets a vehicle alight when it is leaking, or sometimes when it is not
+/datum/unit_test/modular_vehicle_incendiary/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	car.add_fuel(/datum/reagent/fuel, 100)
+
+	car.catch_incendiary(0)
+	TEST_ASSERT(!car.blazing, "A sound tank caught fire with no chance of it")
+	tank.leaking = TRUE
+	car.catch_incendiary(0)
+	TEST_ASSERT(car.blazing, "An incendiary hit on a leaking tank did not set the vehicle alight")
+	car.douse_fire()
+	tank.leaking = FALSE
+	car.catch_incendiary(100)
+	TEST_ASSERT(car.blazing, "A sure incendiary hit did not set the vehicle alight")
+	car.douse_fire()
+
+	var/obj/item/projectile/bullet/incendiary/vehicle/round = new(here)
+	tank.leaking = TRUE
+	round.on_hit(car)
+	TEST_ASSERT(car.blazing, "An incendiary round hitting a leaking tank did not set the vehicle alight")
+	qdel(round)
+
+/// A flamethrower burns the vehicle's fuel, scorches a short line ahead of it, sets people and vehicles in it alight and only reaches the front
+/datum/unit_test/modular_vehicle_flamethrower/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, locate(here.x, here.y + 2, here.z))
+	var/obj/vehicle/sealed/modular/unit_test/rival = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x, here.y + 3, here.z))
+	var/datum/vehicle_part/fuel_tank/rival_tank = rival.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	car.setDir(NORTH)
+	rival.setDir(NORTH)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	rival.add_fuel(/datum/reagent/fuel, 100)
+	rival_tank.leaking = TRUE
+
+	var/datum/vehicle_part/hardpoint/flamethrower/flamer = new(0, 0)
+	TEST_ASSERT(car.install_part(flamer), "A flamethrower could not be bolted on")
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/tail_gun in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "A flamethrower did not bring the driver's weapon button")
+	TEST_ASSERT_EQUAL(flamer.get_aim_label(), "Forward", "The flamethrower did not say it aims forward")
+	var/datum/vehicle_part/hardpoint/scattershot/tail/tail = new(0, 0)
+	var/datum/vehicle_part/hardpoint/lmg/free_mount = new(0, 0)
+	TEST_ASSERT_EQUAL(tail.get_aim_label(), "Rear", "The tail gun did not say it aims to the rear")
+	TEST_ASSERT_EQUAL(free_mount.get_aim_label(), "All-round", "A free mount did not say it aims all round")
+	qdel(tail)
+	qdel(free_mount)
+	var/list/weapons = car.ui_data(driver)["weapons"]
+	TEST_ASSERT_EQUAL(length(weapons), 1, "The console did not list the weapon")
+	TEST_ASSERT(weapons[1]["usesFuel"], "The console did not say the flamethrower burns fuel")
+
+	var/fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
+	TEST_ASSERT(car.fire_tail_guns(driver), "The driver could not fire the flamethrower")
+	TEST_ASSERT(car.get_fuel_amount(/datum/reagent/fuel) < fuel_before, "The flamethrower used no fuel")
+	TEST_ASSERT(victim.fire_stacks > 0, "Somebody standing in the flames was not set alight")
+	TEST_ASSERT(rival.blazing, "A leaking vehicle caught in the flames did not catch fire")
+	TEST_ASSERT(!car.blazing, "The flamethrower set its own vehicle alight")
+
+	flamer.next_fire_time = 0
+	flamer.heat = 0
+	var/turf/behind = locate(here.x, here.y - 4, here.z)
+	fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
+	TEST_ASSERT(!flamer.fire(driver, behind), "The flamethrower fired backwards")
+	TEST_ASSERT_EQUAL(car.get_fuel_amount(/datum/reagent/fuel), fuel_before, "A refused burst used fuel")
+
+	car.consume_fuel(/datum/reagent/fuel, 1000)
+	TEST_ASSERT(!flamer.fire(driver, locate(here.x, here.y + 3, here.z)), "A flamethrower with no fuel fired")
+	TEST_ASSERT(car.remove_part(flamer), "The flamethrower could not come off")
+	qdel(flamer)
+
+/// The flamethrower and both kinds of special ammunition can be built
+/datum/unit_test/modular_vehicle_weapon_recipes/Run()
+	var/list/wanted = list(
+		/obj/item/vehicle_part/flamethrower,
+		/obj/item/vehicle_part/rocket_pod,
+		/obj/item/vehicle_part/grenade_launcher,
+		/obj/item/vehicle_part/ammo_rack,
+		/obj/item/vehicle_rocket,
+		/obj/item/vehicle_ammo/armor_piercing,
+		/obj/item/vehicle_ammo/incendiary,
+	)
+	for(var/item_type in wanted)
+		var/found = FALSE
+		for(var/recipe_type in subtypesof(/datum/crafting_recipe))
+			var/datum/crafting_recipe/recipe = new recipe_type
+			found ||= recipe.result == item_type && length(recipe.reqs)
+			qdel(recipe)
+		TEST_ASSERT(found, "Nobody can craft [item_type]")
+	var/obj/item/vehicle_part/flame_item = allocate(/obj/item/vehicle_part/flamethrower)
+	TEST_ASSERT(flame_item.part && flame_item.part.type == /datum/vehicle_part/hardpoint/flamethrower, "The flamethrower item did not hold a flamethrower")
+
+/// Plating only protects the side it is on, lasers and energy bolts are turned aside a little less than bullets, and a
+/// blast takes the plating before it takes anything behind it
+/datum/unit_test/modular_vehicle_plating_sides/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	TEST_ASSERT_EQUAL(car.get_bullet_deflection(NORTH), VEHICLE_PLATE_BULLET_DEFLECTION, "The plated front did not turn aside a bullet")
+	TEST_ASSERT_EQUAL(car.get_bullet_deflection(SOUTH), 0, "Plating on the front turned a bullet aside from the rear")
+	var/front_bullet = car.run_obj_armor(100, BRUTE, "bullet", NORTH)
+	var/rear_bullet = car.run_obj_armor(100, BRUTE, "bullet", SOUTH)
+	TEST_ASSERT(front_bullet < rear_bullet, "A bullet did as much to the plated front as to the bare rear")
+	var/front_melee = car.run_obj_armor(100, BRUTE, "melee", NORTH)
+	var/rear_melee = car.run_obj_armor(100, BRUTE, "melee", SOUTH)
+	TEST_ASSERT(front_melee < rear_melee, "A blow did as much to the plated front as to the bare rear")
+
+	var/laser_gain = car.run_obj_armor(100, BURN, "laser", SOUTH) - car.run_obj_armor(100, BURN, "laser", NORTH)
+	var/bullet_gain = rear_bullet - front_bullet
+	TEST_ASSERT(laser_gain > 0, "Plating did nothing against a laser")
+	TEST_ASSERT(laser_gain < bullet_gain, "A laser was turned aside as well as a bullet")
+	TEST_ASSERT(car.run_obj_armor(100, BURN, "energy", SOUTH) > car.run_obj_armor(100, BURN, "energy", NORTH), "Plating did nothing against an energy bolt")
+	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BURN, "laser", NORTH, 1), car.run_obj_armor(100, BURN, "laser", SOUTH, 1), "An armor piercing laser was still turned aside by the plating")
+
+	var/datum/vehicle_part/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	var/engine_before = engine.integrity
+	var/plate_before = 0
+	var/list/plates = car.get_parts_by_slot(VPART_SLOT_ARMOR)
+	for(var/datum/vehicle_part/armor/each in plates)
+		plate_before += each.integrity
+	car.take_damage(40, BRUTE, "bomb", FALSE)
+	var/plate_after = 0
+	for(var/datum/vehicle_part/armor/each in plates)
+		plate_after += each.integrity
+	TEST_ASSERT(plate_after < plate_before, "A blast went past the plating")
+	TEST_ASSERT_EQUAL(engine.integrity, engine_before, "A blast hurt the engine before the plating")
+
+/// Each plating material is good at something: scrap is weak, ablative tiles stop beams and crack fast, blast plating
+/// spares the whole vehicle from an explosion
+/datum/unit_test/modular_vehicle_plating_materials/Run()
+	var/datum/vehicle_part/armor/steel = new
+	var/datum/vehicle_part/armor/heavy/heavy = new
+	var/datum/vehicle_part/armor/scrap/scrap = new
+	var/datum/vehicle_part/armor/ablative/ablative = new
+	var/datum/vehicle_part/armor/blast/blast = new
+	TEST_ASSERT(scrap.get_bullet_deflection() < steel.get_bullet_deflection(), "Scrap stopped a bullet as well as steel")
+	TEST_ASSERT(scrap.mass < steel.mass, "Scrap plating weighs as much as steel")
+	TEST_ASSERT(ablative.get_energy_deflection() > heavy.get_energy_deflection(), "Ablative tiles did not stop a beam better than heavy steel")
+	TEST_ASSERT(ablative.get_bullet_deflection() < heavy.get_bullet_deflection(), "Ablative tiles stopped a bullet as well as heavy steel")
+	TEST_ASSERT(blast.get_blast_resist() > heavy.get_blast_resist() && heavy.get_blast_resist() > steel.get_blast_resist(), "The plating did not turn aside a blast in order of how thick it is")
+	steel.add_dents(20)
+	ablative.add_dents(20)
+	TEST_ASSERT(ablative.dents > steel.dents, "Ablative tiles dented no faster than steel")
+	TEST_ASSERT(ablative.get_energy_deflection() < ablative.energy_deflection, "Dented ablative tiles still stopped a full beam")
+	ablative.take_damage(ablative.max_integrity / 2)
+	ablative.repair(ablative.max_integrity)
+	TEST_ASSERT_EQUAL(ablative.dents, 0, "Repairing ablative tiles left them dented")
+	qdel(steel)
+	qdel(heavy)
+	qdel(scrap)
+	qdel(ablative)
+	qdel(blast)
+
+	var/turf/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	TEST_ASSERT_EQUAL(car.get_blast_resist(), 0, "Plain plating turned a blast aside")
+	var/bare_blast = car.run_obj_armor(100, BRUTE, "bomb")
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/armor/blast(0, 0)) && car.install_part(new /datum/vehicle_part/armor/blast(1, 0)), "Blast plating could not be bolted on")
+	TEST_ASSERT(car.get_blast_resist() > 0, "Blast plating did not turn a blast aside")
+	TEST_ASSERT(car.run_obj_armor(100, BRUTE, "bomb") < bare_blast, "A blast did as much to a vehicle in blast plating")
+
+/// The console and the examine text say which sides are plated, and new plating goes where there is the least of it
+/datum/unit_test/modular_vehicle_plating_placement/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/list/sides = list()
+	for(var/list/side in car.get_armor_coverage())
+		sides[side["label"]] = side
+	TEST_ASSERT_EQUAL(sides["Front"]["plated"], 2, "The front was not read as plated")
+	TEST_ASSERT_EQUAL(sides["Rear"]["plated"], 0, "The rear was read as plated")
+	TEST_ASSERT_EQUAL(sides["Left"]["plated"], 1, "Half the left was not read as plated")
+	TEST_ASSERT_EQUAL(sides["Left"]["cells"], 2, "The left did not count two cells")
+	TEST_ASSERT(sides["Front"]["bullet"] > sides["Rear"]["bullet"], "The readout gave the bare rear as much as the plated front")
+	TEST_ASSERT(findtext(jointext(car.describe_armor(), ""), "front"), "Examining the car did not mention its plated front")
+
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	var/list/data = car.ui_data(driver)
+	TEST_ASSERT_EQUAL(length(data["armorSides"]), 4, "The console did not list the four sides")
+	TEST_ASSERT_EQUAL(data["blastResist"], 0, "The console showed a blast resistance for plain plating")
+
+	var/list/spot = car.find_install_spot(new /datum/vehicle_part/armor)
+	TEST_ASSERT(spot && spot[2] == 0, "New plating did not go on the bare rear")
+	var/datum/vehicle_part/armor/first = new
+	TEST_ASSERT(car.fit_part(first), "A plate could not be fitted")
+	TEST_ASSERT_EQUAL(first.y_offset, 0, "The plate did not go on the rear")
+	var/datum/vehicle_part/armor/second = new
+	TEST_ASSERT(car.fit_part(second), "A second plate could not be fitted")
+	TEST_ASSERT(second.y_offset == 0 && second.x_offset != first.x_offset, "The second plate did not take the other rear cell")
+	TEST_ASSERT(!car.fit_part(new /datum/vehicle_part/armor), "A plate was fitted with no outer cell left for it")
+	sides.Cut()
+	for(var/list/side in car.get_armor_coverage())
+		sides[side["label"]] = side
+	TEST_ASSERT_EQUAL(sides["Rear"]["plated"], 2, "The rear was not read as plated once it was armored")
+	TEST_ASSERT_EQUAL(sides["Left"]["plated"], 2, "The left was not read as plated once the corner was armored")
+
+/// Guards go only over the part they cover, and take the hits meant for it until they break
+/datum/unit_test/modular_vehicle_guards/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/guard/engine/hood = new
+	var/list/spot = car.find_install_spot(hood)
+	TEST_ASSERT(spot && spot[1] == 0 && spot[2] == 1, "The hood did not go over the engine")
+	TEST_ASSERT(car.fit_part(hood), "The hood could not be fitted")
+	TEST_ASSERT(!car.find_install_spot(new /datum/vehicle_part/guard/engine), "A second hood found somewhere to go")
+	var/datum/vehicle_part/guard/tank/tank_guard = new
+	TEST_ASSERT(car.fit_part(tank_guard) && tank_guard.x_offset == 1 && tank_guard.y_offset == 1, "The tank guard did not go over the fuel tank")
+	var/datum/vehicle_part/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	TEST_ASSERT(car.get_guard_for(engine) == hood, "The hood was not found over the engine")
+
+	var/datum/vehicle_part/wheel/guarded = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+	var/datum/vehicle_part/guard/wheel/skirt = new(0, 0)
+	TEST_ASSERT(car.install_part(skirt), "A tyre guard could not be bolted over a tyre")
+	TEST_ASSERT(car.get_guard_for(guarded) == skirt, "The tyre guard was not found over the tyre")
+	var/tyre_before = guarded.integrity
+	for(var/i in 1 to 12)
+		car.damage_part_from_direction(2, SOUTH, BRUTE, "melee")
+	TEST_ASSERT_EQUAL(guarded.integrity, tyre_before, "A hit got past the guard to the tyre")
+	TEST_ASSERT(skirt.integrity < skirt.max_integrity, "The tyre guard took none of the hits")
+	skirt.take_damage(skirt.max_integrity)
+	TEST_ASSERT(!car.get_guard_for(guarded), "A broken guard still stood over the tyre")
+
+/// Plating on the side a shot comes from stops some of the shots that would have reached somebody inside
+/datum/unit_test/modular_vehicle_plating_cover/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 6, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	TEST_ASSERT(abs(car.get_side_cover(NORTH) - VEHICLE_PLATE_COVER) < 0.001, "A fully plated front did not give full cover")
+	TEST_ASSERT(abs(car.get_side_cover(WEST) - VEHICLE_PLATE_COVER / 2) < 0.001, "A half plated side did not give half cover")
+	TEST_ASSERT_EQUAL(car.get_side_cover(SOUTH), 0, "A bare rear gave cover")
+	for(var/datum/vehicle_part/armor/plating in car.get_parts_by_slot(VPART_SLOT_ARMOR))
+		plating.take_damage(plating.max_integrity)
+	TEST_ASSERT_EQUAL(car.get_side_cover(NORTH), 0, "Shot-up plating still gave cover")
+
+/// Heat-shielded plating spares the vehicle from fire, spiked plating cuts what claws at it and makes the front ram harder
+/datum/unit_test/modular_vehicle_plating_heat_spikes/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 7, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/ahead = locate(here.x, here.y + 2, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	TEST_ASSERT_EQUAL(car.get_heat_resist(), 0, "Plain plating turned a fire aside")
+	TEST_ASSERT_EQUAL(car.get_spike_damage(NORTH), 0, "Plain plating had spikes")
+	var/bare_fire = car.run_obj_armor(100, BURN, "fire")
+	var/bare_ram = car.get_ram_multiplier()
+	for(var/datum/vehicle_part/armor/plating in car.get_parts_by_slot(VPART_SLOT_ARMOR))
+		car.remove_part(plating, TRUE)
+
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/armor/heat(0, 1)) && car.install_part(new /datum/vehicle_part/armor/heat(1, 1)), "Heat-shielded plating could not be bolted on")
+	TEST_ASSERT(car.get_heat_resist() > 0, "Heat-shielded plating did not turn a fire aside")
+	TEST_ASSERT(car.run_obj_armor(100, BURN, "fire") < bare_fire, "A fire did as much to a vehicle in heat-shielded plating")
+	TEST_ASSERT(car.get_heat_resist() <= VEHICLE_MAX_HEAT_RESIST, "Heat resistance went past its cap")
+	for(var/datum/vehicle_part/armor/plating in car.get_parts_by_slot(VPART_SLOT_ARMOR))
+		car.remove_part(plating, TRUE)
+
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/armor/spiked(0, 1)) && car.install_part(new /datum/vehicle_part/armor/spiked(1, 1)), "Spiked plating could not be bolted on")
+	TEST_ASSERT_EQUAL(car.get_spike_damage(NORTH), VEHICLE_SPIKED_PLATE_DAMAGE, "The spiked front did not carry its spikes")
+	TEST_ASSERT_EQUAL(car.get_spike_damage(SOUTH), 0, "The bare rear carried spikes")
+	TEST_ASSERT(car.get_ram_multiplier() > bare_ram, "Spikes on the front did not make the vehicle ram harder")
+	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, ahead)
+	car.attack_generic(attacker, 10, BRUTE, "melee")
+	TEST_ASSERT(attacker.getBruteLoss() > 0, "Clawing at spiked plating did not cut the attacker")
+
+/// A plate shot to pieces is torn off and leaves steel behind, and sheets of steel patch up what is left
+/datum/unit_test/modular_vehicle_plating_loss_patch/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 8, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/armor/doomed = car.get_part_at(0, 1, VPART_SLOT_ARMOR)
+	var/datum/vehicle_part/armor/damaged = car.get_part_at(1, 1, VPART_SLOT_ARMOR)
+	doomed.take_damage(doomed.max_integrity)
+	TEST_ASSERT(!(doomed in car.parts), "A shot-up plate stayed on the vehicle")
+	TEST_ASSERT(!car.get_part_at(0, 1, VPART_SLOT_ARMOR), "A torn-off plate left its cell plated")
+	var/obj/item/stack/sheet/metal/scrap = locate() in here
+	TEST_ASSERT(scrap && scrap.amount == doomed.scrap_sheets, "A torn-off plate did not leave its steel behind")
+	qdel(scrap)
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/armor(0, 1)), "A new plate could not be bolted into the bare cell")
+
+	damaged.take_damage(100)
+	damaged.add_dents(damaged.max_integrity)
+	var/before = damaged.integrity
+	var/obj/item/stack/sheet/metal/steel = allocate(/obj/item/stack/sheet/metal, here, 3)
+	TEST_ASSERT(car.get_patch_target() == damaged, "The plate that needed patching was not picked")
+	TEST_ASSERT(car.patch_plating(steel) == damaged, "A sheet of steel did not patch the plate")
+	TEST_ASSERT_EQUAL(damaged.integrity, before + VEHICLE_SHEET_REPAIR, "A sheet of steel did not put its integrity back")
+	TEST_ASSERT(damaged.dents < 1, "Patching left the plate as dented as before")
+	TEST_ASSERT_EQUAL(steel.amount, 2, "Patching did not use up a sheet")
+	var/obj/item/stack/sheet/plasteel/tough = allocate(/obj/item/stack/sheet/plasteel, here, 1)
+	var/after = damaged.integrity
+	TEST_ASSERT(car.patch_plating(tough) == damaged, "A sheet of plasteel did not patch the plate")
+	TEST_ASSERT_EQUAL(damaged.integrity, min(damaged.max_integrity, after + VEHICLE_SHEET_REPAIR * 2), "Plasteel did not patch twice as much as steel")
+	damaged.repair(damaged.max_integrity)
+	damaged.dents = 0
+	TEST_ASSERT(!car.get_patch_target(), "A sound plate was still picked for patching")
+	TEST_ASSERT(!car.patch_plating(steel), "A sheet was used with nothing to patch")
+	TEST_ASSERT_EQUAL(steel.amount, 2, "A sheet was used up with nothing to patch")
+
+/// Heavy guns kick the vehicle: a gun pointing ahead slows it and one pointing back doesn't, and a rocket pod fires, runs dry and is reloaded by hand
+/datum/unit_test/modular_vehicle_rockets_recoil/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, locate(here.x + 5, here.y, here.z))
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/rocket_pod/pod = new(0, 0)
+	var/datum/vehicle_part/hardpoint/scattershot/tail/tail = new(1, 0)
+	TEST_ASSERT(car.install_part(pod), "A rocket pod could not be bolted on")
+	TEST_ASSERT(car.install_part(tail), "A tail gun could not be bolted on")
+	TEST_ASSERT(pod.fires_forward(), "The rocket pod did not say it fires ahead")
+	TEST_ASSERT(!tail.fires_forward(), "The tail gun said it fires ahead")
+
+	car.speed_frac = 0.8
+	car.gun_recoil(tail)
+	TEST_ASSERT_EQUAL(car.speed_frac, 0.8, "A gun pointing backwards slowed the vehicle")
+	car.gun_recoil(pod)
+	TEST_ASSERT(car.speed_frac < 0.8, "A rocket pod firing ahead did not slow the vehicle")
+	car.speed_frac = 0
+	car.gun_recoil(pod)
+	TEST_ASSERT_EQUAL(car.speed_frac, 0, "The recoil moved a vehicle that was standing still")
+
+	var/turf/far = locate(here.x, here.y + 5, here.z)
+	TEST_ASSERT_EQUAL(pod.ammo, VEHICLE_ROCKET_CAPACITY, "The pod did not start loaded")
+	TEST_ASSERT(pod.fire(driver, far, null), "The rocket pod did not fire")
+	TEST_ASSERT_EQUAL(pod.ammo, VEHICLE_ROCKET_CAPACITY - 1, "A rocket was not used up")
+	for(var/obj/item/projectile/bullet/vehicle_rocket/shot in range(9, here))
+		qdel(shot)
+
+	pod.ammo = 0
+	pod.next_fire_time = 0
+	pod.heat = 0
+	TEST_ASSERT(!pod.fire(driver, far, null), "An empty rocket pod fired")
+	var/obj/item/vehicle_rocket/rocket = allocate(/obj/item/vehicle_rocket)
+	TEST_ASSERT(car.try_load_hardpoint(rocket, driver), "A rocket was not accepted by the pod")
+	TEST_ASSERT_EQUAL(pod.ammo, 1, "A rocket did not load into the pod")
+	TEST_ASSERT(QDELETED(rocket), "A loaded rocket was not used up")
+	var/obj/item/ammo_casing/shotgun/shell = allocate(/obj/item/ammo_casing/shotgun)
+	TEST_ASSERT(!pod.reload(shell, driver), "A shotgun shell was loaded into a rocket pod")
+
+/// A grenade launcher takes any grenade and lobs it primed, and a pulse takes a vehicle's electrics out for longer the stronger it is
+/datum/unit_test/modular_vehicle_grenades_emp/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, locate(here.x + 5, here.y, here.z))
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/grenade_launcher/launcher = new(0, 0)
+	TEST_ASSERT(car.install_part(launcher), "A grenade launcher could not be bolted on")
+	TEST_ASSERT_EQUAL(launcher.ammo, 0, "The launcher started loaded")
+	var/obj/item/grenade/empgrenade/pulse = allocate(/obj/item/grenade/empgrenade, driver.loc)
+	var/obj/item/grenade/empgrenade/live = allocate(/obj/item/grenade/empgrenade, driver.loc)
+	live.active = TRUE
+	TEST_ASSERT(car.try_load_hardpoint(live, driver), "A primed grenade was not dealt with")
+	TEST_ASSERT_EQUAL(launcher.ammo, 0, "A primed grenade went into the launcher")
+	TEST_ASSERT(car.try_load_hardpoint(pulse, driver), "A grenade was not accepted by the launcher")
+	TEST_ASSERT_EQUAL(launcher.ammo, 1, "A grenade did not load")
+	TEST_ASSERT(!pulse.loc, "A loaded grenade was still lying around")
+	TEST_ASSERT(launcher.fire(driver, locate(here.x, here.y + 5, here.z), null), "The launcher did not fire")
+	TEST_ASSERT_EQUAL(launcher.ammo, 0, "A grenade was not used up")
+	TEST_ASSERT(pulse.active, "A launched grenade was not primed")
+	TEST_ASSERT(pulse.loc, "A launched grenade did not leave the launcher")
+
+	var/obj/vehicle/sealed/modular/unit_test/victim = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 3, here.y + 3, here.z))
+	var/obj/vehicle/sealed/modular/unit_test/grazed = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 3, here.y + 6, here.z))
+	var/datum/vehicle_part/battery/battery = locate() in victim.parts
+	var/datum/vehicle_part/battery/other_battery = locate() in grazed.parts
+	TEST_ASSERT(battery && other_battery && victim.get_battery_charge() > 0, "The test vehicle has no charged battery")
+	victim.headlights_on = TRUE
+	TEST_ASSERT(!victim.is_emp_dead(), "The electrics were dead before any pulse")
+	victim.emp_act(100)
+	grazed.emp_act(30)
+	TEST_ASSERT(victim.is_emp_dead(), "A pulse did not kill the electrics")
+	TEST_ASSERT_EQUAL(victim.get_battery_charge(), 0, "A dead vehicle still showed charge")
+	TEST_ASSERT_EQUAL(battery.charge, 0, "A full-strength pulse left charge in the battery")
+	TEST_ASSERT_EQUAL(victim.draw_power(1), 0, "Power could be drawn from a vehicle with dead electrics")
+	TEST_ASSERT_EQUAL(victim.add_power(5), 0, "Dead electrics took a charge")
+	TEST_ASSERT(!victim.has_ignition_power(), "A vehicle with dead electrics could start")
+	TEST_ASSERT(!victim.headlights_on, "A pulse left the headlights on")
+	TEST_ASSERT(grazed.is_emp_dead(), "A weak pulse did nothing")
+	TEST_ASSERT(grazed.emp_until < victim.emp_until, "A weak pulse killed the electrics as long as a strong one")
+	TEST_ASSERT(other_battery.charge > 0 && other_battery.charge < other_battery.max_charge, "A weak pulse did not drain the battery by part")
+	grazed.emp_until = 0
+	TEST_ASSERT(grazed.get_battery_charge() > 0, "The electrics did not come back after the pulse")
+
+/// An ammo rack feeds a gun that has run dry, makes it wait a moment, only takes ammo somebody's guns use, and blows up if it is wrecked loaded
+/datum/unit_test/modular_vehicle_ammo_rack/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 4, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, locate(here.x + 5, here.y, here.z))
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/lmg/gun = new(0, 0)
+	var/datum/vehicle_part/tool/ammo_rack/rack = new(1, 0)
+	TEST_ASSERT(car.install_part(gun), "A machine gun could not be bolted on")
+	TEST_ASSERT(!car.try_load_ammo_rack(allocate(/obj/item/ammo_casing/a556), driver), "Ammo was loaded into a rack that was not there")
+	TEST_ASSERT(car.install_part(rack), "An ammo rack could not be bolted on")
+	TEST_ASSERT_EQUAL(car.get_ammo_rack(), rack, "The vehicle did not find its rack")
+	TEST_ASSERT(car.has_weapon_caliber(CALIBER_556), "The vehicle did not know its gun takes 5.56mm")
+	TEST_ASSERT(!car.has_weapon_caliber(CALIBER_SHOTGUN), "The vehicle thought it had a shotgun")
+
+	var/obj/item/ammo_casing/shell = allocate(/obj/item/ammo_casing/shotgun)
+	TEST_ASSERT(car.try_load_ammo_rack(shell, driver), "A shotgun shell was not recognised as ammo")
+	TEST_ASSERT_EQUAL(rack.get_stored(), 0, "The rack took ammo that nothing on the vehicle fires")
+	var/obj/item/ammo_casing/a556/round = allocate(/obj/item/ammo_casing/a556)
+	TEST_ASSERT(car.try_load_ammo_rack(round, driver), "A 5.56mm round was not loaded")
+	TEST_ASSERT_EQUAL(rack.get_stored(), 1, "The rack did not store the round")
+	TEST_ASSERT(!car.try_load_ammo_rack(allocate(/obj/item/stack/rods), driver), "Junk was loaded into the rack")
+
+	rack.reserve = list(CALIBER_556 = 10)
+	gun.ammo = 0
+	gun.next_fire_time = 0
+	gun.heat = 0
+	TEST_ASSERT(gun.fire(driver, locate(here.x, here.y + 5, here.z), null), "A gun with a loaded rack behind it did not fire")
+	TEST_ASSERT_EQUAL(gun.ammo, 9, "The rack did not feed the gun")
+	TEST_ASSERT_EQUAL(rack.get_stored(), 0, "The rack kept ammo it had fed out")
+	TEST_ASSERT_EQUAL(gun.next_fire_time, world.time + gun.cooldown + VEHICLE_RACK_RELOAD_TIME, "Feeding did not make the gun wait")
+
+	rack.reserve = list(CALIBER_556 = 20)
+	var/before = 0
+	for(var/datum/vehicle_part/part in car.parts)
+		if(part != rack)
+			before += part.integrity
+	rack.take_damage(rack.max_integrity)
+	var/after = 0
+	for(var/datum/vehicle_part/part in car.parts)
+		after += part.integrity
+	TEST_ASSERT_EQUAL(rack.get_stored(), 0, "A wrecked rack kept its ammo")
+	TEST_ASSERT(after < before, "A wrecked loaded rack did not hurt the vehicle")

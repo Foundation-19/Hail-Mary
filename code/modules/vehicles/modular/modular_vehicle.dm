@@ -290,6 +290,7 @@
 		. += span_warning("[flat_tyres] of its tyres [flat_tyres == 1 ? "is" : "are"] flat or leaking. <b>Sticky tape</b> patches one for a while, or take the wheel off with a <b>wrench</b> to plug it properly, or bolt on a spare.")
 	. += describe_cabin()
 	. += describe_hazards()
+	. += describe_armor()
 	if(occupant_amount() && !is_occupant(user))
 		. += describe_occupants(user)
 	var/damaged = obj_integrity < max_integrity
@@ -364,9 +365,18 @@
 		for(var/datum/vehicle_part/frame in frames)
 			if(!get_part_at(frame.x_offset, frame.y_offset, part.slot) && get_part_at(frame.x_offset, frame.y_offset, VPART_SLOT_SEAT))
 				return list(frame.x_offset, frame.y_offset, null)
-	for(var/datum/vehicle_part/frame in frames)
-		if(!get_part_at(frame.x_offset, frame.y_offset, part.slot))
-			return list(frame.x_offset, frame.y_offset, null)
+	var/list/placed
+	if(part.slot == VPART_SLOT_ARMOR)
+		placed = find_armor_spot()
+	else if(istype(part, /datum/vehicle_part/guard))
+		// A guard is only any use over the part it covers, so it never goes anywhere else
+		placed = find_guard_spot(part)
+	if(placed)
+		return placed
+	if(!istype(part, /datum/vehicle_part/guard))
+		for(var/datum/vehicle_part/frame in frames)
+			if(!get_part_at(frame.x_offset, frame.y_offset, part.slot))
+				return list(frame.x_offset, frame.y_offset, null)
 	var/list/worst_spot
 	var/worst_urgency = -1
 	for(var/datum/vehicle_part/frame in frames)
@@ -572,13 +582,20 @@
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stack/sticky_tape) && patch_tyre_with(I, user))
 		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/stack/sheet/metal) || istype(I, /obj/item/stack/sheet/plasteel))
+		patch_plating_with(I, user)
+		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stock_parts/cell) && user.a_intent != INTENT_GRAB)
 		charge_from_cell(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/vehicle_part))
 		bolt_on(I, user)
 		return STOP_ATTACK_PROC_CHAIN
+	if(user.a_intent == INTENT_GRAB && try_load_ammo_rack(I, user))
+		return STOP_ATTACK_PROC_CHAIN
 	if(try_load_hardpoint(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	if(try_load_special(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	if(try_load_rack(I, user))
 		return STOP_ATTACK_PROC_CHAIN
@@ -731,8 +748,16 @@
 			continue
 		fired = weapon.fire(user, target, params) || fired
 	if(out_of_arc && !fired)
-		to_chat(user, span_warning("Nothing you have can swing round to aim there."))
+		to_chat(user, span_warning("Nothing you have can swing round to aim there. Your guns cover: [get_arc_summary()]."))
 	return TRUE
+
+/// The directions the mounted guns cover, in words
+/obj/vehicle/sealed/modular/proc/get_arc_summary()
+	var/list/labels = list()
+	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		if(!weapon.auto_fire)
+			labels |= weapon.get_aim_label()
+	return length(labels) ? english_list(labels) : "nothing"
 
 //Wreckage
 
@@ -1482,6 +1507,23 @@
 		axis_y = -1
 	return list(axis_x, axis_y)
 
+/// The outermost cells on the side a hit from that world direction comes in on, as "x,y" keys each with one part standing in the cell
+/obj/vehicle/sealed/modular/proc/get_exposed_cells(attack_dir)
+	RETURN_TYPE(/list)
+	var/list/best_cells = list()
+	var/list/axes = get_attack_axes(attack_dir)
+	var/axis_x = axes[1]
+	var/axis_y = axes[2]
+	var/best_score
+	for(var/datum/vehicle_part/part in parts)
+		var/score = part.x_offset * axis_x + part.y_offset * axis_y
+		if(isnull(best_score) || score > best_score)
+			best_score = score
+			best_cells = list()
+		if(score == best_score)
+			best_cells["[part.x_offset],[part.y_offset]"] = part
+	return best_cells
+
 /**
  * Picks the part a hit lands on. attack_dir is the world direction from the vehicle towards
  * the attacker. The outermost cell on that side is chosen, and inside it armor soaks the hit
@@ -1490,18 +1532,7 @@
 /obj/vehicle/sealed/modular/proc/get_exposed_part(attack_dir)
 	if(!length(parts))
 		return null
-	var/list/axes = get_attack_axes(attack_dir)
-	var/axis_x = axes[1]
-	var/axis_y = axes[2]
-	var/best_score
-	var/list/best_cells = list()
-	for(var/datum/vehicle_part/part in parts)
-		var/score = part.x_offset * axis_x + part.y_offset * axis_y
-		if(isnull(best_score) || score > best_score)
-			best_score = score
-			best_cells = list()
-		if(score == best_score)
-			best_cells["[part.x_offset],[part.y_offset]"] = part
+	var/list/best_cells = get_exposed_cells(attack_dir)
 	var/datum/vehicle_part/anchor = best_cells[pick(best_cells)]
 	var/list/stack = get_parts_at(anchor.x_offset, anchor.y_offset)
 	var/list/armor_parts = list()
@@ -1528,6 +1559,10 @@
 	if(damage_flag == "bullet" && prob(VEHICLE_TIRE_SHOT_CHANCE))
 		target = get_exposed_wheel(attack_dir)
 	target ||= get_exposed_part(attack_dir)
+	// A guard takes the hit meant for the tyre, engine or tank it covers
+	var/datum/vehicle_part/guard/shield = target ? get_guard_for(target) : null
+	if(shield)
+		target = shield
 	if(target)
 		var/absorbed = body_impact ? amount * VEHICLE_CRASH_PART_SHARE : amount
 		target.take_damage(absorbed)
@@ -1541,11 +1576,19 @@
 	if(attack_dir)
 		damage_part_from_direction(., attack_dir, damage_type, damage_flag)
 		return
-	// Hits with no direction (explosions, fire) still rattle something loose
+	// Hits with no direction (explosions, fire) still rattle something loose, and a blast hits the plating before what is behind it
 	var/list/working = list()
+	var/list/plating = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.is_functional() && part.slot != VPART_SLOT_FRAME)
 			working += part
+			if(part.slot == VPART_SLOT_ARMOR)
+				plating += part
+	if(damage_flag == "bomb" && length(plating))
+		var/datum/vehicle_part/armor/blasted = pick(plating)
+		blasted.take_damage(. * 0.5)
+		on_part_hit(blasted, . * 0.5, damage_type, damage_flag)
+		return
 	if(length(working))
 		var/datum/vehicle_part/victim = pick(working)
 		victim.take_damage(. * 0.5)

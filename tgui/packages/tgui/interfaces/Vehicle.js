@@ -1,3 +1,4 @@
+import { Fragment } from 'inferno';
 import { useBackend, useLocalState } from '../backend';
 import {
   Box,
@@ -28,6 +29,9 @@ const SLOT_ICONS = {
   hitch: 'link',
   tool: 'wrench',
   battery: 'car-battery',
+  wheel_guard: 'shield-alt',
+  engine_guard: 'shield-alt',
+  tank_guard: 'shield-alt',
 };
 
 const INTEGRITY_RANGES = {
@@ -402,7 +406,7 @@ const Seats = (props, context) => {
 
 const Chassis = (props, context) => {
   const { data } = useBackend(context);
-  const { parts } = data;
+  const { parts, armorSides = [], blastResist = 0, heatResist = 0 } = data;
   if (!parts.length) {
     return <NoticeBox>Nothing is bolted to this vehicle.</NoticeBox>;
   }
@@ -422,19 +426,42 @@ const Chassis = (props, context) => {
     rows.push(cells);
   }
   return (
-    <Section title="Chassis (front at the top)">
-      <Box textAlign="center">
-        {rows.map((cells, rowIndex) => (
-          <Flex key={rowIndex} justify="center">
-            {cells.map((cell, cellIndex) => (
-              <Flex.Item key={cellIndex} m={0.5}>
-                <ChassisCell parts={cell} />
-              </Flex.Item>
-            ))}
-          </Flex>
-        ))}
-      </Box>
-    </Section>
+    <Fragment>
+      <Section title="Chassis (front at the top)">
+        <Box textAlign="center">
+          {rows.map((cells, rowIndex) => (
+            <Flex key={rowIndex} justify="center">
+              {cells.map((cell, cellIndex) => (
+                <Flex.Item key={cellIndex} m={0.5}>
+                  <ChassisCell parts={cell} />
+                </Flex.Item>
+              ))}
+            </Flex>
+          ))}
+        </Box>
+      </Section>
+      <Section title="Armor by side">
+        <LabeledList>
+          {armorSides.map(side => (
+            <LabeledList.Item key={side.label} label={side.label}>
+              <Box inline color={side.plated ? 'good' : 'bad'}>
+                {side.plated}/{side.cells} plated
+              </Box>
+              {' - turns aside '}
+              {side.melee} melee, {side.bullet} bullet, {side.energy} energy
+              {`, ${side.cover}% cover`}
+              {side.spikes > 0 && `, ${side.spikes} spike damage`}
+            </LabeledList.Item>
+          ))}
+          <LabeledList.Item label="Blast">
+            {blastResist}% of an explosion turned aside
+          </LabeledList.Item>
+          <LabeledList.Item label="Heat">
+            {heatResist}% of a fire turned aside
+          </LabeledList.Item>
+        </LabeledList>
+      </Section>
+    </Fragment>
   );
 };
 
@@ -841,6 +868,8 @@ const Systems = (props, context) => {
     towing,
     canHitch,
     turrets,
+    weapons,
+    hasSpecialAmmo,
   } = data;
   return (
     <Stack vertical>
@@ -925,6 +954,62 @@ const Systems = (props, context) => {
       {!!engineOn && !!hasTransmission && (
         <Stack.Item>
           <Drivetrain />
+        </Stack.Item>
+      )}
+      {weapons.length > 0 && (
+        <Stack.Item>
+          <Section
+            title="Weapons"
+            buttons={!!hasSpecialAmmo && (
+              <Button
+                icon="sync"
+                disabled={!isOccupant}
+                content="Cycle ammo"
+                onClick={() => act('ammo')} />
+            )}>
+            <LabeledList>
+              {weapons.map(weapon => (
+                <LabeledList.Item key={weapon.ref} label={weapon.name}>
+                  {weapon.broken && <Box color="bad">Wrecked</Box>}
+                  {!weapon.broken && (
+                    <Box>
+                      <Box as="span" color="label">
+                        {weapon.auto
+                          ? 'Auto-aimed'
+                          : `Aims ${weapon.aim.toLowerCase()}`}
+                        {weapon.arc < 360 && ` (${weapon.arc}° arc)`}
+                        {weapon.driverFired && ', driver button'}
+                      </Box>
+                      <Box>
+                        {weapon.usesFuel
+                          ? 'Burns vehicle fuel'
+                          : `${weapon.ammo}/${weapon.maxAmmo} rounds`}
+                        {weapon.specialAmmo > 0 && (
+                          <Box
+                            as="span"
+                            color={weapon.specialSelected ? 'good' : 'label'}
+                            ml={1}>
+                            {weapon.specialAmmo} {weapon.specialKind}
+                            {weapon.specialSelected && ' (selected)'}
+                          </Box>
+                        )}
+                      </Box>
+                      <ProgressBar
+                        value={weapon.heat}
+                        minValue={0}
+                        maxValue={100}
+                        color={weapon.jammed
+                          ? 'bad' : weapon.heat > 60 ? 'average' : 'good'}>
+                        {weapon.jammed
+                          ? 'JAMMED: clear it with a screwdriver'
+                          : `Barrel ${weapon.heat}%`}
+                      </ProgressBar>
+                    </Box>
+                  )}
+                </LabeledList.Item>
+              ))}
+            </LabeledList>
+          </Section>
         </Stack.Item>
       )}
       <Stack.Item>

@@ -131,6 +131,22 @@
 /obj/item/vehicle_part/harpoon
 	part_type = /datum/vehicle_part/tool/harpoon
 
+/// A spare flamethrower, for crafting and mapping
+/obj/item/vehicle_part/flamethrower
+	part_type = /datum/vehicle_part/hardpoint/flamethrower
+
+/// A spare rocket pod, for crafting and mapping
+/obj/item/vehicle_part/rocket_pod
+	part_type = /datum/vehicle_part/hardpoint/rocket_pod
+
+/// A spare grenade launcher, for crafting and mapping
+/obj/item/vehicle_part/grenade_launcher
+	part_type = /datum/vehicle_part/hardpoint/grenade_launcher
+
+/// A spare ammo rack, for crafting and mapping
+/obj/item/vehicle_part/ammo_rack
+	part_type = /datum/vehicle_part/tool/ammo_rack
+
 /// A spare nitrous system, for crafting and mapping
 /obj/item/vehicle_part/nitro
 	part_type = /datum/vehicle_part/tool/nitro
@@ -146,6 +162,38 @@
 /// A spare plate of heavy armor, for crafting and mapping
 /obj/item/vehicle_part/heavy_armor_plate
 	part_type = /datum/vehicle_part/armor/heavy
+
+/// A spare plate of scrap armor, for crafting and mapping
+/obj/item/vehicle_part/scrap_armor_plate
+	part_type = /datum/vehicle_part/armor/scrap
+
+/// A spare plate of ablative armor, for crafting and mapping
+/obj/item/vehicle_part/ablative_armor_plate
+	part_type = /datum/vehicle_part/armor/ablative
+
+/// A spare plate of blast armor, for crafting and mapping
+/obj/item/vehicle_part/blast_armor_plate
+	part_type = /datum/vehicle_part/armor/blast
+
+/// A spare heat-shielded armor plate, for crafting and mapping
+/obj/item/vehicle_part/heat_armor_plate
+	part_type = /datum/vehicle_part/armor/heat
+
+/// A spare spiked armor plate, for crafting and mapping
+/obj/item/vehicle_part/spiked_armor_plate
+	part_type = /datum/vehicle_part/armor/spiked
+
+/// A spare tyre guard, for crafting and mapping
+/obj/item/vehicle_part/wheel_guard
+	part_type = /datum/vehicle_part/guard/wheel
+
+/// A spare armored hood, for crafting and mapping
+/obj/item/vehicle_part/engine_guard
+	part_type = /datum/vehicle_part/guard/engine
+
+/// A spare fuel tank guard, for crafting and mapping
+/obj/item/vehicle_part/tank_guard
+	part_type = /datum/vehicle_part/guard/tank
 
 /// A spare run-flat wheel, for crafting and mapping
 /obj/item/vehicle_part/runflat_wheel

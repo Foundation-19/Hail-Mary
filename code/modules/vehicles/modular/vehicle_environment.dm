@@ -82,6 +82,8 @@
 	if(is_occupant(user))
 		to_chat(user, span_warning("You can't work on [src] from the inside."))
 		return
+	if(!chosen && clear_jams_with(screwdriver, user))
+		return
 	if(!chosen)
 		var/list/options = list()
 		for(var/datum/vehicle_part/part in parts)

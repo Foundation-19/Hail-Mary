@@ -53,6 +53,9 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["engineHeat"] = round(get_peak_engine_heat() * 100)
 	data["brakeHeat"] = round(brake_heat * 100)
 	data["suspensionWear"] = round(suspension_wear * 100)
+	data["armorSides"] = get_armor_coverage()
+	data["blastResist"] = round(get_blast_resist() * 100)
+	data["heatResist"] = round(get_heat_resist() * 100)
 	data["onFire"] = blazing
 
 	var/list/doors = get_doors()
@@ -149,6 +152,7 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 
 	var/list/part_list = list()
 	var/list/turrets = list()
+	var/list/weapons = list()
 	for(var/datum/vehicle_part/part in parts)
 		var/list/entry = list(
 			"ref" = REF(part),
@@ -177,6 +181,23 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			entry["meterLabel"] = "Ammo"
 			entry["meter"] = weapon.ammo
 			entry["meterMax"] = weapon.max_ammo
+			weapons += list(list(
+				"ref" = REF(part),
+				"name" = part.name,
+				"broken" = !part.is_functional(),
+				"ammo" = weapon.ammo,
+				"maxAmmo" = weapon.max_ammo,
+				"usesFuel" = istype(part, /datum/vehicle_part/hardpoint/flamethrower),
+				"specialKind" = weapon.special_kind,
+				"specialAmmo" = weapon.special_ammo,
+				"specialSelected" = weapon.uses_special(),
+				"heat" = round(weapon.get_heat() * 100),
+				"jammed" = weapon.is_jammed(),
+				"aim" = weapon.get_aim_label(),
+				"arc" = weapon.aim_arc,
+				"driverFired" = weapon.driver_fired,
+				"auto" = weapon.auto_fire,
+			))
 			if(istype(part, /datum/vehicle_part/hardpoint/turret))
 				var/datum/vehicle_part/hardpoint/turret/turret = part
 				var/datum/vehicle_part/hardpoint/turret/crewed/crewed_mount = turret
@@ -208,6 +229,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		part_list += list(entry)
 	data["parts"] = part_list
 	data["turrets"] = turrets
+	data["weapons"] = weapons
+	data["hasSpecialAmmo"] = has_special_ammo()
 	data["needsService"] = !!get_service_target()
 	return data
 
@@ -337,6 +360,11 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 				return TRUE
 			turret.set_armed(!turret.armed)
 			playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+			return TRUE
+		if("ammo")
+			if(!inside || !(occupants[user] & (VEHICLE_CONTROL_DRIVE | VEHICLE_CONTROL_EQUIPMENT)))
+				return
+			cycle_ammo(user)
 			return TRUE
 		if("dismount")
 			var/datum/vehicle_part/hardpoint/turret/crewed/mount = locate(params["ref"])
