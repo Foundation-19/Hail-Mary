@@ -4362,7 +4362,7 @@
 		/obj/item/vehicle_part/rocket_pod,
 		/obj/item/vehicle_part/grenade_launcher,
 		/obj/item/vehicle_part/ammo_rack,
-		/obj/item/vehicle_rocket,
+		/obj/item/vehicle_part/gunner_seat,
 		/obj/item/vehicle_ammo/armor_piercing,
 		/obj/item/vehicle_ammo/incendiary,
 	)
@@ -4375,6 +4375,8 @@
 		TEST_ASSERT(found, "Nobody can craft [item_type]")
 	var/obj/item/vehicle_part/flame_item = allocate(/obj/item/vehicle_part/flamethrower)
 	TEST_ASSERT(flame_item.part && flame_item.part.type == /datum/vehicle_part/hardpoint/flamethrower, "The flamethrower item did not hold a flamethrower")
+	var/obj/item/vehicle_part/gunner_seat/gunner_item = allocate(/obj/item/vehicle_part/gunner_seat)
+	TEST_ASSERT(gunner_item.part && gunner_item.part.type == /datum/vehicle_part/seat/gunner, "The gunner's seat item did not hold a gunner's seat")
 
 /// Plating only protects the side it is on, lasers and energy bolts are turned aside a little less than bullets, and a
 /// blast takes the plating before it takes anything behind it
@@ -4709,3 +4711,94 @@
 		after += part.integrity
 	TEST_ASSERT_EQUAL(rack.get_stored(), 0, "A wrecked rack kept its ammo")
 	TEST_ASSERT(after < before, "A wrecked loaded rack did not hurt the vehicle")
+
+/// A flame burst bakes whoever is inside a vehicle it catches, and plating that turns heat aside keeps the riders cooler
+/datum/unit_test/modular_vehicle_cabin_cooking/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/bare = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/unit_test/plated = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 3, here.y, here.z))
+	var/obj/vehicle/sealed/modular/unit_test/empty = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 6, here.y, here.z))
+	var/mob/living/carbon/human/cooked = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/shielded = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(bare.mob_enter(cooked, TRUE) && plated.mob_enter(shielded, TRUE), "The riders could not climb in")
+
+	var/list/old_plates = list()
+	for(var/datum/vehicle_part/armor/plate in plated.parts)
+		old_plates += plate
+	for(var/datum/vehicle_part/armor/plate as anything in old_plates)
+		TEST_ASSERT(plated.remove_part(plate), "A plate could not be taken off")
+		TEST_ASSERT(plated.install_part(new /datum/vehicle_part/armor/heat(plate.x_offset, plate.y_offset)), "A heat plate could not be bolted on")
+	TEST_ASSERT(plated.get_heat_resist() > bare.get_heat_resist(), "Heat plating did not turn any more heat aside")
+
+	empty.cook_cabin(VEHICLE_COOK_TIME)
+	TEST_ASSERT_EQUAL(empty.cook_left, 0, "An empty cabin was set baking")
+	TEST_ASSERT(!bare.has_active_hazards(), "A cool cabin had hazards")
+	bare.cook_cabin(VEHICLE_COOK_TIME)
+	plated.cook_cabin(VEHICLE_COOK_TIME)
+	TEST_ASSERT(bare.cook_left == VEHICLE_COOK_TIME && bare.has_active_hazards(), "A flame burst did not set the cabin baking")
+	bare.cook_cabin(VEHICLE_COOK_MAX)
+	TEST_ASSERT_EQUAL(bare.cook_left, VEHICLE_COOK_MAX, "Baking time was not capped")
+	bare.cook_left = VEHICLE_COOK_TIME
+
+	bare.run_hazards(2)
+	plated.run_hazards(2)
+	TEST_ASSERT(cooked.getFireLoss() > 0, "A baking cabin did not burn its rider")
+	TEST_ASSERT(shielded.getFireLoss() < cooked.getFireLoss(), "Heat plating did not keep the rider cooler")
+	TEST_ASSERT_EQUAL(bare.cook_left, VEHICLE_COOK_TIME - 2, "Baking did not wear off with time")
+	var/burnt = cooked.getFireLoss()
+	bare.run_hazards(VEHICLE_COOK_TIME)
+	TEST_ASSERT_EQUAL(bare.cook_left, 0, "The cabin never cooled down")
+	var/after = cooked.getFireLoss()
+	bare.run_hazards(5)
+	TEST_ASSERT_EQUAL(cooked.getFireLoss(), after, "A cabin that had cooled down kept burning its rider")
+	TEST_ASSERT(after > burnt, "The rest of the baking did not burn the rider")
+
+/// Burning inside hard armor bakes the wearer, more so the worse it turns fire away, and fire gear and soft clothes do not
+/datum/unit_test/fire_armor_cooking/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 6, run_loc_bottom_left.z)
+	var/mob/living/carbon/human/bare = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/plated = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/proofed = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/helmeted = allocate(/mob/living/carbon/human, here)
+	var/obj/item/clothing/suit/armor/heavy/metal/hot = allocate(/obj/item/clothing/suit/armor/heavy/metal)
+	var/obj/item/clothing/suit/armor/heavy/metal/proof = allocate(/obj/item/clothing/suit/armor/heavy/metal)
+	var/obj/item/clothing/suit/armor/heavy/metal/cooler = allocate(/obj/item/clothing/suit/armor/heavy/metal)
+	var/obj/item/clothing/head/helmet/hat = allocate(/obj/item/clothing/head/helmet)
+	hot.armor = hot.armor.setRating(melee = 60, fire = 10)
+	cooler.armor = cooler.armor.setRating(melee = 60, fire = 40)
+	proof.armor = proof.armor.setRating(melee = 60, fire = 10)
+	proof.max_heat_protection_temperature = FIRE_SUIT_MAX_TEMP_PROTECT
+	hat.armor = hat.armor.setRating(melee = 60, fire = 10)
+	plated.equip_to_slot(hot, SLOT_WEAR_SUIT)
+	proofed.equip_to_slot(proof, SLOT_WEAR_SUIT)
+	helmeted.equip_to_slot(hat, SLOT_HEAD)
+	TEST_ASSERT(plated.wear_suit == hot && proofed.wear_suit == proof && helmeted.head == hat, "The test subjects could not be dressed")
+
+	TEST_ASSERT_EQUAL(bare.get_heat_trap(), 0, "A bare person trapped heat")
+	TEST_ASSERT(plated.get_heat_trap() > 0, "Hard armor trapped no heat")
+	TEST_ASSERT_EQUAL(proofed.get_heat_trap(), 0, "Fireproofed armor trapped heat")
+	TEST_ASSERT(helmeted.get_heat_trap() > 0 && helmeted.get_heat_trap() < plated.get_heat_trap(), "A helmet did not count for less than a suit")
+	TEST_ASSERT(cooler.get_heat_trap() < hot.get_heat_trap(), "Armor that turns fire aside trapped as much heat as armor that does not")
+
+	for(var/mob/living/carbon/human/victim as anything in list(bare, plated, proofed, helmeted))
+		victim.adjust_fire_stacks(5)
+		TEST_ASSERT(victim.IgniteMob(), "[victim] could not be set alight")
+		victim.dna.species.handle_fire(victim)
+	TEST_ASSERT_EQUAL(bare.getFireLoss(), 0, "A bare person was baked")
+	TEST_ASSERT_EQUAL(proofed.getFireLoss(), 0, "Fireproofed armor baked its wearer")
+	TEST_ASSERT(plated.getFireLoss() > 0, "Burning in hard armor did not bake its wearer")
+	TEST_ASSERT(helmeted.getFireLoss() > 0 && helmeted.getFireLoss() < plated.getFireLoss(), "A burning helmet did not bake less than a suit")
+	var/baked = plated.getFireLoss()
+	plated.ExtinguishMob()
+	plated.dna.species.handle_fire(plated)
+	TEST_ASSERT_EQUAL(plated.getFireLoss(), baked, "Armor kept baking somebody who was no longer burning")
+
+/// A flamethrower's jet sets alight whoever stands in the tile it sweeps
+/datum/unit_test/flamethrower_scorches_mobs/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 8, run_loc_bottom_left.z)
+	var/obj/item/flamethrower/torch = allocate(/obj/item/flamethrower)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, locate(here.x + 2, here.y, here.z))
+	torch.scorch(here)
+	TEST_ASSERT(victim.on_fire && victim.fire_stacks >= FLAMETHROWER_STACKS, "The jet did not set its target alight")
+	TEST_ASSERT(!bystander.on_fire, "The jet set a mob in another tile alight")

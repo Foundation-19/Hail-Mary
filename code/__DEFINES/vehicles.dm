@@ -380,6 +380,9 @@
 #define VEHICLE_FLAME_FUEL 4 //units of fuel a burst takes
 #define VEHICLE_FLAME_STACKS 4 //fire stacks a burst puts on whoever it catches
 #define VEHICLE_FLAME_DAMAGE 25 //burn damage a burst does to a vehicle it catches
+#define VEHICLE_COOK_TIME 8 //seconds a flame burst keeps a vehicle's cabin baking
+#define VEHICLE_COOK_MAX 20 //most seconds of baking a cabin can have stored up
+#define VEHICLE_COOK_DAMAGE 4 //burn damage per second to each rider of a baking cabin, before the plating takes its share
 
 //Ordnance, recoil, ammo racks and pulses
 #define VEHICLE_ROCKET_CALIBER "vehicle rocket" //what a rocket pod and an ammo rack call a rocket

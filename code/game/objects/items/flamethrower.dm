@@ -194,11 +194,18 @@
 			igniter.ignite_turf(src,T)
 		else
 			default_ignite(T)
+		scorch(T)
 		sleep(1)
 		previousturf = T
 	operating = FALSE
 	if(usr.machine == src)
 		attack_self(usr)
+
+/// The jet itself catches anyone standing in the tile, whatever lit the ground under them
+/obj/item/flamethrower/proc/scorch(turf/target)
+	for(var/mob/living/victim in target)
+		victim.adjust_fire_stacks(FLAMETHROWER_STACKS)
+		victim.IgniteMob()
 
 
 /obj/item/flamethrower/proc/default_ignite(turf/target, release_amount = 0.05)

@@ -241,6 +241,24 @@
 		douse_fire()
 		visible_message(span_notice("The flames on [src] die down."))
 
+/// Flames licking the bodywork heat the cabin. The riders bake for a while, and plating that turns heat aside keeps them cool.
+/obj/vehicle/sealed/modular/proc/cook_cabin(seconds)
+	if(!length(occupants))
+		return
+	if(cook_left <= 0)
+		tell_occupants(span_userdanger("The hull is searing hot, the cabin is turning into an oven!"))
+	cook_left = min(VEHICLE_COOK_MAX, cook_left + seconds)
+	update_processing()
+
+/// A stretch of baking: each rider burns, less the more heat the plating turns aside
+/obj/vehicle/sealed/modular/proc/cook_tick(seconds)
+	cook_left = max(0, cook_left - seconds)
+	var/heat = VEHICLE_COOK_DAMAGE * seconds * (1 - get_heat_resist())
+	for(var/mob/living/rider in occupants)
+		rider.apply_damage(heat, BURN)
+	if(cook_left <= 0)
+		tell_occupants(span_notice("The hull cools down."))
+
 /obj/vehicle/sealed/modular/proc/douse_fire()
 	blazing = FALSE
 	blaze_left = 0
@@ -280,7 +298,7 @@
 
 /// Whether anything is going on that needs the vehicle to tick, even with the engine off
 /obj/vehicle/sealed/modular/proc/has_active_hazards()
-	if(blazing || brake_heat > 0)
+	if(blazing || cook_left > 0 || brake_heat > 0)
 		return TRUE
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)
 		if(tank.leaking && tank.fuel_amount > 0)
@@ -319,6 +337,8 @@
 	restat = leak_fuel(seconds, engine_hot) || restat
 	if(blazing)
 		burn_tick(seconds)
+	if(cook_left > 0)
+		cook_tick(seconds)
 	if(brake_heat > 0 && get_speed_fraction() <= 0)
 		brake_heat = max(0, brake_heat - VEHICLE_BRAKE_COOL_PER_TILE * seconds)
 	return restat
@@ -362,6 +382,8 @@
 	. = list()
 	if(blazing)
 		. += span_danger("It is on fire!")
+	if(cook_left > 0)
+		. += span_warning("The bodywork is glowing hot.")
 	if(is_emp_dead())
 		. += span_warning("Its electrics are dead, fried by a pulse.")
 	for(var/datum/vehicle_part/fuel_tank/tank in parts)

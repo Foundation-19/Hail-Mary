@@ -91,6 +91,26 @@
 	thermal_protection = round(thermal_protection)
 	return thermal_protection
 
+/// How much the armor being worn bakes its wearer while they burn, 0 to 1
+/mob/living/carbon/human/proc/get_heat_trap()
+	var/trap = 0
+	var/obj/item/clothing/suit_clothing = wear_suit
+	if(istype(suit_clothing))
+		trap += suit_clothing.get_heat_trap()
+	var/obj/item/clothing/head_clothing = head
+	if(istype(head_clothing))
+		trap += head_clothing.get_heat_trap() * FIRE_COOK_HEAD_SHARE
+	return min(trap, 1)
+
+/// Burning inside armor that holds the heat in hurts more than the flames alone
+/mob/living/carbon/human/proc/cook_in_armor()
+	var/trap = get_heat_trap()
+	if(trap <= 0 || HAS_TRAIT(src, TRAIT_RESISTHEAT))
+		return
+	adjustFireLoss(FIRE_COOK_DAMAGE * trap)
+	if(prob(FIRE_COOK_MESSAGE_CHANCE))
+		to_chat(src, span_userdanger("Your armor is baking you alive!"))
+
 /mob/living/carbon/human/IgniteMob()
 	//If have no DNA or can be Ignited, call parent handling to light user
 	//If firestacks are high enough

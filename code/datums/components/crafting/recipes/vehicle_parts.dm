@@ -16,6 +16,17 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/gunner_seat
+	name = "Gunner's seat"
+	result = /obj/item/vehicle_part/gunner_seat
+	reqs = list(/obj/item/stack/sheet/metal = 2,
+				/obj/item/stack/sheet/cloth = 4,
+				/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WELDER)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 /datum/crafting_recipe/fuel_tank
 	name = "Fuel Tank"
 	result = /obj/item/reagent_containers/fuel_tank

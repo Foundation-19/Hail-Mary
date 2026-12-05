@@ -111,6 +111,8 @@
 	/// Whether the vehicle is on fire, and for how many more seconds
 	var/blazing = FALSE
 	var/blaze_left = 0
+	/// Seconds the cabin keeps baking its riders after a flame burst
+	var/cook_left = 0
 	/// How cooked the brakes are, 0 to 1. Cooked brakes bite less.
 	var/brake_heat = 0
 	var/brakes_warned = FALSE

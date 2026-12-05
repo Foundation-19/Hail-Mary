@@ -44,7 +44,7 @@
 /// A pod of unguided rockets. They hit hard, and the pod kicks the vehicle hard enough to slow it.
 /datum/vehicle_part/hardpoint/rocket_pod
 	name = "rocket pod"
-	desc = "A pod of unguided rockets aimed ahead of the vehicle. Slow to reload and it kicks hard."
+	desc = "A pod of unguided rockets aimed ahead of the vehicle. Fired by whoever sits in a gunner's seat. Slow to reload and it kicks hard."
 	mass = 55
 	max_integrity = 70
 	projectile_type = /obj/item/projectile/bullet/vehicle_rocket
@@ -92,7 +92,7 @@
  */
 /datum/vehicle_part/hardpoint/grenade_launcher
 	name = "grenade launcher"
-	desc = "A tube that lobs grenades in any direction. Load it with any grenade, the one loaded last goes first."
+	desc = "A tube that lobs grenades in any direction. Fired by whoever sits in a gunner's seat. Use any grenade on the vehicle to load it, the one loaded last goes first."
 	mass = 35
 	max_integrity = 70
 	fire_sound = 'sound/weapons/grenadelaunch.ogg'

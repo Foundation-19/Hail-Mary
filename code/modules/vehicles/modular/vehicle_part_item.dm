@@ -87,6 +87,10 @@
 /obj/item/vehicle_part/seat
 	part_type = /datum/vehicle_part/seat
 
+/// A spare gunner's seat: whoever sits in it fires the vehicle's guns, rocket pods and grenade launchers by clicking
+/obj/item/vehicle_part/gunner_seat
+	part_type = /datum/vehicle_part/seat/gunner
+
 /// A spare trunk, for crafting and mapping
 /obj/item/vehicle_part/trunk
 	part_type = /datum/vehicle_part/cargo

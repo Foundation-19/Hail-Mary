@@ -552,6 +552,7 @@
 			if(occupied in flames)
 				other.take_damage(VEHICLE_FLAME_DAMAGE, BURN, "fire", FALSE, get_dir(other, vehicle))
 				if(!QDELETED(other))
+					other.cook_cabin(VEHICLE_COOK_TIME)
 					other.catch_incendiary(VEHICLE_INCENDIARY_CHANCE * 2)
 				break
 	return TRUE
