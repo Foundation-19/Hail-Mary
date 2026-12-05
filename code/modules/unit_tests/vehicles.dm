@@ -3405,3 +3405,569 @@
 
 	plating.dents = 1
 	TEST_ASSERT_EQUAL(plating.get_soak(), 0, "Plating beaten flat still spared the hull")
+	TEST_ASSERT_EQUAL(plating.get_deflection(), 0, "Plating beaten flat still turned blows aside")
+
+	// Claws and clubs glance off sound plating, and a crash isn't a blow
+	for(var/datum/vehicle_part/armor/each in car.get_parts_by_slot(VPART_SLOT_ARMOR))
+		each.dents = 1
+	var/bare = car.run_obj_armor(100, BRUTE, "melee")
+	for(var/datum/vehicle_part/armor/each in car.get_parts_by_slot(VPART_SLOT_ARMOR))
+		each.dents = 0
+	var/plated = car.run_obj_armor(100, BRUTE, "melee")
+	TEST_ASSERT(abs((bare - plated) - 2 * VEHICLE_PLATE_DEFLECTION) < 0.5, "Two plates did not turn aside their share of a blow, [bare] against [plated]")
+	car.body_impact = TRUE
+	TEST_ASSERT(car.run_obj_armor(100, BRUTE, "melee") > plated, "A crash was treated as a blow that glances off")
+	car.body_impact = FALSE
+
+	// The bodywork crumples before the part behind it does
+	var/list/plates = car.get_parts_by_slot(VPART_SLOT_ARMOR)
+	var/before_hit = 0
+	for(var/datum/vehicle_part/armor/each in plates)
+		before_hit += each.integrity
+	car.damage_part_from_direction(40, NORTH)
+	var/after_hit = 0
+	for(var/datum/vehicle_part/armor/each in plates)
+		after_hit += each.integrity
+	var/shot_loss = before_hit - after_hit
+	for(var/datum/vehicle_part/armor/each in plates)
+		each.integrity = each.max_integrity
+	before_hit = 0
+	for(var/datum/vehicle_part/armor/each in plates)
+		before_hit += each.integrity
+	car.body_impact = TRUE
+	car.damage_part_from_direction(40, NORTH)
+	car.body_impact = FALSE
+	after_hit = 0
+	for(var/datum/vehicle_part/armor/each in plates)
+		after_hit += each.integrity
+	var/crash_loss = before_hit - after_hit
+	TEST_ASSERT(abs(crash_loss - shot_loss * VEHICLE_CRASH_PART_SHARE) < 0.5, "A crash did not spare the part it hit its share, [crash_loss] against [shot_loss]")
+
+/// Plating turns a share of every bullet aside, armor piercing rounds get more of it through, and nothing is immune.
+/// Heavy plating takes more than the light kind.
+/datum/unit_test/modular_vehicle_bullet_plating/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/list/plates = car.get_parts_by_slot(VPART_SLOT_ARMOR)
+	for(var/datum/vehicle_part/armor/each in plates)
+		each.dents = 1
+	var/bare = car.run_obj_armor(100, BRUTE, "bullet")
+	for(var/datum/vehicle_part/armor/each in plates)
+		each.dents = 0
+	var/plated = car.run_obj_armor(100, BRUTE, "bullet")
+	TEST_ASSERT(abs((bare - plated) - 2 * VEHICLE_PLATE_BULLET_DEFLECTION) < 0.5, "Two plates did not turn aside their share of a bullet, [bare] against [plated]")
+	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BRUTE, "bullet", NORTH, 1), 100, "A fully armor piercing bullet was still turned aside")
+	var/half_pierce = car.run_obj_armor(100, BRUTE, "bullet", NORTH, 0.5)
+	TEST_ASSERT(half_pierce > plated && half_pierce < 100, "A half armor piercing bullet was not half turned aside")
+
+	for(var/datum/vehicle_part/armor/each in plates)
+		each.bullet_deflection = 10000
+	TEST_ASSERT(abs(car.run_obj_armor(100, BRUTE, "bullet") - bare * VEHICLE_MIN_BULLET_SHARE) < 0.5, "Plating made the hull immune to bullets")
+	car.body_impact = TRUE
+	TEST_ASSERT_EQUAL(car.run_obj_armor(100, BRUTE, "bullet"), bare, "A crash was turned aside like a bullet")
+	car.body_impact = FALSE
+
+	var/datum/vehicle_part/armor/light = new
+	var/datum/vehicle_part/armor/heavy = new /datum/vehicle_part/armor/heavy
+	TEST_ASSERT(heavy.max_integrity > light.max_integrity && heavy.mass > light.mass, "Heavy plating is not thicker and heavier than light plating")
+	TEST_ASSERT(heavy.get_soak() > light.get_soak(), "Heavy plating spares the hull no more than light plating")
+	TEST_ASSERT(heavy.get_deflection() > light.get_deflection(), "Heavy plating turns aside no more of a blow than light plating")
+	TEST_ASSERT(heavy.get_bullet_deflection() > light.get_bullet_deflection(), "Heavy plating turns aside no more of a bullet than light plating")
+	heavy.dents = 1
+	TEST_ASSERT_EQUAL(heavy.get_bullet_deflection(), 0, "Plating beaten flat still turned bullets aside")
+	qdel(light)
+	qdel(heavy)
+
+/// A run-flat tyre takes much more to burst, loses air slowly, and still grips and rolls when it is flat. A roll cage
+/// takes the injury out of a crash and a bull bar helps a ram.
+/datum/unit_test/modular_vehicle_combat_upgrades/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/wheel/ordinary = car.get_part_at(1, 1, VPART_SLOT_WHEEL)
+	TEST_ASSERT(car.remove_part(ordinary), "The ordinary wheel could not come off")
+	var/datum/vehicle_part/wheel/runflat/tyre = new(1, 1)
+	TEST_ASSERT(car.install_part(tyre), "A run-flat wheel could not be bolted on")
+	var/glancing = tyre.max_integrity * VEHICLE_BLOWOUT_FRACTION * 1.5
+	TEST_ASSERT(glancing < tyre.max_integrity * VEHICLE_BLOWOUT_FRACTION * tyre.blowout_resist, "The test hit is not below the run-flat blowout")
+	car.hit_tyre(tyre, glancing, "bullet")
+	TEST_ASSERT(tyre.pressure >= 1, "A hit that bursts an ordinary tyre burst a run-flat one")
+	car.hit_tyre(tyre, tyre.max_integrity * VEHICLE_BLOWOUT_FRACTION * tyre.blowout_resist, "bullet")
+	TEST_ASSERT(tyre.is_flat(), "A big enough hit did not burst the run-flat tyre")
+
+	var/datum/vehicle_part/wheel/plain = new
+	plain.pressure = 0
+	tyre.pressure = 0
+	TEST_ASSERT(tyre.get_pressure_factor() > plain.get_pressure_factor(), "A flat run-flat tyre gripped no better than a flat ordinary one")
+	TEST_ASSERT(tyre.get_deflation() < plain.get_deflation(), "A flat run-flat tyre dragged as much as a flat ordinary one")
+	tyre.pressure = 1
+	plain.puncture(TRUE)
+	tyre.puncture(TRUE)
+	TEST_ASSERT(tyre.leak < plain.leak, "A punctured run-flat tyre lost air as fast as an ordinary one")
+	qdel(plain)
+
+	TEST_ASSERT_EQUAL(car.get_crash_injury_factor(), 1, "A bare vehicle softened a crash")
+	var/mob/living/carbon/human/bare_driver = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(bare_driver, TRUE), "The driver could not climb in")
+	car.crash_hurt(bare_driver, VEHICLE_EJECT_MPH - 5, NORTH)
+	var/bare_injury = bare_driver.getBruteLoss()
+	TEST_ASSERT(bare_injury > 0, "A crash did not hurt the driver")
+	car.mob_exit(bare_driver, TRUE)
+	var/datum/vehicle_part/tool/roll_cage/cage = new(0, 0)
+	TEST_ASSERT(car.install_part(cage), "A roll cage could not be bolted on")
+	TEST_ASSERT(abs(car.get_crash_injury_factor() - VEHICLE_CAGE_CRASH_FACTOR) < 0.001, "A roll cage did not soften a crash")
+	var/mob/living/carbon/human/caged_driver = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(caged_driver, TRUE), "The caged driver could not climb in")
+	car.crash_hurt(caged_driver, VEHICLE_EJECT_MPH - 5, NORTH)
+	TEST_ASSERT(caged_driver.getBruteLoss() < bare_injury, "A roll cage did not take the injury out of a crash")
+	cage.take_damage(cage.max_integrity)
+	TEST_ASSERT_EQUAL(car.get_crash_injury_factor(), 1, "A broken roll cage still softened a crash")
+
+	var/datum/vehicle_part/tool/bull_bar/bar = new(1, 0)
+	TEST_ASSERT(car.install_part(bar), "A bull bar could not be bolted on")
+	TEST_ASSERT(abs(car.get_ram_multiplier() - bar.ram_damage_mult) < 0.001, "A bull bar did not add to the ram")
+	TEST_ASSERT(abs(car.get_recoil_multiplier() - bar.recoil_mult) < 0.001, "A bull bar did not soak up recoil")
+
+	var/datum/vehicle_part/window/glass = new
+	var/datum/vehicle_part/window/armored/laminate = new
+	TEST_ASSERT(laminate.max_integrity > glass.max_integrity, "An armored window is no tougher than a pane")
+	qdel(glass)
+	qdel(laminate)
+
+/// Every armor and combat upgrade is a part somebody can build: the item gives the part and a recipe makes the item
+/datum/unit_test/modular_vehicle_upgrade_items/Run()
+	var/list/expected = list(
+		/obj/item/vehicle_part/armor_plate = /datum/vehicle_part/armor,
+		/obj/item/vehicle_part/heavy_armor_plate = /datum/vehicle_part/armor/heavy,
+		/obj/item/vehicle_part/runflat_wheel = /datum/vehicle_part/wheel/runflat,
+		/obj/item/vehicle_part/armored_window = /datum/vehicle_part/window/armored,
+		/obj/item/vehicle_part/roll_cage = /datum/vehicle_part/tool/roll_cage,
+		/obj/item/vehicle_part/bull_bar = /datum/vehicle_part/tool/bull_bar,
+	)
+	for(var/item_type in expected)
+		var/obj/item/vehicle_part/item = allocate(item_type)
+		TEST_ASSERT(item.part && item.part.type == expected[item_type], "[item_type] did not hold a [expected[item_type]]")
+		var/found = FALSE
+		for(var/recipe_type in subtypesof(/datum/crafting_recipe/carpart))
+			var/datum/crafting_recipe/recipe = new recipe_type
+			found ||= recipe.result == item_type && length(recipe.reqs)
+			qdel(recipe)
+		TEST_ASSERT(found, "Nobody can craft [item_type]")
+
+/// Oil makes a fast vehicle lose its grip and a slow one wrestle the wheel, runs out, and can't be gathered up
+/datum/unit_test/modular_vehicle_oil_slick/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/obj/item/road_hazard/oil/can = new(here)
+	var/obj/structure/road_hazard/oil/slick = can.lay(here, null)
+	TEST_ASSERT(istype(slick) && slick.charges == can.charges, "An oil canister did not lay a slick with its charges")
+	TEST_ASSERT(slick.GetComponent(/datum/component/slippery), "A slick of oil would not trip somebody on foot")
+	TEST_ASSERT(!slick.gatherable, "Oil on the road could be gathered back up")
+
+	set_car_speed(car, 2)
+	var/top_mph = car.get_speed_mph()
+	set_car_speed(car, 2, ((VEHICLE_OIL_MIN_MPH + VEHICLE_OIL_SPIN_MPH) / 2) / top_mph)
+	var/charges = slick.charges
+	TEST_ASSERT(slick.catch_vehicle(car), "A vehicle at a medium speed was not caught by the oil")
+	TEST_ASSERT(car.spin_until <= world.time, "A medium speed spun the vehicle out on oil")
+	TEST_ASSERT(car.get_wheel_angle() != 0, "A medium speed did not throw the wheel on oil")
+	TEST_ASSERT_EQUAL(slick.charges, charges - 1, "A slick was not used up by the vehicle that crossed it")
+
+	set_car_speed(car, 2, (VEHICLE_OIL_MIN_MPH - 1) / top_mph)
+	TEST_ASSERT(!slick.catch_vehicle(car), "A crawling vehicle was troubled by oil")
+	TEST_ASSERT_EQUAL(slick.charges, charges - 1, "A crawling vehicle used up some oil")
+
+	set_car_speed(car, 2)
+	TEST_ASSERT(slick.catch_vehicle(car), "A fast vehicle was not caught by the oil")
+	TEST_ASSERT(car.spin_until > world.time, "A fast vehicle did not spin out on oil")
+	TEST_ASSERT(QDELETED(slick), "A slick that was used up stayed on the road")
+
+/// A mine bursts tyres, damages the hull and spins the vehicle, and hurts somebody on foot who steps on it
+/datum/unit_test/modular_vehicle_mine/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	car.setDir(NORTH)
+	var/obj/item/road_hazard/mine/kit = new(here)
+	var/obj/structure/road_hazard/mine/mine = kit.lay(here, null)
+	TEST_ASSERT(istype(mine), "A road mine would not lay on a clear tile")
+	set_car_speed(car, 2)
+	var/before = car.obj_integrity
+	TEST_ASSERT(mine.catch_vehicle(car), "A vehicle rolling over a mine did not set it off")
+	TEST_ASSERT(QDELETED(mine), "A mine went off and stayed on the road")
+	TEST_ASSERT_EQUAL(car.count_flat_tyres(), VEHICLE_MINE_WHEELS, "A mine did not burst the tyres it should")
+	TEST_ASSERT(car.spin_until > world.time, "A mine did not throw the vehicle round")
+	TEST_ASSERT(car.obj_integrity < before, "A mine did no harm to the hull")
+
+	var/turf/elsewhere = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/neighbour = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 3, run_loc_bottom_left.z)
+	var/obj/item/road_hazard/mine/second = new(elsewhere)
+	var/obj/structure/road_hazard/mine/buried = second.lay(elsewhere, null)
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, neighbour)
+	TEST_ASSERT(buried && !walker.getBruteLoss(), "The test walker started hurt")
+	walker.forceMove(elsewhere)
+	TEST_ASSERT(walker.getBruteLoss() > 0, "A mine did not hurt the person who stepped on it")
+	TEST_ASSERT(QDELETED(buried), "A mine stayed armed after it went off under somebody")
+
+/// A hazard rack is loaded with road hazards, drops them out of the back last in first out with their charges, keeps them
+/// when there is no room, spills them when it comes off and gives the driver the button for dropping them
+/datum/unit_test/modular_vehicle_hazard_rack/Run()
+	var/turf/start = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/behind = locate(start.x, start.y - 1, start.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, start)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, start)
+	car.last_travel_dir = NORTH
+	var/action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(!(/datum/action/vehicle/sealed/modular/hazard in action_list), "A vehicle with nowhere to keep hazards had the drop button")
+	var/obj/item/road_hazard/early = new(start)
+	TEST_ASSERT(!car.try_load_rack(early, driver), "A hazard was taken by a vehicle with no rack")
+	qdel(early)
+
+	var/datum/vehicle_part/tool/hazard_rack/rack = new(0, 0)
+	TEST_ASSERT(car.install_part(rack), "A hazard rack could not be bolted on")
+	action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/hazard in action_list, "A rack did not bring the drop button")
+	TEST_ASSERT_EQUAL(car.get_hazard_rack(), rack, "The vehicle did not find its rack")
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not board")
+	TEST_ASSERT(!car.drop_hazard(driver), "An empty vehicle dropped a hazard")
+
+	var/obj/item/road_hazard/spikes/spikes = new(start)
+	var/obj/item/road_hazard/oil/oil = new(start)
+	oil.charges = 1
+	TEST_ASSERT(car.try_load_rack(spikes, driver) && QDELETED(spikes), "A spike strip was not slid into the rack")
+	TEST_ASSERT(car.try_load_rack(oil, driver) && QDELETED(oil), "An oil canister was not slid into the rack")
+	TEST_ASSERT_EQUAL(length(rack.stock), 2, "The rack did not keep what it was given")
+	while(length(rack.stock) < VEHICLE_RACK_CAPACITY)
+		TEST_ASSERT(rack.load_kit(new /obj/item/road_hazard/caltrops(start)), "The rack refused a hazard while it had room")
+	var/obj/item/road_hazard/spare = new(start)
+	TEST_ASSERT(car.try_load_rack(spare, driver) && !QDELETED(spare), "A full rack swallowed another hazard")
+	qdel(spare)
+
+	TEST_ASSERT(car.drop_hazard(driver), "The rack did not drop a hazard")
+	TEST_ASSERT(locate(/obj/structure/road_hazard/caltrops) in behind, "The rack did not drop the hazard loaded last")
+	TEST_ASSERT_EQUAL(length(rack.stock), VEHICLE_RACK_CAPACITY - 1, "A dropped hazard stayed in the rack")
+	TEST_ASSERT(!car.drop_hazard(driver), "A hazard was laid on a tile that already had one")
+	TEST_ASSERT_EQUAL(length(rack.stock), VEHICLE_RACK_CAPACITY - 1, "A hazard with no room to lay was lost from the rack")
+	var/obj/structure/road_hazard/old = locate() in behind
+	qdel(old)
+	rack.stock.len = 0
+	rack.stock += list(list(/obj/item/road_hazard/oil, 1))
+	TEST_ASSERT(car.drop_hazard(driver), "The rack did not drop the oil")
+	var/obj/structure/road_hazard/oil/slick = locate() in behind
+	TEST_ASSERT(slick && slick.charges == 1, "A hazard lost its charges in the rack")
+
+	rack.stock += list(list(/obj/item/road_hazard/mine, 1))
+	TEST_ASSERT(car.remove_part(rack), "The rack could not come off")
+	var/obj/item/road_hazard/mine/spilled = locate() in start
+	TEST_ASSERT(spilled, "The hazards in a rack were lost when it came off")
+	TEST_ASSERT(!length(rack.stock), "A rack that came off kept its hazards")
+	qdel(spilled)
+	qdel(rack)
+
+/// Oil, mines and the rack can all be built
+/datum/unit_test/modular_vehicle_hazard_recipes/Run()
+	var/list/wanted = list(
+		/obj/item/road_hazard/oil,
+		/obj/item/road_hazard/mine,
+		/obj/item/vehicle_part/hazard_rack,
+	)
+	for(var/item_type in wanted)
+		var/found = FALSE
+		for(var/recipe_type in subtypesof(/datum/crafting_recipe/roadhazard))
+			var/datum/crafting_recipe/recipe = new recipe_type
+			found ||= recipe.result == item_type && length(recipe.reqs)
+			qdel(recipe)
+		TEST_ASSERT(found, "Nobody can craft [item_type]")
+	var/obj/item/vehicle_part/rack_item = allocate(/obj/item/vehicle_part/hazard_rack)
+	TEST_ASSERT(rack_item.part && rack_item.part.type == /datum/vehicle_part/tool/hazard_rack, "The rack item did not hold a hazard rack")
+
+/// A nitrous system is refilled from canisters, fires only with the engine going, raises the top speed without changing the
+/// speed the vehicle is doing, heats and wears the engine, burns fuel, wears off, and has to recharge between charges
+/datum/unit_test/modular_vehicle_nitro/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	var/action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(!(/datum/action/vehicle/sealed/modular/nitro in action_list), "A vehicle with no nitrous had the boost button")
+	TEST_ASSERT(!car.start_nitro(), "A vehicle with no nitrous system boosted")
+	var/obj/item/vehicle_nitro_canister/early = new(here)
+	TEST_ASSERT(!car.try_load_nitro(early, driver) && !QDELETED(early), "A canister was used on a vehicle with no nitrous system")
+	qdel(early)
+
+	var/datum/vehicle_part/tool/nitro/nitro = new(0, 0)
+	TEST_ASSERT(car.install_part(nitro), "A nitrous system could not be bolted on")
+	action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/nitro in action_list, "A nitrous system did not bring the boost button")
+	TEST_ASSERT(car.start_engine(), "The engine would not start")
+	car.gear = VGEAR_DRIVE
+	TEST_ASSERT(!car.start_nitro(), "An empty nitrous bottle boosted")
+
+	var/obj/item/vehicle_nitro_canister/canister = new(here)
+	TEST_ASSERT(car.try_load_nitro(canister, driver) && QDELETED(canister), "A canister did not refill the nitrous")
+	TEST_ASSERT_EQUAL(nitro.charges, 1, "A canister did not add a charge")
+	nitro.charges = nitro.max_charges
+	var/obj/item/vehicle_nitro_canister/spare = new(here)
+	TEST_ASSERT(car.try_load_nitro(spare, driver) && !QDELETED(spare), "A full bottle took another canister")
+	qdel(spare)
+
+	var/datum/vehicle_part/engine/engine = car.get_functional_engines()[1]
+	var/base_delay = car.movedelay
+	var/base_top = car.get_top_mph()
+	car.speed_frac = 0.5
+	car.last_drive_time = world.time
+	car.last_drive_delay = 20
+	var/mph_before = car.get_speed_mph()
+	var/fuel_before = car.get_fuel_amount(/datum/reagent/fuel)
+	var/heat_before = engine.heat
+	var/wear_before = engine.wear
+	TEST_ASSERT(car.start_nitro(driver), "The nitrous would not fire")
+	TEST_ASSERT(car.nitro_active, "The nitrous was not flowing after it fired")
+	TEST_ASSERT(car.movedelay < base_delay, "The nitrous did not raise the top speed")
+	TEST_ASSERT(car.get_top_mph() > base_top * (VEHICLE_NITRO_SPEED - 0.05), "The nitrous raised the top speed too little")
+	TEST_ASSERT(abs(car.get_speed_mph() - mph_before) < 0.5, "The nitrous jumped the speed instead of letting it build")
+	TEST_ASSERT_EQUAL(nitro.charges, nitro.max_charges - 1, "A boost did not use a charge")
+	TEST_ASSERT(car.get_fuel_amount(/datum/reagent/fuel) < fuel_before, "A boost burned no fuel")
+	TEST_ASSERT(engine.heat > heat_before, "A boost did not heat the engine")
+	TEST_ASSERT(engine.wear > wear_before, "A boost did not wear the engine")
+	TEST_ASSERT(!car.start_nitro(driver), "The nitrous fired again while it was flowing")
+
+	var/mph_boosted = car.get_speed_mph()
+	car.end_nitro()
+	TEST_ASSERT(!car.nitro_active, "The nitrous kept flowing after it ended")
+	TEST_ASSERT(abs(car.movedelay - base_delay) < base_delay * 0.05, "The top speed did not come back after the boost")
+	TEST_ASSERT(abs(car.get_speed_mph() - mph_boosted) < 0.5 || car.get_speed_mph() <= car.get_top_mph(), "The end of the boost jumped the speed")
+	TEST_ASSERT(!car.start_nitro(driver), "The nitrous fired before the lines had recharged")
+	car.nitro_ready_at = 0
+	TEST_ASSERT(car.start_nitro(driver), "The nitrous would not fire once it had recharged")
+	TEST_ASSERT(car.remove_part(nitro), "The nitrous system could not come off")
+	TEST_ASSERT(!car.nitro_active && abs(car.movedelay - base_delay) < base_delay * 0.05, "Removing the system left the boost on")
+	qdel(nitro)
+
+/// The nitrous system and its canister can be built
+/datum/unit_test/modular_vehicle_nitro_recipes/Run()
+	var/list/wanted = list(
+		/obj/item/vehicle_part/nitro,
+		/obj/item/vehicle_nitro_canister,
+	)
+	for(var/item_type in wanted)
+		var/found = FALSE
+		for(var/recipe_type in subtypesof(/datum/crafting_recipe))
+			var/datum/crafting_recipe/recipe = new recipe_type
+			found ||= recipe.result == item_type && length(recipe.reqs)
+			qdel(recipe)
+		TEST_ASSERT(found, "Nobody can craft [item_type]")
+	var/obj/item/vehicle_part/nitro_item = allocate(/obj/item/vehicle_part/nitro)
+	TEST_ASSERT(nitro_item.part && nitro_item.part.type == /datum/vehicle_part/tool/nitro, "The nitrous item did not hold a nitrous system")
+
+/// A tail gun only covers the arc behind the vehicle, and the driver fires it from the wheel
+/datum/unit_test/modular_vehicle_tail_gun/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.setDir(NORTH)
+	var/action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(!(/datum/action/vehicle/sealed/modular/tail_gun in action_list), "A vehicle with no tail gun had the button")
+	TEST_ASSERT(!car.fire_tail_guns(driver), "A vehicle with no tail gun fired one")
+
+	var/datum/vehicle_part/hardpoint/scattershot/tail/gun = new(0, 0)
+	TEST_ASSERT(car.install_part(gun), "A tail gun could not be bolted on")
+	action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/tail_gun in action_list, "A tail gun did not bring its button")
+
+	var/turf/behind = locate(here.x, here.y - 4, here.z)
+	var/turf/ahead = locate(here.x, here.y + 4, here.z)
+	var/turf/side = locate(here.x + 4, here.y, here.z)
+	var/turf/behind_corner = locate(here.x + 2, here.y - 4, here.z)
+	TEST_ASSERT(gun.can_reach(behind), "The tail gun could not reach straight behind")
+	TEST_ASSERT(gun.can_reach(behind_corner), "The tail gun could not reach behind and a little to the side")
+	TEST_ASSERT(!gun.can_reach(ahead), "The tail gun could reach straight ahead")
+	TEST_ASSERT(!gun.can_reach(side), "The tail gun could reach straight to the side")
+	TEST_ASSERT(!gun.fire(driver, ahead), "The tail gun fired ahead")
+	TEST_ASSERT_EQUAL(gun.ammo, gun.max_ammo, "A refused shot used ammo")
+	car.setDir(SOUTH)
+	TEST_ASSERT(gun.can_reach(ahead) && !gun.can_reach(behind), "The tail gun did not turn with the vehicle")
+	car.setDir(NORTH)
+
+	TEST_ASSERT(car.fire_tail_guns(driver), "The driver could not fire the tail gun")
+	TEST_ASSERT_EQUAL(gun.ammo, gun.max_ammo - 1, "A tail gun shot did not use ammo")
+	TEST_ASSERT(!car.fire_tail_guns(driver), "The tail gun fired again before it had cooled")
+	gun.next_fire_time = 0
+	gun.ammo = 0
+	TEST_ASSERT(!car.fire_tail_guns(driver), "An empty tail gun fired")
+
+	// A forward gun is not touched by the arc, and a gunner is not told to fire the tail gun
+	var/datum/vehicle_part/hardpoint/scattershot/front = new(1, 0)
+	TEST_ASSERT(front.can_reach(behind) && front.can_reach(ahead), "An ordinary mount lost its all-round aim")
+	qdel(front)
+	TEST_ASSERT(car.remove_part(gun), "The tail gun could not come off")
+	qdel(gun)
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// A harpoon hooks the nearest vehicle ahead, drags both of them, and comes loose, snaps or breaks off
+/datum/unit_test/modular_vehicle_harpoon/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/ahead = locate(here.x, here.y + 4, here.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/unit_test/victim = allocate(/obj/vehicle/sealed/modular/unit_test, ahead)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.setDir(NORTH)
+	victim.setDir(EAST)
+	var/action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(!(/datum/action/vehicle/sealed/modular/harpoon in action_list), "A vehicle with no harpoon had the button")
+	TEST_ASSERT(!car.fire_harpoon(driver), "A vehicle with no harpoon fired one")
+
+	var/datum/vehicle_part/tool/harpoon/harpoon = new(0, 0)
+	TEST_ASSERT(car.install_part(harpoon), "A harpoon launcher could not be bolted on")
+	action_list = car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/harpoon in action_list, "A harpoon launcher did not bring its button")
+	TEST_ASSERT_EQUAL(car.find_harpoon_target(), victim, "The harpoon did not find the vehicle ahead")
+
+	var/victim_delay = victim.movedelay
+	var/car_delay = car.movedelay
+	var/victim_hp = victim.obj_integrity
+	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire at a vehicle ahead")
+	TEST_ASSERT(car.hook_target == victim && victim.hooked_by == car, "The harpoon did not hook on")
+	TEST_ASSERT(victim.movedelay > victim_delay, "The hooked vehicle was not slowed")
+	TEST_ASSERT(car.movedelay > car_delay, "The vehicle pulling on the chain was not slowed")
+	TEST_ASSERT(victim.obj_integrity < victim_hp, "The harpoon did no damage")
+	TEST_ASSERT(!car.fire_harpoon(driver), "The harpoon fired while it was already hooked on")
+
+	car.release_harpoon()
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "Letting go left the hook in")
+	TEST_ASSERT(abs(victim.movedelay - victim_delay) < 0.01 && abs(car.movedelay - car_delay) < 0.01, "Letting go did not bring the speeds back")
+	TEST_ASSERT(!car.fire_harpoon(driver), "The harpoon fired again before it was reeled in")
+
+	// Out of range, out of the cone and behind a wall find nothing
+	car.harpoon_ready_at = 0
+	victim.forceMove(locate(here.x, here.y + VEHICLE_HARPOON_RANGE + 3, here.z))
+	TEST_ASSERT(!car.find_harpoon_target(), "The harpoon found a vehicle out of range")
+	victim.forceMove(locate(here.x + 4, here.y, here.z))
+	TEST_ASSERT(!car.find_harpoon_target(), "The harpoon found a vehicle off to the side")
+	victim.forceMove(locate(here.x, here.y - 4, here.z))
+	TEST_ASSERT(!car.find_harpoon_target(), "The harpoon found a vehicle behind")
+	victim.forceMove(ahead)
+	var/turf/middle = locate(here.x, here.y + 2, here.z)
+	var/old_turf_type = middle.type
+	middle.ChangeTurf(/turf/closed/wall)
+	TEST_ASSERT(!car.find_harpoon_target(), "The harpoon went through a wall")
+	middle = middle.ChangeTurf(old_turf_type)
+	TEST_ASSERT_EQUAL(car.find_harpoon_target(), victim, "The harpoon did not find the vehicle again once the wall was gone")
+
+	// The chain runs out of time, snaps when stretched, and is let go when either end is lost
+	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a second time")
+	car.harpoon_expires = world.time + 100
+	victim.forceMove(locate(here.x, here.y + VEHICLE_HARPOON_RANGE + VEHICLE_HARPOON_SNAP_EXTRA + 2, here.z))
+	car.check_harpoon()
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "A stretched chain did not snap")
+
+	victim.forceMove(ahead)
+	car.harpoon_ready_at = 0
+	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a third time")
+	car.harpoon_expires = world.time
+	car.check_harpoon()
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "A chain that had run out of time stayed on")
+
+	car.harpoon_ready_at = 0
+	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a fourth time")
+	TEST_ASSERT(car.remove_part(harpoon), "The harpoon launcher could not come off")
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by && abs(victim.movedelay - victim_delay) < 0.01, "Removing the launcher left the victim hooked")
+	TEST_ASSERT(car.install_part(harpoon), "The harpoon launcher could not go back on")
+	car.harpoon_ready_at = 0
+	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a fifth time")
+	harpoon.take_damage(harpoon.max_integrity)
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "A smashed launcher kept its hold")
+	qdel(harpoon)
+
+/// The tail gun and the harpoon launcher can be built
+/datum/unit_test/modular_vehicle_harpoon_recipes/Run()
+	var/list/wanted = list(
+		/obj/item/vehicle_part/tail_gun,
+		/obj/item/vehicle_part/harpoon,
+	)
+	for(var/item_type in wanted)
+		var/found = FALSE
+		for(var/recipe_type in subtypesof(/datum/crafting_recipe))
+			var/datum/crafting_recipe/recipe = new recipe_type
+			found ||= recipe.result == item_type && length(recipe.reqs)
+			qdel(recipe)
+		TEST_ASSERT(found, "Nobody can craft [item_type]")
+	var/obj/item/vehicle_part/tail_item = allocate(/obj/item/vehicle_part/tail_gun)
+	TEST_ASSERT(tail_item.part && tail_item.part.type == /datum/vehicle_part/hardpoint/scattershot/tail, "The tail gun item did not hold a tail gun")
+	var/obj/item/vehicle_part/harpoon_item = allocate(/obj/item/vehicle_part/harpoon)
+	TEST_ASSERT(harpoon_item.part && harpoon_item.part.type == /datum/vehicle_part/tool/harpoon, "The harpoon item did not hold a harpoon launcher")
+
+/// Side blades rake a vehicle that is alongside: they cut the tyres on the side that met them, burst them at speed, gouge
+/// the bodywork and wear themselves, and add to what the vehicle does to somebody it runs down
+/datum/unit_test/modular_vehicle_side_blades/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/unit_test/victim = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 1, here.y, here.z))
+	var/obj/vehicle/sealed/modular/unit_test/ahead = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x, here.y + 1, here.z))
+	car.setDir(NORTH)
+	victim.setDir(NORTH)
+	ahead.setDir(NORTH)
+	TEST_ASSERT(!car.rake_with_blades(victim, 20), "A vehicle with no blades raked another")
+	TEST_ASSERT_EQUAL(car.get_runover_multiplier(), 1, "A vehicle with no blades hit harder")
+
+	var/datum/vehicle_part/tool/side_blades/blades = new(0, 0)
+	TEST_ASSERT(car.install_part(blades), "Side blades could not be bolted on")
+	TEST_ASSERT(car.get_runover_multiplier() > 1, "Blades did not make a run down hit harder")
+	TEST_ASSERT(car.is_alongside(victim) && !car.is_alongside(ahead), "A vehicle dead ahead was counted as alongside")
+	TEST_ASSERT(!car.rake_with_blades(ahead, 20), "The blades raked a vehicle dead ahead")
+	TEST_ASSERT(!car.rake_with_blades(victim, VEHICLE_BLADE_MPH - 1), "The blades raked at a crawl")
+
+	var/victim_hp = victim.obj_integrity
+	var/blade_hp = blades.integrity
+	TEST_ASSERT(car.rake_with_blades(victim, VEHICLE_BLADE_MPH + 2), "The blades did not rake a vehicle alongside")
+	var/cut = 0
+	for(var/datum/vehicle_part/wheel/wheel in victim.parts)
+		var/side = victim.get_wheel_side(wheel)
+		if(side == -1)
+			TEST_ASSERT(wheel.leak > 0 && !wheel.is_flat(), "A tyre on the side that met the blades was not cut")
+			cut++
+		else
+			TEST_ASSERT(wheel.leak <= 0 && wheel.pressure >= 1, "A tyre on the far side was cut")
+	TEST_ASSERT_EQUAL(cut, 2, "The blades did not reach both tyres on that side")
+	TEST_ASSERT(victim.obj_integrity < victim_hp, "The blades did no damage to the bodywork")
+	TEST_ASSERT(blades.integrity < blade_hp, "Raking did not wear the blades")
+
+	var/obj/vehicle/sealed/modular/unit_test/second = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x - 1, here.y, here.z))
+	second.setDir(NORTH)
+	TEST_ASSERT(car.rake_with_blades(second, VEHICLE_BLADE_BURST_MPH + 5), "The blades did not rake a vehicle on the other side")
+	var/burst = 0
+	for(var/datum/vehicle_part/wheel/wheel in second.parts)
+		if(second.get_wheel_side(wheel) == 1 && wheel.is_flat())
+			burst++
+	TEST_ASSERT_EQUAL(burst, 2, "A fast rake did not burst the tyres on the near side")
+
+	// Through an actual collision, whichever of the two drove into the other
+	var/obj/vehicle/sealed/modular/unit_test/rammed = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x + 1, here.y, here.z))
+	rammed.setDir(NORTH)
+	rammed.speed_frac = 0
+	set_car_speed(car, 2)
+	car.next_collision_time = 0
+	rammed.next_collision_time = 0
+	TEST_ASSERT(car.collide_with_vehicle(rammed), "The collision was not dealt with")
+	var/cut_in_crash = FALSE
+	for(var/datum/vehicle_part/wheel/wheel in rammed.parts)
+		cut_in_crash ||= wheel.is_flat() || wheel.leak > 0
+	TEST_ASSERT(cut_in_crash, "A collision alongside did not let the blades at the tyres")
+
+	blades.take_damage(blades.max_integrity)
+	TEST_ASSERT(!car.rake_with_blades(victim, 40), "Wrecked blades still raked")
+	TEST_ASSERT_EQUAL(car.get_runover_multiplier(), 1, "Wrecked blades still added to a run down")
+	qdel(blades)
+
+/// A set of side blades can be built
+/datum/unit_test/modular_vehicle_side_blades_recipes/Run()
+	var/found = FALSE
+	for(var/recipe_type in subtypesof(/datum/crafting_recipe))
+		var/datum/crafting_recipe/recipe = new recipe_type
+		found ||= recipe.result == /obj/item/vehicle_part/side_blades && length(recipe.reqs)
+		qdel(recipe)
+	TEST_ASSERT(found, "Nobody can craft side blades")
+	var/obj/item/vehicle_part/side_blades/blades_item = allocate(/obj/item/vehicle_part/side_blades)
+	TEST_ASSERT(blades_item.part && blades_item.part.type == /datum/vehicle_part/tool/side_blades, "The blades item did not hold side blades")

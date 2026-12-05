@@ -55,7 +55,7 @@
 		return FALSE
 	next_ram_time = world.time + VEHICLE_RAM_COOLDOWN
 	var/speed_factor = clamp(max(mph, VEHICLE_RUNOVER_MPH) / 20, 0.25, 3)
-	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3) * get_ram_multiplier() * speed_factor
+	var/damage = VEHICLE_RAM_DAMAGE * clamp(total_mass / 200, 0.5, 3) * get_ram_multiplier() * get_runover_multiplier() * speed_factor
 	victim.apply_damage(damage, BRUTE)
 	victim.DefaultCombatKnockdown(mph >= VEHICLE_RUNOVER_THROW_MPH ? 40 : 20)
 	if(damage >= 10)
@@ -118,7 +118,7 @@
 	var/over = mph - VEHICLE_CRASH_MPH
 	var/datum/vehicle_part/seat/seat = get_seat_of(rider)
 	var/belted = seat?.belted
-	var/hurt = over * VEHICLE_CRASH_BODY_DAMAGE * (belted ? VEHICLE_SEATBELT_FACTOR : 1)
+	var/hurt = over * VEHICLE_CRASH_BODY_DAMAGE * (belted ? VEHICLE_SEATBELT_FACTOR : 1) * get_crash_injury_factor()
 	shake_camera(rider, clamp(round(over / 2), 2, 10), clamp(round(over / 8), 1, 4))
 	if(!belted && mph >= VEHICLE_EJECT_MPH)
 		crash_eject(rider, mph, impact_dir, hurt)

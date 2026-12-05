@@ -53,6 +53,33 @@
 	take_damage(amount, BRUTE, "melee", FALSE, impact_dir)
 	body_impact = FALSE
 
+/// How much damage the hull turns aside from every blow of a claw, fist or club: what its own armor gives, and each plate of plating still on it
+/obj/vehicle/sealed/modular/proc/get_melee_deflection()
+	var/datum/armor/hull = armor
+	. = istype(hull) ? hull.damage_threshold : 0
+	for(var/datum/vehicle_part/armor/plating in parts)
+		. += plating.get_deflection()
+
+/// How much damage the plating turns aside from every bullet
+/obj/vehicle/sealed/modular/proc/get_bullet_deflection()
+	. = 0
+	for(var/datum/vehicle_part/armor/plating in parts)
+		. += plating.get_bullet_deflection()
+
+/// Steel bodywork doesn't take a swung or clawed blow like a wall of flesh would: some of it glances off, and what gets
+/// through is less each plate that is still sound. Plating turns a share of every bullet aside too, less so the more armor
+/// piercing it is. A crash is the vehicle's own weight, not a blow, so none of this applies to it.
+/obj/vehicle/sealed/modular/run_obj_armor(damage_amount, damage_type, damage_flag = 0, attack_dir, armour_penetration = 0)
+	. = ..()
+	if(body_impact || . <= 0)
+		return
+	var/penetration = 1 - clamp(armour_penetration, 0, 1)
+	if(damage_flag == "melee")
+		var/blow = . * VEHICLE_MELEE_FACTOR
+		return round(max(blow - get_melee_deflection() * penetration, blow * VEHICLE_MIN_HIT_SHARE), DAMAGE_PRECISION)
+	if(damage_flag == "bullet")
+		return round(max(. - get_bullet_deflection() * penetration, . * VEHICLE_MIN_BULLET_SHARE), DAMAGE_PRECISION)
+
 /// Rubber doesn't give way to a blunt blow, and a crash bends the wheel rather than letting its air out. The wheel is
 /// knocked out of true, which shows as wear and a pull to one side, and the tyre keeps its air.
 /obj/vehicle/sealed/modular/proc/knock_wheel(datum/vehicle_part/wheel/wheel, wear)
@@ -71,7 +98,7 @@
 	if(!can_pierce_tyre(damage_flag))
 		knock_wheel(wheel, damage * VEHICLE_BLUNT_WHEEL_WEAR)
 		return
-	if(!wheel.is_functional() || damage >= wheel.max_integrity * VEHICLE_BLOWOUT_FRACTION)
+	if(!wheel.is_functional() || damage >= wheel.max_integrity * VEHICLE_BLOWOUT_FRACTION * wheel.blowout_resist)
 		wheel.puncture(FALSE)
 		on_tyre_hit(wheel, TRUE)
 	else if(prob(VEHICLE_PUNCTURE_CHANCE))

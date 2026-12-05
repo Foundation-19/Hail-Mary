@@ -117,6 +117,16 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 		overheated = FALSE
 	return get_heat_tier() != before
 
+/// Heats the engine up at once. Returns TRUE when it moved into another tier.
+/datum/vehicle_part/engine/proc/add_heat(amount)
+	if(!runs_hot)
+		return FALSE
+	var/before = get_heat_tier()
+	heat = min(1, heat + amount)
+	if(heat >= 1)
+		overheated = TRUE
+	return get_heat_tier() != before
+
 /// The first fuel this engine burns that the vehicle has any of, or null
 /datum/vehicle_part/engine/proc/get_usable_fuel()
 	if(!vehicle)
@@ -409,16 +419,24 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/patch_life = 0
 	/// Whether the driver has been told this leaking tyre is going soft
 	var/soft_warned = FALSE
+	/// How many times harder a hit has to be to burst this tyre, compared with an ordinary one
+	var/blowout_resist = 1
+	/// Share of the usual air a punctured tyre loses for each tile
+	var/leak_mult = 1
+	/// Share of its grip the tyre keeps with no air in it
+	var/flat_grip = VEHICLE_FLAT_GRIP
+	/// Share of the drag and rim wear of an ordinary flat tyre that this one has when flat
+	var/flat_drag = 1
 
 /// Treads wear smooth, and smooth treads let go of the ground
 /datum/vehicle_part/wheel/proc/get_grip()
 	return grip * get_wear_efficiency()
 
-/// A tyre with the air going out of it grips less and less, down to VEHICLE_FLAT_GRIP when it is empty
+/// A tyre with the air going out of it grips less and less, down to its flat grip when it is empty
 /datum/vehicle_part/wheel/proc/get_pressure_factor()
 	if(pressure >= VEHICLE_FLAT_PRESSURE)
 		return 1
-	return VEHICLE_FLAT_GRIP + (1 - VEHICLE_FLAT_GRIP) * pressure / VEHICLE_FLAT_PRESSURE
+	return flat_grip + (1 - flat_grip) * pressure / VEHICLE_FLAT_PRESSURE
 
 /datum/vehicle_part/wheel/get_wear_efficiency()
 	return ..() * get_pressure_factor()
@@ -434,7 +452,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 /datum/vehicle_part/wheel/proc/get_deflation()
 	if(!is_functional())
 		return 0
-	return 1 - clamp(pressure / VEHICLE_FLAT_PRESSURE, 0, 1)
+	return (1 - clamp(pressure / VEHICLE_FLAT_PRESSURE, 0, 1)) * flat_drag
 
 /datum/vehicle_part/wheel/needs_swap()
 	return ..() || is_flat()
@@ -452,7 +470,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	patch_life = 0
 	soft_warned = FALSE
 	if(slow)
-		leak = max(leak, VEHICLE_LEAK_PER_TILE)
+		leak = max(leak, VEHICLE_LEAK_PER_TILE * leak_mult)
 		return
 	pressure = 0
 	leak = 0
@@ -498,7 +516,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	patch_life--
 	if(patch_life > 0)
 		return FALSE
-	leak = VEHICLE_LEAK_PER_TILE
+	leak = VEHICLE_LEAK_PER_TILE * leak_mult
 	soft_warned = FALSE
 	return TRUE
 
@@ -527,3 +545,14 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	mass = 35
 	max_integrity = 70
 	grip = 0.6
+
+/// A tyre with a stiff reinforced sidewall: it takes a lot to burst, loses air slowly and still rolls when it is flat
+/datum/vehicle_part/wheel/runflat
+	name = "run-flat wheel"
+	desc = "A tyre with a stiff reinforced sidewall. It takes a lot to burst it, it loses air slowly, and it still carries the vehicle when it is flat."
+	mass = 30
+	max_integrity = 70
+	blowout_resist = VEHICLE_RUNFLAT_BLOWOUT
+	leak_mult = VEHICLE_RUNFLAT_LEAK
+	flat_grip = VEHICLE_RUNFLAT_GRIP
+	flat_drag = VEHICLE_RUNFLAT_DRAG

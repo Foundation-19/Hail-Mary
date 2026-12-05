@@ -63,6 +63,13 @@
 	item_icon_state = "sheet-glass"
 	var/open = FALSE
 
+/// Laminated glass that takes a lot more than a pane to shatter
+/datum/vehicle_part/window/armored
+	name = "armored window"
+	desc = "Thick laminated glass in a steel frame. It takes a lot to shatter it."
+	max_integrity = 100
+	mass = 25
+
 /// A smashed window is as open as a rolled down one
 /datum/vehicle_part/window/proc/is_open()
 	return open || !is_functional()

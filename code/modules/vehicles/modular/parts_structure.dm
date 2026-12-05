@@ -10,14 +10,37 @@
 	name = "armor plating"
 	desc = "Plating that takes hits meant for whatever it covers."
 	slot = VPART_SLOT_ARMOR
-	max_integrity = 150
+	max_integrity = 200
 	mass = 60
 	/// How beaten up the plating is, from 0 to 1. Dented plating turns less of what hits it.
 	var/dents = 0
+	/// Share of a blow on this plating the hull behind it is spared
+	var/soak = VEHICLE_ARMOR_SOAK
+	/// Damage this plating turns aside from each blow of a claw, fist or club, and from each bullet
+	var/melee_deflection = VEHICLE_PLATE_DEFLECTION
+	var/bullet_deflection = VEHICLE_PLATE_BULLET_DEFLECTION
+
+/// A thick slab of plating: it takes a lot more to get through, and it weighs for it
+/datum/vehicle_part/armor/heavy
+	name = "heavy armor plating"
+	desc = "Thick welded steel slabs. They turn aside most of what hits them, and they are heavy."
+	max_integrity = 320
+	mass = 110
+	soak = VEHICLE_HEAVY_PLATE_SOAK
+	melee_deflection = VEHICLE_HEAVY_PLATE_DEFLECTION
+	bullet_deflection = VEHICLE_HEAVY_PLATE_BULLET_DEFLECTION
 
 /// How much of a blow on this plating the hull behind it is spared
 /datum/vehicle_part/armor/proc/get_soak()
-	return is_functional() ? VEHICLE_ARMOR_SOAK * (1 - dents) : 0
+	return is_functional() ? soak * (1 - dents) : 0
+
+/// How much damage this plating turns aside from each blow of a claw, fist or club
+/datum/vehicle_part/armor/proc/get_deflection()
+	return is_functional() ? melee_deflection * (1 - dents) : 0
+
+/// How much damage this plating turns aside from each bullet
+/datum/vehicle_part/armor/proc/get_bullet_deflection()
+	return is_functional() ? bullet_deflection * (1 - dents) : 0
 
 /// Beats the plating about as the blow it took did
 /datum/vehicle_part/armor/proc/add_dents(damage)

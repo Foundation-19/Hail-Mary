@@ -111,6 +111,50 @@
 /obj/item/vehicle_part/floodlight
 	part_type = /datum/vehicle_part/tool/floodlight
 
+/// A spare bull bar, for crafting and mapping
+/obj/item/vehicle_part/bull_bar
+	part_type = /datum/vehicle_part/tool/bull_bar
+
+/// A spare roll cage, for crafting and mapping
+/obj/item/vehicle_part/roll_cage
+	part_type = /datum/vehicle_part/tool/roll_cage
+
+/// A spare tail gun, for crafting and mapping
+/obj/item/vehicle_part/tail_gun
+	part_type = /datum/vehicle_part/hardpoint/scattershot/tail
+
+/// A spare set of side blades, for crafting and mapping
+/obj/item/vehicle_part/side_blades
+	part_type = /datum/vehicle_part/tool/side_blades
+
+/// A spare harpoon launcher, for crafting and mapping
+/obj/item/vehicle_part/harpoon
+	part_type = /datum/vehicle_part/tool/harpoon
+
+/// A spare nitrous system, for crafting and mapping
+/obj/item/vehicle_part/nitro
+	part_type = /datum/vehicle_part/tool/nitro
+
+/// A spare hazard rack, for crafting and mapping
+/obj/item/vehicle_part/hazard_rack
+	part_type = /datum/vehicle_part/tool/hazard_rack
+
+/// A spare plate of armor, for crafting and mapping
+/obj/item/vehicle_part/armor_plate
+	part_type = /datum/vehicle_part/armor
+
+/// A spare plate of heavy armor, for crafting and mapping
+/obj/item/vehicle_part/heavy_armor_plate
+	part_type = /datum/vehicle_part/armor/heavy
+
+/// A spare run-flat wheel, for crafting and mapping
+/obj/item/vehicle_part/runflat_wheel
+	part_type = /datum/vehicle_part/wheel/runflat
+
+/// A spare armored window, for crafting and mapping
+/obj/item/vehicle_part/armored_window
+	part_type = /datum/vehicle_part/window/armored
+
 /// A spare set of off-road tires, for crafting and mapping
 /obj/item/vehicle_part/offroad_wheel
 	part_type = /datum/vehicle_part/wheel/offroad

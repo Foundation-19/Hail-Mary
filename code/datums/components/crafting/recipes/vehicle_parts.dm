@@ -387,6 +387,96 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/carpart/bull_bar
+	name = "Modular Bull Bar"
+	result = /obj/item/vehicle_part/bull_bar
+	reqs = list(/obj/item/stack/sheet/metal = 4,
+	/obj/item/stack/rods = 6,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/nitro
+	name = "Modular Nitrous System"
+	result = /obj/item/vehicle_part/nitro
+	reqs = list(/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/rods = 2,
+	/obj/item/stack/crafting/metalparts = 4,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/nitro_canister
+	name = "Nitrous Canister"
+	result = /obj/item/vehicle_nitro_canister
+	reqs = list(/datum/reagent/fuel = 50,
+	/obj/item/stack/sheet/metal = 1,
+	/obj/item/stack/crafting/metalparts = 1)
+	tools = list(TOOL_WORKBENCH)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/roll_cage
+	name = "Modular Roll Cage"
+	result = /obj/item/vehicle_part/roll_cage
+	reqs = list(/obj/item/stack/sheet/metal = 4,
+	/obj/item/stack/rods = 10,
+	/obj/item/stack/crafting/metalparts = 4)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/armor_plate
+	name = "Modular Armor Plating"
+	result = /obj/item/vehicle_part/armor_plate
+	reqs = list(/obj/item/stack/crafting/armor_plate = 4,
+	/obj/item/stack/sheet/metal = 4,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/heavy_armor_plate
+	name = "Modular Heavy Armor Plating"
+	result = /obj/item/vehicle_part/heavy_armor_plate
+	reqs = list(/obj/item/vehicle_part/armor_plate = 1,
+	/obj/item/stack/sheet/plasteel = 4,
+	/obj/item/stack/crafting/armor_plate = 6,
+	/obj/item/stack/crafting/goodparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 90
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/runflat_wheel
+	name = "Modular Run-flat Wheel"
+	result = /obj/item/vehicle_part/runflat_wheel
+	reqs = list(/obj/item/stack/sheet/plastic = 4,
+	/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/crafting/metalparts = 3)
+	tools = list(TOOL_WORKBENCH)
+	time = 70
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/armored_window
+	name = "Modular Armored Window"
+	result = /obj/item/vehicle_part/armored_window
+	reqs = list(/obj/item/stack/sheet/glass = 4,
+	/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 //Core parts
 
 /datum/crafting_recipe/carpart/battery
@@ -431,6 +521,41 @@
 	/obj/item/stack/cable_coil = 10)
 	tools = list(TOOL_WORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
 	time = 100
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/tail_gun
+	name = "Modular Tail Gun"
+	result = /obj/item/vehicle_part/tail_gun
+	reqs = list(/obj/item/stack/sheet/metal = 5,
+	/obj/item/stack/rods = 4,
+	/obj/item/stack/crafting/metalparts = 6,
+	/obj/item/stack/crafting/goodparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/side_blades
+	name = "Modular Side Blades"
+	result = /obj/item/vehicle_part/side_blades
+	reqs = list(/obj/item/stack/sheet/metal = 6,
+	/obj/item/stack/rods = 6,
+	/obj/item/stack/crafting/metalparts = 6)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/harpoon
+	name = "Modular Harpoon Launcher"
+	result = /obj/item/vehicle_part/harpoon
+	reqs = list(/obj/item/stack/sheet/metal = 5,
+	/obj/item/stack/rods = 6,
+	/obj/item/stack/crafting/metalparts = 5,
+	/obj/item/stack/cable_coil = 10)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 80
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
@@ -489,5 +614,38 @@
 	/obj/item/stack/crafting/metalparts = 2)
 	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
 	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEHAZARDS
+
+/datum/crafting_recipe/roadhazard/oil
+	name = "Oil Slick Canister"
+	result = /obj/item/road_hazard/oil
+	reqs = list(/datum/reagent/oil = 100,
+	/obj/item/stack/sheet/metal = 1,
+	/obj/item/stack/crafting/metalparts = 1)
+	tools = list(TOOL_WORKBENCH)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEHAZARDS
+
+/datum/crafting_recipe/roadhazard/mine
+	name = "Road Mine"
+	result = /obj/item/road_hazard/mine
+	reqs = list(/obj/item/stack/sheet/metal = 2,
+	/obj/item/stack/ore/blackpowder = 4,
+	/obj/item/stack/crafting/metalparts = 2)
+	tools = list(TOOL_WORKBENCH, TOOL_SCREWDRIVER)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEHAZARDS
+
+/datum/crafting_recipe/roadhazard/rack
+	name = "Hazard Rack"
+	result = /obj/item/vehicle_part/hazard_rack
+	reqs = list(/obj/item/stack/sheet/metal = 3,
+	/obj/item/stack/rods = 4,
+	/obj/item/stack/crafting/metalparts = 4)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER)
+	time = 60
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEHAZARDS

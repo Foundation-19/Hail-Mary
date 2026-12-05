@@ -112,6 +112,17 @@
 	var/suspension_warned = FALSE
 	var/next_rim_noise = 0
 	var/next_shake_time = 0
+	/// Whether the nitrous is flowing, when the lines are ready for the next charge, and the timer that shuts it off
+	var/nitro_active = FALSE
+	var/nitro_ready_at = 0
+	var/nitro_timer
+	/// The vehicle this one has hooked and the one that has hooked it, when the harpoon was fired, how long it holds, and the chain between them
+	var/obj/vehicle/sealed/modular/hook_target
+	var/obj/vehicle/sealed/modular/hooked_by
+	var/harpoon_ready_at = 0
+	var/harpoon_expires = 0
+	var/harpoon_timer
+	var/datum/beam/hook_chain
 
 /obj/vehicle/sealed/modular/Initialize(mapload)
 	. = ..()
@@ -166,6 +177,11 @@
 	if(coast_timer)
 		deltimer(coast_timer)
 		coast_timer = null
+	if(nitro_timer)
+		deltimer(nitro_timer)
+		nitro_timer = null
+	release_harpoon(TRUE)
+	hooked_by?.release_harpoon()
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
 	pushers = null
@@ -206,7 +222,7 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/locks, VEHICLE_CONTROL_DRIVE)
 	if(starting_parts_include(/datum/vehicle_part/window))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/windows, VEHICLE_CONTROL_DRIVE)
-	if(starting_parts_include(/datum/vehicle_part/cargo))
+	if(starting_parts_include(/datum/vehicle_part/cargo) || starting_parts_include(/datum/vehicle_part/tool/hazard_rack))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hazard, VEHICLE_CONTROL_DRIVE)
 	if(starting_parts_include(/datum/vehicle_part/hitch))
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/hitch, VEHICLE_CONTROL_DRIVE)
@@ -441,6 +457,12 @@
 	delay *= 1 + average_wheel_wear * VEHICLE_WEAR_ROLLING_DRAG
 	// Flat ones roll harder still
 	delay *= 1 + average_deflation * VEHICLE_FLAT_DRAG
+	if(nitro_active)
+		delay /= VEHICLE_NITRO_SPEED
+	if(hooked_by)
+		delay *= VEHICLE_HARPOON_DRAG
+	if(hook_target)
+		delay *= VEHICLE_HARPOON_PULL_DRAG
 	return clamp(delay, VEHICLE_MIN_MOVEDELAY, VEHICLE_MAX_MOVEDELAY)
 
 /obj/vehicle/sealed/modular/proc/get_functional_engines()
@@ -528,6 +550,10 @@
 		bolt_on(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	if(try_load_hardpoint(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	if(try_load_rack(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	if(try_load_nitro(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/fuel_nozzle))
 		var/obj/item/fuel_nozzle/nozzle = I
@@ -667,10 +693,16 @@
 	if(target == src || target == user || (target in src))
 		return FALSE
 	var/fired = FALSE
+	var/out_of_arc = FALSE
 	for(var/datum/vehicle_part/hardpoint/weapon in parts)
 		if(weapon.auto_fire)
 			continue
+		if(!weapon.can_reach(target))
+			out_of_arc = TRUE
+			continue
 		fired = weapon.fire(user, target, params) || fired
+	if(out_of_arc && !fired)
+		to_chat(user, span_warning("Nothing you have can swing round to aim there."))
 	return TRUE
 
 //Wreckage
@@ -1428,8 +1460,9 @@
 		target = get_exposed_wheel(attack_dir)
 	target ||= get_exposed_part(attack_dir)
 	if(target)
-		target.take_damage(amount)
-		on_part_hit(target, amount, damage_type, damage_flag)
+		var/absorbed = body_impact ? amount * VEHICLE_CRASH_PART_SHARE : amount
+		target.take_damage(absorbed)
+		on_part_hit(target, absorbed, damage_type, damage_flag)
 	return target
 
 /obj/vehicle/sealed/modular/take_damage(damage_amount, damage_type = BRUTE, damage_flag = 0, sound_effect = 1, attack_dir, armour_penetration = 0, atom/attacked_by)

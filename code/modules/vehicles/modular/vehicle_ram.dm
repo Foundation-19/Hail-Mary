@@ -62,6 +62,14 @@
 	var/spin = can_spin_out(other, closing)
 	var/shove = can_shove(other, closing)
 	var/direction = last_travel_dir || dir
+	// Blades on either vehicle's flank rake the other one, whoever drove into whom
+	if(!QDELETED(other))
+		rake_with_blades(other, closing)
+	if(!QDELETED(other) && !QDELETED(src))
+		other.rake_with_blades(src, closing)
+	if(QDELETED(other) || QDELETED(src))
+		collision_handled = TRUE
+		return TRUE
 	other.crash_impact(theirs, get_dir(other, src))
 	if(!QDELETED(other))
 		if(other.get_speed_fraction() > 0)

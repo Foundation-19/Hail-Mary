@@ -25,10 +25,23 @@
 	var/starting_ammo_fraction = 1
 	/// Picks its own targets instead of firing when a gunner clicks
 	var/auto_fire = FALSE
+	/// Where the weapon points, in degrees clockwise from the nose (180 is straight back), and the width of the cone it can swing across
+	var/aim_offset = 0
+	var/aim_arc = 360
+	/// Whether the driver fires it from the seat, straight along its aim, with a button
+	var/driver_fired = FALSE
 
 /datum/vehicle_part/hardpoint/New(x = 0, y = 0)
 	. = ..()
 	ammo = round(max_ammo * starting_ammo_fraction)
+
+/// Whether the target is inside the cone the weapon can swing across
+/datum/vehicle_part/hardpoint/proc/can_reach(atom/target)
+	if(aim_arc >= 360 || !vehicle || !target)
+		return TRUE
+	if(get_turf(vehicle) == get_turf(target))
+		return FALSE
+	return abs(vehicle.get_heading_error(Get_Angle(vehicle, target), vehicle.get_nose_angle() + aim_offset)) <= aim_arc * 0.5
 
 /datum/vehicle_part/hardpoint/proc/can_fire()
 	return is_functional() && vehicle && world.time >= next_fire_time
@@ -39,7 +52,7 @@
 		return FALSE
 	var/turf/start = get_turf(vehicle)
 	var/turf/destination = get_turf(target)
-	if(!start || !destination || start == destination)
+	if(!start || !destination || start == destination || !can_reach(target))
 		return FALSE
 	next_fire_time = world.time + cooldown
 	if(ammo <= 0)
@@ -115,6 +128,21 @@
 	max_ammo = 40
 	ammo_caliber = CALIBER_SHOTGUN
 	rounds_per_casing = 2
+
+/// A shotgun bolted to the back, aimed behind the vehicle, that the driver fires from the seat at whoever is on their tail
+/datum/vehicle_part/hardpoint/scattershot/tail
+	name = "tail gun"
+	desc = "A shotgun cannon bolted to the back and aimed behind the vehicle. The driver fires it with a button, and a gunner can swing it across the rear."
+	mass = 35
+	max_ammo = 24
+	aim_offset = 180
+	aim_arc = 140
+	driver_fired = TRUE
+	variance = 18
+
+/datum/vehicle_part/hardpoint/scattershot/tail/on_install(obj/vehicle/sealed/modular/V)
+	. = ..()
+	V.ensure_tail_action()
 
 /// The belt-fed machine gun fitted to the armed pickup and the combat vertibirds. One round is a three-shot burst.
 /datum/vehicle_part/hardpoint/lmg
@@ -320,3 +348,37 @@
 	variance = 0
 	cooldown = 10
 	max_ammo = 40
+
+//Tail guns
+
+/// Makes sure the driver has the button for the tail gun, for a vehicle that was fitted with one later
+/obj/vehicle/sealed/modular/proc/ensure_tail_action()
+	var/list/granted = autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"]
+	if(!(/datum/action/vehicle/sealed/modular/tail_gun in granted))
+		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/tail_gun, VEHICLE_CONTROL_DRIVE)
+
+/// Fires every working weapon that points at the road behind, straight back along the vehicle. Returns TRUE if one fired.
+/obj/vehicle/sealed/modular/proc/fire_tail_guns(mob/user)
+	var/turf/aim = get_ranged_target_turf(src, angle2dir(SIMPLIFY_DEGREES(get_nose_angle() + 180)), VEHICLE_TAIL_GUN_RANGE)
+	var/fired = FALSE
+	var/found = FALSE
+	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		if(!weapon.driver_fired)
+			continue
+		found = TRUE
+		fired = weapon.fire(user, aim, null) || fired
+	if(!found)
+		to_chat(user, span_warning("[src] has no tail gun."))
+	return fired
+
+/datum/action/vehicle/sealed/modular/tail_gun
+	name = "Fire Tail Gun"
+	desc = "Fire the guns that point out of the back, at whoever is on your tail."
+	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
+	button_icon_state = "mech_cycle_equip_on"
+
+/datum/action/vehicle/sealed/modular/tail_gun/Trigger()
+	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
+		return
+	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
+	modular_vehicle.fire_tail_guns(owner)

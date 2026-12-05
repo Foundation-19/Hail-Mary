@@ -47,8 +47,9 @@
 #define VEHICLE_SHOVE_MASS_RATIO 1.5 //how much heavier than the other a vehicle must be to shove it aside and carry on
 #define VEHICLE_SHOVE_MPH 15 //closing speed from which a heavy vehicle shoves a lighter one aside
 #define VEHICLE_SHOVE_DRAG 0.6 //share of its speed a vehicle keeps after shoving another aside
-#define VEHICLE_CRASH_MPH 12 //speed below which hitting something is a thud and no more, so a crawl into a wall is harmless
-#define VEHICLE_CRASH_DAMAGE 1.2 //damage to the vehicle per mph over that
+#define VEHICLE_CRASH_MPH 15 //speed below which hitting something is a thud and no more, so a crawl into a wall is harmless
+#define VEHICLE_CRASH_DAMAGE 0.8 //damage to the hull per mph over that
+#define VEHICLE_CRASH_PART_SHARE 0.5 //share of a crash's damage that reaches the part on the side that took it: the bodywork crumples before the engine behind it does
 #define VEHICLE_CRASH_BODY_DAMAGE 1 //damage to each person aboard per mph over that, before a seatbelt
 #define VEHICLE_CRASH_HEAVY_MPH 20 //speed from which a crash throws sparks and rattles everybody
 #define VEHICLE_EJECT_MPH 25 //speed from which a crash throws out anybody not belted in
@@ -255,7 +256,7 @@
 #define VEHICLE_SHARD_DAMAGE 6 //brute damage to whoever sits behind a window that shatters
 
 //Fuel, fire and heat
-#define VEHICLE_LEAK_CHANCE 40 //percent chance a hit on a fuel tank that still holds fuel splits it
+#define VEHICLE_LEAK_CHANCE 30 //percent chance a hit on a fuel tank that still holds fuel splits it
 #define VEHICLE_FUEL_LEAK_RATE 1.5 //fuel per second a split tank loses
 #define VEHICLE_IGNITE_CHANCE 8 //percent chance a hit on a leaking tank sets it alight. Burns and lasers triple it
 #define VEHICLE_FIRE_DURATION 25 //seconds a fire on a vehicle burns for
@@ -283,9 +284,60 @@
 #define VEHICLE_SUSPENSION_NOTICE 0.25 //suspension wear from which it is mentioned
 
 //Armor: plating that has taken a beating turns less of the next blows
-#define VEHICLE_ARMOR_SOAK 0.25 //share of the damage hitting plating the hull is spared, when the plating is undented
+#define VEHICLE_ARMOR_SOAK 0.35 //share of the damage hitting plating the hull is spared, when the plating is undented
+#define VEHICLE_PLATE_DEFLECTION 3 //damage each undented plate turns aside from every blow of claws, fists and clubs, on top of what the hull's own armor does
+#define VEHICLE_PLATE_BULLET_DEFLECTION 5 //damage each undented plate turns aside from every bullet, before armor penetration
+#define VEHICLE_HEAVY_PLATE_DEFLECTION 5 //the same for a blow of claws, fists and clubs, on heavy plating
+#define VEHICLE_HEAVY_PLATE_BULLET_DEFLECTION 9 //and for a bullet
+#define VEHICLE_HEAVY_PLATE_SOAK 0.5 //share of the damage hitting heavy plating the hull is spared
+#define VEHICLE_MELEE_FACTOR 0.6 //share of a swung or clawed blow that gets through steel bodywork, after armor
+#define VEHICLE_MIN_HIT_SHARE 0.2 //share of a blow that always gets through however much it is deflected, so nothing is immune
+#define VEHICLE_MIN_BULLET_SHARE 0.25 //the same for a bullet
+#define VEHICLE_RUNFLAT_BLOWOUT 2.5 //how many times harder a hit has to be to burst a run-flat tyre
+#define VEHICLE_RUNFLAT_LEAK 0.25 //share of the usual air a punctured run-flat tyre loses
+#define VEHICLE_RUNFLAT_GRIP 0.7 //share of its grip a run-flat tyre with no air in it keeps
+#define VEHICLE_RUNFLAT_DRAG 0.4 //share of the drag of a flat tyre that a flat run-flat one has
+#define VEHICLE_CAGE_CRASH_FACTOR 0.55 //share of a crash's injury a roll cage lets through to the people inside
 #define VEHICLE_ARMOR_DENT_RATE 2 //dents gained for each point of plating integrity a hit takes, per point of plating integrity
 #define VEHICLE_ARMOR_NOTICE 0.2 //dents from which plating is described as dented
+
+//Oil slicks, mines and the rack that drops them
+#define VEHICLE_OIL_MIN_MPH 8 //slower than this a vehicle crosses an oil slick without trouble
+#define VEHICLE_OIL_SPIN_MPH 30 //from this speed an oil slick spins the vehicle out
+#define VEHICLE_OIL_JOLT 18 //degrees the wheel is thrown by an oil slick below that speed
+#define VEHICLE_OIL_LIFETIME 3000 //deciseconds before a slick of oil dries up
+#define VEHICLE_MINE_DAMAGE 70 //damage a mine does to the vehicle's hull, on top of its tyres
+#define VEHICLE_MINE_WHEELS 2 //tyres a mine bursts
+#define VEHICLE_MINE_MOB_DAMAGE 45 //damage a mine does to somebody on foot
+#define VEHICLE_RACK_CAPACITY 6 //road hazards a hazard rack holds
+
+//Nitrous boost
+#define VEHICLE_NITRO_SPEED 1.4 //how much higher the top speed is while the nitrous is flowing
+#define VEHICLE_NITRO_DURATION 50 //deciseconds a charge of nitrous lasts
+#define VEHICLE_NITRO_COOLDOWN 200 //deciseconds before the lines are ready for the next charge
+#define VEHICLE_NITRO_HEAT 0.3 //heat a charge of nitrous adds to every engine at once
+#define VEHICLE_NITRO_FUEL_BURN 10 //seconds of idling an engine burns in fuel when a charge goes in
+#define VEHICLE_NITRO_WEAR 2 //wear a charge puts on every engine
+#define VEHICLE_NITRO_CAPACITY 3 //charges a nitrous tank holds
+
+//Tail gun and harpoon
+#define VEHICLE_TAIL_GUN_RANGE 8 //tiles behind the vehicle a tail gun shoots toward
+#define VEHICLE_HARPOON_RANGE 6 //tiles a harpoon reaches
+#define VEHICLE_HARPOON_ARC 100 //degrees across the nose a harpoon can find a target in
+#define VEHICLE_HARPOON_SNAP_EXTRA 3 //tiles past its range the chain stretches before it snaps
+#define VEHICLE_HARPOON_HOLD 80 //deciseconds the harpoon stays hooked
+#define VEHICLE_HARPOON_COOLDOWN 200 //deciseconds before a harpoon can be fired again
+#define VEHICLE_HARPOON_DRAG 1.5 //how much slower a hooked vehicle's delay gets
+#define VEHICLE_HARPOON_PULL_DRAG 1.15 //how much slower the vehicle holding the chain gets
+#define VEHICLE_HARPOON_DAMAGE 15 //damage the harpoon does where it lands
+
+//Side blades
+#define VEHICLE_BLADE_MPH 8 //closing speed from which a blade scrapes a tyre
+#define VEHICLE_BLADE_BURST_MPH 30 //closing speed from which the blades burst a tyre rather than letting it leak
+#define VEHICLE_BLADE_WHEELS 2 //most tyres the blades of one vehicle can get at in one collision
+#define VEHICLE_BLADE_DAMAGE 20 //damage the blades do to the bodywork they rake
+#define VEHICLE_BLADE_WEAR 6 //damage a blade takes from raking a vehicle
+#define VEHICLE_BLADE_RUNOVER 1.4 //how much more the blades do to somebody the vehicle hits
 
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
