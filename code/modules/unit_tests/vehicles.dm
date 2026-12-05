@@ -3807,8 +3807,11 @@
 		qdel(shot)
 
 /// A harpoon hooks the nearest vehicle ahead, drags both of them, and comes loose, snaps or breaks off
-/// The harpoon's damage can puncture a tyre, which would drag the victim for a reason that has nothing to do with the chain
+/// The harpoon's damage can puncture a tyre or wreck any part, which would drag the victim for a reason that has nothing to do with the chain
 /datum/unit_test/modular_vehicle_harpoon/proc/mend_tyres(obj/vehicle/sealed/modular/target)
+	for(var/datum/vehicle_part/part in target.parts)
+		part.integrity = part.max_integrity
+		part.wear = 0
 	for(var/datum/vehicle_part/wheel/wheel in target.parts)
 		wheel.pressure = 1
 		wheel.leak = 0
@@ -4096,3 +4099,83 @@
 	heavy.recalculate_stats()
 	TEST_ASSERT_EQUAL(heavy.get_load_strain(), 1, "The strain stayed once the load was within the rating")
 	TEST_ASSERT(!heavy.load_warned, "The overload warning did not reset")
+
+/// The gearbox keys act on the vehicle for its driver only, and saves made before they existed are given them
+/datum/unit_test/modular_vehicle_gear_keybinds/Run()
+	var/turf/here = run_loc_bottom_left
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, here)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(rider), "The test crew could not board")
+	TEST_ASSERT(car.start_engine(driver), "The engine did not start")
+
+	var/list/names = list("vehicle_shift_up", "vehicle_shift_down", "vehicle_park", "vehicle_reverse", "vehicle_neutral", "vehicle_drive", "vehicle_toggle_manual")
+	for(var/name in names)
+		var/datum/keybinding/vehicle/gearbox/kb = GLOB.keybindings_by_name[name]
+		TEST_ASSERT(istype(kb) && kb.category == CATEGORY_VEHICLE, "The [name] keybind is missing or in the wrong category")
+		TEST_ASSERT(kb.get_car(driver) == car, "The [name] keybind did not find the driver's vehicle")
+		TEST_ASSERT(!kb.get_car(rider) && !kb.get_car(bystander), "The [name] keybind worked for somebody who isn't driving")
+
+	var/datum/keybinding/vehicle/gearbox/shift_up = GLOB.keybindings_by_name["vehicle_shift_up"]
+	var/datum/keybinding/vehicle/gearbox/shift_down = GLOB.keybindings_by_name["vehicle_shift_down"]
+	var/datum/keybinding/vehicle/gearbox/select/park = GLOB.keybindings_by_name["vehicle_park"]
+	var/datum/keybinding/vehicle/gearbox/select/reverse = GLOB.keybindings_by_name["vehicle_reverse"]
+	var/datum/keybinding/vehicle/gearbox/select/neutral = GLOB.keybindings_by_name["vehicle_neutral"]
+	var/datum/keybinding/vehicle/gearbox/select/drive = GLOB.keybindings_by_name["vehicle_drive"]
+	var/datum/keybinding/vehicle/gearbox/manual = GLOB.keybindings_by_name["vehicle_toggle_manual"]
+
+	shift_up.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "Shift Up did not move the lever from Park to Reverse")
+	shift_up.use_on(car, driver)
+	shift_up.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "Shift Up did not walk the lever up to Drive")
+	shift_down.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_NEUTRAL, "Shift Down did not move the lever from Drive to Neutral")
+	reverse.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "The Reverse key did not go straight to Reverse")
+	drive.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "The Drive key did not go straight to Drive")
+	neutral.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_NEUTRAL, "The Neutral key did not go straight to Neutral")
+	park.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_PARK, "The Park key did not go straight to Park")
+
+	// The lever still refuses what the gearbox would refuse
+	drive.use_on(car, driver)
+	car.speed_frac = 0.8
+	car.last_drive_time = world.time
+	car.last_drive_delay = 0
+	park.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "The Park key put a rolling vehicle in Park")
+	car.speed_frac = 0
+
+	manual.use_on(car, driver)
+	TEST_ASSERT(car.manual_mode, "The manual key did not switch the gearbox to manual")
+	shift_up.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.manual_gear, 2, "Shift Up on a manual box did not pick the next gear")
+	manual.use_on(car, driver)
+	TEST_ASSERT(!car.manual_mode, "The manual key did not switch the gearbox back to automatic")
+
+	// A vehicle with no gearbox says so rather than doing nothing
+	car.has_transmission = FALSE
+	var/gear_before = car.gear
+	shift_up.use_on(car, driver)
+	TEST_ASSERT_EQUAL(car.gear, gear_before, "A vehicle with no gearbox changed gear")
+	car.has_transmission = TRUE
+
+	// Saves from before the keys existed are given them, and a bind that was cleared or moved is left alone
+	var/datum/preferences/old_save = new
+	old_save.hotkeys = TRUE
+	old_save.modless_key_bindings = list()
+	old_save.key_bindings = list("W" = list("North"), "Unbound" = list("vehicle_shift_down"), "ShiftU" = list("vehicle_shift_up"))
+	old_save.add_missing_keybindings()
+	TEST_ASSERT("vehicle_park" in old_save.key_bindings["P"], "An old save was not given the Park key")
+	TEST_ASSERT("vehicle_toggle_manual" in old_save.key_bindings["I"], "An old save was not given the manual key")
+	TEST_ASSERT("vehicle_reverse" in old_save.key_bindings["Unbound"], "An old save was not given the unbound Reverse key")
+	TEST_ASSERT(!("vehicle_shift_down" in old_save.key_bindings["J"]), "A cleared keybind came back")
+	TEST_ASSERT(!("vehicle_shift_up" in old_save.key_bindings["U"]), "A moved keybind came back at its default")
+	old_save.add_missing_keybindings()
+	TEST_ASSERT_EQUAL(length(old_save.key_bindings["P"]), 1, "Adding the missing keys twice doubled them up")
+	qdel(old_save)

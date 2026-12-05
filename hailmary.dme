@@ -2528,6 +2528,7 @@
 #include "code\modules\keybindings\keybind\movement.dm"
 #include "code\modules\keybindings\keybind\robot.dm"
 #include "code\modules\keybindings\keybind\targeting.dm"
+#include "code\modules\keybindings\keybind\vehicle.dm"
 #include "code\modules\language\f13languages.dm"
 #include "code\modules\language\language.dm"
 #include "code\modules\language\language_holder.dm"
