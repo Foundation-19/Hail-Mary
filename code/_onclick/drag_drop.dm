@@ -38,6 +38,9 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 
 
 /client/MouseDown(object, location, control, params)
+	if(istype(object, /obj/screen/movable))
+		var/obj/screen/movable/pressed = object
+		pressed.drag_origin = params2list(params)?["screen-loc"]
 	if (mouse_down_icon)
 		mouse_pointer_icon = mouse_down_icon
 	var/delay = mob.CanMobAutoclick(object, location, params)

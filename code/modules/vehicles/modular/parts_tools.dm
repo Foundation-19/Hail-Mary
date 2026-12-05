@@ -262,8 +262,10 @@
 /datum/action/vehicle/sealed/modular/nitro
 	name = "Nitrous Boost"
 	desc = "Open the nitrous for a few seconds of extra top speed. It burns fuel, heats the engine and wears it."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_overload_off"
+	button_icon_state = "nitro"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 6
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/nitro/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -419,8 +421,10 @@
 /datum/action/vehicle/sealed/modular/harpoon
 	name = "Fire Harpoon"
 	desc = "Hook the closest vehicle ahead with a barbed harpoon. Both vehicles drag while the chain holds."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_thrusters_on"
+	button_icon_state = "harpoon"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 3
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/harpoon/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -639,7 +643,10 @@
 /datum/action/vehicle/sealed/modular/hitch
 	name = "Hitch / Unhitch"
 	desc = "Hitch the vehicle next to you behind this one, or let go of the one it is hauling."
-	button_icon_state = "car_rtd"
+	button_icon_state = "hitch"
+	drawer_type = /datum/action/drawer/vehicle/cabin
+	control_order = 5
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/hitch/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

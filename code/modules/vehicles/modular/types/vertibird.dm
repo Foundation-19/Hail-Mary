@@ -35,6 +35,7 @@
 	fuel_per_move = 0.05
 	engine_sound = 'sound/f13ambience/ambigen_15.ogg'
 	engine_sound_length = 70
+	uses_fluids = FALSE
 	fuel_types = list(/datum/reagent/fuel, /datum/reagent/consumable/ethanol, /datum/reagent/oil)
 
 /// A vertibird is a 2x3 airframe: pilot and gunner or passenger seat up front, the rotors and fuel in the back

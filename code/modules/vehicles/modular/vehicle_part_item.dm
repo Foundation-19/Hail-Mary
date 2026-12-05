@@ -28,24 +28,23 @@
 
 /obj/item/vehicle_part/examine(mob/user)
 	. = ..()
-	if(part)
-		. += span_notice("[part.get_condition_text()].")
-		if(part.integrity < part.max_integrity)
-			. += span_notice("It could be repaired with a <b>welding tool</b>.")
-		if(part.wear > 0)
-			. += span_notice("It could be tuned up with a <b>screwdriver</b>.")
-		var/datum/vehicle_part/wheel/tyre = part
-		if(istype(tyre) && tyre.needs_plug())
-			. += span_notice("The tyre could be plugged and pumped up with a strip of <b>sticky tape</b>.")
+	if(!part)
+		return
+	. += span_notice("[part.get_condition_text()].")
+	for(var/list/job in part.get_service_jobs())
+		if(job["kind"] == "replace")
+			. += span_warning("[job["detail"]]")
+			continue
+		var/needs = vehicle_materials_text(job["materials"])
+		. += span_notice("[job["title"]]: <b>[vehicle_tool_name(job["tool"])]</b>[needs ? " and [needs]" : ""].")
+	var/datum/vehicle_part/wheel/tyre = part
+	if(istype(tyre) && tyre.needs_plug())
+		. += span_notice("With the wheel off, the tyre could be plugged and pumped up for good with a strip of <b>sticky tape</b>.")
 
 /obj/item/vehicle_part/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/sticky_tape) && istype(part, /datum/vehicle_part/wheel) && plug_with(I, user))
 		return STOP_ATTACK_PROC_CHAIN
-	if(part && I.tool_behaviour == TOOL_WELDER && user.a_intent != INTENT_HARM)
-		repair_with(I, user)
-		return STOP_ATTACK_PROC_CHAIN
-	if(part && I.tool_behaviour == TOOL_SCREWDRIVER && user.a_intent != INTENT_HARM)
-		service_with(I, user)
+	if(part && user.a_intent != INTENT_HARM && bench_job_with(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	return ..()
 
@@ -61,27 +60,54 @@
 		to_chat(user, span_notice("You plug the puncture and pump the tyre up hard. It will hold."))
 	return TRUE
 
-/obj/item/vehicle_part/proc/service_with(obj/item/screwdriver, mob/user)
-	if(part.wear <= 0)
-		to_chat(user, span_notice("[src] isn't worn."))
-		return
-	user.visible_message(span_notice("[user] starts servicing [src]."), span_notice("You start servicing [src]."))
-	if(!screwdriver.use_tool(src, user, 30, volume = 50) || !part)
-		return
-	part.service(VEHICLE_SERVICE_AMOUNT)
-	to_chat(user, span_notice("You tune up [src], which is now [round(part.get_wear_ratio() * 100)]% worn."))
+/// The job on this loose part that item does, or null
+/obj/item/vehicle_part/proc/find_bench_job(obj/item/I)
+	var/list/best
+	for(var/list/job in part.get_service_jobs())
+		if(!vehicle_item_fits_tool(I, job["tool"]))
+			continue
+		if(!best || job["urgency"] > best["urgency"])
+			best = job
+	return best
 
-/obj/item/vehicle_part/proc/repair_with(obj/item/welder, mob/user)
-	if(part.integrity >= part.max_integrity)
-		to_chat(user, span_notice("[src] doesn't need any repairs."))
-		return
-	if(!welder.tool_start_check(user, 1))
-		return
-	user.visible_message(span_notice("[user] starts welding [src] back into shape."), span_notice("You start welding [src] back into shape."))
-	if(!welder.use_tool(src, user, 30, amount = 1, volume = 50) || !part)
-		return
-	part.repair(VEHICLE_REPAIR_AMOUNT)
-	to_chat(user, span_notice("You weld [src]. [part.get_condition_text()]."))
+/// Works on the part off the vehicle with whatever tool is used on it. Returns TRUE if the tool was for one of its jobs.
+/obj/item/vehicle_part/proc/bench_job_with(obj/item/I, mob/user)
+	var/list/job = find_bench_job(I)
+	if(!job)
+		return FALSE
+	var/reason = part.get_job_blocker(job["kind"]) || vehicle_material_blocker(user, job["materials"])
+	if(reason)
+		to_chat(user, span_warning(reason))
+		return TRUE
+	if(job["tool"] == TOOL_WELDER && !I.tool_start_check(user, 1))
+		return TRUE
+	var/datum/vehicle_part/working = part
+	user.visible_message(span_notice("[user] starts working on [src]."), span_notice("You start work: [job["title"]]."))
+	var/done
+	if(I.tool_behaviour == job["tool"])
+		done = I.use_tool(src, user, job["time"], amount = job["tool"] == TOOL_WELDER ? 1 : 0, volume = 50)
+	else
+		done = do_after(user, job["time"], target = src)
+	if(!done || QDELETED(src) || part != working)
+		return TRUE
+	return finish_bench_job(job["id"], user, I)
+
+/// Finishes a job on the loose part, if it still wants doing. Returns TRUE either way, as the tool was used for it.
+/obj/item/vehicle_part/proc/finish_bench_job(id, mob/user, obj/item/held)
+	var/list/job
+	for(var/list/wanted in part.get_service_jobs())
+		if(wanted["id"] == id)
+			job = wanted
+			break
+	if(!job || part.get_job_blocker(job["kind"]))
+		return TRUE
+	if(!vehicle_take_materials(user, job["materials"]))
+		to_chat(user, span_warning("You are short of spares for that."))
+		return TRUE
+	var/message = part.apply_service_job(job["kind"], user, held)
+	if(message)
+		to_chat(user, span_notice(message))
+	return TRUE
 
 /// A spare seat, for crafting and mapping
 /obj/item/vehicle_part/seat

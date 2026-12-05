@@ -25,16 +25,16 @@
 /datum/action/vehicle/sealed/modular/seatbelt
 	name = "Toggle Seatbelt"
 	desc = "Buckle up or unbuckle. A seatbelt keeps you in your seat in a crash, but you can't leave or change seats while it's fastened."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_overload_off"
+	button_icon_state = "seatbelt"
+	drawer_type = /datum/action/drawer/vehicle/cabin
+	control_order = 4
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/seatbelt/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
 		return
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
-	if(modular_vehicle.toggle_seatbelt(owner))
-		button_icon_state = "mech_overload_[modular_vehicle.get_seat_of(owner)?.belted ? "on" : "off"]"
-		UpdateButtonIcon()
+	modular_vehicle.toggle_seatbelt(owner)
 
 //Running people over
 

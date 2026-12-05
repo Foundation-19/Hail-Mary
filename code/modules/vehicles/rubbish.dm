@@ -29,6 +29,99 @@
 	bound_width = 64
 	var/uses_left = 2
 	var/inuse = FALSE
+	/// Whether anything was left in its tank and sump. Junk that never ran on anything has none.
+	var/has_fluids = TRUE
+	/// Whether it had a radiator for old coolant to be left in
+	var/has_radiator = TRUE
+	/// How many tyres it might still have on it
+	var/max_tyres = 2
+	/// Whether there is wiring left to strip out
+	var/has_wiring = TRUE
+	/// Whether what is left in it has been worked out. It is worked out the first time anybody goes looking, so wrecks nobody touches cost nothing.
+	var/salvage_rolled = FALSE
+	/// Reagent path to units still left in it
+	var/list/fluid_stash
+	var/tyres_left = 0
+
+/// Works out what is still in the wreck, the first time anybody goes looking
+/obj/structure/car/proc/roll_salvage()
+	if(salvage_rolled)
+		return
+	salvage_rolled = TRUE
+	if(has_fluids)
+		fluid_stash = vehicle_roll_wreck_fluids(has_radiator)
+	tyres_left = max_tyres ? rand(0, max_tyres) : 0
+
+/obj/structure/car/examine(mob/user)
+	. = ..()
+	if(has_fluids)
+		. += span_notice("Whatever is left in its tank and sump could be drained into a container.")
+	if(max_tyres)
+		. += span_notice("A <b>crowbar</b> might lever off any tyres it still has.")
+	if(has_wiring)
+		. += span_notice("<b>Wirecutters</b> could strip out what is left of its wiring.")
+	if(uses_left > 0)
+		. += span_notice("A <b>welder</b> would cut it up for salvage.")
+
+/obj/structure/car/attackby(obj/item/I, mob/living/user, params)
+	if(has_fluids && user.a_intent != INTENT_HARM && istype(I, /obj/item/reagent_containers) && I.is_refillable())
+		roll_salvage()
+		if(inuse)
+			return STOP_ATTACK_PROC_CHAIN
+		inuse = TRUE
+		vehicle_drain_stash(fluid_stash, I, user, src)
+		inuse = FALSE
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
+
+/obj/structure/car/crowbar_act(mob/living/user, obj/item/I)
+	if(!max_tyres)
+		return FALSE
+	. = TRUE
+	roll_salvage()
+	if(inuse)
+		return
+	if(tyres_left <= 0)
+		to_chat(user, span_warning("There are no tyres left on [src] worth the effort."))
+		return
+	inuse = TRUE
+	user.visible_message(span_notice("[user] starts levering a tyre off [src]."), span_notice("You start levering a tyre off [src]."))
+	if(!I.use_tool(src, user, 6 SECONDS, volume = 50))
+		inuse = FALSE
+		return
+	inuse = FALSE
+	if(tyres_left <= 0)
+		return
+	tyres_left--
+	var/turf/drop = get_turf(user)
+	if(prob(35))
+		new /obj/item/mecha_parts/part/car_tire(drop)
+		to_chat(user, span_notice("The tyre comes off with tread still on it. Somebody's car will be glad of it."))
+	else
+		new /obj/item/scrap_tyre(drop)
+		to_chat(user, span_notice("The tyre comes off cracked and bald. It might retread."))
+
+/obj/structure/car/wirecutter_act(mob/living/user, obj/item/I)
+	. = TRUE
+	if(inuse)
+		return
+	if(!has_wiring)
+		to_chat(user, span_warning("The wiring has already been stripped out of [src]."))
+		return
+	inuse = TRUE
+	user.visible_message(span_notice("[user] starts stripping the wiring out of [src]."), span_notice("You start stripping the wiring out of [src]."))
+	if(!I.use_tool(src, user, 5 SECONDS, volume = 50))
+		inuse = FALSE
+		return
+	inuse = FALSE
+	if(!has_wiring)
+		return
+	has_wiring = FALSE
+	var/turf/drop = get_turf(user)
+	new /obj/item/stack/cable_coil(drop, rand(5, 10))
+	if(prob(40))
+		new /obj/item/stack/crafting/electronicparts(drop, 1)
+	to_chat(user, span_notice("You pull out a tangle of old wiring."))
 
 
 
@@ -181,6 +274,8 @@
 	bound_height = 32
 	bound_width = 32
 	layer = ABOVE_MOB_LAYER
+	has_radiator = FALSE
+	max_tyres = 0
 
 /obj/structure/car/motoryclevert/light
 	icon_state = "rust_light_no_wheels"
@@ -198,6 +293,8 @@
 	icon_state = "rust_light_no_wheels"
 	bound_height = 32
 	layer = ABOVE_MOB_LAYER
+	has_radiator = FALSE
+	max_tyres = 0
 
 /obj/structure/car/motoryclehor/light
 	icon_state = "rust_light_no_wheels"
@@ -228,6 +325,9 @@
 	desc = "Old pre-war junk, salvageable for parts with a welder."
 	bound_width = 32
 	bound_height = 32
+	has_fluids = FALSE
+	has_radiator = FALSE
+	max_tyres = 0
 
 /obj/structure/car/junk/pod
 	name = "Empty Protectron Pod"

@@ -1435,8 +1435,9 @@
 /datum/action/vehicle/sealed/modular/shift_up
 	name = "Shift Up"
 	desc = "Move the gear lever up: Park, Reverse, Neutral, Drive, then through the gears on a manual box."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_cycle_equip_on"
+	button_icon_state = "shift_up"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 1
 
 /datum/action/vehicle/sealed/modular/shift_up/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1447,8 +1448,9 @@
 /datum/action/vehicle/sealed/modular/shift_down
 	name = "Shift Down"
 	desc = "Move the gear lever back toward Park."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_cycle_equip_off"
+	button_icon_state = "shift_down"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 2
 
 /datum/action/vehicle/sealed/modular/shift_down/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1459,8 +1461,10 @@
 /datum/action/vehicle/sealed/modular/rev
 	name = "Rev Engine"
 	desc = "Press the accelerator hard on the spot."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_thrusters_on"
+	button_icon_state = "rev"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 5
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/rev/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1471,8 +1475,10 @@
 /datum/action/vehicle/sealed/modular/cruise
 	name = "Cruise Control"
 	desc = "Hold the speed you are doing, or let go of it. With the speed too low to set, resumes the last one."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_overload_off"
+	button_icon_state = "cruise"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 3
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/cruise/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

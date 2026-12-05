@@ -213,16 +213,6 @@
 		return
 	add_suspension_wear(ground.slowdown * mph / 40 * VEHICLE_SUSPENSION_WEAR_PER_TILE * get_load_strain())
 
-/// Tunes the suspension up with a screwdriver
-/obj/vehicle/sealed/modular/proc/service_suspension(obj/item/screwdriver, mob/user)
-	user.visible_message(span_notice("[user] starts servicing [src]'s suspension."), span_notice("You start servicing [src]'s suspension."))
-	if(!screwdriver.use_tool(src, user, 40, volume = 50))
-		return
-	suspension_wear = max(0, suspension_wear - VEHICLE_SERVICE_AMOUNT / VEHICLE_WEAR_MAX)
-	if(suspension_wear < VEHICLE_SUSPENSION_NOTICE)
-		suspension_warned = FALSE
-	to_chat(user, span_notice("You tune up [src]'s suspension, which is now [round(suspension_wear * 100)]% worn."))
-
 /// Everything a tile of travel does to the tyres, brakes and suspension
 /obj/vehicle/sealed/modular/proc/roll_chassis()
 	hit_road_hazards()

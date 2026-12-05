@@ -2,6 +2,45 @@
 	anchored = 1
 	density = 1
 	layer = MOB_LAYER + 1
+	/// What can be drained out of it: "vehicle" for what is left in an old tank and sump, "drums" for old drums, or null for nothing
+	var/fluid_source
+	/// Whether a wrecked vehicle had a radiator for old coolant to be left in
+	var/has_radiator = TRUE
+	/// How many drums are in the pile
+	var/drum_count = 0
+	/// Reagent path to units still left in it. Worked out the first time anybody goes looking, so wrecks nobody touches cost nothing.
+	var/list/fluid_stash
+	var/fluids_rolled = FALSE
+	var/draining = FALSE
+
+/obj/structure/wreck/proc/roll_fluids()
+	if(fluids_rolled)
+		return
+	fluids_rolled = TRUE
+	switch(fluid_source)
+		if("vehicle")
+			fluid_stash = vehicle_roll_wreck_fluids(has_radiator)
+		if("drums")
+			fluid_stash = vehicle_roll_drum_fluids(drum_count)
+
+/obj/structure/wreck/examine(mob/user)
+	. = ..()
+	switch(fluid_source)
+		if("vehicle")
+			. += span_notice("Whatever is left in its tank and sump could be drained into a container.")
+		if("drums")
+			. += span_notice("Some of the drums might still hold something. A container would find out.")
+
+/obj/structure/wreck/attackby(obj/item/I, mob/living/user, params)
+	if(fluid_source && user.a_intent != INTENT_HARM && istype(I, /obj/item/reagent_containers) && I.is_refillable())
+		roll_fluids()
+		if(draining)
+			return STOP_ATTACK_PROC_CHAIN
+		draining = TRUE
+		vehicle_drain_stash(fluid_stash, I, user, src)
+		draining = FALSE
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
 
 /obj/structure/wreck/car
 	name = "wrecked car"
@@ -9,6 +48,7 @@
 	icon = 'icons/obj/vehicles/medium_vehicles.dmi'
 	icon_state = "derelict"
 	bound_width = 64
+	fluid_source = "vehicle"
 	/// The rebuildable wreck this becomes once it has been cut open with a welder. Null for scenery that cannot be rebuilt.
 	var/derelict_type
 
@@ -72,6 +112,7 @@
 	name = "wrecked motorcycle"
 	desc = "An old pre-war motorcycle, rusted and destroyed with age and weathering."
 	icon_state = "rust_light_no_wheels"
+	has_radiator = FALSE
 
 /obj/structure/wreck/bus
 	name = "wrecked bus"
@@ -82,6 +123,7 @@
 
 /obj/structure/wreck/bus/blue
 	icon_state = "blue"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/bus/blue/alt
 	icon = 'icons/obj/vehicles/bus2.dmi'
@@ -90,6 +132,7 @@
 
 /obj/structure/wreck/bus/orange
 	icon_state = "orange"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/bus/orange/alt
 	icon = 'icons/obj/vehicles/bus2.dmi'
@@ -288,6 +331,7 @@
 	bound_height = 64
 	icon = 'icons/obj/vehicles/rustybus.dmi'
 	icon_state = "pulowski"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/truck1
 	name = "wrecked truck"
@@ -296,6 +340,7 @@
 	bound_height = 64
 	icon = 'icons/obj/vehicles/rustybus.dmi'
 	icon_state = "truck1"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/truck2
 	name = "wrecked truck"
@@ -304,6 +349,7 @@
 	bound_height = 64
 	icon = 'icons/obj/vehicles/rustybus.dmi'
 	icon_state = "truck2"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/truck3
 	name = "wrecked truck"
@@ -312,6 +358,7 @@
 	bound_height = 64
 	icon = 'icons/obj/vehicles/rustybus.dmi'
 	icon_state = "truck3"
+	fluid_source = "vehicle"
 
 /obj/structure/wreck/trash/five_tires
 	name = "Tire Pile"
@@ -322,7 +369,7 @@
 	bound_height = 32
 
 /obj/structure/wreck/trash/five_tires/attackby(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_ANALYZER)
+	if(I.tool_behaviour == TOOL_ANALYZER || I.tool_behaviour == TOOL_CROWBAR)
 		I.play_tool_sound(src)
 		user.visible_message("<span class='notice'>[user] is checking the [src] for ones of appropiate pressure...</span>", \
 							"<span class='notice'>You start checking the [src] for ones of appropiate pressure...</span>")
@@ -349,7 +396,7 @@
 	bound_height = 32
 
 /obj/structure/wreck/trash/two_tire/attackby(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_ANALYZER)
+	if(I.tool_behaviour == TOOL_ANALYZER || I.tool_behaviour == TOOL_CROWBAR)
 		I.play_tool_sound(src)
 		user.visible_message("<span class='notice'>[user] is checking the [src] for ones of appropiate pressure...</span>", \
 							"<span class='notice'>You start checking the [src] for ones of appropiate pressure...</span>")
@@ -373,7 +420,7 @@
 	bound_height = 32
 
 /obj/structure/wreck/trash/one_tire/attackby(obj/item/I, mob/living/user, params)
-	if(I.tool_behaviour == TOOL_ANALYZER)
+	if(I.tool_behaviour == TOOL_ANALYZER || I.tool_behaviour == TOOL_CROWBAR)
 		I.play_tool_sound(src)
 		user.visible_message("<span class='notice'>[user] is checking the [src] for pressure...</span>", \
 							"<span class='notice'>You start checking the [src] for pressure...</span>")
@@ -402,6 +449,8 @@
 	desc = "Some metal barrels."
 	icon = 'icons/trash.dmi'
 	icon_state = "four_b"
+	fluid_source = "drums"
+	drum_count = 4
 	bound_width = 32
 	bound_height = 32
 
@@ -410,6 +459,8 @@
 	desc = "Some metal barrels."
 	icon = 'icons/trash.dmi'
 	icon_state = "three_b"
+	fluid_source = "drums"
+	drum_count = 3
 	bound_width = 32
 	bound_height = 32
 
@@ -418,6 +469,8 @@
 	desc = "Some metal barrels."
 	icon = 'icons/trash.dmi'
 	icon_state = "two_b"
+	fluid_source = "drums"
+	drum_count = 2
 	bound_width = 32
 	bound_height = 32
 
@@ -426,6 +479,8 @@
 	desc = "Some metal barrels."
 	icon = 'icons/trash.dmi'
 	icon_state = "one_b"
+	fluid_source = "drums"
+	drum_count = 1
 	bound_width = 32
 	bound_height = 32
 

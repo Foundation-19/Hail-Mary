@@ -22,14 +22,23 @@
 	weather_effects_time = world.time + VEHICLE_WEATHER_CACHE_TIME
 	return weather_effects
 
-/// Grinds the engines down for a stretch of running. Returns TRUE if any of them wore enough to change how the vehicle drives.
+/// Grinds the engines down for a stretch of running and works their oil and coolant. Returns TRUE if any of them wore enough to change how the vehicle drives.
 /obj/vehicle/sealed/modular/proc/wear_down_engines(seconds)
 	var/list/weather = get_weather_effects()
 	var/changed = FALSE
 	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
-		// A battered engine wears faster than a sound one
+		// A battered engine wears faster than a sound one, and old or missing oil grinds it down faster still
 		var/strain = 2 - engine.get_integrity_ratio()
-		changed = engine.add_wear(VEHICLE_ENGINE_WEAR_PER_SECOND * seconds * strain * (1 + weather["wear"])) || changed
+		changed = engine.add_wear(VEHICLE_ENGINE_WEAR_PER_SECOND * seconds * strain * (1 + weather["wear"]) * engine.get_oil_wear_mult()) || changed
+		var/was_dry = engine.dry_running > 0
+		if(engine.run_fluids(seconds))
+			seize_engine(engine, "The [engine.name] runs dry, screams and seizes solid!")
+			changed = TRUE
+		else if(engine.wears_down && engine.wear >= VEHICLE_WEAR_MAX)
+			seize_engine(engine, "The [engine.name] knocks itself to pieces and seizes solid!")
+			changed = TRUE
+		else if(!was_dry && engine.dry_running > 0)
+			tell_occupants(span_userdanger("The oil light flares and the [engine.name] starts knocking. It is out of oil: switch it off!"))
 	return changed
 
 /// Grinds the wheels down for one tile of travel. Rough ground and bad weather wear them faster.
@@ -63,52 +72,3 @@
 		if(notice && !told[notice])
 			told[notice] = TRUE
 			tell_driver(span_warning(notice))
-
-//Servicing
-
-/// The part that needs a service most, or null when everything is in good order
-/obj/vehicle/sealed/modular/proc/get_service_target()
-	var/datum/vehicle_part/worst
-	for(var/datum/vehicle_part/part in parts)
-		if(part.wear > 0 && (!worst || part.wear > worst.wear))
-			worst = part
-	return worst
-
-/**
- * Services a worn part with a screwdriver. A part can be handed over to skip the question; otherwise the player picks
- * one of the worn parts, or the suspension, and a vehicle with only one thing worn needs no question at all.
- */
-/obj/vehicle/sealed/modular/proc/service_with(obj/item/screwdriver, mob/user, datum/vehicle_part/chosen)
-	if(is_occupant(user))
-		to_chat(user, span_warning("You can't work on [src] from the inside."))
-		return
-	if(!chosen && clear_jams_with(screwdriver, user))
-		return
-	if(!chosen)
-		var/list/options = list()
-		for(var/datum/vehicle_part/part in parts)
-			if(part.wear > 0)
-				options["[part.name] at [part.x_offset],[part.y_offset] ([round(part.get_wear_ratio() * 100)]% worn)"] = part
-		if(suspension_wear > 0)
-			options["suspension ([round(suspension_wear * 100)]% worn)"] = "suspension"
-		if(!length(options))
-			to_chat(user, span_notice("Nothing on [src] is worn enough to need servicing."))
-			return
-		var/choice = options[1]
-		if(length(options) > 1)
-			choice = input(user, "What do you want to service?", "Service") as null|anything in options
-		if(!choice || QDELETED(src) || !user.Adjacent(src))
-			return
-		var/selected = options[choice]
-		if(!istype(selected, /datum/vehicle_part))
-			service_suspension(screwdriver, user)
-			return
-		chosen = selected
-	if(!(chosen in parts) || chosen.wear <= 0)
-		return
-	user.visible_message(span_notice("[user] starts servicing [src]'s [chosen.name]."), span_notice("You start servicing [src]'s [chosen.name]."))
-	if(!screwdriver.use_tool(src, user, 40, volume = 50) || !(chosen in parts))
-		return
-	chosen.service(VEHICLE_SERVICE_AMOUNT)
-	recalculate_stats()
-	to_chat(user, span_notice("You tune up [src]'s [chosen.name], which is now [round(chosen.get_wear_ratio() * 100)]% worn."))

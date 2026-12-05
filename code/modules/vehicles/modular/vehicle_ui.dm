@@ -150,6 +150,14 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["seatList"] = seat_list
 	data["inSeat"] = is_occupant(user)
 
+	var/role = "outside"
+	if(is_driver(user))
+		role = "driver"
+	else if(is_occupant(user))
+		role = (occupants[user] & VEHICLE_CONTROL_EQUIPMENT) ? "gunner" : "passenger"
+	data["role"] = role
+
+	var/scanned = has_diagnostics()
 	var/list/part_list = list()
 	var/list/turrets = list()
 	var/list/weapons = list()
@@ -162,9 +170,12 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			"y" = part.y_offset,
 			"integrity" = round(part.integrity),
 			"maxIntegrity" = part.max_integrity,
-			"wear" = round(part.get_wear_ratio() * 100),
+			// Engine wear is only a guess from the sound of it until a scan reads the real figure
+			"wear" = (scanned || !istype(part, /datum/vehicle_part/engine)) ? round(part.get_wear_ratio() * 100) : null,
+			"wearBand" = part.wears_down ? vehicle_wear_band(part.get_wear_ratio()) : null,
 			"worn" = part.wears_down,
 			"broken" = !part.is_functional(),
+			"area" = part.get_service_area(),
 		)
 		if(istype(part, /datum/vehicle_part/battery))
 			var/datum/vehicle_part/battery/battery = part
@@ -231,7 +242,114 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["turrets"] = turrets
 	data["weapons"] = weapons
 	data["hasSpecialAmmo"] = has_special_ammo()
-	data["needsService"] = !!get_service_target()
+
+	// Maintenance: the bonnet, what the dipstick or a scan shows, and the work orders
+	var/fluids_visible = can_check_fluids()
+	data["hasBonnet"] = has_bonnet()
+	data["bonnetOpen"] = bonnet_open
+	data["canWork"] = !is_occupant(user) && user.Adjacent(src)
+	data["diagnostics"] = scanned
+	data["diagnosticsLeft"] = scanned ? round((diagnostic_until - world.time) / 10) : 0
+	var/list/engine_list = list()
+	var/check_engine = FALSE
+	var/hot = FALSE
+	var/oil_light = FALSE
+	var/service_light = FALSE
+	for(var/datum/vehicle_part/engine/engine in parts)
+		if(engine.seized || !engine.is_functional() || (engine.wears_down && engine.get_wear_ratio() >= 0.5))
+			check_engine = TRUE
+		if(engine.get_heat_tier() >= 1)
+			hot = TRUE
+		if(!engine.uses_fluids)
+			continue
+		if(engine.oil_level < VEHICLE_OIL_LOW)
+			oil_light = TRUE
+		if(engine.oil_quality < VEHICLE_OIL_CHANGE_DUE)
+			service_light = TRUE
+		engine_list += list(list(
+			"name" = engine.name,
+			"seized" = engine.seized,
+			"oil" = scanned ? round(engine.oil_level * 100) : null,
+			"oilText" = fluids_visible ? describe_fluid(engine.oil_level) : null,
+			"oilQuality" = scanned ? round(engine.oil_quality * 100) : null,
+			"oilDirty" = fluids_visible && engine.oil_quality < VEHICLE_OIL_CHANGE_DUE,
+			"coolant" = scanned ? round(engine.coolant * 100) : null,
+			"coolantText" = fluids_visible ? describe_fluid(engine.coolant) : null,
+		))
+	data["fluids"] = engine_list
+	data["fluidsVisible"] = fluids_visible
+
+	var/list/fault_list = list()
+	if(scanned)
+		var/list/codes = get_fault_codes()
+		for(var/code in codes)
+			fault_list += list(list("code" = code, "text" = codes[code]))
+	data["faults"] = fault_list
+
+	var/tyre_trouble = count_flat_tyres() > 0
+	for(var/datum/vehicle_part/wheel/wheel in parts)
+		if(wheel.is_functional() && wheel.leak > 0)
+			tyre_trouble = TRUE
+	var/unbelted = FALSE
+	for(var/datum/vehicle_part/seat/seat in parts)
+		if(seat.get_occupant() && !seat.belted)
+			unbelted = TRUE
+	var/battery_capacity = get_battery_capacity()
+	data["lights"] = list(
+		"engine" = check_engine,
+		"temp" = hot,
+		"oil" = oil_light,
+		"service" = service_light,
+		"battery" = uses_electrics && (!battery_capacity || get_battery_charge() / battery_capacity < 0.2),
+		"park" = has_transmission && gear == VGEAR_PARK,
+		"brakeHot" = brake_heat >= VEHICLE_BRAKE_FADE_START,
+		"tyre" = tyre_trouble,
+		"fuel" = fuel_capacity > 0 && fuel_total / fuel_capacity < 0.15,
+		"door" = open_doors > 0,
+		"belt" = unbelted,
+		"fire" = !!blazing,
+		"bonnet" = bonnet_open,
+	)
+
+	var/list/job_list = list()
+	var/waiting = 0
+	for(var/list/job in get_service_jobs())
+		if(job["kind"] != "diagnose")
+			waiting++
+		var/list/needs = list()
+		var/short = job["tool"] && !vehicle_find_tool(user, job["tool"])
+		for(var/list/material in job["materials"])
+			var/have = vehicle_count_material(user, material[1])
+			if(have < material[2])
+				short = TRUE
+			needs += list(list("name" = material[3], "need" = material[2], "have" = have))
+		var/blocker = job_blocker(job, user)
+		job_list += list(list(
+			"id" = job["id"],
+			"kind" = job["kind"],
+			"title" = job["title"],
+			"detail" = job["detail"],
+			"area" = job["area"],
+			"tool" = job["tool"] ? vehicle_tool_label(job["tool"]) : null,
+			"materials" = needs,
+			"seconds" = round(job["time"] / 10),
+			"urgency" = round(job["urgency"], 0.01),
+			"blocker" = blocker,
+			"hint" = short ? vehicle_supply_hint(job) : null,
+		))
+	data["jobs"] = job_list
+	data["needsService"] = waiting > 0
+
+	var/list/removable = list()
+	if(!is_occupant(user))
+		for(var/datum/vehicle_part/part in parts)
+			removable += list(list(
+				"ref" = REF(part),
+				"name" = part.name,
+				"area" = part.get_service_area(),
+				"blocker" = get_unbolt_blocker(user, part),
+			))
+	data["removable"] = removable
 	return data
 
 /obj/vehicle/sealed/modular/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -241,6 +359,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	var/mob/user = usr
 	if(!istype(user))
 		return
+	// Whatever the console just did, the buttons should show it straight away
+	queue_control_refresh()
 	var/inside = is_occupant(user)
 	switch(action)
 		if("engine")
@@ -372,6 +492,20 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 				return
 			dismount_crew(mount, user)
 			return TRUE
+		if("job")
+			if(inside)
+				return
+			INVOKE_ASYNC(src, PROC_REF(perform_job), user, params["id"])
+			return TRUE
+		if("bonnet")
+			toggle_bonnet(user)
+			return TRUE
+		if("unbolt")
+			var/datum/vehicle_part/part = locate(params["ref"]) in parts
+			if(inside || !part)
+				return
+			INVOKE_ASYNC(src, PROC_REF(perform_unbolt), user, part)
+			return TRUE
 
 /// Opens the console from the right-click menu for people standing next to the vehicle
 /obj/vehicle/sealed/modular/verb/inspect_systems()
@@ -383,10 +517,24 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		return
 	ui_interact(user)
 
+/// Pops or shuts the bonnet from the right-click menu
+/obj/vehicle/sealed/modular/verb/toggle_bonnet_verb()
+	set name = "Open/Shut Bonnet"
+	set category = "Object"
+	set src in oview(1)
+	var/mob/living/user = usr
+	if(!istype(user) || user.incapacitated())
+		return
+	if(!has_bonnet())
+		to_chat(user, span_warning("[src] has no bonnet."))
+		return
+	toggle_bonnet(user)
+
 /datum/action/vehicle/sealed/modular/console
 	name = "Vehicle Console"
 	desc = "Read the vehicle's gauges, parts and weapons."
-	button_icon_state = "car_rtd"
+	button_icon_state = "console"
+	control_order = 90
 
 /datum/action/vehicle/sealed/modular/console/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

@@ -1,4 +1,8 @@
 #define ACTION_BUTTON_DEFAULT_BACKGROUND "default"
+/// Pixels between the buttons in an open drawer's column
+#define ACTION_DRAWER_SPACING 34
+/// Where a drawer's arrow and open frame come from
+#define ACTION_DRAWER_ICON 'icons/mob/actions/actions_vehicle_controls.dmi'
 
 /obj/screen/movable/action_button
 	var/datum/action/linked_action
@@ -7,6 +11,8 @@
 
 	var/button_icon_state
 	var/appearance_cache
+	/// What the overlays were last built from, for actions that draw more than one icon on the button
+	var/overlay_key
 
 	var/id
 	var/ordered = TRUE //If the button gets placed into the default bar
@@ -20,14 +26,23 @@
 	else
 		return TRUE
 
-/obj/screen/movable/action_button/MouseDrop(over_object)
+/obj/screen/movable/action_button/MouseDrop(over_object, src_location, over_location, src_control, over_control, params)
 	if(!can_use(usr))
 		return
+	if(is_click_drop(over_object, params))
+		return ..()
+	// A button filed in a drawer is placed by the drawer, so it can't be dragged out or swapped
+	if(linked_action?.is_filed())
+		drag_origin = null
+		return
 	if((istype(over_object, /obj/screen/movable/action_button) && !istype(over_object, /obj/screen/movable/action_button/hide_toggle)))
+		drag_origin = null
 		if(locked)
 			to_chat(usr, span_warning("Action button \"[name]\" is locked, unlock it first."))
 			return
 		var/obj/screen/movable/action_button/B = over_object
+		if(!B.linked_action || B.linked_action.is_filed())
+			return
 		var/list/actions = usr.actions
 		actions.Swap(actions.Find(src.linked_action), actions.Find(B.linked_action))
 		moved = FALSE
@@ -36,7 +51,10 @@
 		B.ordered = TRUE
 		usr.update_action_buttons()
 	else
-		return ..()
+		. = ..()
+		// What is filed in a drawer has to follow it to where it was put
+		if(istype(linked_action, /datum/action/drawer))
+			usr.update_action_buttons()
 
 /obj/screen/movable/action_button/Click(location,control,params)
 	if (!can_use(usr))
@@ -203,9 +221,16 @@
 			if(reload_screen)
 				client.screen += A.button
 	else
+		var/list/drawers
 		for(var/datum/action/A in actions)
-			A.UpdateButtonIcon()
 			var/obj/screen/movable/action_button/B = A.button
+			if(A.is_filed())
+				// Its drawer puts it on the screen below, if the drawer is open
+				B.screen_loc = null
+				if(reload_screen)
+					client.screen += B
+				continue
+			A.UpdateButtonIcon()
 			if(B.ordered)
 				button_number++
 			if(B.moved)
@@ -214,6 +239,11 @@
 				B.screen_loc = hud_used.ButtonNumberToScreenCoords(button_number, supportedcolumns)
 			if(reload_screen)
 				client.screen += B
+			if(istype(A, /datum/action/drawer))
+				LAZYADD(drawers, A)
+
+		for(var/datum/action/drawer/drawer as anything in drawers)
+			drawer.lay_out_members(cview[2])
 
 		if(!button_number)
 			hud_used.hide_actions_toggle.screen_loc = null

@@ -64,6 +64,7 @@
 	charges_battery = FALSE
 	idle_sound = FALSE
 	runs_hot = FALSE
+	uses_fluids = FALSE
 	/// Charge burned per second the motor runs
 	idle_fuel_rate = 0.3
 	/// Charge burned per tile moved

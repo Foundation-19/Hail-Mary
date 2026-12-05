@@ -62,6 +62,9 @@
 	item_icon = 'icons/obj/stack_objects.dmi'
 	item_icon_state = "sheet-glass"
 	var/open = FALSE
+	/// What a new pane is cut from, and how a job names it
+	var/pane_type = /obj/item/stack/sheet/glass
+	var/pane_name = "glass sheets"
 
 /// Laminated glass that takes a lot more than a pane to shatter
 /datum/vehicle_part/window/armored
@@ -69,6 +72,8 @@
 	desc = "Thick laminated glass in a steel frame. It takes a lot to shatter it."
 	max_integrity = 100
 	mass = 25
+	pane_type = /obj/item/stack/sheet/rglass
+	pane_name = "reinforced glass sheets"
 
 /// A smashed window is as open as a rolled down one
 /datum/vehicle_part/window/proc/is_open()
@@ -310,6 +315,10 @@
 /datum/action/vehicle/sealed/modular/windows
 	name = "Roll Windows"
 	desc = "Roll every window down, or back up. A lowered window lets you shoot out, and lets others shoot in."
+	button_icon_state = "windows"
+	drawer_type = /datum/action/drawer/vehicle/cabin
+	control_order = 3
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/windows/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -323,6 +332,10 @@
 /datum/action/vehicle/sealed/modular/doors
 	name = "Open / Close Doors"
 	desc = "Open every door, or shut them all."
+	button_icon_state = "doors"
+	drawer_type = /datum/action/drawer/vehicle/cabin
+	control_order = 1
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/doors/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -339,6 +352,10 @@
 /datum/action/vehicle/sealed/modular/locks
 	name = "Lock / Unlock Doors"
 	desc = "Lock every shut door so nobody outside can get in, or unlock them."
+	button_icon_state = "locks"
+	drawer_type = /datum/action/drawer/vehicle/cabin
+	control_order = 2
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/locks/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

@@ -667,8 +667,10 @@
 /datum/action/vehicle/sealed/modular/ammo
 	name = "Cycle Ammo"
 	desc = "Switch the mounted guns between their standard and special rounds."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_cycle_equip_off"
+	button_icon_state = "ammo"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 2
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/ammo/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -678,22 +680,20 @@
 
 //Weapon heat
 
-/// Clears every jammed gun with a screwdriver. Returns TRUE if there was one.
-/obj/vehicle/sealed/modular/proc/clear_jams_with(obj/item/screwdriver, mob/user)
-	var/list/jammed = list()
+/// Clears every jammed gun. Returns TRUE if there was one.
+/obj/vehicle/sealed/modular/proc/clear_jams()
+	. = FALSE
 	for(var/datum/vehicle_part/hardpoint/weapon in parts)
 		if(weapon.is_jammed())
-			jammed += weapon
-	if(!length(jammed))
-		return FALSE
-	user.visible_message(span_notice("[user] starts clearing a jam on [src]."), span_notice("You start clearing the jammed guns on [src]."))
-	if(!screwdriver.use_tool(src, user, 30, volume = 50))
-		return TRUE
-	for(var/datum/vehicle_part/hardpoint/weapon as anything in jammed)
-		if(weapon in parts)
 			weapon.clear_jam()
-	to_chat(user, span_notice("You clear the jam. The barrel is still hot, so go easy on it."))
-	return TRUE
+			. = TRUE
+
+/// Whether any gun is jammed
+/obj/vehicle/sealed/modular/proc/has_jammed_guns()
+	for(var/datum/vehicle_part/hardpoint/weapon in parts)
+		if(weapon.is_jammed())
+			return TRUE
+	return FALSE
 
 //Driver-fired weapons
 
@@ -720,8 +720,9 @@
 /datum/action/vehicle/sealed/modular/tail_gun
 	name = "Fire Weapons"
 	desc = "Fire the weapons you control from the seat: tail guns at whoever is on your tail, flamethrowers straight ahead."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_cycle_equip_on"
+	button_icon_state = "fire"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 1
 
 /datum/action/vehicle/sealed/modular/tail_gun/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

@@ -67,7 +67,7 @@
 #define VEHICLE_DAMAGE_SMOKE_FRACTION 0.5 //an engine below this fraction of its integrity smokes while running
 #define VEHICLE_WINDOW_SIGHT_RANGE 7 //how far away somebody can still make out who is behind a window
 
-//Modular vehicle wear. Wear is separate from damage: welding mends integrity, a service with a screwdriver mends wear.
+//Modular vehicle wear. Wear is separate from damage: repairs mend integrity, while oil changes, new tyres and rebuilds mend wear.
 #define VEHICLE_WEAR_MAX 100
 #define VEHICLE_ENGINE_WEAR_PER_SECOND 0.03 //wear an engine picks up for each second it runs
 #define VEHICLE_WHEEL_WEAR_PER_MOVE 0.05 //wear a wheel picks up for each tile, before terrain and weather
@@ -75,10 +75,44 @@
 #define VEHICLE_WEAR_FUEL_PENALTY 0.5 //extra fuel a fully worn engine burns
 #define VEHICLE_WEAR_GRIP_LOSS 0.6 //share of its grip a fully worn wheel loses
 #define VEHICLE_WEAR_ROLLING_DRAG 0.4 //extra movedelay when every wheel is fully worn
-#define VEHICLE_SERVICE_AMOUNT 25 //wear removed by one pass with a screwdriver
 #define VEHICLE_WEAR_NOTICE_FRACTION 0.1 //a part has to be this worn before it is mentioned
 #define VEHICLE_WEAR_WARN_LOW 0.5 //wear at which a part first tells the driver it is getting tired
 #define VEHICLE_WEAR_WARN_HIGH 0.8 //wear at which a part tells the driver it badly needs a service
+
+//Modular vehicle maintenance: engine fluids, the bonnet, diagnostics and the work orders on the console
+#define VEHICLE_OIL_AGE_PER_SECOND 0.0005 //oil life an engine uses up per second it runs, more when it runs hot
+#define VEHICLE_OIL_BURN_PER_SECOND 0.0003 //share of its oil a sound engine burns per second, more as it wears
+#define VEHICLE_OIL_LEAK_PER_SECOND 0.002 //share of its oil a wrecked engine loses per second, scaled by its damage
+#define VEHICLE_OIL_LOW 0.5 //oil level below which the engine is short of oil and wears much faster
+#define VEHICLE_OIL_SEIZE 0.05 //oil level at which a running engine starts to run dry
+#define VEHICLE_DRY_SEIZE_TIME 10 //seconds an engine can run dry before it seizes
+#define VEHICLE_OIL_CHANGE_DUE 0.4 //oil life below which the oil wants changing
+#define VEHICLE_OLD_OIL_WEAR 2 //extra wear, as a multiplier, from oil with no life left in it
+#define VEHICLE_DRY_OIL_WEAR 8 //extra wear, as a multiplier, from an engine run with its oil all but gone
+#define VEHICLE_OIL_CHANGE_SERVICE 50 //wear a full sump of fresh oil takes off an engine. Topping up takes off its share.
+#define VEHICLE_COOLANT_BOIL_PER_SECOND 0.004 //coolant an engine in the red boils off per second
+#define VEHICLE_COOLANT_LEAK_PER_SECOND 0.003 //coolant a wrecked engine loses per second, scaled by its damage
+#define VEHICLE_COOLANT_HEAT 0.6 //extra working temperature an engine with an empty radiator runs at
+#define VEHICLE_COOLANT_SEIZE 0.15 //coolant below which an engine that boils over seizes instead of cutting out
+#define VEHICLE_FLUID_LOW 0.5 //fluid level at which the console and dashboard call it low
+#define VEHICLE_USED_OIL_QUALITY 0.3 //oil life left in drained oil when it is poured back into a sump
+#define VEHICLE_FRESH_DRAIN_QUALITY 0.8 //oil life above which oil drained from a sump is still clean enough to call fresh
+#define VEHICLE_ANTIFREEZE_IDEAL 0.5 //share of antifreeze in the radiator that gives full protection. More does no more good.
+#define VEHICLE_ANTIFREEZE_BOIL_CUT 0.6 //share of its boil-off a radiator at the ideal antifreeze mix is spared
+#define VEHICLE_FIELD_KIT_CAP 0.6 //integrity, as a share, a field repair kit can bring a part up to and no further
+#define VEHICLE_FIELD_KIT_REPAIR 0.3 //share of a part's integrity one charge of a field repair kit puts back
+#define VEHICLE_FIELD_KIT_WEAR 3 //wear a field bodge adds to the part it holds together
+#define VEHICLE_DIAGNOSTIC_TIME (3 MINUTES) //how long a multitool scan keeps the console reading exact figures
+#define VEHICLE_MECH_REPAIR 40 //integrity one mechanical or electrical repair puts back
+#define VEHICLE_SUSPENSION_REPAIR 0.5 //suspension wear new bushings and dampers take off
+#define VEHICLE_ROTATE_SPREAD 15 //difference in wear between the most and least worn tyre before a rotation is worth it
+
+//Ways a part is put right when it is damaged
+#define VREPAIR_WELD "weld" //bodywork, frames, plating and mounts: a welding tool
+#define VREPAIR_MECHANICAL "mechanical" //engines and wheels: spanners and metal parts
+#define VREPAIR_ELECTRICAL "electrical" //batteries and motors: wirecutters, cable and electronics
+#define VREPAIR_GLASS "glass" //windows: new panes
+#define VREPAIR_TEND "tend" //draft animals: dressings
 
 //Modular vehicle electrics, in battery units. One unit is VEHICLE_CELL_UNIT_CHARGE of a power cell.
 #define VEHICLE_BATTERY_START_COST 10
@@ -437,3 +471,8 @@
 #define COMSIG_VEHICLE_OUT_OF_FUEL "vehicle_out_of_fuel"
 #define COMSIG_VEHICLE_TANK_EXPLODED "vehicle_tank_exploded" //from /obj/vehicle/sealed/modular/tank_explodes(): (datum/vehicle_part/fuel_tank/tank, fuel)
 #define COMSIG_VEHICLE_HARDPOINT_FIRED "vehicle_hardpoint_fired" //from /datum/vehicle_part/hardpoint/fire(): (datum/vehicle_part/hardpoint/weapon, atom/target)
+
+//Modular vehicle controls
+#define VEHICLE_CONTROLS_ICON 'icons/mob/actions/actions_vehicle_controls.dmi'
+/// How often, in deciseconds, the buttons of a vehicle with somebody in it are checked for a light or reading that changed
+#define VEHICLE_CONTROLS_REFRESH 3

@@ -369,6 +369,10 @@
 		if(1)
 			tell_driver(span_warning("The engine is running hot. Ease off before it boils over!"))
 		if(2)
+			if(engine.uses_fluids && engine.coolant < VEHICLE_COOLANT_SEIZE)
+				emit_at(/obj/effect/temp_visual/small_smoke, get_part_point(engine))
+				seize_engine(engine, "The radiator is dry. The [engine.name] boils over and seizes solid!")
+				return
 			engine.add_wear(VEHICLE_WEAR_MAX * 0.1)
 			emit_at(/obj/effect/temp_visual/small_smoke, get_part_point(engine))
 			playsound(src, 'sound/machines/hiss.ogg', 60, TRUE)

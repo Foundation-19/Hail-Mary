@@ -311,8 +311,9 @@
 /datum/action/vehicle/sealed/modular/hazard
 	name = "Drop Road Hazard"
 	desc = "Throw a spike strip, caltrops, an oil canister or a mine out of the back, from the rack, your hands or the trunk."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_smoke"
+	button_icon_state = "hazard"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 4
 
 /datum/action/vehicle/sealed/modular/hazard/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

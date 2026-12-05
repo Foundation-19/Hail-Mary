@@ -432,6 +432,38 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/retread_tyre
+	name = "Retreaded Tyre"
+	result = /obj/item/mecha_parts/part/car_tire
+	reqs = list(/obj/item/scrap_tyre = 1,
+	/obj/item/stack/sheet/plastic = 3)
+	tools = list(TOOL_WORKBENCH)
+	time = 60
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/vehicle_field_kit
+	name = "Vehicle Field Repair Kit"
+	result = /obj/item/vehicle_field_kit
+	reqs = list(/obj/item/stack/crafting/metalparts = 2,
+	/obj/item/stack/sheet/cloth = 2,
+	/obj/item/stack/cable_coil = 5)
+	tools = list(TOOL_WORKBENCH)
+	time = 40
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/vehicle_oil_reclaimer
+	name = "Oil Reclaimer"
+	result = /obj/structure/vehicle_oil_reclaimer
+	reqs = list(/obj/item/stack/sheet/metal = 6,
+	/obj/item/stack/crafting/metalparts = 3,
+	/obj/item/stack/sheet/cloth = 4)
+	tools = list(TOOL_WELDER, TOOL_WRENCH)
+	time = 80
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 /datum/crafting_recipe/carpart/roll_cage
 	name = "Modular Roll Cage"
 	result = /obj/item/vehicle_part/roll_cage

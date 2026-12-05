@@ -247,8 +247,10 @@
 /datum/action/vehicle/sealed/modular/handbrake
 	name = "Handbrake"
 	desc = "Pull the handbrake (Space). Turning at speed swings the tail out in a drift. With the wheel straight it is a skidding stop."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_overload_off"
+	button_icon_state = "handbrake"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 4
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/handbrake/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))

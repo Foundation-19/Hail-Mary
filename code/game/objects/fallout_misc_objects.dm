@@ -116,6 +116,126 @@
 
 //Gas Pumps
 
+/**
+ * A pre-war filling station pump. The electrics are long dead, but the hand crank still lifts fuel from the tank underground.
+ * What is left down there is worked out the first time anybody cranks it, and seeps back slowly from the time that has passed, so a pump costs nothing while it stands.
+ */
+/obj/structure/gas_pump
+	name = "Gas Pump"
+	desc = "A pre-war filling station pump. The electrics are long dead, but the hand crank on the side still lifts fuel from the tank underground."
+	icon = 'icons/obj/items__port.dmi'
+	/// Units of fuel left within reach of the pump, or -1 before anybody has tried it
+	var/reserve = -1
+	var/reserve_max = 400
+	/// Units that seep back within reach of the pump every minute
+	var/seep_per_minute = 2
+	var/last_seep = 0
+	/// Units lifted each turn of the crank
+	var/crank_amount = 10
+	var/cranking = FALSE
+
+/obj/structure/gas_pump/proc/update_reserve()
+	if(reserve < 0)
+		reserve = rand(round(reserve_max * 0.25), reserve_max)
+		last_seep = world.time
+		return
+	reserve = min(reserve_max, reserve + (world.time - last_seep) / (1 MINUTES) * seep_per_minute)
+	last_seep = world.time
+
+/obj/structure/gas_pump/examine(mob/user)
+	. = ..()
+	. += span_notice("Crank it with a container in hand to fill it, or with an empty hand to fill a vehicle parked alongside.")
+	if(reserve < 0)
+		return
+	update_reserve()
+	if(reserve < crank_amount)
+		. += span_warning("The last few turns of the crank brought up nothing but air. It wants time for more to seep through.")
+	else if(reserve < reserve_max * 0.3)
+		. += span_notice("The crank has been bringing up less with every turn.")
+	else
+		. += span_notice("The crank turns heavy, with plenty still down below.")
+
+/obj/structure/gas_pump/attackby(obj/item/I, mob/living/user, params)
+	if(user.a_intent != INTENT_HARM && istype(I, /obj/item/reagent_containers) && I.is_refillable())
+		crank(user, I)
+		return STOP_ATTACK_PROC_CHAIN
+	return ..()
+
+/obj/structure/gas_pump/attack_hand(mob/user, act_intent, attackchain_flags)
+	. = ..()
+	if(.)
+		return
+	var/obj/vehicle/sealed/modular/target = find_vehicle()
+	if(!target)
+		to_chat(user, span_notice("There is nothing parked alongside [src] to fill. Bring a vehicle up to it, or a container to fill."))
+		return
+	crank(user, null, target)
+	return TRUE
+
+/// The vehicle parked alongside, if any
+/obj/structure/gas_pump/proc/find_vehicle()
+	for(var/obj/vehicle/sealed/modular/vehicle in range(3, src))
+		if(bounds_dist(src, vehicle) < world.icon_size)
+			return vehicle
+	return null
+
+/// Cranks fuel up into a container or a vehicle's tank until it is full, the pump runs dry, or the worker stops
+/obj/structure/gas_pump/proc/crank(mob/user, obj/item/reagent_containers/container, obj/vehicle/sealed/modular/vehicle)
+	if(cranking)
+		to_chat(user, span_warning("Somebody is already working the crank."))
+		return FALSE
+	update_reserve()
+	if(reserve < 1)
+		to_chat(user, span_warning("The crank brings up nothing but air. It wants time for more to seep through."))
+		return FALSE
+	cranking = TRUE
+	user.visible_message(span_notice("[user] starts working the crank on [src]."), span_notice("You start working the crank on [src]."))
+	var/total = 0
+	var/stop_reason
+	while(TRUE)
+		if(!do_after(user, 2 SECONDS, target = src))
+			break
+		if(container && (QDELETED(container) || !user.is_holding(container)))
+			break
+		if(!container && (QDELETED(vehicle) || bounds_dist(src, vehicle) >= world.icon_size))
+			stop_reason = "The vehicle has moved away from the pump."
+			break
+		update_reserve()
+		if(reserve < 1)
+			stop_reason = "The crank starts bringing up air. It is dry for now."
+			break
+		var/moved = lift(container, vehicle)
+		if(moved <= 0)
+			stop_reason = container ? "[container] is full." : "The tank of [vehicle] is full, or it has no tank to take fuel."
+			break
+		total += moved
+		playsound(src, 'sound/effects/refill.ogg', 30, TRUE)
+	cranking = FALSE
+	if(stop_reason)
+		to_chat(user, span_notice(stop_reason))
+	if(total > 0)
+		to_chat(user, span_notice("You cranked up [round(total)] units of fuel."))
+		if(vehicle)
+			SStgui.update_uis(vehicle)
+	return total > 0
+
+/// One turn of the crank, into a container or else a vehicle's tank. Returns how much fuel came up.
+/obj/structure/gas_pump/proc/lift(obj/item/reagent_containers/container, obj/vehicle/sealed/modular/vehicle)
+	update_reserve()
+	var/amount = min(crank_amount, reserve)
+	if(amount < 1)
+		return 0
+	var/moved = 0
+	if(container)
+		moved = min(amount, container.reagents.maximum_volume - container.reagents.total_volume)
+		if(moved > 0)
+			container.reagents.add_reagent(/datum/reagent/fuel, moved)
+	else if(vehicle)
+		moved = vehicle.add_fuel(/datum/reagent/fuel, amount)
+	reserve -= max(moved, 0)
+	return max(moved, 0)
+
+/// The painted pumps have been looked after. Their seals still hold, so every turn of the crank lifts a full measure.
 /obj/structure/gas_pump/oilpump1X
 	name = "Gas Pump"
 	icon_state = "oilpump1X"
@@ -136,25 +256,30 @@
 	icon_state = "oilpump4X"
 	icon = 'icons/obj/items__port.dmi'
 
+/// The rusted pumps leak past their worn seals, so every turn of the crank lifts half a measure
 /obj/structure/gas_pump/oilpump1
 	name = "Gas Pump"
 	icon_state = "oilpump1"
 	icon = 'icons/obj/items__port.dmi'
+	crank_amount = 5
 
 /obj/structure/gas_pump/oilpump2
 	name = "Gas Pump"
 	icon_state = "oilpump2"
 	icon = 'icons/obj/items__port.dmi'
+	crank_amount = 5
 
 /obj/structure/gas_pump/oilpump3
 	name = "Gas Pump"
 	icon_state = "oilpump3"
 	icon = 'icons/obj/items__port.dmi'
+	crank_amount = 5
 
 /obj/structure/gas_pump/oilpump4
 	name = "Gas Pump"
 	icon_state = "oilpump4"
 	icon = 'icons/obj/items__port.dmi'
+	crank_amount = 5
 
 //Plushies
 /obj/item/toy/plush/deer

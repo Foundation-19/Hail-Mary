@@ -96,6 +96,104 @@
 	TEST_ASSERT(!car.is_occupant(second), "Removing a seat did not eject its occupant")
 	TEST_ASSERT_EQUAL(car.max_occupants, 1, "Removing a seat did not lower max_occupants")
 
+/// The driver's buttons are filed into drawers by kind, the rest stand on the bar in order, and they light up and read out
+/datum/unit_test/modular_vehicle_control_drawers/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(passenger, TRUE), "The crew could not board")
+
+	var/list/held = car.occupant_actions[driver]
+	var/list/drawers = car.occupant_drawers[driver]
+	var/list/kinds = list()
+	for(var/path in held)
+		var/datum/action/vehicle/control = held[path]
+		if(control.drawer_type)
+			kinds[control.drawer_type] += 1
+	for(var/drawer_type in kinds)
+		var/datum/action/drawer/vehicle/drawer = drawers?[drawer_type]
+		if(kinds[drawer_type] < 2)
+			TEST_ASSERT(!drawer, "A drawer [drawer_type] was made for a single button")
+			continue
+		TEST_ASSERT(drawer && drawer.owner == driver, "No drawer [drawer_type] was given for [kinds[drawer_type]] buttons")
+		TEST_ASSERT_EQUAL(length(drawer.members), kinds[drawer_type], "The drawer [drawer_type] does not hold every button of its kind")
+		var/last_order = -INFINITY
+		for(var/datum/action/vehicle/member as anything in drawer.members)
+			TEST_ASSERT(member.is_filed(), "[member] in [drawer_type] still stands on the bar")
+			TEST_ASSERT(member.control_order >= last_order, "The drawer [drawer_type] is out of order at [member]")
+			last_order = member.control_order
+
+	var/datum/action/drawer/vehicle/drive/drive = drawers?[/datum/action/drawer/vehicle/drive]
+	TEST_ASSERT(drive, "A geared vehicle's driver has no driving drawer")
+	TEST_ASSERT(!drive.is_filed(), "The driving drawer was filed")
+	var/list/passenger_drawers = LAZYACCESS(car.occupant_drawers, passenger)
+	TEST_ASSERT(!passenger_drawers?[/datum/action/drawer/vehicle/drive], "A passenger was given the driving drawer")
+
+	var/last_order = -INFINITY
+	for(var/datum/action/action as anything in driver.actions)
+		if(action.is_filed() || !(istype(action, /datum/action/vehicle) || istype(action, /datum/action/drawer/vehicle)))
+			continue
+		var/order = car.get_control_order(action)
+		TEST_ASSERT(order >= last_order, "[action] stands on the bar out of order")
+		last_order = order
+
+	// The layout of an open drawer runs down from it, or up when it sits too low on the screen
+	var/datum/action/first = drive.members[1]
+	drive.button.screen_loc = "WEST+2:6,NORTH+0:-6"
+	drive.open = TRUE
+	drive.lay_out_members(15)
+	TEST_ASSERT_EQUAL(first.button.screen_loc, "WEST+2:6,NORTH-2:24", "An open drawer at the top did not lay its first button out below it")
+	TEST_ASSERT(!drive.opens_upward, "A drawer at the top of the screen opened upward")
+	drive.button.screen_loc = "WEST+2:6,SOUTH+0:4"
+	drive.lay_out_members(15)
+	TEST_ASSERT_EQUAL(first.button.screen_loc, "WEST+2:6,SOUTH+1:6", "A drawer at the bottom of the screen did not open upward")
+	TEST_ASSERT(drive.opens_upward, "A drawer at the bottom did not note it opened upward")
+	drive.open = FALSE
+	drive.lay_out_members(15)
+	TEST_ASSERT(isnull(first.button.screen_loc), "A shut drawer left its buttons on the screen")
+
+	// Buttons light up with what they switch, and the drawer reads out the gear
+	var/datum/action/vehicle/sealed/modular/toggle_engine/engine_button = held[/datum/action/vehicle/sealed/modular/toggle_engine]
+	car.refresh_controls()
+	TEST_ASSERT_EQUAL(engine_button.button.button_icon_state, "engine", "The engine button was lit with the engine off")
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(car.start_engine(), "The engine did not start")
+	car.refresh_controls()
+	TEST_ASSERT_EQUAL(engine_button.button.button_icon_state, "engine_on", "The engine button did not light up with the engine running")
+	TEST_ASSERT(findtext(drive.button.maptext, ">[car.get_gear_label()]<"), "The driving drawer does not read out the gear")
+
+	// Losing a control takes its button out of the drawer, and a drawer left with one button is done away with
+	var/list/doomed = drive.members.Copy()
+	var/datum/action/vehicle/survivor = doomed[length(doomed)]
+	doomed -= survivor
+	for(var/datum/action/vehicle/member as anything in doomed)
+		car.remove_action_type_from_mob(member.type, driver)
+	TEST_ASSERT(QDELETED(drive), "A drawer left with one button was kept")
+	TEST_ASSERT(!survivor.is_filed(), "The last button of a dissolved drawer was left filed away")
+
+	car.mob_exit(driver, TRUE)
+	TEST_ASSERT(!LAZYACCESS(car.occupant_drawers, driver), "The drawers of a driver who left were kept")
+	for(var/datum/action/action as anything in driver.actions)
+		TEST_ASSERT(!istype(action, /datum/action/vehicle) && !istype(action, /datum/action/drawer), "[action] was left with a driver who got out")
+
+/// A press and release on a button with the mouse moved a few pixels is a click, while a real drag moves it
+/datum/unit_test/action_button_click_drop/Run()
+	var/obj/screen/movable/action_button/button = new
+	button.drag_origin = "5:10,7:12"
+	TEST_ASSERT(button.is_click_drop(button, null), "Letting go over the button itself was not a click")
+	TEST_ASSERT(button.is_click_drop(null, "screen-loc=5:14,7:6"), "A shaky click was taken for a drag")
+	TEST_ASSERT(button.is_click_drop(null, "screen-loc=mapwindow.map:5:12,7:12"), "A screen-loc with the map in front was not read")
+	TEST_ASSERT(!button.is_click_drop(null, "screen-loc=6:20,7:12"), "A drag across a tile was taken for a click")
+	button.drag_origin = null
+	TEST_ASSERT(!button.is_click_drop(null, "screen-loc=5:10,7:12"), "A drop with no press seen was taken for a click")
+	qdel(button)
+
+	TEST_ASSERT_EQUAL(offset_screen_axis("NORTH+0:-6", -34), "NORTH-2:24", "A drop of a button and a bit below the top was misplaced")
+	TEST_ASSERT_EQUAL(offset_screen_axis("7:12", 34), "8:14", "A plain screen axis was misplaced")
+	TEST_ASSERT_EQUAL(offset_screen_axis("WEST+3", 0), "WEST+3:0", "An axis with no pixel offset was misread")
+	TEST_ASSERT_EQUAL(screen_axis_height("NORTH+0:-6", 15), 442, "The height of a button at the top was misread")
+	TEST_ASSERT_EQUAL(screen_axis_height("SOUTH+1:6", 15), 38, "The height of a button at the bottom was misread")
+
 // The tests below sleep, so they run before any test that destroys a real vehicle: a destroyed vehicle's explosion lands over the next ticks on the shared test area
 /// A vehicle whose surroundings give nowhere safe to step out onto
 /obj/vehicle/sealed/modular/unit_test/stranded
@@ -300,23 +398,37 @@
 		buggy.set_gear(VGEAR_DRIVE)
 		TEST_ASSERT(!buggy.get_drive_blocker(), "[buggy_type] cannot be driven: [buggy.get_drive_blocker()]")
 
+/// Every repair is its own job with its own tool, and the mechanical ones use up spares
 /datum/unit_test/modular_vehicle_repair/Run()
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
-	TEST_ASSERT(!car.get_repair_target(), "An undamaged vehicle had something to repair")
-
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, get_turf(car))
 	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
 	var/datum/vehicle_part/fuel_tank/tank = car.get_part_at(1, 1, VPART_SLOT_FUEL_TANK)
+	TEST_ASSERT(!car.find_job("repair:[REF(engine)]") && !car.find_job("weld:[REF(tank)]") && !car.find_job("hull"), "An undamaged vehicle had something to repair")
+
 	engine.take_damage(engine.max_integrity * 0.8)
 	tank.take_damage(tank.max_integrity * 0.2)
-	TEST_ASSERT_EQUAL(car.get_repair_target(), engine, "The most damaged part was not repaired first")
-	TEST_ASSERT(car.apply_repair(VEHICLE_REPAIR_AMOUNT) > 0, "Welding restored nothing")
-	TEST_ASSERT(engine.integrity > engine.max_integrity * 0.2, "The engine was not repaired")
+	TEST_ASSERT(!car.find_job("weld:[REF(engine)]"), "An engine was offered to the welder")
+	var/list/weld = car.find_job("weld:[REF(tank)]")
+	TEST_ASSERT(weld && weld["tool"] == TOOL_WELDER, "A dented fuel tank did not want welding")
+	var/tank_before = tank.integrity
+	TEST_ASSERT(car.complete_job(weld, mechanic), "Welding the tank did nothing")
+	TEST_ASSERT(tank.integrity > tank_before, "The tank was not welded")
 
-	engine.repair(engine.max_integrity)
-	tank.repair(tank.max_integrity)
+	var/list/repair = car.find_job("repair:[REF(engine)]")
+	TEST_ASSERT(repair && repair["tool"] == TOOL_WRENCH, "A battered engine did not want a wrench")
+	TEST_ASSERT(repair["bonnet"] && repair["engine_off"], "Engine work did not need the bonnet up and the engine off")
+	TEST_ASSERT_EQUAL(car.job_blocker(repair, mechanic), "Open the bonnet first.", "Engine work went ahead with the bonnet shut")
+	TEST_ASSERT(!car.complete_job(repair, mechanic), "An engine was repaired without any spares")
+	var/obj/item/stack/crafting/metalparts/spares = allocate(/obj/item/stack/crafting/metalparts, mechanic.loc, 3)
+	var/engine_before = engine.integrity
+	TEST_ASSERT(car.complete_job(repair, mechanic), "An engine repair with spares to hand did nothing")
+	TEST_ASSERT_EQUAL(engine.integrity, min(engine.max_integrity, engine_before + VEHICLE_MECH_REPAIR), "The engine repair put back the wrong amount")
+	TEST_ASSERT_EQUAL(spares.get_amount(), 1, "The engine repair did not use up its metal parts")
+
 	car.obj_integrity = car.max_integrity - 30
-	TEST_ASSERT(!car.get_repair_target(), "Sound parts were chosen for repair")
-	TEST_ASSERT(car.apply_repair(VEHICLE_REPAIR_AMOUNT) > 0, "The hull was not repaired once every part was sound")
+	var/list/hull = car.find_job("hull")
+	TEST_ASSERT(hull && car.complete_job(hull, mechanic), "The hull was not welded")
 	TEST_ASSERT(car.obj_integrity > car.max_integrity - 30, "The hull integrity did not rise")
 
 /datum/unit_test/modular_vehicle_part_swap/Run()
@@ -1081,14 +1193,13 @@
 	TEST_ASSERT(wheel.get_grip() < grip_fresh, "Bald tyres kept their grip")
 	TEST_ASSERT(car.movedelay > delay_fresh, "Bald tyres and a worn engine did not slow the vehicle")
 
-	TEST_ASSERT(car.get_service_target(), "A worn vehicle had nothing to service")
-	var/datum/vehicle_part/target = car.get_service_target()
-	var/before = target.wear
-	target.service(VEHICLE_SERVICE_AMOUNT)
-	TEST_ASSERT(target.wear < before, "Servicing a part did not take its wear off")
+	var/before = engine.wear
+	engine.oil_level = 0.5
+	engine.add_oil(engine.oil_capacity)
+	TEST_ASSERT(engine.wear < before, "Fresh oil did not take any wear off the engine")
 	for(var/datum/vehicle_part/part in car.parts)
 		part.service(VEHICLE_WEAR_MAX)
-	TEST_ASSERT(!car.get_service_target(), "A fully serviced vehicle still wanted servicing")
+	TEST_ASSERT_EQUAL(wheel.wear, 0, "Servicing did not take all the wear off")
 
 	car.wear_down_wheels(get_turf(car))
 	TEST_ASSERT(wheel.wear > 0, "Driving did not wear the wheels")
@@ -1267,23 +1378,40 @@
 	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not take the wheel")
 	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
 	engine.add_wear(40)
+	engine.oil_quality = VEHICLE_OIL_CHANGE_DUE / 2
 
 	var/list/data = car.ui_data(driver)
 	TEST_ASSERT(data["isDriver"] && data["isOccupant"], "The console did not know the driver is driving")
+	TEST_ASSERT_EQUAL(data["role"], "driver", "The console did not open on the driver's tab")
 	TEST_ASSERT_EQUAL(length(data["parts"]), length(car.parts), "The console did not list every part")
 	TEST_ASSERT_EQUAL(length(data["turrets"]), 1, "The console did not list the turret")
 	TEST_ASSERT_EQUAL(data["batteryCharge"], car.get_battery_capacity(), "The console misreported the battery")
-	TEST_ASSERT(data["needsService"], "The console did not notice the worn engine")
+	TEST_ASSERT(data["needsService"], "The console did not notice the oil was due a change")
+	var/list/lights = data["lights"]
+	TEST_ASSERT(lights["service"] && !lights["oil"], "The service light did not come on for worn-out oil")
+	TEST_ASSERT(!data["fluidsVisible"] && !length(data["faults"]), "The console read the fluids and faults without a scan or the bonnet up")
 	var/found_engine = FALSE
 	for(var/list/entry in data["parts"])
 		if(entry["ref"] == REF(engine))
 			found_engine = TRUE
-			TEST_ASSERT_EQUAL(entry["wear"], 40, "The console misreported the engine's wear")
+			TEST_ASSERT(isnull(entry["wear"]) && entry["wearBand"], "The console read the engine's exact wear without a scan")
 	TEST_ASSERT(found_engine, "The engine was missing from the console")
+
+	car.diagnostic_until = world.time + 100
+	data = car.ui_data(driver)
+	TEST_ASSERT(data["diagnostics"] && data["fluidsVisible"], "A scan did not let the console read the fluids")
+	TEST_ASSERT(length(data["faults"]), "A scan did not show the old oil as a fault code")
+	for(var/list/entry in data["parts"])
+		if(entry["ref"] == REF(engine))
+			TEST_ASSERT_EQUAL(entry["wear"], 40, "The console misreported the engine's wear after a scan")
+	var/list/fluid_list = data["fluids"]
+	var/list/engine_fluids = LAZYACCESS(fluid_list, 1)
+	TEST_ASSERT_EQUAL(engine_fluids?["oil"], 100, "A scan did not read the exact oil level")
 
 	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
 	var/list/outside = car.ui_data(bystander)
 	TEST_ASSERT(!outside["isDriver"] && !outside["isOccupant"], "The console gave a bystander the driver's controls")
+	TEST_ASSERT_EQUAL(outside["role"], "outside", "The console did not open a bystander on the service tab")
 
 /// Weather and the ground change how a vehicle drives
 /datum/unit_test/modular_vehicle_weather/Run()
@@ -3332,6 +3460,220 @@
 	for(var/step in 1 to 40)
 		engine.update_heat(2, 0, FALSE)
 	TEST_ASSERT(!engine.overheated && engine.heat < VEHICLE_HEAT_RESTART, "A boiled engine never cooled down")
+
+/// Oil ages and burns off, an engine run dry seizes, and only a rebuild with spares under the bonnet frees it
+/datum/unit_test/modular_vehicle_engine_oil/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, get_turf(car))
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	car.add_fuel(/datum/reagent/fuel, 100)
+
+	TEST_ASSERT_EQUAL(engine.get_oil_wear_mult(), 1, "Fresh oil sped up engine wear")
+	TEST_ASSERT(!engine.run_fluids(60) && engine.oil_quality < 1 && engine.oil_level < 1, "A minute of running did not age or burn any oil")
+	engine.oil_quality = 0
+	var/old_oil_mult = engine.get_oil_wear_mult()
+	TEST_ASSERT(old_oil_mult > 1, "Worn-out oil did not speed up engine wear")
+	engine.oil_level = VEHICLE_OIL_LOW / 2
+	TEST_ASSERT(engine.get_oil_wear_mult() > old_oil_mult, "Running short of oil did not wear the engine faster still")
+
+	var/cool_target = engine.get_target_heat(0.5)
+	engine.coolant = 0
+	TEST_ASSERT(engine.get_target_heat(0.5) > cool_target, "An empty radiator did not make the engine run hotter")
+	engine.coolant = 1
+
+	// Run it dry and it seizes
+	engine.oil_level = 0
+	TEST_ASSERT(!engine.run_fluids(VEHICLE_DRY_SEIZE_TIME / 2), "An engine seized the moment it ran dry")
+	TEST_ASSERT(engine.run_fluids(VEHICLE_DRY_SEIZE_TIME / 2), "An engine ran dry for long enough and never seized")
+	car.seize_engine(engine, "seized")
+	TEST_ASSERT(engine.seized && !engine.is_functional(), "A seized engine still worked")
+	TEST_ASSERT(!car.start_engine(), "A seized engine started")
+	TEST_ASSERT(!car.find_job("repair:[REF(engine)]"), "A seized engine could be fixed with a quick repair")
+
+	var/list/rebuild = car.find_job("rebuild:[REF(engine)]")
+	TEST_ASSERT(rebuild, "A seized engine did not want rebuilding")
+	TEST_ASSERT_EQUAL(car.job_blocker(rebuild, mechanic), "Open the bonnet first.", "An engine was rebuilt with the bonnet shut")
+	TEST_ASSERT(car.toggle_bonnet(mechanic) && car.bonnet_open, "The mechanic could not open the bonnet")
+	TEST_ASSERT(findtext(car.job_blocker(rebuild, mechanic), "wrench"), "An engine could be rebuilt without a wrench")
+	var/obj/item/wrench/wrench = allocate(/obj/item/wrench)
+	mechanic.put_in_hands(wrench)
+	TEST_ASSERT(findtext(car.job_blocker(rebuild, mechanic), "good parts"), "An engine could be rebuilt without spares")
+	allocate(/obj/item/stack/crafting/goodparts, mechanic.loc, 3)
+	allocate(/obj/item/stack/crafting/metalparts, mechanic.loc, 4)
+	TEST_ASSERT(!car.job_blocker(rebuild, mechanic), "The mechanic had everything but still could not rebuild: [car.job_blocker(rebuild, mechanic)]")
+	TEST_ASSERT(car.complete_job(rebuild, mechanic), "The rebuild did nothing")
+	TEST_ASSERT(!engine.seized && engine.integrity == engine.max_integrity && engine.wear == 0, "The rebuild did not make the engine good as new")
+	TEST_ASSERT_EQUAL(vehicle_count_material(mechanic, /obj/item/stack/crafting/goodparts), 0, "The rebuild did not use up its good parts")
+	TEST_ASSERT_EQUAL(engine.oil_level, 0, "A rebuilt engine came back with oil in it")
+
+	// Fill it back up with the bonnet up, and the bonnet stops anyone driving off
+	var/obj/item/reagent_containers/glass/beaker/large/can = allocate(/obj/item/reagent_containers/glass/beaker/large)
+	can.reagents.add_reagent(/datum/reagent/oil, 50)
+	var/list/fill = car.find_job("oil_fill:[REF(engine)]")
+	TEST_ASSERT(fill && car.complete_job(fill, mechanic, can), "The rebuilt engine could not be filled with oil")
+	TEST_ASSERT_EQUAL(engine.oil_level, 1, "Filling the sump did not fill it")
+	TEST_ASSERT_EQUAL(round(can.reagents.get_reagent_amount(/datum/reagent/oil), 0.1), 50 - engine.oil_capacity, "Filling the sump took the wrong amount of oil")
+	TEST_ASSERT(car.start_engine(), "The rebuilt engine would not start")
+	TEST_ASSERT(findtext(car.get_drive_blocker(), "bonnet"), "The vehicle could be driven with the bonnet up")
+	car.stop_engine()
+	TEST_ASSERT(car.toggle_bonnet(mechanic) && !car.bonnet_open, "The mechanic could not shut the bonnet")
+	TEST_ASSERT(!car.try_fill_fluids(can, mechanic), "Oil went into the engine with the bonnet shut")
+
+/// A bald tyre is levered off and a new one fitted, and a scan reads the fault codes
+/datum/unit_test/modular_vehicle_service_jobs/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, get_turf(car))
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+
+	wheel.add_wear(VEHICLE_WEAR_MAX)
+	var/list/tyre = car.find_job("tyre_replace:[REF(wheel)]")
+	TEST_ASSERT(tyre && tyre["tool"] == TOOL_CROWBAR, "A bald tyre did not want levering off with a crowbar")
+	TEST_ASSERT(car.find_job("tyre_rotate"), "Tyres worn unevenly did not want rotating")
+	TEST_ASSERT(!car.complete_job(tyre, mechanic), "A tyre was replaced without a new one to hand")
+	var/obj/item/new_tyre = allocate(/obj/item/mecha_parts/part/car_tire, mechanic.loc)
+	TEST_ASSERT(car.complete_job(tyre, mechanic), "Fitting a new tyre did nothing")
+	TEST_ASSERT(wheel.wear == 0 && wheel.pressure == 1, "The new tyre was not fresh and pumped up")
+	TEST_ASSERT(QDELETED(new_tyre), "Fitting a tyre did not use up the new one")
+	var/obj/item/scrap_tyre/carcass = locate() in mechanic.loc
+	TEST_ASSERT(carcass, "The old tyre was not left behind to retread")
+	qdel(carcass)
+
+	engine.oil_quality = 0
+	TEST_ASSERT(!car.has_diagnostics(), "The vehicle started out scanned")
+	var/list/scan = car.find_job("diagnose")
+	TEST_ASSERT(scan && car.complete_job(scan, mechanic), "Running diagnostics did nothing")
+	TEST_ASSERT(car.has_diagnostics() && car.can_check_fluids(), "A scan did not let the fluids be read")
+	var/list/codes = car.get_fault_codes()
+	TEST_ASSERT(length(codes), "A scan found no fault with worn-out oil")
+
+/// Old oil drains into a held container as used oil, goes back in as tired oil, and a reclaimer strains it clean again
+/datum/unit_test/modular_vehicle_oil_loop/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, get_turf(car))
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+	var/obj/item/wrench/wrench = allocate(/obj/item/wrench)
+	var/obj/item/reagent_containers/glass/beaker/large/pan = allocate(/obj/item/reagent_containers/glass/beaker/large)
+	mechanic.put_in_hands(wrench)
+	mechanic.put_in_hands(pan)
+
+	var/obj/item/reagent_containers/glass/beaker/drink = allocate(/obj/item/reagent_containers/glass/beaker)
+	drink.reagents.add_reagent(/datum/reagent/water, 10)
+	TEST_ASSERT(!vehicle_is_drain_pan(drink), "Old oil could be drained into a container of water")
+	TEST_ASSERT(vehicle_is_drain_pan(pan), "An empty container would not catch old oil")
+
+	engine.oil_quality = 0.1
+	var/list/drain = car.find_job("oil_drain:[REF(engine)]")
+	TEST_ASSERT(drain && car.complete_job(drain, mechanic, wrench), "Old oil could not be drained")
+	TEST_ASSERT_EQUAL(engine.oil_level, 0, "Draining the sump left oil in it")
+	TEST_ASSERT_EQUAL(round(pan.reagents.get_reagent_amount(/datum/reagent/used_oil), 0.1), engine.oil_capacity, "The container did not catch the old oil as used oil")
+
+	TEST_ASSERT(car.toggle_bonnet(mechanic), "The mechanic could not open the bonnet")
+	var/list/fill = car.find_job("oil_fill:[REF(engine)]")
+	TEST_ASSERT(fill && car.complete_job(fill, mechanic, pan), "Used oil could not go back in")
+	TEST_ASSERT_EQUAL(engine.oil_level, 1, "Used oil did not fill the sump")
+	TEST_ASSERT(abs(engine.oil_quality - VEHICLE_USED_OIL_QUALITY) < 0.01, "Used oil went in as good as fresh")
+	TEST_ASSERT_EQUAL(pan.reagents.total_volume, 0, "Pouring used oil back did not empty the container")
+
+	var/obj/structure/vehicle_oil_reclaimer/reclaimer = allocate(/obj/structure/vehicle_oil_reclaimer)
+	pan.reagents.add_reagent(/datum/reagent/used_oil, 50)
+	reclaimer.attackby(pan, mechanic)
+	TEST_ASSERT(abs(reclaimer.dirty - 50) < 0.1, "Used oil could not be poured into the reclaimer")
+	TEST_ASSERT_EQUAL(pan.reagents.total_volume, 0, "Pouring into the reclaimer did not empty the container")
+	reclaimer.attackby(pan, mechanic)
+	TEST_ASSERT_EQUAL(pan.reagents.total_volume, 0, "Clean oil came out of the reclaimer before it had time to strain")
+	reclaimer.last_strain = world.time - 200 SECONDS
+	reclaimer.attackby(pan, mechanic)
+	TEST_ASSERT(abs(pan.reagents.get_reagent_amount(/datum/reagent/oil) - 50 * reclaimer.yield) < 0.1, "The reclaimer did not strain the used oil clean")
+	TEST_ASSERT(reclaimer.dirty < 0.1, "The reclaimer left used oil unstrained")
+	TEST_ASSERT(abs(reclaimer.filter_life - (reclaimer.max_filter_life - 50)) < 0.1, "Straining did not wear the filter")
+
+	reclaimer.filter_life = 0
+	reclaimer.dirty = 20
+	reclaimer.last_strain = world.time - 200 SECONDS
+	reclaimer.update_straining()
+	TEST_ASSERT(abs(reclaimer.dirty - 20) < 0.1, "A clogged filter kept straining")
+
+/// Antifreeze in the radiator holds off boiling, and coolant goes in in the mix it is poured
+/datum/unit_test/modular_vehicle_antifreeze/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/datum/vehicle_part/engine/engine = car.get_part_at(0, 1, VPART_SLOT_ENGINE)
+
+	engine.heat = VEHICLE_HEAT_WARN
+	engine.antifreeze_mix = 0
+	engine.run_fluids(10)
+	var/water_loss = 1 - engine.coolant
+	TEST_ASSERT(water_loss > 0, "A hot engine boiled off no water")
+	engine.coolant = 1
+	engine.antifreeze_mix = VEHICLE_ANTIFREEZE_IDEAL
+	engine.heat = VEHICLE_HEAT_WARN
+	engine.run_fluids(10)
+	TEST_ASSERT(1 - engine.coolant < water_loss, "Antifreeze did not slow the boiling")
+
+	engine.coolant = 0
+	engine.antifreeze_mix = 0
+	var/obj/item/reagent_containers/glass/beaker/large/jug = allocate(/obj/item/reagent_containers/glass/beaker/large)
+	jug.reagents.add_reagent(/datum/reagent/water, 10)
+	jug.reagents.add_reagent(/datum/reagent/engine_antifreeze, 10)
+	TEST_ASSERT(engine.pour_coolant(jug), "Coolant could not be poured")
+	TEST_ASSERT(abs(engine.antifreeze_mix - 0.5) < 0.01, "A half and half mix did not go in half and half")
+	TEST_ASSERT(engine.get_antifreeze_protection() > 0.99, "Half and half did not protect fully")
+
+/// A field kit patches the worst damage up to its cap and no further, and is used up
+/datum/unit_test/modular_vehicle_field_kit/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, get_turf(car))
+	var/datum/vehicle_part/wheel/wheel = car.get_part_at(0, 0, VPART_SLOT_WHEEL)
+	var/obj/item/vehicle_field_kit/kit = allocate(/obj/item/vehicle_field_kit)
+	mechanic.put_in_hands(kit)
+
+	TEST_ASSERT(!car.find_job("field_fix"), "An undamaged vehicle wanted a field fix")
+	wheel.integrity = wheel.max_integrity * 0.1
+	var/list/bodge = car.find_job("field_fix")
+	TEST_ASSERT(bodge && car.complete_job(bodge, mechanic, kit), "A field kit could not patch a damaged wheel")
+	TEST_ASSERT(abs(wheel.get_integrity_ratio() - (0.1 + VEHICLE_FIELD_KIT_REPAIR)) < 0.01, "A field kit patched the wrong amount")
+	TEST_ASSERT(wheel.wear > 0, "A field bodge put no wear on the part")
+	bodge = car.find_job("field_fix")
+	TEST_ASSERT(bodge && car.complete_job(bodge, mechanic, kit), "A field kit could not patch a wheel twice")
+	TEST_ASSERT(abs(wheel.get_integrity_ratio() - VEHICLE_FIELD_KIT_CAP) < 0.01, "A field kit patched past its cap")
+	TEST_ASSERT(!car.find_job("field_fix"), "A field kit wanted to patch a part already at its cap")
+	TEST_ASSERT_EQUAL(kit.charges, kit.max_charges - 2, "Field bodges did not use up the kit")
+
+	car.obj_integrity = car.max_integrity * 0.2
+	kit.charges = 1
+	bodge = car.find_job("field_fix")
+	TEST_ASSERT(bodge && car.complete_job(bodge, mechanic, kit), "A field kit could not patch the hull")
+	TEST_ASSERT(abs(car.obj_integrity / car.max_integrity - (0.2 + VEHICLE_FIELD_KIT_REPAIR)) < 0.01, "A field kit patched the hull by the wrong amount")
+	TEST_ASSERT(QDELETED(kit), "An empty field kit was not used up")
+
+/// Wrecks and drums give up what is left in them, and a filling station pump lifts fuel that seeps back with time
+/datum/unit_test/vehicle_supply_sources/Run()
+	var/obj/item/reagent_containers/glass/beaker/large/can = allocate(/obj/item/reagent_containers/glass/beaker/large)
+	var/room = can.reagents.maximum_volume
+	var/list/stash = list(/datum/reagent/used_oil = 40, /datum/reagent/fuel = room)
+	TEST_ASSERT_EQUAL(vehicle_take_from_stash(stash, /datum/reagent/used_oil, can), 40, "Draining a stash took the wrong amount")
+	TEST_ASSERT(!(/datum/reagent/used_oil in stash), "A drained fluid stayed in the stash")
+	TEST_ASSERT_EQUAL(vehicle_take_from_stash(stash, /datum/reagent/fuel, can), room - 40, "Draining a stash overfilled the container")
+	TEST_ASSERT_EQUAL(stash[/datum/reagent/fuel], 40, "What did not fit was not left in the stash")
+	for(var/i in 1 to 20)
+		var/list/bike = vehicle_roll_wreck_fluids(FALSE)
+		TEST_ASSERT(!(/datum/reagent/engine_antifreeze in bike), "A wreck with no radiator held antifreeze")
+
+	can.reagents.clear_reagents()
+	var/obj/structure/gas_pump/oilpump1X/pump = allocate(/obj/structure/gas_pump/oilpump1X)
+	TEST_ASSERT_EQUAL(pump.lift(can), pump.crank_amount, "A turn of the crank lifted the wrong amount")
+	TEST_ASSERT_EQUAL(can.reagents.get_reagent_amount(/datum/reagent/fuel), pump.crank_amount, "The crank did not lift fuel into the container")
+	pump.reserve = 0
+	TEST_ASSERT_EQUAL(pump.lift(can), 0, "A dry pump lifted fuel")
+	pump.last_seep = world.time - 5 MINUTES
+	TEST_ASSERT_EQUAL(pump.lift(can), pump.crank_amount, "Fuel did not seep back into reach of the pump")
+
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	pump.reserve = pump.reserve_max
+	TEST_ASSERT_EQUAL(pump.lift(null, car), pump.crank_amount, "The crank did not lift fuel into a vehicle's tank")
+
+	var/obj/structure/gas_pump/oilpump1/rusty = allocate(/obj/structure/gas_pump/oilpump1)
+	TEST_ASSERT(rusty.crank_amount < pump.crank_amount, "A rusted pump lifted as much as a looked-after one")
 
 /// Glass blown out of a window cuts whoever sits there, and a bullet that finds the driver knocks the wheel off line
 /datum/unit_test/modular_vehicle_shards/Run()

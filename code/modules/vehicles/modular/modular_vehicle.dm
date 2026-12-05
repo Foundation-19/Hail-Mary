@@ -189,6 +189,9 @@
 	if(nitro_timer)
 		deltimer(nitro_timer)
 		nitro_timer = null
+	if(control_refresh_timer)
+		deltimer(control_refresh_timer)
+		control_refresh_timer = null
 	release_harpoon(TRUE)
 	hooked_by?.release_harpoon()
 	stop_towing(TRUE)
@@ -277,8 +280,6 @@
 	var/list/weather = get_weather_effects()
 	if(length(weather["names"]))
 		. += span_warning("It is being hammered by the [english_list(weather["names"])].")
-	if(get_service_target())
-		. += span_notice("Its worn parts could be tuned up with a <b>screwdriver</b>.")
 	var/list/conditions = list()
 	for(var/datum/vehicle_part/part in parts)
 		if(part.slot != VPART_SLOT_FRAME)
@@ -289,18 +290,13 @@
 		. += span_warning("[wheel_count - functional_wheels] of its wheels [wheel_count - functional_wheels == 1 ? "is" : "are"] broken.")
 	var/flat_tyres = count_flat_tyres()
 	if(flat_tyres)
-		. += span_warning("[flat_tyres] of its tyres [flat_tyres == 1 ? "is" : "are"] flat or leaking. <b>Sticky tape</b> patches one for a while, or take the wheel off with a <b>wrench</b> to plug it properly, or bolt on a spare.")
+		. += span_warning("[flat_tyres] of its tyres [flat_tyres == 1 ? "is" : "are"] flat or leaking. <b>Sticky tape</b> patches one for a while; a <b>crowbar</b> and a new tire replace it, or bolt on a spare wheel.")
 	. += describe_cabin()
 	. += describe_hazards()
 	. += describe_armor()
 	if(occupant_amount() && !is_occupant(user))
 		. += describe_occupants(user)
-	var/damaged = obj_integrity < max_integrity
-	for(var/datum/vehicle_part/part in parts)
-		damaged ||= part.integrity < part.max_integrity
-	if(damaged)
-		. += span_notice("It could be patched up with a <b>welding tool</b>.")
-	. += span_notice("A <b>wrench</b> takes parts off, and spare parts can be bolted on by hand.")
+	. += describe_service(user)
 
 //Part management
 
@@ -573,16 +569,15 @@
 /obj/vehicle/sealed/modular/attackby(obj/item/I, mob/user, params)
 	if(user.a_intent == INTENT_HARM)
 		return ..()
-	if(I.tool_behaviour == TOOL_WELDER)
-		repair_with(I, user)
+	if(I.tool_behaviour in list(TOOL_WELDER, TOOL_WRENCH, TOOL_SCREWDRIVER, TOOL_WIRECUTTER, TOOL_CROWBAR, TOOL_MULTITOOL))
+		do_tool_job(I, user)
 		return STOP_ATTACK_PROC_CHAIN
-	if(I.tool_behaviour == TOOL_WRENCH)
-		unbolt_with(I, user)
-		return STOP_ATTACK_PROC_CHAIN
-	if(I.tool_behaviour == TOOL_SCREWDRIVER)
-		service_with(I, user)
+	if(istype(I, /obj/item/vehicle_field_kit))
+		field_fix_with(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stack/sticky_tape) && patch_tyre_with(I, user))
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/stack/medical) && tend_animals_with(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stack/sheet/metal) || istype(I, /obj/item/stack/sheet/plasteel))
 		patch_plating_with(I, user)
@@ -611,6 +606,8 @@
 		var/obj/item/reagent_containers/container = I
 		if(user.a_intent == INTENT_GRAB && siphon_fuel(container, user))
 			return STOP_ATTACK_PROC_CHAIN
+		if(try_fill_fluids(container, user))
+			return STOP_ATTACK_PROC_CHAIN
 		if(try_refuel(container, user))
 			return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/reagent_containers/food/snacks) && try_feed_animals(I, user))
@@ -619,44 +616,6 @@
 	if(trunk && !is_occupant(user) && trunk.insert(I, user))
 		return STOP_ATTACK_PROC_CHAIN
 	return ..()
-
-/// The part that most needs welding: the most damaged one, or the hull once every part is sound.
-/obj/vehicle/sealed/modular/proc/get_repair_target()
-	var/datum/vehicle_part/worst
-	for(var/datum/vehicle_part/part in parts)
-		if(part.integrity >= part.max_integrity)
-			continue
-		if(!worst || part.get_integrity_ratio() < worst.get_integrity_ratio())
-			worst = part
-	return worst
-
-/// Welds the most damaged part, or the hull when every part is sound. Returns how much was restored.
-/obj/vehicle/sealed/modular/proc/apply_repair(amount)
-	var/datum/vehicle_part/target = get_repair_target()
-	if(target)
-		return target.repair(amount)
-	. = min(amount, max_integrity - obj_integrity)
-	if(. > 0)
-		obj_integrity += .
-		update_icon()
-	else
-		. = 0
-
-/obj/vehicle/sealed/modular/proc/repair_with(obj/item/welder, mob/user)
-	if(!get_repair_target() && obj_integrity >= max_integrity)
-		if(count_flat_tyres())
-			to_chat(user, span_notice("Welding won't put air back in a tyre. Tape it up, plug it with the wheel off, or fit a spare."))
-		else
-			to_chat(user, span_notice("[src] doesn't need any repairs."))
-		return
-	if(!welder.tool_start_check(user, 1))
-		return
-	user.visible_message(span_notice("[user] starts welding [src] back together."), span_notice("You start welding [src] back together."))
-	if(!welder.use_tool(src, user, 30, amount = 1, volume = 50))
-		return
-	if(!apply_repair(VEHICLE_REPAIR_AMOUNT))
-		return
-	to_chat(user, span_notice("You patch up [src]."))
 
 /// Bolts a loose part onto the vehicle, swapping out a broken part of the same kind if the slots are full.
 /obj/vehicle/sealed/modular/proc/bolt_on(obj/item/vehicle_part/item, mob/user)
@@ -690,37 +649,6 @@
 	qdel(item)
 	to_chat(user, span_notice("You fit [fitted.name] onto [src]."))
 	return TRUE
-
-/// Lets a wrench pick one part to take off. Frames are only offered once nothing sits on them.
-/obj/vehicle/sealed/modular/proc/unbolt_with(obj/item/wrench, mob/user)
-	if(is_occupant(user))
-		to_chat(user, span_warning("You can't work on [src] from the inside."))
-		return
-	var/list/options = list()
-	for(var/datum/vehicle_part/part in parts)
-		if(part.slot == VPART_SLOT_FRAME && length(get_parts_at(part.x_offset, part.y_offset)) > 1)
-			continue
-		if(istype(part, /datum/vehicle_part/seat))
-			var/datum/vehicle_part/seat/seat = part
-			if(seat.get_occupant())
-				continue
-		options["[part.name] at [part.x_offset],[part.y_offset] ([part.get_condition_text()])"] = part
-	if(!length(options))
-		to_chat(user, span_warning("There is nothing that can be taken off [src] right now."))
-		return
-	var/choice = input(user, "Which part do you want to take off?", "Unbolt") as null|anything in options
-	var/datum/vehicle_part/chosen = options[choice]
-	if(!chosen || QDELETED(src) || !(chosen in parts) || !user.Adjacent(src))
-		return
-	user.visible_message(span_notice("[user] starts unbolting [chosen.name] from [src]."), span_notice("You start unbolting [chosen.name] from [src]."))
-	if(!wrench.use_tool(src, user, 40, volume = 50) || !(chosen in parts))
-		return
-	if(!remove_part(chosen))
-		to_chat(user, span_warning("[chosen.name] is stuck fast."))
-		return
-	var/obj/item/vehicle_part/item = chosen.create_item(drop_location())
-	user.put_in_hands(item)
-	to_chat(user, span_notice("You take [item] off [src]."))
 
 //Weapons
 
@@ -862,6 +790,14 @@
 			continue
 		part.integrity = clamp(round(part.max_integrity * match.get_integrity_ratio()), 0, part.max_integrity)
 		part.wear = match.wear
+		if(istype(part, /datum/vehicle_part/engine))
+			var/datum/vehicle_part/engine/motor = part
+			var/datum/vehicle_part/engine/old_motor = match
+			motor.oil_level = old_motor.oil_level
+			motor.oil_quality = old_motor.oil_quality
+			motor.coolant = old_motor.coolant
+			motor.antifreeze_mix = old_motor.antifreeze_mix
+			motor.seized = old_motor.seized
 		if(istype(part, /datum/vehicle_part/wheel))
 			var/datum/vehicle_part/wheel/tyre = part
 			var/datum/vehicle_part/wheel/old_tyre = match
@@ -1015,6 +951,10 @@
 		return FALSE
 	var/list/engines = get_functional_engines()
 	if(!length(engines))
+		for(var/datum/vehicle_part/engine/stuck in parts)
+			if(stuck.seized)
+				to_chat(user, span_warning("The starter groans against [src]'s [stuck.name], but it is seized solid. It needs rebuilding."))
+				return FALSE
 		to_chat(user, span_warning("[src] has no working engine."))
 		return FALSE
 	var/has_fuel = FALSE
@@ -1105,6 +1045,8 @@
 		return "[src] is hitched to [towed_by] and can't move on its own."
 	if(!engine_on)
 		return "The engine is off."
+	if(bonnet_open)
+		return "The bonnet is up. Shut it before driving off."
 	if(has_transmission && gear == VGEAR_PARK)
 		return "[src] is in Park. Shift into Drive or Reverse first."
 	if(has_transmission && gear == VGEAR_NEUTRAL)
@@ -1623,11 +1565,15 @@
 //Actions
 
 /datum/action/vehicle/sealed/modular
-	button_icon_state = "car_horn"
+	icon_icon = VEHICLE_CONTROLS_ICON
+	button_icon_state = "horn"
 
 /datum/action/vehicle/sealed/modular/toggle_engine
 	name = "Toggle Engine"
 	desc = "Start or stop the engine."
+	button_icon_state = "engine"
+	control_order = 10
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/toggle_engine/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1642,6 +1588,9 @@
 /datum/action/vehicle/sealed/modular/horn
 	name = "Horn"
 	desc = "Honk."
+	button_icon_state = "horn"
+	drawer_type = /datum/action/drawer/vehicle/lights
+	control_order = 2
 
 /datum/action/vehicle/sealed/modular/horn/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1655,7 +1604,10 @@
 /datum/action/vehicle/sealed/modular/headlights
 	name = "Toggle Headlights"
 	desc = "Turn the headlights on or off."
-	button_icon_state = "car_rtd"
+	button_icon_state = "headlights"
+	drawer_type = /datum/action/drawer/vehicle/lights
+	control_order = 1
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/headlights/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1667,6 +1619,10 @@
 /datum/action/vehicle/sealed/modular/siren
 	name = "Sirens"
 	desc = "Wail the sirens."
+	button_icon_state = "siren"
+	drawer_type = /datum/action/drawer/vehicle/lights
+	control_order = 3
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/siren/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1681,8 +1637,10 @@
 /datum/action/vehicle/sealed/modular/strafe
 	name = "Toggle Strafing"
 	desc = "Move without turning to face where you are going."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
 	button_icon_state = "strafe"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 7
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/strafe/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1693,22 +1651,23 @@
 /datum/action/vehicle/sealed/modular/zoom
 	name = "Zoom"
 	desc = "Zoom your view out. You can't drive while zoomed."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_zoom_off"
+	button_icon_state = "zoom"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 6
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/zoom/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
 		return
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
 	modular_vehicle.set_zoom(owner, !modular_vehicle.zoomed)
-	button_icon_state = "mech_zoom_[modular_vehicle.zoomed ? "on" : "off"]"
-	UpdateButtonIcon()
 
 /datum/action/vehicle/sealed/modular/smoke
 	name = "Smoke Screen"
 	desc = "Vent a cloud of smoke."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_smoke"
+	button_icon_state = "smoke"
+	drawer_type = /datum/action/drawer/vehicle/weapons
+	control_order = 5
 
 /datum/action/vehicle/sealed/modular/smoke/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
@@ -1720,13 +1679,13 @@
 /datum/action/vehicle/sealed/modular/landing
 	name = "Land / Take Off"
 	desc = "Descend to the ground below, or climb back up."
-	icon_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_overload_off"
+	button_icon_state = "landing"
+	drawer_type = /datum/action/drawer/vehicle/drive
+	control_order = 8
+	lights_up = TRUE
 
 /datum/action/vehicle/sealed/modular/landing/Trigger()
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
 		return
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
-	if(modular_vehicle.toggle_landing(owner))
-		button_icon_state = "mech_overload_[modular_vehicle.landed ? "on" : "off"]"
-		UpdateButtonIcon()
+	modular_vehicle.toggle_landing(owner)

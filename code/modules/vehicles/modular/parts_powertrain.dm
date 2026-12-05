@@ -74,6 +74,24 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	var/overheated = FALSE
 	/// Whether the engine can run hot at all. Motors and animals do their own kind of tiring.
 	var/runs_hot = TRUE
+	/// Whether the engine has a sump of oil and a radiator to look after. Motors and animals don't.
+	var/uses_fluids = TRUE
+	/// Units of oil a full sump holds
+	var/oil_capacity = 20
+	/// How full the sump is, 0 to 1
+	var/oil_level = 1
+	/// How much life is left in the oil, 0 (sludge) to 1 (fresh)
+	var/oil_quality = 1
+	/// Units of water a full radiator holds
+	var/coolant_capacity = 15
+	/// How full the radiator is, 0 to 1
+	var/coolant = 1
+	/// Share of the radiator that is antifreeze rather than water, 0 to 1. Half and half boils off far slower.
+	var/antifreeze_mix = 0
+	/// Seconds the engine has been running with its sump all but dry
+	var/dry_running = 0
+	/// Whether the engine has seized solid. Only a rebuild frees it.
+	var/seized = FALSE
 	item_icon = 'icons/trash.dmi'
 	item_icon_state = "engine"
 
@@ -90,7 +108,10 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /// How hot the engine settles at under that load, 0 (idling) to 1 (flat out). A healthy engine stays out of the red.
 /datum/vehicle_part/engine/proc/get_target_heat(load)
-	return clamp(load, 0, 1) * (0.5 + 0.7 * (1 - get_integrity_ratio())) + get_wear_ratio() * 0.2
+	. = clamp(load, 0, 1) * (0.5 + 0.7 * (1 - get_integrity_ratio())) + get_wear_ratio() * 0.2
+	// A radiator running low can't carry the heat away
+	if(uses_fluids)
+		. += (1 - coolant) * VEHICLE_COOLANT_HEAT
 
 /// 0 when the engine runs cool, 1 in the red, 2 once it has boiled over
 /datum/vehicle_part/engine/proc/get_heat_tier()
@@ -188,7 +209,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /datum/vehicle_part/engine/get_wear_notice(level)
 	if(level >= 2)
-		return "The [name] is knocking and drinking fuel. It badly needs a service."
+		return "The [name] is knocking and drinking fuel. Change the oil or rebuild it before it seizes."
 	return "The [name] is running rough."
 
 /datum/vehicle_part/engine/on_remove(obj/vehicle/sealed/modular/V)
@@ -222,6 +243,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	charges_battery = FALSE
 	idle_sound = FALSE
 	runs_hot = FALSE
+	uses_fluids = FALSE
 	var/max_energy = 100
 	var/energy = 100
 	/// Energy spent per tile pulled
@@ -462,7 +484,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 
 /datum/vehicle_part/wheel/get_wear_notice(level)
 	if(level >= 2)
-		return "The tyres are nearly bald and barely hold the road. They badly need a service."
+		return "The tyres are nearly bald and barely hold the road. They badly need replacing."
 	return "The tread is wearing thin and the tyres are losing their bite."
 
 /// Lets the air out, slowly when slow is set and all at once when it is not
