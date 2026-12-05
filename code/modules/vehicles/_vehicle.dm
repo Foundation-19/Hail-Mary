@@ -22,6 +22,10 @@
 	var/list/autogrant_actions_passenger	//plain list of typepaths
 	var/list/autogrant_actions_controller	//assoc list "[bitflag]" = list(typepaths)
 	var/list/mob/occupant_actions			//assoc list mob = list(type = action datum assigned to mob)
+	/// Lazy assoc list of mob = list(drawer type = the drawer its buttons for this vehicle are filed in)
+	var/list/mob/occupant_drawers
+	/// Above 0 while a run of buttons is being handed out or taken back, so they are sorted into drawers once at the end
+	var/controls_batch = 0
 	var/obj/vehicle/trailer
 	var/submerged = 0
 	var/mutable_appearance/carwateroverlay
@@ -145,18 +149,26 @@
 	if(!istype(controller) || !flags)
 		return FALSE
 	occupants[controller] |= flags
+	controls_batch++
 	for(var/i in GLOB.bitflags)
 		if(flags & i)
 			grant_controller_actions_by_flag(controller, i)
+	controls_batch--
+	if(!controls_batch)
+		organize_controls(controller)
 	return TRUE
 
 /obj/vehicle/proc/remove_control_flags(mob/controller, flags)
 	if(!istype(controller) || !flags)
 		return FALSE
 	occupants[controller] &= ~flags
+	controls_batch++
 	for(var/i in GLOB.bitflags)
 		if(flags & i)
 			remove_controller_actions_by_flag(controller, i)
+	controls_batch--
+	if(!controls_batch)
+		organize_controls(controller)
 	return TRUE
 
 /obj/vehicle/Bump(atom/movable/M)
@@ -172,11 +184,23 @@
 		var/dir_to_move = get_dir(trailer.loc, newloc)
 		step(trailer, dir_to_move)
 
+/// The occupant a bullet reaches instead of the vehicle itself, or null if it hits the bodywork
+/obj/vehicle/proc/get_bullet_occupant(obj/item/projectile/Proj)
+	RETURN_TYPE(/mob)
+	if(!enclosed && length(occupants) && !Proj.force_hit && (Proj.def_zone == BODY_ZONE_HEAD || Proj.def_zone == BODY_ZONE_CHEST)) //allows bullets to hit drivers
+		return occupants[1]
+
 /obj/vehicle/bullet_act(obj/item/projectile/Proj) //wrapper
-	if (!enclosed && length(occupants) && !Proj.force_hit && (Proj.def_zone == BODY_ZONE_HEAD || Proj.def_zone == BODY_ZONE_CHEST)) //allows bullets to hit drivers
-		occupants[1].bullet_act(Proj) // driver dinkage
+	var/mob/victim = get_bullet_occupant(Proj)
+	if(victim)
+		victim.bullet_act(Proj) // driver dinkage
+		on_occupant_shot(victim)
 		return BULLET_ACT_HIT
 	. = ..()
+
+/// Called when a bullet reaches somebody inside, after it has hit them
+/obj/vehicle/proc/on_occupant_shot(mob/victim)
+	return
 
 /obj/vehicle/proc/vehicle_update_water()
 	return

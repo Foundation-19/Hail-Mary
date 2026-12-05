@@ -69,7 +69,13 @@ SUBSYSTEM_DEF(mapping)
 #ifdef FORCE_MAP
 		config = load_map_config(FORCE_MAP)
 #else
-		config = load_map_config(error_if_missing = FALSE)
+#ifdef UNIT_TESTS
+		// Local runs can boot a tiny map: -params "test_map=unit_test". CI keeps loading the real map.
+		if(world.params["test_map"])
+			config = load_map_config("_maps/[world.params["test_map"]].json")
+#endif
+		if(!config)
+			config = load_map_config(error_if_missing = FALSE)
 #endif
 	stat_map_name = config.map_name
 
@@ -114,9 +120,11 @@ SUBSYSTEM_DEF(mapping)
 	// Pick a random away mission.
 	if(CONFIG_GET(flag/roundstart_away))
 		createRandomZlevel()
-	// Pick a random VR level.
+	// Pick a random VR level (CI leaves this off, so unit tests skip it to match).
+#ifndef UNIT_TESTS
 	if(CONFIG_GET(flag/roundstart_vr))
 		createRandomZlevel(VIRT_REALITY_NAME, list(ZTRAIT_AWAY = TRUE, ZTRAIT_VR = TRUE), GLOB.potential_vr_levels)
+#endif
 
 	// Generate mining ruins
 	loading_ruins = TRUE

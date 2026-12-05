@@ -22,6 +22,8 @@
 	var/icon_icon = 'icons/mob/actions.dmi' //This is the file for the ACTION icon
 	var/button_icon_state = "default" //And this is the state for the action icon
 	var/mob/owner
+	/// The drawer this button is filed in, if any. See /datum/action/drawer.
+	var/datum/action/drawer/drawer
 
 /datum/action/New(Target)
 	link_to(Target)
@@ -37,12 +39,29 @@
 	RegisterSignal(Target, COMSIG_ATOM_UPDATED_ICON, PROC_REF(OnUpdatedIcon))
 
 /datum/action/Destroy()
+	drawer?.remove_member(src)
 	if(owner)
 		Remove(owner)
 	target = null
 	qdel(button)
 	button = null
 	return ..()
+
+/// Whether this is tucked away in a drawer of its owner's rather than standing on the bar itself
+/datum/action/proc/is_filed()
+	return drawer && owner && drawer.owner == owner
+
+/// Writes a short line of text along the bottom of the button, such as a count or a setting, or clears it with null
+/datum/action/proc/set_button_readout(text, colour = "#ffffff", align = "right")
+	if(!button)
+		return
+	var/wanted = text ? "<span class='maptext' style='text-align:[align];color:[colour]'>[text]</span>" : null
+	if(button.maptext == wanted)
+		return
+	button.maptext = wanted
+	button.maptext_width = world.icon_size - 2
+	button.maptext_height = 10
+	button.maptext_y = 1
 
 /datum/action/proc/Grant(mob/M)
 	if(M)

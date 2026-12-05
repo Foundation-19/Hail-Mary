@@ -588,6 +588,12 @@ ATTACHMENTS
 		return
 	if(on_cooldown(user))
 		return
+	if(istype(user.loc, /obj/vehicle/sealed/modular))
+		var/obj/vehicle/sealed/modular/ride = user.loc
+		var/fire_blocker = ride.get_fire_blocker(user, target, src)
+		if(fire_blocker)
+			to_chat(user, span_warning(fire_blocker))
+			return
 	if(jammed)
 		to_chat(user, span_danger("[src] is jammed!"))
 		return

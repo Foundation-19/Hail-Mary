@@ -44,6 +44,8 @@
 	lightning_rate = 0.03
 	visibility_mult = 0.8
 	extinguishes_fires = TRUE
+	vehicle_drag = 0.8
+	vehicle_wear = 1.5
 	soak_rate = 8
 	vegetation_harm = 3
 	// A small, fast storm cell, so it can be outrun or waited out

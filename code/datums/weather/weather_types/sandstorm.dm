@@ -44,6 +44,8 @@
 	immunity_clears_sight = TRUE
 	obscure_color = "#926D42"
 	visibility_mult = 0.5
+	vehicle_drag = 1.2
+	vehicle_wear = 1
 	// Goggles stop it stinging, but they do not clear the air, so half the loss of sight is left
 	protected_view_loss = 0.5
 

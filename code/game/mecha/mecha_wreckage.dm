@@ -275,9 +275,3 @@
 	desc = "This can't be repaired."
 	icon = 'icons/trash.dmi'
 	icon_state = "car_rubish16"
-
-/obj/structure/mecha_wreckage/buggy
-	name = "/improper Buggy wreckage"
-	desc = "This can't be repaired."
-	icon = 'icons/trash.dmi'
-	icon_state = "car_rubish17"

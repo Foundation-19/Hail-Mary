@@ -68,6 +68,8 @@
 	var/obj/effect/overlay/light_cone/cone
 	///Current tracked direction for the directional cast behaviour
 	var/current_direction
+	///Whether the light mask is applied to the light source right now. A light carried into a container or vehicle is on but not shining.
+	var/shining = FALSE
 	///Cast range for the directional cast (how far away the atom is moved)
 	var/cast_range = 2
 
@@ -163,7 +165,7 @@
 
 ///Populates the affected_turfs lazylist, adding to its contents the effects of being near the light.
 /datum/component/overlay_lighting/proc/get_new_turfs()
-	if(!current_holder)
+	if(!current_holder || !isturf(current_holder.loc))
 		return
 	var/atom/movable/light_source = GET_LIGHT_SOURCE
 	. = list()
@@ -186,6 +188,9 @@
 
 ///Adds the luminosity and source for the afected movable atoms to keep track of their visibility.
 /datum/component/overlay_lighting/proc/add_dynamic_lumi()
+	if(shining)
+		return
+	shining = TRUE
 	var/atom/movable/light_source = GET_LIGHT_SOURCE
 	LAZYSET(light_source.affected_dynamic_lights, src, lumcount_range + 1)
 	light_source.vis_contents += visible_mask
@@ -195,6 +200,9 @@
 
 ///Removes the luminosity and source for the afected movable atoms to keep track of their visibility.
 /datum/component/overlay_lighting/proc/remove_dynamic_lumi()
+	if(!shining)
+		return
+	shining = FALSE
 	var/atom/movable/light_source = GET_LIGHT_SOURCE
 	LAZYREMOVE(light_source.affected_dynamic_lights, src)
 	light_source.vis_contents -= visible_mask
@@ -279,7 +287,13 @@
 	SIGNAL_HANDLER
 	if(!(overlay_lighting_flags & LIGHTING_ON))
 		return
+	// A holder carried into a vehicle or container can't light the turf it was boarded on
+	if(!isturf(current_holder.loc))
+		remove_dynamic_lumi()
+		clean_old_turfs()
+		return
 	make_luminosity_update()
+	add_dynamic_lumi()
 
 
 ///Called when parent changes loc.
@@ -392,7 +406,7 @@
 /datum/component/overlay_lighting/proc/turn_on()
 	if(overlay_lighting_flags & LIGHTING_ON)
 		return
-	if(current_holder)
+	if(current_holder && isturf(current_holder.loc))
 		if(directional)
 			cast_directional_light()
 		add_dynamic_lumi()

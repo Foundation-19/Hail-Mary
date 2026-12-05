@@ -25,5 +25,7 @@
 
 	barometer_predictable = TRUE
 	climate_temp_shift = -35
+	vehicle_drag = 1.2
+	vehicle_wear = 0.4
 	soak_rate = 3
 

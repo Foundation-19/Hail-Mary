@@ -31,6 +31,8 @@
 	probability = 0
 
 	barometer_predictable = TRUE
+	vehicle_drag = 0.8
+	vehicle_wear = 1.5
 
 	cell_radius_lower = 0.12
 	cell_radius_upper = 0.25

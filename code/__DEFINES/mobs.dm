@@ -237,6 +237,10 @@
 #define HEAT_DAMAGE_LEVEL_1 2 //Amount of damage applied when your body temperature just passes the 360.15k safety point
 #define HEAT_DAMAGE_LEVEL_2 3 //Amount of damage applied when your body temperature passes the 400K point
 #define HEAT_DAMAGE_LEVEL_3 8 //Amount of damage applied when your body temperature passes the 460K point and you are on fire
+#define FIRE_COOK_DAMAGE 3 //burn damage each life tick to someone burning inside armor that traps the heat, at full trapping
+#define FIRE_COOK_HEAD_SHARE 0.5 //how much a helmet's trapping counts for beside the suit's
+#define FIRE_COOK_MESSAGE_CHANCE 20 //percent chance each tick a cooking wearer is told about it
+#define FLAMETHROWER_STACKS 4 //fire stacks a flamethrower puts on whoever it hits
 
 #define COLD_DAMAGE_LEVEL_1 0.5 //Amount of damage applied when your body temperature just passes the 260.15k safety point
 #define COLD_DAMAGE_LEVEL_2 1.5 //Amount of damage applied when your body temperature passes the 200K point

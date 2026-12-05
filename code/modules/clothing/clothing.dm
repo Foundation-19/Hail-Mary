@@ -147,6 +147,12 @@
 
 	return ..()
 
+/// How much this bakes whoever wears it while they burn, 0 to 1. Hard armor traps the heat unless it is fireproofed; fire gear and soft clothes do not
+/obj/item/clothing/proc/get_heat_trap()
+	if(max_heat_protection_temperature >= FIRE_SUIT_MAX_TEMP_PROTECT)
+		return 0
+	return clamp((armor.getRating("melee") - armor.getRating("fire")) / 100, 0, 1)
+
 // Set the clothing's integrity back to 100%, remove all damage to bodyparts, and generally fix it up
 /obj/item/clothing/proc/repair(mob/user, params)
 	update_clothes_damaged_state(CLOTHING_PRISTINE)

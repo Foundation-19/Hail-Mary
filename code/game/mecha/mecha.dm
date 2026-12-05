@@ -145,18 +145,12 @@
 	var/datum/action/innate/mecha/mech_switch_damtype/switch_damtype_action = new
 	var/datum/action/innate/mecha/mech_toggle_phasing/phasing_action = new
 	var/datum/action/innate/mecha/strafe/strafing_action = new
-	var/datum/action/innate/mecha/klaxon/klaxon_action = new
-	var/datum/action/innate/mecha/sirens/sirens_action = new
-	var/datum/action/innate/mecha/landing/landing_action = new
 
 
 	//Action vars
 	var/thrusters_active = FALSE
 	var/leg_overload_mode = FALSE
 	var/leg_overload_coeff = 100
-	var/landing_active = FALSE
-	var/landing_mode = FALSE
-	var/landing_coeff = 100
 	var/zoom_mode = FALSE
 	var/smoke = 1
 	var/smoke_ready = 1
@@ -656,27 +650,6 @@
 		var/turf/T = locate(z)
 		A.forceMove(T)
 
-/obj/mecha/proc/mechazmove(Direction)
-	if(Direction == UP)
-		var/turf/T = SSmapping.get_turf_above(src)
-		if(canZMove(UP, destination = T) && canZMove(DOWN, T, loc))
-			if(!do_after(occupant, 15, target = src))
-				return
-			zMove(UP, T)
-			return TRUE
-		else
-			occupant_message(span_warning("No Open Space!"))
-			return FALSE
-	else
-		var/turf/T = SSmapping.get_turf_below(src)
-		if(canZMove(DOWN, destination = T))
-			if(!do_after(occupant, 15, target = src))
-				return
-			zMove(DOWN, T)
-			return TRUE
-		else
-			occupant_message(span_warning("No Open Space!"))
-			return FALSE
 //Bump
 
 /obj/mecha/Bump(atom/obstacle)

@@ -14,7 +14,10 @@
 					/obj/item/flashlight/glowstick = 3,
 					/obj/item/flashlight/glowstick/red = 3,
 					/obj/item/flashlight = 5,
-					/obj/item/clothing/gloves/color/yellow = 3)
+					/obj/item/clothing/gloves/color/yellow = 3,
+					/obj/item/reagent_containers/glass/motor_oil = 6,
+					/obj/item/reagent_containers/glass/antifreeze = 4,
+					/obj/item/vehicle_field_kit = 2)
 	contraband = list(/obj/item/weldingtool/largetank = 4,
 					/obj/item/clothing/gloves/color/fyellow = 4,
 					/obj/item/multitool = 2)

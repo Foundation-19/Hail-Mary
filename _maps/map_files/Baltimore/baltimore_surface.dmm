@@ -2287,7 +2287,7 @@
 /turf/closed/wall/f13/sunset/brick_small_dark/baltimore,
 /area/f13/baltimore/building/abandoned)
 "aHI" = (
-/obj/mecha/working/normalvehicle/pickuptruck/blue,
+/obj/vehicle/sealed/modular/car/pickup/blue/unequipped,
 /obj/effect/turf_decal/bot,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/center)
@@ -16438,7 +16438,7 @@
 	},
 /area/f13/baltimore/building/abandoned)
 "eNj" = (
-/obj/mecha/working/normalvehicle/jeep,
+/obj/vehicle/sealed/modular/car/jeep/unequipped,
 /obj/effect/turf_decal/bot,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/center)
@@ -42241,7 +42241,7 @@
 /turf/open/floor/plasteel/darkbrown,
 /area/f13/baltimore/building/abandoned)
 "mDS" = (
-/obj/mecha/working/normalvehicle/pickuptruck/mechanic,
+/obj/vehicle/sealed/modular/car/pickup/mechanic,
 /obj/effect/turf_decal/bot,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/center)
@@ -74307,7 +74307,7 @@
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
 "wdU" = (
-/obj/mecha/working/normalvehicle/ambulance/loaded{
+/obj/vehicle/sealed/modular/car/ambulance{
 	dir = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,

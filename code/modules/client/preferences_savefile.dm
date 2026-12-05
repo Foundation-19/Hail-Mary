@@ -251,6 +251,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	modless_key_bindings 	= sanitize_islist(modless_key_bindings, list())
 
 	verify_keybindings_valid()		// one of these days this will runtime and you'll be glad that i put it in a different proc so no one gets their saves wiped
+	add_missing_keybindings()
 
 	if(needs_update >= 0) //save the updated version
 		var/old_default_slot = default_slot
@@ -289,6 +290,22 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		var/bindname = modless_key_bindings[key]
 		if(!GLOB.keybindings_by_name[bindname])
 			modless_key_bindings -= key
+
+/// Keybindings added since this save was made have no entry in it at all, so they get their default keys. A bind the
+/// player cleared is filed under "Unbound" and one they moved is under its new key, so neither is touched.
+/datum/preferences/proc/add_missing_keybindings()
+	var/list/known = list()
+	for(var/key in key_bindings)
+		for(var/bind in key_bindings[key])
+			known[bind] = TRUE
+	for(var/key in modless_key_bindings)
+		known[modless_key_bindings[key]] = TRUE
+	var/list/defaults = hotkeys ? GLOB.hotkey_keybinding_list_by_key : GLOB.classic_keybinding_list_by_key
+	for(var/key in defaults)
+		for(var/bind in defaults[key])
+			if(known[bind])
+				continue
+			key_bindings[key] += list(bind)
 
 /datum/preferences/proc/save_preferences()
 	if(!path)
