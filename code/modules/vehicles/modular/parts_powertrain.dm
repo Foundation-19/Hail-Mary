@@ -545,6 +545,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	mass = 35
 	max_integrity = 70
 	grip = 0.6
+	max_load = 800
 
 /// A tyre with a stiff reinforced sidewall: it takes a lot to burst, loses air slowly and still rolls when it is flat
 /datum/vehicle_part/wheel/runflat
@@ -552,6 +553,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	desc = "A tyre with a stiff reinforced sidewall. It takes a lot to burst it, it loses air slowly, and it still carries the vehicle when it is flat."
 	mass = 30
 	max_integrity = 70
+	max_load = 700
 	blowout_resist = VEHICLE_RUNFLAT_BLOWOUT
 	leak_mult = VEHICLE_RUNFLAT_LEAK
 	flat_grip = VEHICLE_RUNFLAT_GRIP

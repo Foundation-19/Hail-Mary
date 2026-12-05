@@ -41,7 +41,7 @@
 	if(istype(ground, /turf/open))
 		var/turf/open/open_ground = ground
 		roughness += max(0, open_ground.slowdown)
-	var/amount = VEHICLE_WHEEL_WEAR_PER_MOVE * roughness * (1 + weather["wear"])
+	var/amount = VEHICLE_WHEEL_WEAR_PER_MOVE * roughness * (1 + weather["wear"]) * get_load_strain()
 	var/changed = FALSE
 	for(var/datum/vehicle_part/wheel/wheel in parts)
 		changed = wheel.add_wear(amount) || changed

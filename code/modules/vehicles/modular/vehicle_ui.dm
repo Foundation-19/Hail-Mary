@@ -38,6 +38,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	data["hullIntegrity"] = obj_integrity
 	data["hullMax"] = max_integrity
 	data["mass"] = round(total_mass)
+	data["occupantMass"] = round(occupant_mass)
+	data["loadStrain"] = round(get_load_strain(), 0.01)
 	data["power"] = round(total_power)
 	data["wheelCapacity"] = round(wheel_capacity)
 	data["speed"] = movedelay > 0 ? round(10 / movedelay, 0.1) : 0

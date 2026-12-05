@@ -339,6 +339,17 @@
 #define VEHICLE_BLADE_WEAR 6 //damage a blade takes from raking a vehicle
 #define VEHICLE_BLADE_RUNOVER 1.4 //how much more the blades do to somebody the vehicle hits
 
+//Occupant weight
+#define VEHICLE_OCCUPANT_MASS 12 //mass of an average person's body, scaled by their size
+#define VEHICLE_GEAR_MASS 1 //mass of what somebody wears, per weight class of each piece
+#define VEHICLE_POWER_ARMOR_MASS 60 //mass a suit of power armor adds on top of its weight class
+#define VEHICLE_CRASH_ARMOR_SOFTEN 0.5 //most of a crash that worn armor can soak, at full melee protection
+
+//Load
+#define VEHICLE_LOAD_STRAIN_START 0.6 //share of the wheels' rating from which a load starts to wear the vehicle faster
+#define VEHICLE_LOAD_STRAIN 1.5 //extra wear and brake heat for each whole wheel rating of load over that
+#define VEHICLE_LOAD_STRAIN_MAX 3 //most the load multiplies wear and brake heat
+
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
 #define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes

@@ -71,6 +71,8 @@
 	var/control_flags = NONE
 	/// Whether the seat is out in the open, with no door or window to shut it in
 	var/open_air = FALSE
+	/// Whether the seat has room for somebody in power armor or of a large build
+	var/roomy = FALSE
 	/// Whether whoever sits here has the seatbelt fastened
 	var/belted = FALSE
 	var/datum/weakref/occupant_ref
@@ -96,6 +98,7 @@
 	name = "troop bench"
 	desc = "A bench in the open back. Hold on tight."
 	open_air = TRUE
+	roomy = TRUE
 
 /datum/vehicle_part/seat/Destroy()
 	occupant_ref = null

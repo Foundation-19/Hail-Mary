@@ -118,7 +118,7 @@
 	var/over = mph - VEHICLE_CRASH_MPH
 	var/datum/vehicle_part/seat/seat = get_seat_of(rider)
 	var/belted = seat?.belted
-	var/hurt = over * VEHICLE_CRASH_BODY_DAMAGE * (belted ? VEHICLE_SEATBELT_FACTOR : 1) * get_crash_injury_factor()
+	var/hurt = over * VEHICLE_CRASH_BODY_DAMAGE * (belted ? VEHICLE_SEATBELT_FACTOR : 1) * get_crash_injury_factor() * get_armor_crash_factor(rider)
 	shake_camera(rider, clamp(round(over / 2), 2, 10), clamp(round(over / 8), 1, 4))
 	if(!belted && mph >= VEHICLE_EJECT_MPH)
 		crash_eject(rider, mph, impact_dir, hurt)
@@ -130,6 +130,10 @@
 	to_chat(rider, span_userdanger("You are thrown forward as [src] slams to a halt!"))
 	if(mph >= VEHICLE_CRASH_HEAVY_MPH)
 		rider.DefaultCombatKnockdown(30)
+
+/// What is left of a crash after the armor somebody wears has taken its share
+/obj/vehicle/sealed/modular/proc/get_armor_crash_factor(mob/living/rider)
+	return 1 - clamp(rider.getarmor(null, "melee"), 0, 100) / 100 * VEHICLE_CRASH_ARMOR_SOFTEN
 
 /// Throws somebody out of a crashing vehicle, ahead of it
 /obj/vehicle/sealed/modular/proc/crash_eject(mob/living/rider, mph, impact_dir, hurt)

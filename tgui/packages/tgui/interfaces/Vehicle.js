@@ -164,6 +164,8 @@ const Dashboard = (props, context) => {
     topMph,
     speedMph,
     mass,
+    occupantMass,
+    loadStrain,
     power,
     wheelCapacity,
     wheels,
@@ -257,6 +259,15 @@ const Dashboard = (props, context) => {
                 }}>
                 {mass} / {wheelCapacity} kg
               </ProgressBar>
+            </LabeledList.Item>
+            <LabeledList.Item label="People aboard">
+              {occupantMass} kg
+              {loadStrain > 1 && (
+                <Box as="span" color={mass > wheelCapacity ? 'bad' : 'average'} ml={1}>
+                  ({mass > wheelCapacity ? 'overloaded' : 'heavy load'}:
+                  wear x{loadStrain})
+                </Box>
+              )}
             </LabeledList.Item>
             <LabeledList.Item label="Engine power">{power}</LabeledList.Item>
             <LabeledList.Item label="Wheels">

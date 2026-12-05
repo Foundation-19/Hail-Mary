@@ -3807,6 +3807,13 @@
 		qdel(shot)
 
 /// A harpoon hooks the nearest vehicle ahead, drags both of them, and comes loose, snaps or breaks off
+/// The harpoon's damage can puncture a tyre, which would drag the victim for a reason that has nothing to do with the chain
+/datum/unit_test/modular_vehicle_harpoon/proc/mend_tyres(obj/vehicle/sealed/modular/target)
+	for(var/datum/vehicle_part/wheel/wheel in target.parts)
+		wheel.pressure = 1
+		wheel.leak = 0
+	target.recalculate_stats()
+
 /datum/unit_test/modular_vehicle_harpoon/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/turf/ahead = locate(here.x, here.y + 4, here.z)
@@ -3835,6 +3842,7 @@
 	TEST_ASSERT(victim.obj_integrity < victim_hp, "The harpoon did no damage")
 	TEST_ASSERT(!car.fire_harpoon(driver), "The harpoon fired while it was already hooked on")
 
+	mend_tyres(victim)
 	car.release_harpoon()
 	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "Letting go left the hook in")
 	TEST_ASSERT(abs(victim.movedelay - victim_delay) < 0.01 && abs(car.movedelay - car_delay) < 0.01, "Letting go did not bring the speeds back")
@@ -3872,8 +3880,10 @@
 
 	car.harpoon_ready_at = 0
 	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a fourth time")
+	mend_tyres(victim)
 	TEST_ASSERT(car.remove_part(harpoon), "The harpoon launcher could not come off")
-	TEST_ASSERT(!car.hook_target && !victim.hooked_by && abs(victim.movedelay - victim_delay) < 0.01, "Removing the launcher left the victim hooked")
+	TEST_ASSERT(!car.hook_target && !victim.hooked_by, "Removing the launcher left the victim hooked")
+	TEST_ASSERT(abs(victim.movedelay - victim_delay) < 0.01, "Removing the launcher left the victim slowed: [victim.movedelay] vs [victim_delay]")
 	TEST_ASSERT(car.install_part(harpoon), "The harpoon launcher could not go back on")
 	car.harpoon_ready_at = 0
 	TEST_ASSERT(car.fire_harpoon(driver), "The harpoon would not fire a fifth time")
@@ -3971,3 +3981,118 @@
 	TEST_ASSERT(found, "Nobody can craft side blades")
 	var/obj/item/vehicle_part/side_blades/blades_item = allocate(/obj/item/vehicle_part/side_blades)
 	TEST_ASSERT(blades_item.part && blades_item.part.type == /datum/vehicle_part/tool/side_blades, "The blades item did not hold side blades")
+
+/// Whoever is aboard weighs on the vehicle, and what they wear most of all
+/datum/unit_test/modular_vehicle_occupant_weight/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/plain = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/armored = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/suited = allocate(/mob/living/carbon/human)
+	ADD_TRAIT(suited, TRAIT_PA_WEAR, TRAIT_GENERIC)
+	var/obj/item/clothing/suit/armor/heavy/metal/plate = allocate(/obj/item/clothing/suit/armor/heavy/metal)
+	var/obj/item/clothing/suit/armor/power_armor/t51b/power = allocate(/obj/item/clothing/suit/armor/power_armor/t51b)
+	armored.equip_to_slot(plate, SLOT_WEAR_SUIT)
+	suited.equip_to_slot(power, SLOT_WEAR_SUIT)
+	TEST_ASSERT(armored.wear_suit == plate && suited.wear_suit == power, "The test subjects could not be dressed")
+
+	var/plain_mass = car.get_occupant_mass(plain)
+	TEST_ASSERT_EQUAL(plain_mass, VEHICLE_OCCUPANT_MASS, "A bare person did not weigh a body")
+	TEST_ASSERT(car.get_occupant_mass(armored) > plain_mass, "Wearing armor added no weight")
+	TEST_ASSERT(car.get_occupant_mass(suited) >= plain_mass + VEHICLE_POWER_ARMOR_MASS, "Power armor was not much heavier than plain clothes")
+	TEST_ASSERT(car.get_occupant_mass(suited) > car.get_occupant_mass(armored), "Power armor was no heavier than ordinary armor")
+
+	var/empty_mass = car.total_mass
+	TEST_ASSERT(car.mob_enter(plain, TRUE), "The driver could not climb in")
+	TEST_ASSERT_EQUAL(car.total_mass, empty_mass + plain_mass, "A rider did not add to the vehicle's mass")
+	TEST_ASSERT(car.mob_enter(armored, TRUE), "The armored passenger could not climb in")
+	TEST_ASSERT_EQUAL(car.total_mass, empty_mass + plain_mass + car.get_occupant_mass(armored), "Two riders did not both add to the vehicle's mass")
+	car.mob_exit(armored, TRUE)
+	car.mob_exit(plain, TRUE)
+	TEST_ASSERT_EQUAL(car.total_mass, empty_mass, "The vehicle kept the weight of riders who got out")
+
+/// Power armor needs a roomy seat, and armor takes some of the sting out of a crash
+/datum/unit_test/modular_vehicle_bulky_riders/Run()
+	var/turf/here = run_loc_bottom_left
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/suited = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/armored = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/bare = allocate(/mob/living/carbon/human, here)
+	ADD_TRAIT(suited, TRAIT_PA_WEAR, TRAIT_GENERIC)
+	var/obj/item/clothing/suit/armor/power_armor/t51b/power = allocate(/obj/item/clothing/suit/armor/power_armor/t51b)
+	var/obj/item/clothing/suit/armor/heavy/metal/plate = allocate(/obj/item/clothing/suit/armor/heavy/metal)
+	suited.equip_to_slot(power, SLOT_WEAR_SUIT)
+	armored.equip_to_slot(plate, SLOT_WEAR_SUIT)
+	TEST_ASSERT(car.is_bulky(suited) && !car.is_bulky(armored) && !car.is_bulky(bare), "Only the power armor wearer should be bulky")
+
+	TEST_ASSERT(!car.mob_enter(suited, TRUE), "Power armor squeezed into an ordinary seat")
+	TEST_ASSERT(findtext(car.get_enter_blocker(suited, suited), "bulky"), "The power armor wearer was not told they are too bulky")
+	TEST_ASSERT(!car.is_occupant(suited), "A refused boarding still counted as an occupant")
+	TEST_ASSERT(car.mob_enter(bare, TRUE), "The driver could not climb in")
+	var/datum/vehicle_part/seat/ordinary = car.get_seat_of(bare)
+	TEST_ASSERT(ordinary && !ordinary.roomy, "The driver did not take an ordinary seat")
+
+	// A bench in the open has the room
+	car.mob_exit(bare, TRUE)
+	car.remove_part(car.get_part_at(1, 0, VPART_SLOT_SEAT))
+	TEST_ASSERT(car.install_part(new /datum/vehicle_part/seat/troop(1, 0)), "A troop bench could not be bolted in")
+	TEST_ASSERT(car.mob_enter(suited, TRUE), "Power armor did not fit on the troop bench")
+	var/datum/vehicle_part/seat/bench = car.get_seat_of(suited)
+	TEST_ASSERT(bench?.roomy, "The power armor wearer was not given the roomy seat")
+	TEST_ASSERT(car.mob_enter(bare, TRUE), "The driver could not climb in")
+	TEST_ASSERT(car.get_seat_blocker(bare, bench), "A seat held by somebody else was offered")
+	TEST_ASSERT(!car.change_seat(suited, car.get_seat_of(bare)), "Power armor slid into a seat that is too small")
+	car.mob_exit(suited, TRUE)
+	car.mob_exit(bare, TRUE)
+
+	// Vehicles built for it let everybody sit anywhere
+	var/obj/vehicle/sealed/modular/truck/ncr/truck = allocate(/obj/vehicle/sealed/modular/truck/ncr, here)
+	TEST_ASSERT(truck.seat_fits(suited, truck.get_part_at(0, 3, VPART_SLOT_SEAT)), "Power armor did not fit the cab of a truck")
+
+	TEST_ASSERT_EQUAL(car.get_armor_crash_factor(bare), 1, "Going without armor softened a crash")
+	var/armored_factor = car.get_armor_crash_factor(armored)
+	TEST_ASSERT(armored_factor < 1 && armored_factor >= 1 - VEHICLE_CRASH_ARMOR_SOFTEN, "Armor did not soften a crash within its limit")
+	TEST_ASSERT(car.get_armor_crash_factor(suited) < 1, "Power armor did not soften a crash")
+
+/// Axles are rated by vehicle and wheel, and a heavy load wears the running gear faster
+/datum/unit_test/modular_vehicle_load_strain/Run()
+	var/turf/here = run_loc_bottom_left
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/obj/vehicle/sealed/modular/buggy/buggy = allocate(/obj/vehicle/sealed/modular/buggy, here)
+	var/obj/vehicle/sealed/modular/truck/ncr/truck = allocate(/obj/vehicle/sealed/modular/truck/ncr, here)
+	TEST_ASSERT(buggy.wheel_capacity < car.wheel_capacity && car.wheel_capacity < truck.wheel_capacity, "Wheel ratings did not rise from buggy to car to truck: [buggy.wheel_capacity], [car.wheel_capacity], [truck.wheel_capacity]")
+	var/datum/vehicle_part/wheel/plain_wheel = new(0, 0)
+	var/datum/vehicle_part/wheel/offroad/offroad_wheel = new(0, 0)
+	var/datum/vehicle_part/wheel/runflat/runflat_wheel = new(0, 0)
+	TEST_ASSERT(offroad_wheel.max_load > plain_wheel.max_load && runflat_wheel.max_load > plain_wheel.max_load, "Tougher wheels did not carry more")
+	qdel(plain_wheel)
+	qdel(offroad_wheel)
+	qdel(runflat_wheel)
+
+	TEST_ASSERT_EQUAL(car.get_load_strain(), 1, "A lightly loaded vehicle was strained")
+	TEST_ASSERT(!car.load_warned, "A lightly loaded vehicle warned of overload")
+
+	var/obj/vehicle/sealed/modular/unit_test/heavy = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	heavy.wheel_load_mult = 0.2
+	heavy.recalculate_stats()
+	TEST_ASSERT(heavy.get_load_ratio() > 1, "The test vehicle was not overloaded")
+	TEST_ASSERT(heavy.get_load_strain() > 1 && heavy.get_load_strain() <= VEHICLE_LOAD_STRAIN_MAX, "An overloaded vehicle was not strained within the limit")
+	TEST_ASSERT(heavy.load_warned, "An overloaded vehicle did not warn its driver")
+
+	car.wear_down_wheels(here)
+	heavy.wear_down_wheels(here)
+	var/datum/vehicle_part/wheel/light_wheel = locate() in car.parts
+	var/datum/vehicle_part/wheel/heavy_wheel = locate() in heavy.parts
+	TEST_ASSERT(heavy_wheel.wear > light_wheel.wear, "An overloaded vehicle did not wear its tyres faster")
+
+	set_car_speed(car, 2)
+	set_car_speed(heavy, 2)
+	car.brake_until = world.time + 100
+	heavy.brake_until = world.time + 100
+	car.update_brakes()
+	heavy.update_brakes()
+	TEST_ASSERT(heavy.brake_heat > car.brake_heat, "An overloaded vehicle did not heat its brakes faster")
+
+	heavy.wheel_load_mult = 1
+	heavy.recalculate_stats()
+	TEST_ASSERT_EQUAL(heavy.get_load_strain(), 1, "The strain stayed once the load was within the rating")
+	TEST_ASSERT(!heavy.load_warned, "The overload warning did not reset")

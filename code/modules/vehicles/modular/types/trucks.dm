@@ -36,6 +36,8 @@
 	headlight_range = 5
 	steer_agility = 0.75
 	accel_scale = 0.65
+	wheel_load_mult = 1.2
+	roomy_cabin = TRUE
 
 /**
  * The NCR's troop truck.

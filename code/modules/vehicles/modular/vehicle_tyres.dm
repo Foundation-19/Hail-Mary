@@ -183,7 +183,7 @@
 		return
 	var/mph = get_speed_mph()
 	if(world.time < brake_until && mph > 0)
-		brake_heat = min(1, brake_heat + mph / 100 * VEHICLE_BRAKE_HEAT_PER_TILE)
+		brake_heat = min(1, brake_heat + mph / 100 * VEHICLE_BRAKE_HEAT_PER_TILE * get_load_strain())
 	else
 		brake_heat = max(0, brake_heat - VEHICLE_BRAKE_COOL_PER_TILE)
 	if(brake_heat >= VEHICLE_BRAKE_FADE_START + 0.2 && !brakes_warned)
@@ -211,7 +211,7 @@
 	var/mph = get_speed_mph()
 	if(ground.slowdown <= 0 || mph < 5)
 		return
-	add_suspension_wear(ground.slowdown * mph / 40 * VEHICLE_SUSPENSION_WEAR_PER_TILE)
+	add_suspension_wear(ground.slowdown * mph / 40 * VEHICLE_SUSPENSION_WEAR_PER_TILE * get_load_strain())
 
 /// Tunes the suspension up with a screwdriver
 /obj/vehicle/sealed/modular/proc/service_suspension(obj/item/screwdriver, mob/user)

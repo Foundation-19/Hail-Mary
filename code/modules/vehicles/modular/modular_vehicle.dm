@@ -23,10 +23,17 @@
 	var/list/extra_parts
 	var/list/datum/vehicle_part/parts
 	var/total_mass = 0
+	/// Part of total_mass that is the people aboard and what they wear
+	var/occupant_mass = 0
+	/// Whether every seat is roomy enough for somebody in power armor or of a large build
+	var/roomy_cabin = FALSE
 	var/total_power = 0
 	var/functional_wheels = 0
 	var/wheel_count = 0
 	var/wheel_capacity = 0
+	/// How much of each wheel's load rating this vehicle makes use of: light vehicles have flimsy axles, trucks heavy ones
+	var/wheel_load_mult = 1
+	var/load_warned = FALSE
 	var/min_functional_wheels = 2
 	var/engine_on = FALSE
 	var/last_blocker_message = 0
@@ -421,7 +428,7 @@
 		else if(istype(part, /datum/vehicle_part/wheel))
 			var/datum/vehicle_part/wheel/wheel = part
 			functional_wheels++
-			wheel_capacity += wheel.max_load
+			wheel_capacity += wheel.max_load * wheel_load_mult
 		else if(istype(part, /datum/vehicle_part/seat))
 			var/datum/vehicle_part/seat/seat = part
 			seat_count++
@@ -429,6 +436,10 @@
 				driver_seat_count++
 	max_occupants = seat_count
 	max_drivers = driver_seat_count
+	occupant_mass = 0
+	for(var/mob/living/rider in occupants)
+		occupant_mass += get_occupant_mass(rider)
+	total_mass += occupant_mass
 	average_wheel_wear = wheel_count ? wheel_wear / wheel_count : 0
 	average_deflation = functional_wheels ? wheel_deflation / functional_wheels : 0
 	if(towing && !QDELETED(towing))
@@ -440,7 +451,25 @@
 	update_enclosure()
 	refresh_headlights()
 	check_wear_notices()
+	check_load_warning()
 	SEND_SIGNAL(src, COMSIG_VEHICLE_STATS_UPDATED)
+
+/// How much of what its wheels are rated for the vehicle weighs, 1 being exactly that much
+/obj/vehicle/sealed/modular/proc/get_load_ratio()
+	return wheel_capacity > 0 ? total_mass / wheel_capacity : 0
+
+/// How much faster than usual a heavy load wears the tyres, brakes and suspension: 1 until the load is a good part of what the wheels are rated for
+/obj/vehicle/sealed/modular/proc/get_load_strain()
+	return min(1 + max(0, get_load_ratio() - VEHICLE_LOAD_STRAIN_START) * VEHICLE_LOAD_STRAIN, VEHICLE_LOAD_STRAIN_MAX)
+
+/// Tells the driver once when the wheels are carrying more than they are rated for, and again after the load has gone down
+/obj/vehicle/sealed/modular/proc/check_load_warning()
+	var/ratio = get_load_ratio()
+	if(ratio > 1 && !load_warned)
+		load_warned = TRUE
+		tell_driver(span_warning("[src] is overloaded. It labours and the tyres, brakes and suspension take a beating."))
+	else if(ratio < 0.9)
+		load_warned = FALSE
 
 /obj/vehicle/sealed/modular/proc/calculate_movedelay()
 	if(total_power <= 0 || total_mass <= 0)
@@ -1201,7 +1230,7 @@
 //Seating
 
 /// The seat a mob would be given on boarding, or null if there is none it may use.
-/obj/vehicle/sealed/modular/proc/find_seat_for(mob/M)
+/obj/vehicle/sealed/modular/proc/find_seat_for(mob/M, ignore_size = FALSE)
 	var/datum/vehicle_part/seat/chosen
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(!seat.is_functional() || !seat.is_free())
@@ -1210,9 +1239,43 @@
 			continue
 		if(driver_trait && seat.is_driver_seat() && !HAS_TRAIT(M, driver_trait))
 			continue
+		if(!ignore_size && !seat_fits(M, seat))
+			continue
 		if(!chosen || seat.get_priority() > chosen.get_priority())
 			chosen = seat
 	return chosen
+
+/// How much of the vehicle's weight a person is: their body by size, what they wear, and a great deal more for power armor
+/obj/vehicle/sealed/modular/proc/get_occupant_mass(mob/living/rider)
+	if(!istype(rider))
+		return 0
+	. = VEHICLE_OCCUPANT_MASS * max(rider.mob_size, MOB_SIZE_SMALL) / MOB_SIZE_HUMAN
+	for(var/obj/item/worn in rider.get_equipped_items())
+		. += worn.w_class * VEHICLE_GEAR_MASS
+	if(wears_power_armor(rider))
+		. += VEHICLE_POWER_ARMOR_MASS
+
+/obj/vehicle/sealed/modular/proc/wears_power_armor(mob/living/rider)
+	var/mob/living/carbon/human/person = rider
+	return istype(person) && istype(person.wear_suit, /obj/item/clothing/suit/armor/power_armor)
+
+/// Whether somebody is too big for an ordinary seat: power armor, or a large build
+/obj/vehicle/sealed/modular/proc/is_bulky(mob/living/rider)
+	if(!istype(rider))
+		return FALSE
+	return rider.mob_size >= MOB_SIZE_LARGE || wears_power_armor(rider)
+
+/// Whether somebody can sit in this seat. Bulky people need a roomy one.
+/obj/vehicle/sealed/modular/proc/seat_fits(mob/M, datum/vehicle_part/seat/seat)
+	return roomy_cabin || seat.roomy || !is_bulky(M)
+
+/// Weighs the people aboard again and keeps the speed in miles per hour where it was
+/obj/vehicle/sealed/modular/proc/refresh_load()
+	if(QDELETED(src))
+		return
+	var/old_delay = movedelay
+	recalculate_stats()
+	rescale_speed(old_delay)
 
 /obj/vehicle/sealed/modular/get_enter_blocker(mob/M, mob/user)
 	. = ..()
@@ -1220,6 +1283,8 @@
 		return "[src]'s doors are locked."
 	if(. || find_seat_for(M))
 		return
+	if(is_bulky(M) && find_seat_for(M, TRUE))
+		return "[M == user ? "You are" : "[M] is"] too bulky for the seats in [src]."
 	if(driver_trait && !HAS_TRAIT(M, driver_trait))
 		return "[M == user ? "You don't" : "[M] doesn't"] know how to pilot [src], and there is no other seat free."
 	return "There is no free seat in [src]."
@@ -1254,6 +1319,8 @@
 		return "[seat.get_occupant()] is sitting in the [seat.name]."
 	if(driver_trait && seat.is_driver_seat() && !HAS_TRAIT(M, driver_trait))
 		return "You don't know how to pilot [src]."
+	if(!seat_fits(M, seat))
+		return "You are too bulky for the [seat.name]."
 	var/mob/living/living_mob = M
 	if(istype(living_mob) && living_mob.incapacitated())
 		return "You can't move right now."
@@ -1310,6 +1377,7 @@
 
 /obj/vehicle/sealed/modular/after_add_occupant(mob/M)
 	. = ..()
+	refresh_load()
 	update_look_ahead()
 
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
@@ -1319,6 +1387,7 @@
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
+	refresh_load()
 	if(!driver_amount())
 		park_unattended(M)
 	update_look_ahead()
