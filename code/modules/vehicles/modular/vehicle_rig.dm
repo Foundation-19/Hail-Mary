@@ -19,21 +19,27 @@
 	var/body = get_body_tiles() * VEHICLE_RIG_CELL
 	return list((part.x_offset + 0.5) * VEHICLE_RIG_CELL - grid[1] * VEHICLE_RIG_CELL / 2, (part.y_offset + 0.5) * body / grid[2] - body / 2)
 
-/// The middle of the wheels at the rear or the front of the vehicle, pushed out to where the axle really is. Null without wheels.
+/// The middle of the wheels at the front of the vehicle, or of all the ones behind them, pushed out to where the axle
+/// really is. A tandem pair of rear axles turns about the point between them. Null without wheels.
 /obj/vehicle/sealed/modular/proc/get_axle_point(front)
-	var/row
-	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
-		if(isnull(row))
-			row = wheel.y_offset
-		else
-			row = front ? max(row, wheel.y_offset) : min(row, wheel.y_offset)
-	if(isnull(row))
+	var/list/wheels = get_parts_by_slot(VPART_SLOT_WHEEL)
+	var/front_row
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(isnull(front_row) || wheel.y_offset > front_row)
+			front_row = wheel.y_offset
+	if(isnull(front_row))
 		return null
+	// A single row of wheels is both axles
+	var/single_row = TRUE
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(wheel.y_offset != front_row)
+			single_row = FALSE
+			break
 	var/total_x = 0
 	var/total_y = 0
 	var/count = 0
-	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
-		if(wheel.y_offset != row)
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(!single_row && (wheel.y_offset == front_row) != !!front)
 			continue
 		var/list/point = get_part_point(wheel)
 		total_x += point[1]
@@ -56,9 +62,20 @@
 		rig[joint] = rig_overrides[joint]
 	return rig
 
+/// The joint's point on the rig, as list(x, y)
 /obj/vehicle/sealed/modular/proc/get_rig_point(joint)
 	var/list/joints = get_rig()
 	return joints[joint]
+
+/// The distance between the front axle and the rear one (or the middle of a tandem pair), in metres. A vehicle with a
+/// single row of wheels has nothing to measure, so it is taken as about what a two-tile car has.
+/obj/vehicle/sealed/modular/proc/get_wheelbase()
+	var/list/front = get_rig_point(VRIG_FRONT_AXLE)
+	var/list/rear = get_rig_point(VRIG_REAR_AXLE)
+	var/pixels = front[2] - rear[2]
+	if(pixels < VEHICLE_MIN_WHEELBASE)
+		return VEHICLE_WHEELBASE
+	return pixels / VEHICLE_RIG_CELL * VEHICLE_METERS_PER_TILE
 
 /// The points where the rear tyres meet the road, or the rear axle if the vehicle has no wheels
 /obj/vehicle/sealed/modular/proc/get_rear_wheel_points()

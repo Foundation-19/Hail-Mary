@@ -167,6 +167,14 @@
 	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
 	return vehicle && (vehicle.drift_dir || world.time < vehicle.spin_until)
 
+/datum/action/vehicle/sealed/modular/four_wheel/get_lit()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle?.four_wheel_engaged
+
+/datum/action/vehicle/sealed/modular/diff_lock/get_lit()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle?.diff_lock_engaged
+
 /datum/action/vehicle/sealed/modular/nitro/get_lit()
 	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
 	return vehicle?.nitro_active

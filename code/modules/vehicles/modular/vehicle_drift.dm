@@ -6,6 +6,8 @@
 	var/drift_dir = 0
 	/// Tiles the drift has left before the tyres bite again
 	var/drift_tiles_left = 0
+	/// Whether the drift was thrown by the throttle, so lifting off it lets the rear tyres bite again
+	var/drift_powered = FALSE
 	/// Until when the driver has no say, having spun out
 	var/spin_until = 0
 	/// The steering key last tapped, and when, for spotting a double tap
@@ -18,19 +20,30 @@
 
 //Grip
 
-/// How much of its grip the ground under the vehicle takes away, from 0 to VEHICLE_MAX_SLIP: soft or wet going lets the
-/// tyres slide, and off-road treads cope with it better
-/obj/vehicle/sealed/modular/proc/get_surface_slip()
+/// How much the ground under the vehicle holds it back: its slowdown, and the weather's. 0 off the ground or without wheels.
+/obj/vehicle/sealed/modular/proc/get_ground_slowdown()
 	if(!wheel_count || !istype(loc, /turf/open))
 		return 0
 	var/turf/open/ground = loc
-	var/slowdown = max(0, ground.slowdown) + get_weather_effects()["drag"]
+	return max(0, max(0, ground.slowdown) + get_weather_effects()["drag"])
+
+/// How much of its grip the ground under the vehicle takes away, from 0 to VEHICLE_MAX_SLIP: soft or wet going lets the
+/// tyres slide, and off-road treads cope with it better
+/obj/vehicle/sealed/modular/proc/get_surface_slip()
+	var/slowdown = get_ground_slowdown()
 	if(slowdown <= 0)
 		return 0
 	return clamp(slowdown * VEHICLE_SLIP_PER_SLOWDOWN * (1 - get_drive_grip()), 0, VEHICLE_MAX_SLIP)
 
-/// How much cornering grip there is to spend, 1 being good tyres on a dry road. Flat or wrecked front tyres and a
-/// worn-out suspension leave less of it.
+/// The grip the front (TRUE) or the rear tyres have, 1 being good tyres on a dry road. Pass the surface slip if it is already known.
+/obj/vehicle/sealed/modular/proc/get_axle_grip(front, slip)
+	if(isnull(slip))
+		slip = get_surface_slip()
+	var/traction = front ? get_steer_traction() : get_rear_traction()
+	return traction * (1 - slip) * (1 - VEHICLE_SUSPENSION_GRIP_LOSS * suspension_wear)
+
+/// How much cornering grip there is to spend, 1 being good tyres on a dry road: what the weaker end of the vehicle has.
+/// Flat or wrecked tyres and a worn-out suspension leave less of it.
 /obj/vehicle/sealed/modular/proc/get_cornering_grip()
 	return get_handling_traction() * (1 - get_surface_slip()) * (1 - VEHICLE_SUSPENSION_GRIP_LOSS * suspension_wear)
 
@@ -39,15 +52,39 @@
 	var/speed_ratio = get_speed_mph() / VEHICLE_GRIP_MPH
 	return speed_ratio * speed_ratio * abs(wheel) / VEHICLE_STEER_MAX_ANGLE
 
-/// How much more grip the wheels ask for than there is, which is what makes a vehicle understeer, skid and spin
-/obj/vehicle/sealed/modular/proc/get_grip_shortfall(wheel)
-	return max(0, get_grip_demand(wheel) - get_cornering_grip())
+/**
+ * How much more grip the front tyres are asked for than they have, which is what makes a vehicle understeer, skid and
+ * spin. Turning and pulling share the same grip, so a front-wheel drive on the throttle runs wide sooner.
+ */
+/obj/vehicle/sealed/modular/proc/get_grip_shortfall(wheel, slip)
+	if(isnull(slip))
+		slip = get_surface_slip()
+	var/turning = get_grip_demand(wheel)
+	var/pulling = get_axle_pull(TRUE)
+	return max(0, sqrt(turning * turning + pulling * pulling) - get_axle_grip(TRUE, slip))
 
-/// How much of the yaw the wheels ask for the nose actually swings: less when the tyres are out of grip, more in a drift
+/**
+ * How much more grip the rear tyres are asked for than they have, which throws the tail out (oversteer). They only carry
+ * as much of the turn as the front tyres manage to start, plus whatever pull the engine sends through them, so it is the
+ * throttle that breaks a rear-wheel drive loose in a bend.
+ */
+/obj/vehicle/sealed/modular/proc/get_rear_shortfall(wheel, slip)
+	if(isnull(slip))
+		slip = get_surface_slip()
+	var/front_grip = get_axle_grip(TRUE, slip)
+	var/front_pull = get_axle_pull(TRUE)
+	var/turning = min(get_grip_demand(wheel), sqrt(max(0, front_grip * front_grip - front_pull * front_pull)))
+	var/pulling = get_axle_pull(FALSE)
+	return max(0, sqrt(turning * turning + pulling * pulling) - get_axle_grip(FALSE, slip))
+
+/// How much of the yaw the wheels ask for the nose actually swings: less when the front tyres are out of grip, more when
+/// the rear ones are or in a drift, and less again when a locked driveline fights the turn
 /obj/vehicle/sealed/modular/proc/get_slide_yaw_factor(wheel)
+	var/slip = get_surface_slip()
 	if(drift_dir)
-		return VEHICLE_DRIFT_YAW * (1 + get_surface_slip())
-	return 1 / (1 + get_grip_shortfall(wheel) * VEHICLE_SLIDE_YAW)
+		return VEHICLE_DRIFT_YAW * (1 + slip)
+	var/factor = (1 + get_rear_shortfall(wheel, slip) * VEHICLE_OVERSTEER_YAW) / (1 + get_grip_shortfall(wheel, slip) * VEHICLE_SLIDE_YAW)
+	return factor * get_bind_yaw_factor()
 
 /// Wears the tyres by some number of tiles' worth
 /obj/vehicle/sealed/modular/proc/wear_tyres(amount)
@@ -67,22 +104,61 @@
 	for(var/mob/living/rider in occupants)
 		shake_camera(rider, 2, 1)
 
-/// Called after each tile a steered vehicle has made: tyres asked for more grip than they have scrub speed and wear, and
-/// well beyond it send the vehicle spinning. A drift under way is carried on instead.
-/obj/vehicle/sealed/modular/proc/skid_step()
+/**
+ * Called after each tile a steered or driven vehicle has made. Driven wheels asked for more pull than they can grip
+ * spin. Rear tyres short of grip under power throw the tail out into a slide, and far short spin the vehicle. Front tyres
+ * short of grip scrub speed and wear (understeer), and far short spin it too. A locked driveline turning on ground that
+ * grips scrubs and hops. A drift under way is carried on instead.
+ */
+/obj/vehicle/sealed/modular/proc/skid_step(turn_angle = 0)
 	if(!has_transmission || !isturf(loc) || world.time < spin_until)
 		return
 	if(drift_dir)
 		drift_tick()
 		return
-	var/shortfall = get_grip_shortfall(get_wheel_angle())
-	if(shortfall <= 0)
-		return
-	speed_frac *= max(0.1, 1 - shortfall * VEHICLE_SLIDE_SCRUB)
-	wear_tyres(shortfall * VEHICLE_SLIDE_WEAR)
-	skid_effects()
+	var/wear = 0
+	if(wheelspin > 0.1)
+		wear += wheelspin * VEHICLE_SLIDE_WEAR * 0.5
+		skid_effects()
+	var/bind = turn_angle ? get_bind() * turn_angle / 45 : 0
+	if(bind > 0)
+		wear += bind * VEHICLE_BIND_WEAR
+		if(turn_angle >= VEHICLE_BIND_NOTICE)
+			bind_effects()
+	var/wheel = get_wheel_angle()
+	var/slip = get_surface_slip()
+	var/side = wheel >= 0 ? 1 : -1
+	var/rear = get_rear_shortfall(wheel, slip)
+	if(rear > 0)
+		wear += rear * VEHICLE_SLIDE_WEAR
+		skid_effects()
+		if(rear >= VEHICLE_SPINOUT_SHORTFALL)
+			wear_tyres(wear)
+			spin_out(side, "The tail steps out too far and [src] spins out!")
+			return
+		if(rear >= VEHICLE_POWERSLIDE_SHORTFALL && drive_force > 0 && abs(wheel) >= VEHICLE_ALIGN_WHEEL && gear == VGEAR_DRIVE && get_speed_mph() >= VEHICLE_HANDBRAKE_MPH)
+			wear_tyres(wear)
+			power_slide(side)
+			return
+	var/shortfall = get_grip_shortfall(wheel, slip)
+	if(shortfall > 0)
+		speed_frac *= max(0.1, 1 - shortfall * VEHICLE_SLIDE_SCRUB)
+		wear += shortfall * VEHICLE_SLIDE_WEAR
+		skid_effects()
+	if(wear > 0)
+		wear_tyres(wear)
 	if(shortfall >= VEHICLE_SPINOUT_SHORTFALL)
-		spin_out(get_wheel_angle() >= 0 ? 1 : -1, "The tyres let go and [src] spins out!")
+		spin_out(side, "The tyres let go and [src] spins out!")
+
+/// Too much throttle in a bend breaks the rear tyres loose and the tail swings out toward the outside of it, side being
+/// the way the wheels point. Counter-steer catches it, and so does lifting off the throttle.
+/obj/vehicle/sealed/modular/proc/power_slide(side)
+	drift_dir = side
+	drift_tiles_left = VEHICLE_POWERSLIDE_TILES
+	drift_powered = TRUE
+	steer_tap = 0
+	skid_effects(TRUE)
+	tell_driver(span_warning("The rear tyres break loose under the throttle and the tail steps out! Steer the other way or lift off to catch it."))
 
 /// The vehicle spins round, out of the driver's hands for a moment, and loses much of its speed. The side is the way the
 /// nose swings, -1 or 1.
@@ -157,6 +233,10 @@
 		end_drift()
 		tell_driver(span_notice("You catch the slide."))
 		return
+	if(drift_powered && drive_force <= 0)
+		end_drift()
+		tell_driver(span_notice("You lift off and the rear tyres bite again."))
+		return
 	if(drift_tiles_left > 0)
 		return
 	var/side = drift_dir
@@ -170,6 +250,7 @@
 /obj/vehicle/sealed/modular/proc/end_drift()
 	drift_dir = 0
 	drift_tiles_left = 0
+	drift_powered = FALSE
 
 /// Says something to whoever is driving
 /obj/vehicle/sealed/modular/proc/tell_driver(message)

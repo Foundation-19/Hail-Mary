@@ -41,7 +41,7 @@
 		return FALSE
 	H.physiology.stun_mod *= 0.85
 	applied = TRUE
-	return TRUE
+	return ..()
 
 /datum/status_effect/centurion_ward/on_remove()
 	var/mob/living/carbon/human/H = owner

@@ -287,10 +287,17 @@
 			var/tile_time = movedelay / max(current, get_min_speed_frac())
 			var/kept = shift_clutch ? 0 : VEHICLE_SHIFT_PULL
 			pull *= 1 - (1 - kept) * min(1, shift_left / tile_time)
+		// Asked for more pull than they can grip, the driven wheels spin and the rest of it goes up in smoke
+		drive_force = get_pull_g(pull)
+		var/grip_kept = get_launch_grip()
+		pull *= grip_kept
+		wheelspin = 1 - grip_kept
 		var/new_speed = max(sqrt(current * current + 0.2 * movedelay * pull), get_min_speed_frac())
 		if(new_speed >= target * 0.985)
 			return target
 		return new_speed
+	drive_force = 0
+	wheelspin = 0
 	var/squared = current * current - get_decel() * movedelay * movedelay / (50 * VEHICLE_METERS_PER_TILE)
 	return max(target, sqrt(max(0, squared)))
 
@@ -732,6 +739,8 @@
 	held_dir = 0
 	auto_gear = 1
 	shift_until = 0
+	drive_force = 0
+	wheelspin = 0
 	end_drift()
 	forget_steer_path()
 	align_to_tile()
@@ -1131,12 +1140,12 @@
 	next_ui_push = world.time + VEHICLE_UI_PUSH_DELAY
 	SStgui.update_uis(src)
 
-/// How far the nose swings in a tile with the road wheels at an angle, from the way a car with a wheelbase turns: the
-/// radius of the arc is the wheelbase over the tangent of the angle, and a tile is one tile's length along it. Grip
-/// reduces it.
+/// How far the nose swings per tile travelled with the road wheels at an angle, from the way a vehicle on its wheelbase
+/// turns: the rear axle follows an arc whose radius is the wheelbase over the tangent of the angle, so a longer vehicle
+/// needs more room. steer_agility stands for the rest of its steering geometry, a nimble buggy's quick, deep lock or a
+/// truck's slow one. At a crawl that is all there is to it; grip only comes into it with speed (get_slide_yaw_factor).
 /obj/vehicle/sealed/modular/proc/get_yaw_per_tile(angle)
-	var/wheelbase = VEHICLE_WHEELBASE / max(steer_agility, 0.1)
-	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) / wheelbase * (0.4 + 0.6 * get_handling_traction())
+	return 57.2958 * VEHICLE_METERS_PER_TILE * tan(angle) * max(steer_agility, 0.1) / get_wheelbase()
 
 /// The heading a turn let go of finishes on. Swung only a little from the heading it began on, the nose goes back to the
 /// nearest; past that it carries on the way it was going, to the next heading it hasn't swung more than
@@ -1183,19 +1192,18 @@
 	// In a drift the wheels are held on full lock whatever the driver's hands do
 	if(drift_dir)
 		wheel = drift_dir * max(abs(wheel), get_wheel_limit())
-	var/yaw = 0
 	var/base_x = steer_err_x
 	var/base_y = steer_err_y
+	// Steering, the nose swings by rate for every tile's length travelled. Straightening, it swings toward align_target
+	// by up to align_limit a tile's length.
+	var/rate = 0
+	var/align_target = null
+	var/align_limit = 0
 	if(abs(wheel) >= VEHICLE_ALIGN_WHEEL)
 		if(isnull(steer_from))
 			steer_from = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
 		steer_target = null
-		yaw = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (reverse ? -1 : 1)
-		nose = SIMPLIFY_DEGREES(nose + yaw)
-		// A turn held all the way round keeps its start within reach, or how far it has swung would wrap round
-		var/swung = get_heading_error(nose, steer_from)
-		if(abs(swung) > 2 * VEHICLE_HEADING_STEP)
-			steer_from = SIMPLIFY_DEGREES(steer_from + (swung > 0 ? VEHICLE_HEADING_STEP : -VEHICLE_HEADING_STEP))
+		rate = get_yaw_per_tile(wheel) * get_slide_yaw_factor(wheel) * (reverse ? -1 : 1)
 	else
 		var/target = steer_target
 		var/released = !isnull(steer_from)
@@ -1216,41 +1224,65 @@
 		steer_from = null
 		if(isnull(target))
 			target = SIMPLIFY_DEGREES(round(nose, VEHICLE_HEADING_STEP))
+		align_target = target
 		// No quicker than the wheels could swing it, or a heavy vehicle at speed would snap round a corner it couldn't make
-		var/limit = min(VEHICLE_ALIGN_RATE, get_yaw_per_tile(get_steer_lock()))
-		var/error = get_heading_error(target, nose)
-		if(abs(error) <= limit)
-			nose = target
-			steer_target = null
-			// Lined up on a heading the tiles follow exactly, there is no drift left to make up
-			base_x = 0
-			base_y = 0
-		else
-			nose = SIMPLIFY_DEGREES(nose + (error > 0 ? limit : -limit))
-			steer_target = target
-	var/travel = SIMPLIFY_DEGREES(nose + (reverse ? 180 : 0))
-	var/along_x = sin(travel)
-	var/along_y = cos(travel)
-	var/low = FLOOR(travel, VEHICLE_HEADING_STEP)
+		align_limit = min(VEHICLE_ALIGN_RATE, get_yaw_per_tile(get_steer_lock()))
+	// The two directions either side of where a straight tile would take it. A diagonal tile is further across, so the
+	// vehicle goes further along its arc, and the nose swings further, crossing one: otherwise a held turn would come out
+	// an octagon, tighter on the diagonals than on the straights.
+	var/guess = nose
+	if(isnull(align_target))
+		guess += rate
+	else
+		guess += clamp(get_heading_error(align_target, nose), -align_limit, align_limit)
+	var/low = FLOOR(SIMPLIFY_DEGREES(guess + (reverse ? 180 : 0)), VEHICLE_HEADING_STEP)
 	var/step_dir
 	var/best_miss
+	var/best_nose
+	var/best_len = 1
+	var/arrived = FALSE
 	var/err_x
 	var/err_y
 	for(var/heading in list(low, low + VEHICLE_HEADING_STEP))
 		var/option = angle2dir(SIMPLIFY_DEGREES(heading))
 		var/step_x = (option & EAST) ? 1 : ((option & WEST) ? -1 : 0)
 		var/step_y = (option & NORTH) ? 1 : ((option & SOUTH) ? -1 : 0)
-		// A diagonal tile is further across, so the vehicle goes further along its heading in the time it takes
 		var/step_len = (step_x && step_y) ? SQRT_2 : 1
-		var/miss_x = base_x + along_x * step_len - step_x
-		var/miss_y = base_y + along_y * step_len - step_y
+		var/new_nose
+		var/lined_up = FALSE
+		if(isnull(align_target))
+			new_nose = SIMPLIFY_DEGREES(nose + rate * step_len)
+		else
+			var/reach = align_limit * step_len
+			var/error = get_heading_error(align_target, nose)
+			if(abs(error) <= reach)
+				new_nose = align_target
+				lined_up = TRUE
+			else
+				new_nose = SIMPLIFY_DEGREES(nose + (error > 0 ? reach : -reach))
+		var/travel = SIMPLIFY_DEGREES(new_nose + (reverse ? 180 : 0))
+		// Lined up on a heading the tiles follow exactly, there is no drift left to make up
+		var/miss_x = (lined_up ? 0 : base_x) + sin(travel) * step_len - step_x
+		var/miss_y = (lined_up ? 0 : base_y) + cos(travel) * step_len - step_y
 		var/miss = miss_x * miss_x + miss_y * miss_y
 		if(isnull(best_miss) || miss < best_miss - 0.0001)
 			best_miss = miss
 			step_dir = option
+			best_nose = new_nose
+			best_len = step_len
+			arrived = lined_up
 			err_x = miss_x
 			err_y = miss_y
-	return list(step_dir, nose, err_x, err_y, abs(yaw))
+	var/yaw = 0
+	if(isnull(align_target))
+		yaw = abs(rate * best_len)
+		// A turn held all the way round keeps its start within reach, or how far it has swung would wrap round
+		var/swung = get_heading_error(best_nose, steer_from)
+		if(abs(swung) > 2 * VEHICLE_HEADING_STEP)
+			steer_from = SIMPLIFY_DEGREES(steer_from + (swung > 0 ? VEHICLE_HEADING_STEP : -VEHICLE_HEADING_STEP))
+	else
+		steer_target = arrived ? null : align_target
+	return list(step_dir, best_nose, err_x, err_y, yaw)
 
 /**
  * A heading between the eight directions takes the odd diagonal tile, and a diagonal into a corner, fence or wall would
@@ -1403,7 +1435,7 @@
 	var/standing_start = get_speed_fraction() <= 0
 	var/new_pedal = (!inertia_step && !cruise_speed) ? get_pedal_after_step() : pedal
 	if(turn_angle)
-		new_speed_frac *= max(0.1, 1 - VEHICLE_STEER_SCRUB * (turn_angle / 45) * get_steer_scrub())
+		new_speed_frac *= max(0.1, 1 - get_turn_scrub(turn_angle, get_wheel_angle()))
 	speed_frac = new_speed_frac
 	last_drive_time = world.time
 	last_drive_delay = step_time

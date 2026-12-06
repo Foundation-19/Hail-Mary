@@ -52,9 +52,23 @@
 		total += wheel.is_functional() ? wheel.get_pressure_factor() : 0
 	return clamp(total / length(wheels), 0, 1)
 
-/// The grip a vehicle turns on: it gets no more than its front wheels can hold, and no more than its driven wheels can
+/// How well the wheels behind the front axle hold the road, from 0 to 1. They keep the tail in line through a bend.
+/obj/vehicle/sealed/modular/proc/get_rear_traction()
+	var/list/front_wheels = get_front_wheels()
+	var/total = 0
+	var/count = 0
+	for(var/datum/vehicle_part/wheel/wheel in parts)
+		if(wheel in front_wheels)
+			continue
+		total += wheel.get_road_efficiency()
+		count++
+	if(!count)
+		return get_steer_traction()
+	return clamp(total / count, 0, 1)
+
+/// The grip a vehicle turns on: no more than the weaker end of it can hold
 /obj/vehicle/sealed/modular/proc/get_handling_traction()
-	return min(get_drive_traction(), get_steer_traction())
+	return min(get_steer_traction(), get_rear_traction())
 
 /**
  * How many degrees the road wheels are dragged off straight by the wheels that grip less than the others. A flat or

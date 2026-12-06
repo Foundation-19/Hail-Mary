@@ -98,6 +98,7 @@
 	skip_part_types = list(list(/datum/vehicle_part/seat, 1, 0))
 	drive_layout = VDRIVE_AWD
 	differential = VDIFF_LIMITED
+	has_diff_lock = TRUE
 
 /// The Brotherhood's truck with a machine gun on the back, and a gunner's seat to fire it from
 /obj/vehicle/sealed/modular/car/pickup/bos/armed
@@ -125,8 +126,9 @@
 	max_integrity = 200
 	armor = ARMOR_VALUE_HEAVY
 	wreck_type = /obj/structure/vehicle_wreck/jeep
-	drive_layout = VDRIVE_AWD
+	drive_layout = VDRIVE_4WD
 	differential = VDIFF_LIMITED
+	has_diff_lock = TRUE
 	starting_parts = list(
 		VPARTS_CHASSIS_2X2,
 		list(/datum/vehicle_part/seat/driver, 0, 1),

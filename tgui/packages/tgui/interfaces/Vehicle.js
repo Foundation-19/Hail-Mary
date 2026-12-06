@@ -791,6 +791,11 @@ const Drivetrain = (props, context) => {
     canCruise,
     driveline,
     traction,
+    wheelspin = 0,
+    canFourWheel,
+    fourWheel,
+    canDiffLock,
+    diffLock,
     rpm,
     idleRpm,
   } = data;
@@ -883,6 +888,31 @@ const Drivetrain = (props, context) => {
         </LabeledList.Item>
         <LabeledList.Item label="Driveline">
           {driveline} ({traction}% traction)
+          {wheelspin > 10 && (
+            <Box as="span" color="average" ml={1}>
+              Wheelspin {wheelspin}%
+            </Box>
+          )}
+          {!!canFourWheel && (
+            <Button
+              ml={1}
+              icon="truck-monster"
+              content={fourWheel ? '4H' : '2H'}
+              selected={!!fourWheel}
+              disabled={!isDriver}
+              tooltip="Lock the front axle in for loose ground. Shifts below 45 mph."
+              onClick={() => act('four_wheel')} />
+          )}
+          {!!canDiffLock && (
+            <Button
+              ml={1}
+              icon="lock"
+              content={diffLock ? 'Diffs locked' : 'Lock diffs'}
+              selected={!!diffLock}
+              disabled={!isDriver}
+              tooltip="Every driven wheel turns together: pulls through mud, fights tight turns on good ground. Locks below 10 mph."
+              onClick={() => act('diff_lock')} />
+          )}
           <Button
             ml={1}
             icon="tachometer-alt"

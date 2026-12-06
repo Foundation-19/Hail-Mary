@@ -98,6 +98,11 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 		data["cruiseMin"] = VEHICLE_CRUISE_MIN
 		data["driveline"] = describe_driveline()
 		data["traction"] = round(get_drive_traction() * 100)
+		data["canFourWheel"] = drive_layout == VDRIVE_4WD
+		data["fourWheel"] = four_wheel_engaged
+		data["canDiffLock"] = has_diff_lock
+		data["diffLock"] = diff_lock_engaged
+		data["wheelspin"] = round(wheelspin * 100)
 	data["rpm"] = get_rpm()
 	data["redline"] = VEHICLE_REDLINE_RPM
 	data["idleRpm"] = VEHICLE_IDLE_RPM
@@ -392,6 +397,16 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 			if(!is_driver(user))
 				return
 			toggle_manual(user)
+			return TRUE
+		if("four_wheel")
+			if(!is_driver(user))
+				return
+			toggle_four_wheel(user)
+			return TRUE
+		if("diff_lock")
+			if(!is_driver(user))
+				return
+			toggle_diff_lock(user)
 			return TRUE
 		if("cruise")
 			if(!is_driver(user))

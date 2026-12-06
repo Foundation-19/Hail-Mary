@@ -2119,7 +2119,8 @@
 	TEST_ASSERT(angle > 0 && angle < lock && abs(angle - VEHICLE_STEER_WIND * 0.5) < 0.1, "Half a second of the right key did not wind the wheel to the right at the steady rate, it is at [angle] degrees")
 	var/list/first_plan = car.plan_steer_step()
 	TEST_ASSERT_EQUAL(car.get_wheel_angle(), angle, "Planning a step moved the wheel")
-	TEST_ASSERT_EQUAL(first_plan[5], car.get_yaw_per_tile(angle), "A tile did not swing the nose by the arc the wheel angle gives")
+	var/first_len = (first_plan[1] in GLOB.diagonals) ? SQRT_2 : 1
+	TEST_ASSERT(abs(first_plan[5] - car.get_yaw_per_tile(angle) * first_len) < 0.001, "A tile did not swing the nose by the arc the wheel angle gives for its length: [first_plan[5]] degrees")
 	TEST_ASSERT(first_plan[5] > 0 && first_plan[5] < 36, "A tile of steering did not swing the nose a little")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "The nose snapped round before the wheel had turned far")
 	// A key held between tiles is not another tile
@@ -2131,7 +2132,9 @@
 		turn_wheel(car, 1, 2)
 		car.lastmove = world.time - 1000
 		TEST_ASSERT(car.vehicle_move(NORTHEAST), "The vehicle would not keep steering")
-		TEST_ASSERT(car.get_nose_angle() > before && car.get_nose_angle() - before < 40, "The nose did not swing smoothly")
+		var/most = car.get_yaw_per_tile(VEHICLE_STEER_MAX_ANGLE) * ((car.last_travel_dir in GLOB.diagonals) ? SQRT_2 : 1)
+		var/swing = car.get_nose_angle() - before
+		TEST_ASSERT(swing > 0 && swing <= most + 0.01, "The nose swung [swing] degrees in a tile, more than full lock gives over it")
 		tiles++
 	// The sprites only face the four compass points, so the dir never goes diagonal and the sprite leans the rest
 	TEST_ASSERT_EQUAL(car.dir, EAST, "A held key did not bring the nose round")
@@ -2582,8 +2585,92 @@
 
 	var/obj/vehicle/sealed/modular/car/jeep/jeep_type = /obj/vehicle/sealed/modular/car/jeep
 	var/obj/vehicle/sealed/modular/truck/ncr/truck_type = /obj/vehicle/sealed/modular/truck/ncr
-	TEST_ASSERT_EQUAL(initial(jeep_type.drive_layout), VDRIVE_AWD, "The jeep is not all-wheel drive")
-	TEST_ASSERT_EQUAL(initial(truck_type.differential), VDIFF_LOCKED, "The NCR truck has no locked differential")
+	TEST_ASSERT_EQUAL(initial(jeep_type.drive_layout), VDRIVE_4WD, "The jeep is not part-time four-wheel drive")
+	TEST_ASSERT(initial(jeep_type.has_diff_lock) && initial(truck_type.has_diff_lock), "The jeep or the NCR truck has no differential lock")
+
+	// Part-time four-wheel drive is rear-wheel drive until the front axle is locked in, which then turns with the rear
+	car.drive_layout = VDRIVE_4WD
+	car.differential = VDIFF_OPEN
+	TEST_ASSERT_EQUAL(length(car.get_powered_wheels()), 2, "Part-time four-wheel drive in 2H drove the front wheels")
+	car.four_wheel_engaged = TRUE
+	TEST_ASSERT_EQUAL(length(car.get_powered_wheels()), 4, "Part-time four-wheel drive in 4H did not drive every wheel")
+	// A weak axle costs a full-time all-wheel drive's open centre more than axles locked together
+	dead.integrity = 0
+	var/locked_centre = car.get_drive_traction()
+	car.drive_layout = VDRIVE_AWD
+	var/open_centre = car.get_drive_traction()
+	TEST_ASSERT(open_centre < locked_centre, "An open centre differential lost no more traction to a dead wheel than locked axles: [open_centre] against [locked_centre]")
+	dead.integrity = dead.max_integrity
+	car.four_wheel_engaged = FALSE
+
+	// The transfer case shifts on the move, but the lockers only go in at a crawl
+	car.drive_layout = VDRIVE_4WD
+	car.has_diff_lock = TRUE
+	set_car_speed(car, 2)
+	TEST_ASSERT(!car.toggle_four_wheel() && !car.four_wheel_engaged, "The transfer case shifted at 50 mph")
+	TEST_ASSERT(!car.toggle_diff_lock() && !car.diff_lock_engaged, "The differentials locked at 50 mph")
+	set_car_speed(car, 2, 0.8)
+	TEST_ASSERT(car.toggle_four_wheel() && car.four_wheel_engaged, "The transfer case would not shift at 40 mph")
+	car.speed_frac = 0
+	TEST_ASSERT(car.toggle_diff_lock() && car.diff_lock_engaged, "The differentials would not lock at a standstill")
+	TEST_ASSERT_EQUAL(car.get_differential(), VDIFF_LOCKED, "Locking the differentials did not lock them")
+	set_car_speed(car, 2)
+	TEST_ASSERT(car.toggle_diff_lock() && !car.diff_lock_engaged, "The differentials would not unlock at speed")
+
+	// Locked up on ground that grips, the tyres fight a turn; in deep mud they slip and don't
+	car.speed_frac = 0.1
+	car.four_wheel_engaged = FALSE
+	var/free_scrub = car.get_turn_scrub(45, 20)
+	var/free_yaw = car.get_bind_yaw_factor()
+	car.four_wheel_engaged = TRUE
+	car.diff_lock_engaged = TRUE
+	TEST_ASSERT(car.get_turn_scrub(45, 20) > free_scrub, "A locked driveline turning on a dry road dragged no more than a free one")
+	TEST_ASSERT(car.get_bind_yaw_factor() < free_yaw, "A locked driveline on a dry road did not push the nose wide")
+	old_slowdown = ground.slowdown
+	ground.slowdown = 5
+	TEST_ASSERT(car.get_bind() < 0.001, "A locked driveline bound up in deep mud, where the tyres can slip")
+	ground.slowdown = old_slowdown
+	car.four_wheel_engaged = FALSE
+	car.diff_lock_engaged = FALSE
+	car.has_diff_lock = FALSE
+
+	// Pulling hard at a crawl in a bend: rear-wheel drive lets the tail out and swings the nose further, front-wheel drive runs wide
+	car.differential = VDIFF_OPEN
+	car.drive_layout = VDRIVE_RWD
+	car.drive_force = 1
+	TEST_ASSERT(car.get_rear_shortfall(20) > 0 && car.get_grip_shortfall(20) == 0, "Hard throttle in a rear-wheel drive did not break the rear tyres loose")
+	TEST_ASSERT(car.get_slide_yaw_factor(20) > 1, "A rear-wheel drive with its tail out did not swing its nose further")
+	TEST_ASSERT(car.get_launch_grip() < 1, "Rear tyres out of grip put all the pull down")
+	car.drive_layout = VDRIVE_FWD
+	TEST_ASSERT(car.get_grip_shortfall(20) > 0 && car.get_rear_shortfall(20) == 0, "Hard throttle in a front-wheel drive did not run the front tyres out of grip")
+	TEST_ASSERT(car.get_slide_yaw_factor(20) < 1, "A front-wheel drive on the throttle did not run wide")
+	car.drive_force = 0
+	car.drive_layout = VDRIVE_RWD
+
+/// The nose swings by how far the vehicle goes along its arc, so a turn held at a crawl is a circle, not an octagon, and a
+/// longer vehicle needs more room
+/datum/unit_test/modular_vehicle_turning_circle/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/obj/vehicle/sealed/modular/truck/ncr/truck = allocate(/obj/vehicle/sealed/modular/truck/ncr)
+	var/car_base = car.get_wheelbase()
+	TEST_ASSERT(car_base > 4 && car_base < 6, "A two-tile car's wheelbase came out at [car_base] metres")
+	TEST_ASSERT(truck.get_wheelbase() > car_base, "The NCR truck's wheelbase is no longer than a car's")
+
+	car.gear = VGEAR_DRIVE
+	set_car_speed(car, 2, 0.1)
+	set_car_wheel(car, 8)
+	car.nose_angle = 0
+	car.setDir(NORTH)
+	var/list/straight = car.plan_steer_step()
+	TEST_ASSERT_EQUAL(straight[1], NORTH, "A gentle turn from north did not take the straight tile")
+	car.steer_from = null
+	car.steer_err_x = 0
+	car.steer_err_y = 0
+	car.nose_angle = 45
+	car.setDir(NORTHEAST)
+	var/list/diagonal = car.plan_steer_step()
+	TEST_ASSERT_EQUAL(diagonal[1], NORTHEAST, "A gentle turn from north-east did not take the diagonal tile")
+	TEST_ASSERT(abs(diagonal[5] - straight[5] * SQRT_2) < 0.01, "A diagonal tile swung the nose [diagonal[5]] degrees against [straight[5]] for a straight one, which turns an octagon instead of a circle")
 
 /// Shoving a vehicle along by hand: only in Neutral, only along its length, and only with enough people for its weight
 /datum/unit_test/modular_vehicle_pushing/Run()

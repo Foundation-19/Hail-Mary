@@ -217,7 +217,8 @@
 #define VEHICLE_STEER_HOLD 1 //deciseconds a left or right key counts as still held after it was last seen. Held keys are seen every tick, so a bare tap winds the wheels less than VEHICLE_ALIGN_WHEEL
 #define VEHICLE_STEER_TAP_MEMORY 25 //deciseconds a tap on a steering key waits for the next tile to turn the nose on, longer than a tile takes at a crawl
 #define VEHICLE_STEER_GRIP_CAP 1.1 //how far past the grip the tyres have the driver winds the wheels at speed. Beyond that more lock only skids, so the driver doesn't spin a car on a dry road by holding a key
-#define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
+#define VEHICLE_WHEELBASE 5 //metres between the axles of a vehicle with only one row of wheels to measure, about what a two-tile car has
+#define VEHICLE_MIN_WHEELBASE 8 //pixels the axles must be apart on the rig to count as two axles
 #define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
 #define VEHICLE_ALIGN_STEP 45 //the headings a stopped vehicle settles onto, in degrees: the eight directions the tiles run in
 #define VEHICLE_HEADING_STEP 45 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it: the directions the tiles and the body follow
@@ -256,7 +257,8 @@
 //Driveline: which wheels the engine drives, and how it shares power across an axle
 #define VDRIVE_RWD "rwd"
 #define VDRIVE_FWD "fwd"
-#define VDRIVE_AWD "awd"
+#define VDRIVE_AWD "awd" //full-time: a centre differential lets the front and rear axles turn at their own speeds
+#define VDRIVE_4WD "4wd" //part-time: rear-wheel drive until the driver locks the front axle in, then both turn together
 #define VDIFF_OPEN "open"
 #define VDIFF_LIMITED "limited"
 #define VDIFF_LOCKED "locked"
@@ -264,6 +266,20 @@
 #define VEHICLE_FWD_GRIP_BONUS 0.1
 #define VEHICLE_LIMITED_GRIP_BONUS 0.07
 #define VEHICLE_LOCKED_GRIP_BONUS 0.15
+#define VEHICLE_AWD_FRONT_SHARE 0.4 //share of the pull a full-time centre differential sends to the front axle
+#define VEHICLE_WEIGHT_TRANSFER 0.2 //share of the weight that moves onto the rear axle for each g of pull: the centre of mass sits about a fifth of the wheelbase up
+#define VEHICLE_SCRUB_FLOOR 0.3 //share of VEHICLE_STEER_SCRUB a turn costs at a crawl. The rest grows with how hard the turn works the tyres
+#define VEHICLE_BIND_SCRUB 0.05 //share of its speed a locked axle sheds for turning through 45 degrees on ground that grips, its inside and outside wheels forced round together
+#define VEHICLE_BIND_CENTRE_SCRUB 0.04 //the same for front and rear axles locked together, the front one having further to go round a turn
+#define VEHICLE_BIND_PUSH 0.12 //share of the turn a locked axle on ground that grips takes off, the tyres fighting it
+#define VEHICLE_BIND_WEAR 3 //tyre wear, in moves' worth, for each point of binding
+#define VEHICLE_BIND_NOTICE 15 //degrees a tile has to swing the nose for a locked driveline to make itself felt
+#define VEHICLE_BIND_NOTICE_DELAY 80 //deciseconds between complaints from a locked driveline
+#define VEHICLE_OVERSTEER_YAW 1.5 //how much further the nose swings for each point of grip the back wheels are short of
+#define VEHICLE_POWERSLIDE_SHORTFALL 0.25 //grip the back wheels are short of under power that throws the tail out into a slide
+#define VEHICLE_POWERSLIDE_TILES 2 //tiles a slide thrown by the throttle lasts before the tyres bite, unless it is caught first
+#define VEHICLE_DIFF_LOCK_MPH 10 //fastest the differential lock can be put in: the dogs have to line up. It comes out at any speed
+#define VEHICLE_FOUR_WHEEL_MPH 45 //fastest the front axle of a part-time four-wheel drive can be locked in or out
 
 //Modular vehicle combat
 #define VEHICLE_EXPOSED_HIT_CHANCE 65 //percent of the shots that line up with an open window or door that find the person behind it
