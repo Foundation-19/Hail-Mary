@@ -72,6 +72,8 @@
 	var/shining = FALSE
 	///Cast range for the directional cast (how far away the atom is moved)
 	var/cast_range = 2
+	///Exact angle, clockwise from north, a directional light is cast along, or null to cast along the holder's dir. Set by set_cast_angle for holders that turn finer than the eight directions, such as vehicles.
+	var/cast_angle
 
 /datum/component/overlay_lighting/Initialize(_range, _power, _color, starts_on, is_directional)
 	if(!ismovable(parent))
@@ -437,27 +439,72 @@
 
 ///Here we append the behavior associated to changing lum_power.
 /datum/component/overlay_lighting/proc/cast_directional_light()
+	directional_atom.forceMove(get_cast_turf())
+
+///The turf the directional light lands on: cast_range out along the direction, or the exact cast_angle, short of anything opaque
+/datum/component/overlay_lighting/proc/get_cast_turf()
+	var/turf/origin = get_turf(current_holder)
+	var/turf/scanning = origin
+	if(!origin)
+		return null
+	if(!isnull(cast_angle))
+		var/sine = sin(cast_angle)
+		var/cosine = cos(cast_angle)
+		for(var/i in 1 to cast_range)
+			var/turf/next_turf = locate(origin.x + round(sine * i, 1), origin.y + round(cosine * i, 1), origin.z)
+			if(isnull(next_turf) || IS_OPAQUE_TURF(next_turf))
+				break
+			scanning = next_turf
+		return scanning
 	var/final_distance = cast_range
 	//Lower the distance by 1 if we're not looking at a cardinal direction, and we're not a short cast
 	if(final_distance > SHORT_CAST && !(ALL_CARDINALS & current_direction))
 		final_distance -= 1
-	var/turf/scanning = get_turf(current_holder)
 	for(var/i in 1 to final_distance)
 		var/turf/next_turf = get_step(scanning, current_direction)
 		if(isnull(next_turf) || IS_OPAQUE_TURF(next_turf))
 			break
 		scanning = next_turf
-	directional_atom.forceMove(scanning)
+	return scanning
 
 ///Called when current_holder changes loc.
 /datum/component/overlay_lighting/proc/on_holder_dir_change(atom/movable/source, olddir, newdir)
 	SIGNAL_HANDLER
-	set_direction(newdir)
+	if(isnull(cast_angle))
+		set_direction(newdir)
 
 ///Called when parent changes loc.
 /datum/component/overlay_lighting/proc/on_parent_dir_change(atom/movable/source, olddir, newdir)
 	SIGNAL_HANDLER
-	set_direction(newdir)
+	if(isnull(cast_angle))
+		set_direction(newdir)
+
+/**
+ * Casts a directional light along an exact angle, clockwise from north, rather than the holder's dir. The cone shows the
+ * nearest of its eight directions and the light lands on the turf along the angle. Returns how far, in degrees, the angle
+ * is from the direction the cone shows, for the holder to turn the cone the rest of the way. Pass null to go back to the dir.
+ */
+/datum/component/overlay_lighting/proc/set_cast_angle(angle)
+	if(!directional)
+		return 0
+	if(isnull(angle))
+		cast_angle = null
+		var/atom/movable/holder = current_holder || parent
+		set_direction(holder.dir)
+		return 0
+	angle = SIMPLIFY_DEGREES(angle)
+	cast_angle = angle
+	var/shown = SIMPLIFY_DEGREES(round(angle, 45))
+	var/newdir = angle2dir(shown)
+	var/residual = angle - shown
+	if(residual > 180)
+		residual -= 360
+	if(current_direction != newdir)
+		current_direction = newdir
+		cone.setDir(newdir)
+	if((overlay_lighting_flags & LIGHTING_ON) && shining && directional_atom.loc != get_cast_turf())
+		make_luminosity_update()
+	return residual
 
 ///Sets a new direction for the directional cast, then updates luminosity
 /datum/component/overlay_lighting/proc/set_direction(newdir)

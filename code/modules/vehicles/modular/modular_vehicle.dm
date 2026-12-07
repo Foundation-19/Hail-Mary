@@ -197,6 +197,7 @@
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
 	pushers = null
+	clear_body_blockers()
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
 	. = ..()

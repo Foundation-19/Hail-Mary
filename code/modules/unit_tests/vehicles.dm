@@ -874,6 +874,73 @@
 	enclosed = FALSE
 	extra_parts = list(list(/datum/vehicle_part/door, 0, 0))
 
+/// The crew's runechat is drawn over their vehicle, each line slid toward the seat it came from and labelled once there is
+/// more than one aboard, by the name the listener knows them by. Somebody shut outside hears it muffled, can only put a
+/// name to a voice they know, and doesn't see what the crew do.
+/datum/unit_test/modular_vehicle_runechat/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/panelled/car = allocate(/obj/vehicle/sealed/modular/unit_test/panelled, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/outsider = allocate(/mob/living/carbon/human, get_step(here, EAST))
+	TEST_ASSERT(isnull(outsider.get_runechat_host()), "Somebody standing on the ground had their runechat drawn on something else")
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not get in")
+	TEST_ASSERT_EQUAL(driver.get_runechat_host(), car, "A rider's runechat was not drawn on the vehicle")
+	TEST_ASSERT(isnull(car.get_runechat_label(driver, outsider)), "A lone rider's lines were labelled")
+	TEST_ASSERT(car.mob_enter(passenger, TRUE), "The passenger could not get in")
+	TEST_ASSERT_EQUAL(passenger.get_runechat_host(), car, "A second rider's runechat was not drawn on the vehicle")
+
+	// The crew see and hear each other plainly
+	TEST_ASSERT(car.runechat_shows_speaker(driver, passenger) && !car.is_runechat_muffled(driver, passenger), "A rider did not see and hear the rest of the crew plainly")
+	TEST_ASSERT_EQUAL(car.get_runechat_label(driver, passenger), driver.get_display_name(passenger), "A rider's lines were not labelled with the name the crew know them by")
+
+	// Shut in behind solid panels: muffled, seen by nobody outside, and named only by a voice the listener knows
+	car.close_doors_for_travel()
+	TEST_ASSERT_EQUAL(get_speech_barrier(driver, outsider), car, "Talk got out of a shut cabin")
+	TEST_ASSERT_EQUAL(get_speech_barrier(outsider, driver), car, "Talk got into a shut cabin")
+	TEST_ASSERT(isnull(get_speech_barrier(driver, passenger)), "The crew of a shut cabin could not hear each other")
+	TEST_ASSERT(car.is_runechat_muffled(driver, outsider), "The crew of a shut cabin were heard plainly outside")
+	TEST_ASSERT(!car.runechat_shows_speaker(driver, outsider), "Somebody outside saw into a cabin with no window")
+	TEST_ASSERT(isnull(car.get_runechat_label(driver, outsider)), "A rider out of sight was named to somebody who doesn't know their voice")
+	outsider.known_voices[REF(driver)] = "Mack"
+	TEST_ASSERT_EQUAL(car.get_runechat_label(driver, outsider), "Mack", "A rider out of sight was not named by a voice the listener knows")
+
+	// A door open lets the crew be seen and heard plainly
+	car.toggle_doors()
+	TEST_ASSERT(isnull(get_speech_barrier(driver, outsider)), "An open door did not let talk out")
+	TEST_ASSERT(car.runechat_shows_speaker(driver, outsider) && !car.is_runechat_muffled(driver, outsider), "An open door did not let the crew be seen and heard")
+	TEST_ASSERT_EQUAL(car.get_runechat_label(driver, outsider), driver.get_display_name(outsider), "A rider seen through an open door was not named by their face")
+
+	// An open frame has nothing to muffle its riders
+	var/obj/vehicle/sealed/modular/unit_test/frame = allocate(/obj/vehicle/sealed/modular/unit_test)
+	TEST_ASSERT(!frame.is_runechat_muffled(driver, outsider), "The riders of an open frame were heard muffled")
+	TEST_ASSERT(!frame.muffles_speech(), "An open frame kept its riders' talk in")
+
+	// Facing north, the driver's lines rise from the left of the body and the passenger's from the right, over the body
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	car.apply_body_shift(0)
+	var/list/left = car.get_runechat_offset(driver)
+	var/list/right = car.get_runechat_offset(passenger)
+	var/list/standing = outsider.get_runechat_offset(outsider)
+	TEST_ASSERT(left[1] < right[1], "The driver's lines did not rise from the driver's side: [left[1]] against [right[1]]")
+	TEST_ASSERT(right[1] - left[1] <= VEHICLE_RUNECHAT_SEAT_SHIFT * 2, "The crew's lines were slid off the vehicle")
+	TEST_ASSERT_EQUAL(left[2], right[2], "The crew's lines did not start at the same height")
+	TEST_ASSERT(left[2] > standing[2], "The crew's lines were drawn inside the body of a long vehicle")
+	// Facing east the two seats are one behind the other, so their lines line up
+	car.setDir(EAST)
+	car.nose_angle = 90
+	car.apply_body_shift(0)
+	left = car.get_runechat_offset(driver)
+	right = car.get_runechat_offset(passenger)
+	TEST_ASSERT(abs(left[1] - right[1]) < 1, "Seats one behind the other had their lines side by side: [left[1]] against [right[1]]")
+
+	// A long line is held up long enough to read, within reason
+	TEST_ASSERT_EQUAL(get_chat_message_lifespan("Floor it!"), CHAT_MESSAGE_LIFESPAN, "A short line was not held up for the usual time")
+	var/long_line = "Raiders on the ridge to the left, swing wide round the wreck and keep your head down till we're past the bridge"
+	var/long_life = get_chat_message_lifespan(long_line)
+	TEST_ASSERT(long_life > CHAT_MESSAGE_LIFESPAN && long_life <= CHAT_MESSAGE_LIFESPAN_MAX, "A long line was held up for [long_life] deciseconds")
+
 /datum/unit_test/modular_vehicle_cabin/Run()
 	var/obj/vehicle/sealed/modular/unit_test/plain = allocate(/obj/vehicle/sealed/modular/unit_test)
 	TEST_ASSERT(plain.enclosed, "A vehicle without a cabin lost its declared enclosure")
@@ -2456,6 +2523,29 @@
 	car.vehicle_move(NORTH)
 	TEST_ASSERT_EQUAL(car.gear, VGEAR_DRIVE, "Holding the brake in Reverse did not shift back into Drive")
 
+	// The swap is one motion: the wheel stays where it was, the brake lets go so the held key is the gas, and the body stays
+	// at the angle it stopped at while the driver is still on the brake, squaring up once they leave it standing
+	car.come_to_rest()
+	set_car_wheel(car, 10)
+	car.setDir(NORTH)
+	car.nose_angle = 10
+	car.lastmove = world.time - 1000
+	car.vehicle_move(SOUTH)
+	car.flip_since = world.time - VEHICLE_FLIP_DELAY
+	car.vehicle_move(SOUTH)
+	TEST_ASSERT_EQUAL(car.gear, VGEAR_REVERSE, "Holding the brake with the wheel turned did not shift into Reverse")
+	TEST_ASSERT_EQUAL(car.get_wheel_angle(), 10, "Shifting into Reverse centred the wheel")
+	TEST_ASSERT(car.brake_until <= world.time, "The brake dragged on after the box swapped into Reverse")
+	car.brake_until = world.time + 5
+	car.come_to_rest()
+	TEST_ASSERT_EQUAL(car.nose_angle, 10, "A vehicle stopped on the brake squared up under the driver")
+	car.brake_until = 0
+	car.flip_seen = 0
+	car.settle_at_rest()
+	TEST_ASSERT_EQUAL(car.nose_angle, 0, "A vehicle left standing did not square up")
+	car.centre_wheel()
+	car.set_gear(VGEAR_DRIVE)
+
 	// A wait that was broken off starts over
 	car.vehicle_move(SOUTH)
 	car.flip_seen = world.time - VEHICLE_FLIP_GRACE - 1
@@ -2781,8 +2871,19 @@
 	TEST_ASSERT(car.speed_frac < before, "A spin-out kept all its speed")
 	TEST_ASSERT_EQUAL(car.wheel_angle, 0, "The wheels were left turned after a spin-out")
 
-/// The handbrake: with the wheel turned at speed the tail swings out and most of the speed is kept; straight or slow it is
-/// a skidding stop; counter-steering catches the slide, and a heavy rig that doesn't spins out
+/// Runs a test car through tiles of a drift without moving it: each tile planned, made and ticked at the speed given.
+/// Stops early once the drift is over.
+/datum/unit_test/proc/drift_car(obj/vehicle/sealed/modular/car, tiles, delay = 2)
+	for(var/tile in 1 to tiles)
+		if(!car.drift_dir)
+			return
+		set_car_speed(car, delay, car.speed_frac)
+		car.commit_steer_step(car.plan_steer_step())
+		car.drift_tick()
+
+/// The handbrake: with the wheel turned at speed the tail swings out into a drift that the throttle holds and carries round
+/// the corner, the wheel opening it up or closing it down. Straight or slow it is a skidding stop. Lifting off or a tap the
+/// other way straightens it, counter-lock on the gas flicks it the other way, and too much angle spins the vehicle out.
 /datum/unit_test/modular_vehicle_drift/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
@@ -2808,57 +2909,137 @@
 	set_car_wheel(car, 15)
 	TEST_ASSERT(car.handbrake_input(driver) && !car.drift_dir, "A crawling vehicle drifted")
 
-	// Wheel turned at speed: a drift
+	// Wheel turned at speed: the tail swings out at once, the nose pointing off the way the car is going
 	set_car_speed(car, 2)
 	set_car_wheel(car, 15)
 	car.nose_angle = 0
-	var/yaw_normal = car.plan_steer_step()[5]
 	TEST_ASSERT(car.handbrake_input(driver), "The driver could not pull the handbrake")
 	TEST_ASSERT_EQUAL(car.drift_dir, 1, "A handbrake turn to the right did not start a drift that way")
-	TEST_ASSERT_EQUAL(car.drift_tiles_left, VEHICLE_DRIFT_TILES, "The drift was not given its length")
-	var/yaw_drift = car.plan_steer_step()[5]
-	TEST_ASSERT(yaw_drift > yaw_normal, "A drift swung the nose no further than ordinary steering")
-	set_car_speed(car, 2)
-	for(var/tile in 1 to VEHICLE_DRIFT_TILES)
-		car.drift_tick()
-	TEST_ASSERT_EQUAL(car.drift_dir, 0, "The drift did not end when its tiles ran out")
-	TEST_ASSERT(car.speed_frac > 0.8, "A drift lost most of the speed")
+	TEST_ASSERT_EQUAL(car.drift_angle, VEHICLE_DRIFT_KICK, "The handbrake did not throw the tail out")
+	TEST_ASSERT_EQUAL(car.nose_angle, VEHICLE_DRIFT_KICK, "The nose did not swing round as the tail came out")
+	TEST_ASSERT_EQUAL(length(car.plan_steer_step()), 6, "A drifting car planned its step as if the tyres were gripping")
+
+	// Hands off on the gas, it settles at its angle, holds it and carries the car round the corner with most of its speed
+	set_car_wheel(car, 0)
+	drift_car(car, 4)
+	TEST_ASSERT_EQUAL(car.drift_dir, 1, "A drift held on the throttle ended by itself")
+	TEST_ASSERT(abs(car.drift_angle - VEHICLE_DRIFT_ANGLE) < 0.5, "A drift on the throttle settled at [car.drift_angle] degrees rather than [VEHICLE_DRIFT_ANGLE]")
+	var/travel = car.get_heading_error(car.nose_angle - car.drift_angle, 0)
+	TEST_ASSERT(travel > 30, "Four tiles of drift only carried the car [travel] degrees round the corner")
+	TEST_ASSERT(car.speed_frac > 0.8, "A drift on the throttle lost most of the speed")
 	TEST_ASSERT(car.spin_until <= world.time, "A car spun out of a drift it should have held")
+	TEST_ASSERT(locate(/obj/effect/decal/skid_mark) in car.loc, "A drift left no rubber on the ground")
 	var/worn = FALSE
 	for(var/datum/vehicle_part/wheel/wheel in car.parts)
 		worn ||= wheel.wear > 0
 		wheel.wear = 0
 	TEST_ASSERT(worn, "A drift did not wear the tyres")
 
-	// Steering the other way catches it
-	set_car_speed(car, 2)
-	set_car_wheel(car, 15)
-	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir, "The second drift did not start")
-	car.steer_hold = -1
-	car.steer_hold_until = world.time + 10
-	car.drift_tick()
-	TEST_ASSERT_EQUAL(car.drift_dir, 0, "Steering into the slide did not end the drift")
+	// Steering into it opens it up
+	set_car_wheel(car, car.get_steer_lock())
+	drift_car(car, 2)
+	TEST_ASSERT(car.drift_angle > VEHICLE_DRIFT_ANGLE + 10, "Steering into a drift did not open it up, leaving it at [car.drift_angle] degrees")
 
-	// So does a quick tap the other way, let go of before the next tile
+	// Lifting off lets the rear tyres bite, and the car straightens out of it with its body back in line
+	set_car_wheel(car, 0)
+	car.inertia_step = TRUE
+	drift_car(car, 8)
+	car.inertia_step = FALSE
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "Lifting off the throttle did not straighten the drift")
+	TEST_ASSERT_EQUAL(car.drift_angle, 0, "A drift that ended kept its angle")
+
+	// A quick tap the other way catches it on the spot
 	set_car_speed(car, 2)
 	set_car_wheel(car, 15)
+	car.setDir(NORTH)
+	car.nose_angle = 0
 	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir == 1, "The drift to catch with a tap did not start")
+	set_car_wheel(car, 0)
 	car.steer_tap = -1
 	car.steer_tap_until = world.time + 10
-	car.drift_tick()
+	car.steer_run = 1
+	TEST_ASSERT_EQUAL(length(car.plan_steer_step()), 5, "A drift caught with a tap was still planned as a drift")
 	TEST_ASSERT_EQUAL(car.drift_dir, 0, "A quick tap into the slide did not catch it")
 	TEST_ASSERT_EQUAL(car.steer_tap, 0, "The tap that caught a slide was kept to turn the nose as well")
+	TEST_ASSERT_EQUAL(car.nose_angle, 0, "Catching the slide did not swing the body back in line with the way the car was going")
 
-	// A heavy rig can't hold it
-	car.steer_hold = 0
-	car.steer_agility = VEHICLE_DRIFT_HEAVY_AGILITY - 0.2
+	// Let go of the wheel on the gas, the caster swings the front wheels to trail the way the car is going, against the
+	// slide, and the drift dies out by itself rather than being held for ever
 	set_car_speed(car, 2)
 	set_car_wheel(car, 15)
-	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir, "The heavy drift did not start")
-	for(var/tile in 1 to VEHICLE_DRIFT_TILES)
-		car.drift_tick()
-	TEST_ASSERT(car.spin_until > world.time, "A heavy vehicle held a drift at speed with nobody steering into it")
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir == 1, "The drift to let go of did not start")
+	set_car_wheel(car, 0)
+	TEST_ASSERT_EQUAL(car.get_wheel_rest(), -min(car.drift_angle, car.get_wheel_limit()), "The wheels of a drifting car did not trail the way it was going")
+	car.steer_time = world.time - 10
+	TEST_ASSERT(car.get_wheel_angle() < 0, "Let go of, the wheel of a drifting car stayed straight")
+	for(var/tile in 1 to 8)
+		if(!car.drift_dir)
+			break
+		car.steer_time = world.time - 2
+		drift_car(car, 1)
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "A drift held on the gas with nobody steering it never ended")
+	TEST_ASSERT(car.spin_until <= world.time, "A drift let go of spun the car out")
+	set_car_wheel(car, 0)
+	TEST_ASSERT_EQUAL(car.get_wheel_rest(), 0, "Out of the drift, the wheels did not come back to straight ahead")
 
+	// A front-wheel drive's power pulls the nose straight, so it can't hold a slide on the throttle
+	car.drive_layout = VDRIVE_FWD
+	TEST_ASSERT(!car.is_drift_powered(), "A front-wheel drive held a drift on the throttle")
+	car.drive_layout = VDRIVE_RWD
+
+	// Counter-lock held on the gas swings it through straight and flicks it into a drift the other way
+	set_car_speed(car, 2)
+	set_car_wheel(car, 15)
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir == 1, "The drift to flick did not start")
+	set_car_wheel(car, -car.get_steer_lock())
+	car.steer_hold = -1
+	car.steer_hold_until = world.time + 10
+	for(var/tile in 1 to 6)
+		if(car.drift_dir != 1)
+			break
+		drift_car(car, 1)
+	TEST_ASSERT_EQUAL(car.drift_dir, -1, "Counter-lock on the throttle did not flick the drift the other way")
+	TEST_ASSERT_EQUAL(car.drift_angle, -VEHICLE_DRIFT_KICK, "A drift flicked the other way did not swing the tail across")
+	car.steer_hold = 0
+
+	// Another pull on the handbrake kicks it wider
+	car.next_drift_kick = 0
+	TEST_ASSERT(car.handbrake_input(driver), "The driver could not pull the handbrake mid-drift")
+	TEST_ASSERT_EQUAL(car.drift_angle, -VEHICLE_DRIFT_KICK * 1.5, "Pulling the handbrake mid-drift did not kick the tail out wider")
+
+	// Swung too far, it can't be held
+	set_car_speed(car, 2)
+	car.drift_angle = car.drift_dir * (VEHICLE_DRIFT_SPIN_ANGLE + 5)
+	car.drift_tick()
+	TEST_ASSERT(car.spin_until > world.time, "A drift swung far past what can be held did not spin out")
+	TEST_ASSERT_EQUAL(car.drift_dir, 0, "A spin-out left the car drifting")
+
+	// A heavy rig at speed can only hold a shallow one: wound into it, it spins
+	car.spin_until = 0
+	car.steer_agility = VEHICLE_DRIFT_HEAVY_AGILITY - 0.3
+	set_car_speed(car, 2)
+	TEST_ASSERT(car.get_drift_spin_limit() < VEHICLE_DRIFT_ANGLE + VEHICLE_DRIFT_STEER_ANGLE, "A heavy vehicle at speed could hold as deep a drift as a nimble one")
+	set_car_wheel(car, 15)
+	car.setDir(NORTH)
+	car.nose_angle = 0
+	TEST_ASSERT(car.handbrake_input(driver) && car.drift_dir, "The heavy drift did not start")
+	set_car_wheel(car, car.get_steer_lock())
+	drift_car(car, 8)
+	TEST_ASSERT(car.spin_until > world.time, "A heavy vehicle held a deep drift at speed")
+	for(var/obj/effect/decal/skid_mark/mark in range(3, here))
+		qdel(mark)
+
+	// However much anybody drifts over one spot, only so much rubber is kept on it
+	for(var/count in 1 to VEHICLE_SKID_MARKS_PER_TILE + 3)
+		new /obj/effect/decal/skid_mark(here)
+	var/marks = 0
+	for(var/obj/effect/decal/skid_mark/mark in here)
+		marks++
+	TEST_ASSERT_EQUAL(marks, VEHICLE_SKID_MARKS_PER_TILE, "Skid marks piled up on one tile")
+	for(var/obj/effect/decal/skid_mark/mark in here)
+		qdel(mark)
 /// A key pressed while the vehicle is still in the middle of a tile isn't used up, and a gap in a held key isn't a double tap
 /datum/unit_test/modular_vehicle_steer_latency/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -3115,6 +3296,20 @@
 
 	car.apply_body_shift(0)
 	TEST_ASSERT_EQUAL(car.pixel_y, car.base_pixel_y - 16, "The sprite of a vehicle facing north was not slid back")
+	// The back of the body stops people too, engine running or not, and follows the body round
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, locate(here.x, here.y - 2, here.z))
+	var/obj/effect/vehicle_body/tail = locate() in get_step(here, SOUTH)
+	TEST_ASSERT(tail && tail.vehicle == car, "The tile behind the front of a parked vehicle had nothing of its body on it")
+	TEST_ASSERT(!tail.CanPass(walker, SOUTH), "Somebody could walk through the back of a parked vehicle")
+	TEST_ASSERT(isnull(car.get_hitbox_blocker(here, 0)), "A vehicle's own body blocked it")
+	car.nose_angle = 90
+	car.setDir(EAST)
+	car.apply_body_shift(0)
+	TEST_ASSERT_EQUAL(tail.loc, get_step(here, WEST), "The back of the body did not follow the vehicle round")
+	TEST_ASSERT(!(locate(/obj/effect/vehicle_body) in get_step(here, SOUTH)), "The back of the body was left where it had been")
+	car.nose_angle = 0
+	car.setDir(NORTH)
+	car.apply_body_shift(0)
 	car.nose_angle = 90
 	car.setDir(EAST)
 	car.apply_body_shift(0)
@@ -3201,6 +3396,16 @@
 	var/old_dir = car.dir
 	car.setDir(turn(old_dir, 90))
 	TEST_ASSERT_EQUAL(beam.current_direction, car.dir, "The beam did not turn with the vehicle")
+	// Between the eight directions the beam shines the exact way the nose points, its cone turned the rest of the way
+	car.setDir(NORTHEAST)
+	car.nose_angle = 30
+	car.refresh_light_offset(0, 30)
+	TEST_ASSERT_EQUAL(beam.cast_angle, 30, "The beam was not cast along the nose")
+	TEST_ASSERT_EQUAL(beam.current_direction, NORTHEAST, "The beam did not show the drawn direction nearest the nose")
+	var/matrix/aim = matrix().Turn(-15)
+	TEST_ASSERT(abs(beam.cone.transform.b - aim.b) < 0.01 && abs(beam.cone.transform.a - aim.a) < 0.01, "The cone was not turned onto the nose between its drawn directions")
+	beam.set_cast_angle(null)
+	TEST_ASSERT(isnull(beam.cast_angle) && beam.current_direction == car.dir, "A beam let go of its angle did not go back to the vehicle's direction")
 	car.headlights_on = FALSE
 	car.refresh_headlights()
 	TEST_ASSERT(!car.light_on, "The headlights stayed lit after they were switched off")

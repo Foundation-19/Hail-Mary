@@ -89,6 +89,8 @@
 	/// The way the sprite faced and the nose angle it was last leant to, so a sprite swapped for the next facing turns on from where it was
 	var/drawn_dir
 	var/drawn_nose
+	/// The angle the headlight cone was last turned to, so a cone swapped onto its next drawn direction turns on from where it was
+	var/drawn_beam
 	/// How far the path actually driven has fallen behind the path the nose asked for, in tiles
 	var/steer_err_x = 0
 	var/steer_err_y = 0
@@ -518,7 +520,8 @@
 		playsound(src, 'sound/effects/bang.ogg', 25, TRUE)
 		return FALSE
 	cancel_cruise(user)
-	centre_wheel()
+	// The lever and the steering wheel are separate things: a driver backing out of a turn keeps the wheel where it is
+	forget_steer_path()
 	gear = new_gear
 	if(new_gear == VGEAR_DRIVE)
 		// Put into Drive on the move, the box picks up in the gear that suits the speed rather than first
@@ -617,6 +620,8 @@
 
 /// The driver of an automatic keeps the brake held down. Once the vehicle has been stopped under it for a moment the
 /// box takes that as wanting to go the other way and swaps between Drive and Reverse, so the same key becomes the gas.
+/// It is one smooth motion, as a driver backing out of a space would make it: the foot comes off the brake, the lever
+/// clunks over and the wheel stays where it was, with the dashboard showing the gear rather than a line in the chat.
 /obj/vehicle/sealed/modular/proc/hold_brake_at_standstill(mob/user)
 	if(!has_transmission || manual_mode || get_speed_fraction() > 0 || (gear != VGEAR_DRIVE && gear != VGEAR_REVERSE))
 		flip_since = 0
@@ -635,18 +640,28 @@
 			last_blocker_message = now
 			to_chat(user, span_warning(error))
 		return
-	set_gear(new_gear, user)
+	if(!set_gear(new_gear, user, TRUE))
+		return
+	// The key held is the gas now, so the brake lets go at once rather than dragging on the first tile
+	brake_until = 0
+	playsound(src, 'sound/machines/click.ogg', 15, TRUE)
+	push_driver_ui()
 
 /// An automatic box in Park takes the first pedal the driver touches as the direction they want: gas for Drive, the other
 /// pedal for Reverse. Returns TRUE if it went into gear.
 /obj/vehicle/sealed/modular/proc/engage_from_park(mob/user, direction)
 	if(!has_transmission || manual_mode || gear != VGEAR_PARK || !engine_on || towed_by)
 		return FALSE
+	var/new_gear
 	if(direction & NORTH)
-		return set_gear(VGEAR_DRIVE, user)
-	if(direction & SOUTH)
-		return set_gear(VGEAR_REVERSE, user)
-	return FALSE
+		new_gear = VGEAR_DRIVE
+	else if(direction & SOUTH)
+		new_gear = VGEAR_REVERSE
+	if(!new_gear || !set_gear(new_gear, user, TRUE))
+		return FALSE
+	playsound(src, 'sound/machines/click.ogg', 15, TRUE)
+	push_driver_ui()
+	return TRUE
 
 /// Why cruise control can't be set right now, or null if it can
 /obj/vehicle/sealed/modular/proc/get_cruise_blocker()
@@ -743,6 +758,22 @@
 	wheelspin = 0
 	end_drift()
 	forget_steer_path()
+	// Stopped on the brake, the driver may be about to back out of the turn they are in, so the vehicle stays at the angle
+	// it stopped at until they leave it standing
+	if(world.time < brake_until && steers_by_wheel())
+		addtimer(CALLBACK(src, PROC_REF(settle_at_rest)), VEHICLE_BRAKE_HOLD + 1, TIMER_UNIQUE | TIMER_OVERRIDE)
+		return
+	align_to_tile()
+
+/// A vehicle that stopped on the brake squares up once the driver is off the brake and it is still standing
+/obj/vehicle/sealed/modular/proc/settle_at_rest()
+	if(QDELETED(src) || get_speed_fraction() > 0 || coast_timer)
+		return
+	// Still on the brake, or the box has just swapped direction under the key and the first step the other way is coming
+	var/wait = max(brake_until, flip_seen + VEHICLE_FLIP_GRACE + 1) - world.time
+	if(wait > 0)
+		addtimer(CALLBACK(src, PROC_REF(settle_at_rest)), wait, TIMER_UNIQUE | TIMER_OVERRIDE)
+		return
 	align_to_tile()
 
 /// A vehicle that has stopped settles square onto the nearest of the eight directions, as a driver would park it, rather
@@ -1124,9 +1155,17 @@
 			var/wind = VEHICLE_STEER_WIND * held * 0.1
 			wheel_angle += clamp(steer_hold * get_steer_lock() - wheel_angle, -wind, wind)
 		var/free = VEHICLE_STEER_RETURN * (elapsed - held) * 0.1
-		wheel_angle -= clamp(wheel_angle, -free, free)
+		wheel_angle += clamp(get_wheel_rest() - wheel_angle, -free, free)
 	var/limit = get_wheel_limit()
 	wheel_angle = clamp(wheel_angle, -limit, limit)
+
+/// Where the road wheels go when the driver lets go of the wheel. The caster swings them to trail the way the vehicle is
+/// really going: straight ahead normally, and against a drift, which is the counter-steer that catches it.
+/obj/vehicle/sealed/modular/proc/get_wheel_rest()
+	if(!drift_dir)
+		return 0
+	var/limit = get_wheel_limit()
+	return clamp(-drift_angle, -limit, limit)
 
 /// Where the road wheels point right now, in degrees from straight with right as positive
 /obj/vehicle/sealed/modular/proc/get_wheel_angle()
@@ -1181,17 +1220,17 @@
  * - otherwise, the nearest.
  * In Reverse the same wheel angle swings the nose the other way, which is the tail going the way the wheels point. The
  * tile is whichever of the two directions either side of the heading keeps the vehicle closest to the path it asked for,
- * a diagonal tile being the longer way across.
+ * a diagonal tile being the longer way across. A drift goes its own way (plan_drift_step), with the drift angle added to the end of the list.
  */
 /obj/vehicle/sealed/modular/proc/plan_steer_step()
+	// A drift slides on its own line rather than being steered by the front tyres, until it is caught
+	if(drift_dir && !check_drift_caught())
+		return plan_drift_step()
 	var/nose = get_nose_angle()
 	var/wheel = get_wheel_angle()
 	var/reverse = gear == VGEAR_REVERSE
 	// A wheel that grips less than the one across from it drags the vehicle toward its side
 	wheel = clamp(wheel + get_wheel_pull(), -VEHICLE_STEER_MAX_ANGLE, VEHICLE_STEER_MAX_ANGLE)
-	// In a drift the wheels are held on full lock whatever the driver's hands do
-	if(drift_dir)
-		wheel = drift_dir * max(abs(wheel), get_wheel_limit())
 	var/base_x = steer_err_x
 	var/base_y = steer_err_y
 	// Steering, the nose swings by rate for every tile's length travelled. Straightening, it swings toward align_target
@@ -1298,6 +1337,9 @@
 	if(!ahead || !get_hitbox_blocker(ahead, plan[2]))
 		return plan
 	var/travel = SIMPLIFY_DEGREES(plan[2] + (gear == VGEAR_REVERSE ? 180 : 0))
+	// A drift's nose points off the way it is going
+	if(length(plan) >= 6)
+		travel = SIMPLIFY_DEGREES(plan[2] - plan[6])
 	var/dir_a = direction & (NORTH | SOUTH)
 	var/dir_b = direction & (EAST | WEST)
 	if(abs(get_heading_error(dir2angle(dir_b), travel)) < abs(get_heading_error(dir2angle(dir_a), travel)))
@@ -1315,7 +1357,11 @@
 		// Undo the diagonal, which went the longer way across, and make the straight step instead
 		var/err_x = clamp(plan[3] + old_x + (1 - SQRT_2) * sin(travel) - new_x, -1, 1)
 		var/err_y = clamp(plan[4] + old_y + (1 - SQRT_2) * cos(travel) - new_y, -1, 1)
-		return list(option, plan[2], err_x, err_y, plan[5])
+		var/list/slid = plan.Copy()
+		slid[1] = option
+		slid[3] = err_x
+		slid[4] = err_y
+		return slid
 	return plan
 
 /**
@@ -1350,6 +1396,8 @@
 	nose_angle = plan[2]
 	steer_err_x = plan[3]
 	steer_err_y = plan[4]
+	if(length(plan) >= 6 && drift_dir)
+		drift_angle = plan[6]
 	face_nose()
 	lean_to_nose(time)
 

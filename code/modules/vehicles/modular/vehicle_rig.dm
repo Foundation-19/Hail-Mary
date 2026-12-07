@@ -210,26 +210,51 @@
 
 /// Slides the sprite onto the tiles the body lies on, over the time given in deciseconds
 /obj/vehicle/sealed/modular/proc/apply_body_shift(time = 0, angle)
+	if(isnull(angle))
+		angle = peek_nose_angle()
+	update_body_blockers()
 	if(isnull(base_pixel_x) || get_body_tiles() <= 1)
+		refresh_light_offset(time, angle)
 		return
-	var/list/shift = get_body_shift(isnull(angle) ? peek_nose_angle() : angle)
+	var/list/shift = get_body_shift(angle)
 	var/new_x = base_pixel_x + round(shift[1])
 	var/new_y = base_pixel_y + round(shift[2])
-	if(new_x == pixel_x && new_y == pixel_y)
-		return
-	if(time > 0)
-		animate(src, pixel_x = new_x, pixel_y = new_y, time = time, flags = ANIMATION_PARALLEL)
-	else
-		pixel_x = new_x
-		pixel_y = new_y
-	refresh_light_offset()
+	if(new_x != pixel_x || new_y != pixel_y)
+		if(time > 0)
+			animate(src, pixel_x = new_x, pixel_y = new_y, time = time, flags = ANIMATION_PARALLEL)
+		else
+			pixel_x = new_x
+			pixel_y = new_y
+	refresh_light_offset(time, angle)
 
-/// The cone of the headlights hangs off the sprite, so it is moved back to the vehicle's own tile as the sprite slides
-/obj/vehicle/sealed/modular/proc/refresh_light_offset()
+/**
+ * The headlights shine along the exact way the nose points, not just the nearest compass point. The light lands on the
+ * turf along the nose, and the cone, which only has the eight directions drawn, is turned the rest of the way. The cone
+ * hangs off the sprite, so it is also moved back to the vehicle's own tile as the sprite slides.
+ */
+/obj/vehicle/sealed/modular/proc/refresh_light_offset(time = 0, angle)
 	var/datum/component/overlay_lighting/lighting = GetComponent(/datum/component/overlay_lighting)
 	if(!lighting?.cone)
 		return
-	lighting.cone.transform = matrix().Translate(-32 - pixel_x, -32 - pixel_y)
+	if(isnull(angle))
+		angle = peek_nose_angle()
+	var/old_dir = lighting.cone.dir
+	var/residual = lighting.set_cast_angle(angle)
+	var/matrix/aim = matrix()
+	aim.Turn(residual)
+	aim.Translate(-32 - pixel_x, -32 - pixel_y)
+	if(time <= 0 || isnull(drawn_beam))
+		lighting.cone.transform = aim
+	else
+		// A cone swapped onto its next drawn direction is first put back where it was pointing, so it turns on from there
+		if(old_dir != lighting.cone.dir)
+			var/shown = dir2angle(lighting.cone.dir) || 0
+			var/matrix/was = matrix()
+			was.Turn(get_heading_error(drawn_beam, shown))
+			was.Translate(-32 - pixel_x, -32 - pixel_y)
+			lighting.cone.transform = was
+		animate(lighting.cone, transform = aim, time = time)
+	drawn_beam = angle
 
 /// Turns to the way the nose points. The sprite follows once lean_to_nose has it turning, rather than jumping.
 /obj/vehicle/sealed/modular/proc/face_nose()
