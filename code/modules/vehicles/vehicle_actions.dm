@@ -262,11 +262,15 @@
 /datum/action/vehicle/proc/get_readout()
 	return null
 
+/// The colour the reading is shown in
+/datum/action/vehicle/proc/get_readout_colour()
+	return VEHICLE_READOUT_NORMAL
+
 /datum/action/vehicle/UpdateButtonIcon(status_only = FALSE, force = FALSE)
 	if(lights_up)
 		button_icon_state = get_lit() ? "[initial(button_icon_state)]_on" : initial(button_icon_state)
 	. = ..()
-	set_button_readout(get_readout())
+	set_button_readout(get_readout(), get_readout_colour())
 
 /datum/action/vehicle/sealed
 	var/obj/vehicle/sealed/vehicle_entered_target

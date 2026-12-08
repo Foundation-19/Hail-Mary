@@ -166,6 +166,8 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 	var/list/part_list = list()
 	var/list/turrets = list()
 	var/list/weapons = list()
+	var/list/picked_weapons = (occupants[user] & VEHICLE_CONTROL_EQUIPMENT) ? get_selected_weapons(user) : list()
+	var/list/driver_weapons = get_driver_weapons()
 	for(var/datum/vehicle_part/part in parts)
 		var/list/entry = list(
 			"ref" = REF(part),
@@ -211,8 +213,9 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 				"jammed" = weapon.is_jammed(),
 				"aim" = weapon.get_aim_label(),
 				"arc" = weapon.aim_arc,
-				"driverFired" = weapon.driver_fired,
+				"driverFired" = (weapon in driver_weapons),
 				"auto" = weapon.auto_fire,
+				"picked" = (weapon in picked_weapons),
 			))
 			if(istype(part, /datum/vehicle_part/hardpoint/turret))
 				var/datum/vehicle_part/hardpoint/turret/turret = part
@@ -222,6 +225,7 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 					"ref" = REF(part),
 					"name" = part.name,
 					"armed" = turret.armed,
+					"mode" = turret.target_mode,
 					"broken" = !part.is_functional(),
 					"ammo" = turret.ammo,
 					"maxAmmo" = turret.max_ammo,
@@ -494,6 +498,18 @@ GLOBAL_DATUM_INIT(vehicle_state, /datum/ui_state/vehicle, new)
 				to_chat(user, span_warning("Nobody is manning the [turret.name]."))
 				return TRUE
 			turret.set_armed(!turret.armed)
+			playsound(src, 'sound/machines/click.ogg', 40, TRUE)
+			return TRUE
+		if("turret_mode")
+			if(!is_driver(user))
+				return
+			var/datum/vehicle_part/hardpoint/turret/turret = locate(params["ref"])
+			if(!istype(turret) || !(turret in parts))
+				return
+			if(turret.toggle_target_mode() == VEHICLE_TURRET_MODE_DEFEND)
+				to_chat(user, span_notice("The [turret.name] will also shoot back at anybody who attacks [src]."))
+			else
+				to_chat(user, span_notice("The [turret.name] will only shoot hostile creatures."))
 			playsound(src, 'sound/machines/click.ogg', 40, TRUE)
 			return TRUE
 		if("ammo")

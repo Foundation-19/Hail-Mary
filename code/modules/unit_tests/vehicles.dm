@@ -539,6 +539,10 @@
 	TEST_ASSERT_EQUAL(weapon.ammo, ammo_before - 1, "Firing did not use a round")
 	TEST_ASSERT(!weapon.can_fire(), "The weapon fired again during its cooldown")
 	TEST_ASSERT(!buggy.gunner_click(gunner, buggy, ""), "The gunner shot their own vehicle")
+	var/obj/item/stack/rods/carried = allocate(/obj/item/stack/rods)
+	TEST_ASSERT(gunner.put_in_hands(carried), "The gunner could not hold anything")
+	TEST_ASSERT(!buggy.gunner_click(gunner, carried, ""), "Clicking something the gunner carries was taken as a shot")
+	TEST_ASSERT(!buggy.gunner_click(gunner, driver, ""), "Clicking somebody else inside was taken as a shot")
 
 	weapon.ammo = 0
 	var/obj/item/ammo_casing/shotgun/shell = allocate(/obj/item/ammo_casing/shotgun)
@@ -546,6 +550,132 @@
 	TEST_ASSERT_EQUAL(weapon.ammo, weapon.rounds_per_casing, "The shell loaded the wrong number of rounds")
 	var/obj/item/stack/rods/junk = allocate(/obj/item/stack/rods)
 	TEST_ASSERT(!buggy.try_load_hardpoint(junk, gunner), "Junk was loaded into the weapon")
+
+/// A car with a gunner's seat at the back, two guns and a rocket pod
+/obj/vehicle/sealed/modular/unit_test/gunship
+	extra_parts = list(
+		list(/datum/vehicle_part/seat/gunner, 1, 1),
+		list(/datum/vehicle_part/hardpoint/lmg, 0, 0),
+		list(/datum/vehicle_part/hardpoint/scattershot, 0, 1),
+		list(/datum/vehicle_part/hardpoint/rocket_pod, 1, 1),
+	)
+
+/// A gunner fires the guns together until they pick one weapon on its own, ordnance only fires once picked, and the
+/// buttons, the hot-barrel warning, the sight and clearing a jam by hand all answer to the gunner's seat
+/datum/unit_test/modular_vehicle_weapon_select/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 3, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/gunship/car = allocate(/obj/vehicle/sealed/modular/unit_test/gunship, here)
+	car.setDir(NORTH)
+	car.remove_part(car.get_part_at(1, 0, VPART_SLOT_SEAT), TRUE)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not board")
+	TEST_ASSERT(car.mob_enter(gunner, TRUE), "The gunner could not board")
+	TEST_ASSERT(car.occupants[gunner] & VEHICLE_CONTROL_EQUIPMENT, "The gunner was not given the guns")
+	for(var/action_type in list(/datum/action/vehicle/sealed/modular/weapon_select, /datum/action/vehicle/sealed/modular/zoom, /datum/action/vehicle/sealed/modular/clear_jam))
+		TEST_ASSERT(locate(action_type) in gunner.actions, "The gunner was not given [action_type]")
+	TEST_ASSERT(!(locate(/datum/action/vehicle/sealed/modular/weapon_select) in driver.actions), "The driver was given the gunner's weapon select")
+
+	var/datum/vehicle_part/hardpoint/lmg/lmg = locate() in car.parts
+	var/datum/vehicle_part/hardpoint/scattershot/scatter = locate() in car.parts
+	var/datum/vehicle_part/hardpoint/rocket_pod/pod = locate() in car.parts
+	TEST_ASSERT(lmg && scatter && pod, "The weapons were not all fitted")
+	var/list/picked = car.get_selected_weapons(gunner)
+	TEST_ASSERT(length(picked) == 2 && (lmg in picked) && (scatter in picked), "The guns were not fired together by default")
+	TEST_ASSERT(!(pod in picked), "The rocket pod fired with the guns without being picked")
+
+	// The guns together, then each weapon on its own, then back round
+	TEST_ASSERT(car.cycle_weapon_select(gunner), "Weapon select did not move on")
+	picked = car.get_selected_weapons(gunner)
+	TEST_ASSERT(length(picked) == 1 && picked[1] == lmg, "The machine gun was not picked first")
+	car.cycle_weapon_select(gunner)
+	picked = car.get_selected_weapons(gunner)
+	TEST_ASSERT(length(picked) == 1 && picked[1] == scatter, "The scattershot was not picked second")
+	car.cycle_weapon_select(gunner)
+	picked = car.get_selected_weapons(gunner)
+	TEST_ASSERT(length(picked) == 1 && picked[1] == pod, "The rocket pod was not picked third")
+	car.cycle_weapon_select(gunner)
+	TEST_ASSERT_EQUAL(length(car.get_selected_weapons(gunner)), 2, "Weapon select did not come back round to the guns together")
+
+	// Only what is picked fires
+	var/turf/far = locate(here.x, here.y + 5, here.z)
+	var/pod_before = pod.ammo
+	var/lmg_before = lmg.ammo
+	TEST_ASSERT(car.gunner_click(gunner, far, ""), "The guns did not fire together")
+	TEST_ASSERT_EQUAL(pod.ammo, pod_before, "The rocket pod fired with the guns")
+	TEST_ASSERT_EQUAL(lmg.ammo, lmg_before - 1, "The machine gun did not fire with the group")
+	LAZYSET(car.weapon_choice, gunner, pod)
+	lmg.next_fire_time = 0
+	TEST_ASSERT(car.gunner_click(gunner, far, ""), "The picked rocket pod did not fire")
+	TEST_ASSERT_EQUAL(pod.ammo, pod_before - 1, "The picked rocket pod did not use a rocket")
+	TEST_ASSERT_EQUAL(lmg.ammo, lmg_before - 1, "The machine gun fired while the rocket pod was picked")
+
+	// Taking the picked weapon off drops the pick
+	TEST_ASSERT(car.remove_part(pod, TRUE), "The rocket pod could not come off")
+	TEST_ASSERT(!LAZYACCESS(car.weapon_choice, gunner), "The pick still pointed at a weapon that was taken off")
+	TEST_ASSERT_EQUAL(length(car.get_selected_weapons(gunner)), 2, "The guns were not picked again once the rocket pod came off")
+
+	// The button reads the jam, then the wait, then the rounds left in the gun that will run dry first
+	var/list/guns = list(lmg, scatter)
+	lmg.next_fire_time = 0
+	scatter.next_fire_time = 0
+	lmg.ammo = 42
+	scatter.ammo = 7
+	TEST_ASSERT_EQUAL(car.get_weapons_readout(guns), "7", "The readout did not show the rounds left in the emptiest gun")
+	TEST_ASSERT_EQUAL(car.get_weapons_readout_colour(guns), VEHICLE_READOUT_NORMAL, "A cool, loaded gun did not read normal")
+	lmg.next_fire_time = world.time + 30
+	TEST_ASSERT_EQUAL(car.get_weapons_readout(guns), "3s", "The readout did not count down the wait")
+	lmg.heat = 0.8
+	TEST_ASSERT_EQUAL(car.get_weapons_readout_colour(guns), VEHICLE_READOUT_WARN, "A hot barrel did not read amber")
+	lmg.heat = 1
+	lmg.jammed = TRUE
+	TEST_ASSERT_EQUAL(car.get_weapons_readout(guns), "JAM", "A jammed gun did not read JAM")
+	TEST_ASSERT_EQUAL(car.get_weapons_readout_colour(guns), VEHICLE_READOUT_BAD, "A jammed gun did not read red")
+	lmg.jammed = FALSE
+	lmg.heat = 0
+	scatter.ammo = 0
+	TEST_ASSERT_EQUAL(car.get_weapons_readout_colour(guns), VEHICLE_READOUT_BAD, "An empty gun did not read red")
+	scatter.ammo = 7
+
+	// The hot-barrel warning comes once, and again only after the barrel has cooled
+	lmg.next_fire_time = 0
+	lmg.heat = VEHICLE_GUN_WARN_HEAT
+	TEST_ASSERT(lmg.fire(gunner, far, null), "The machine gun did not fire")
+	TEST_ASSERT(lmg.heat_warned, "A gun running hot gave no warning")
+	TEST_ASSERT(!lmg.is_jammed(), "A single shot past the warning jammed the gun")
+	lmg.heat = 0.1
+	lmg.get_heat()
+	TEST_ASSERT(!lmg.heat_warned, "The warning was not reset once the barrel cooled")
+
+	// Clearing a jam by hand needs an open seat
+	lmg.heat = 1
+	lmg.jammed = TRUE
+	car.enclosed = TRUE
+	TEST_ASSERT(!car.can_reach_guns(gunner), "A gunner reached the guns from a sealed seat")
+	TEST_ASSERT(!car.clear_jams_from_seat(gunner), "A gunner cleared a jam from a sealed seat")
+	TEST_ASSERT(lmg.is_jammed(), "The jam was cleared from a sealed seat")
+	car.enclosed = FALSE
+	TEST_ASSERT(car.can_reach_guns(gunner), "A gunner in an open seat could not reach the guns")
+	TEST_ASSERT(!car.can_reach_guns(driver), "The driver could reach the guns")
+	lmg.clear_jam()
+
+	// A gunner's sight doesn't hold the vehicle up, the driver zooming out does
+	TEST_ASSERT_EQUAL(car.get_zoom_view(gunner), VEHICLE_SIGHT_VIEW, "A gunner without long-range optics saw as far as a pilot")
+	TEST_ASSERT_EQUAL(car.get_zoom_view(driver), VEHICLE_ZOOM_VIEW, "The driver did not zoom out all the way")
+	car.set_zoom(gunner, TRUE)
+	TEST_ASSERT(car.is_zoomed(gunner), "The gunner's sight did not zoom")
+	TEST_ASSERT(!car.zoomed, "A gunner's sight held the vehicle still")
+	car.set_zoom(driver, TRUE)
+	TEST_ASSERT(car.zoomed, "The driver zooming out did not hold the vehicle still")
+	car.set_zoom(gunner, FALSE)
+	TEST_ASSERT(car.zoomed, "The gunner looking up let the zoomed-out driver drive")
+	car.set_zoom(driver, FALSE)
+	TEST_ASSERT(!car.zoomed, "The vehicle was still held after the driver looked up")
+	car.set_zoom(gunner, TRUE)
+	LAZYSET(car.weapon_choice, gunner, lmg)
+	car.mob_exit(gunner, TRUE)
+	TEST_ASSERT(!car.is_zoomed(gunner), "Leaving the vehicle did not cancel the gunner's sight")
+	TEST_ASSERT(!LAZYACCESS(car.weapon_choice, gunner), "Leaving the vehicle did not forget the gunner's pick")
 
 /datum/unit_test/modular_buggy_trunk/Run()
 	var/obj/vehicle/sealed/modular/buggy/buggy = allocate(/obj/vehicle/sealed/modular/buggy)
@@ -1342,7 +1472,7 @@
 	var/turf/here = run_loc_bottom_left
 	var/obj/vehicle/sealed/modular/unit_test/turreted/car = allocate(/obj/vehicle/sealed/modular/unit_test/turreted, here)
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
-	var/mob/living/simple_animal/hostile/ally = allocate(/mob/living/simple_animal/hostile, locate(here.x + 1, here.y, here.z))
+	var/mob/living/simple_animal/hostile/ally = allocate(/mob/living/simple_animal/hostile, locate(here.x + 1, here.y + 3, here.z))
 	var/mob/living/simple_animal/hostile/enemy = allocate(/mob/living/simple_animal/hostile, locate(here.x + 3, here.y, here.z))
 	driver.faction = list("vehicle_test")
 	ally.faction = list("vehicle_test")
@@ -1387,6 +1517,91 @@
 	TEST_ASSERT(!turret.scan_and_fire(), "A wrecked turret fired")
 	qdel(another)
 	// Rounds still in flight would carry on into the tests that come after this one
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// A turret holds its fire while somebody it shouldn't hit stands in the way, shoots back at whoever attacked the vehicle
+/// only when set to defend, a rocket that hits something close is a dud, and a driver alone fires the guns straight ahead
+/datum/unit_test/modular_vehicle_turret_targeting/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/turreted/car = allocate(/obj/vehicle/sealed/modular/unit_test/turreted, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	car.setDir(NORTH)
+	driver.faction = list("vehicle_test")
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.is_driver(driver), "The driver could not take the wheel")
+	var/datum/vehicle_part/hardpoint/turret/turret = locate() in car.parts
+	var/turf/muzzle = car.get_muzzle(turret)[1]
+
+	// Somebody standing between the turret and its mark holds its fire; once they are down or out of the way it fires
+	var/mob/living/simple_animal/hostile/enemy = allocate(/mob/living/simple_animal/hostile, locate(muzzle.x + 5, muzzle.y, muzzle.z))
+	enemy.faction = list("vehicle_test_enemy")
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, locate(muzzle.x + 2, muzzle.y, muzzle.z))
+	TEST_ASSERT_EQUAL(turret.get_bystander_in_line(enemy, driver, muzzle), bystander, "The turret did not see somebody standing in its line of fire")
+	TEST_ASSERT(!turret.find_target(driver), "The turret would have fired through somebody standing in the way")
+	bystander.Unconscious(200)
+	TEST_ASSERT(!turret.would_catch_shot(bystander), "The turret would not fire over somebody lying down")
+	TEST_ASSERT_EQUAL(turret.find_target(driver), enemy, "The turret held fire over somebody lying down")
+	bystander.SetUnconscious(0)
+	bystander.forceMove(locate(muzzle.x + 2, muzzle.y + 3, muzzle.z))
+	TEST_ASSERT_EQUAL(turret.find_target(driver), enemy, "The turret held fire once the way was clear")
+	qdel(enemy)
+
+	// Somebody who attacks the vehicle is only shot back at on defend, and only for a while
+	var/mob/living/carbon/human/raider = allocate(/mob/living/carbon/human, locate(muzzle.x - 2, muzzle.y + 3, muzzle.z))
+	TEST_ASSERT(!turret.find_target(driver), "The turret picked a person with nobody having attacked")
+	car.take_damage(1, BRUTE, "melee", 0, null, 0, raider)
+	TEST_ASSERT(car.is_recent_attacker(raider), "An attack on the vehicle did not mark the attacker")
+	TEST_ASSERT(!turret.find_target(driver), "A turret set to creatures shot back at a person")
+	TEST_ASSERT_EQUAL(turret.toggle_target_mode(), VEHICLE_TURRET_MODE_DEFEND, "The turret did not switch to defend")
+	TEST_ASSERT_EQUAL(turret.find_target(driver), raider, "A turret set to defend did not shoot back at the attacker")
+	car.recent_attackers[raider.weak_reference] = world.time - VEHICLE_TURRET_GRUDGE_TIME - 1
+	TEST_ASSERT(!turret.find_target(driver), "A turret set to defend held a grudge forever")
+	car.note_attacker(driver)
+	TEST_ASSERT(!car.is_recent_attacker(driver), "Somebody inside the vehicle was marked as an attacker")
+	var/mob/living/carbon/human/thrower = allocate(/mob/living/carbon/human, locate(muzzle.x - 2, muzzle.y + 4, muzzle.z))
+	var/obj/item/brick = allocate(/obj/item, thrower.loc)
+	brick.thrownby = thrower
+	car.note_attacker(brick)
+	TEST_ASSERT(car.is_recent_attacker(thrower), "Something thrown at the vehicle did not mark its thrower")
+	turret.toggle_target_mode()
+
+	// A rocket's warhead only arms a few tiles out
+	var/obj/item/projectile/bullet/vehicle_rocket/close_rocket = allocate(/obj/item/projectile/bullet/vehicle_rocket, here)
+	close_rocket.starting = here
+	TEST_ASSERT(close_rocket.prehit(locate(here.x + 1, here.y, here.z)), "A rocket refused to hit something close")
+	TEST_ASSERT(close_rocket.dud, "A rocket that hit something next to the vehicle armed")
+	TEST_ASSERT(close_rocket.damage < VEHICLE_ROCKET_DAMAGE && close_rocket.flag == "melee", "A dud rocket still hit like a blast")
+	var/obj/item/projectile/bullet/vehicle_rocket/far_rocket = allocate(/obj/item/projectile/bullet/vehicle_rocket, here)
+	far_rocket.starting = here
+	far_rocket.prehit(locate(here.x + VEHICLE_ROCKET_ARM_RANGE, here.y, here.z))
+	TEST_ASSERT(!far_rocket.dud && far_rocket.damage == VEHICLE_ROCKET_DAMAGE, "A rocket that flew far enough did not arm")
+
+/// A driver with nobody in the gun seat fires the guns straight ahead; once a gunner is aboard the guns are theirs
+/datum/unit_test/modular_vehicle_solo_driver_guns/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 3, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/gunship/car = allocate(/obj/vehicle/sealed/modular/unit_test/gunship, here)
+	car.setDir(NORTH)
+	car.remove_part(car.get_part_at(1, 0, VPART_SLOT_SEAT), TRUE)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human, here)
+	var/datum/vehicle_part/hardpoint/lmg/lmg = locate() in car.parts
+	var/datum/vehicle_part/hardpoint/scattershot/scatter = locate() in car.parts
+	var/datum/vehicle_part/hardpoint/rocket_pod/pod = locate() in car.parts
+	TEST_ASSERT(/datum/action/vehicle/sealed/modular/tail_gun in car.autogrant_actions_controller["[VEHICLE_CONTROL_DRIVE]"], "Guns did not bring the driver's weapon button")
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.is_driver(driver), "The driver could not take the wheel")
+
+	var/list/weapons = car.get_driver_weapons()
+	TEST_ASSERT(length(weapons) == 2 && (lmg in weapons) && (scatter in weapons), "A driver alone did not get the guns")
+	TEST_ASSERT(!(pod in weapons), "A driver alone got the rocket pod with the guns")
+	var/lmg_before = lmg.ammo
+	TEST_ASSERT(car.fire_tail_guns(driver), "A driver alone could not fire the guns")
+	TEST_ASSERT_EQUAL(lmg.ammo, lmg_before - 1, "The driver's shot did not use the machine gun's ammo")
+
+	TEST_ASSERT(car.mob_enter(gunner, TRUE) && car.has_gunner(), "The gunner could not board")
+	TEST_ASSERT(!length(car.get_driver_weapons()), "The driver kept the guns with a gunner aboard")
+	lmg.next_fire_time = 0
+	scatter.next_fire_time = 0
+	TEST_ASSERT(!car.fire_tail_guns(driver), "The driver fired the gunner's guns")
 	for(var/obj/item/projectile/shot in world)
 		qdel(shot)
 
@@ -3302,6 +3517,25 @@
 	TEST_ASSERT(tail && tail.vehicle == car, "The tile behind the front of a parked vehicle had nothing of its body on it")
 	TEST_ASSERT(!tail.CanPass(walker, SOUTH), "Somebody could walk through the back of a parked vehicle")
 	TEST_ASSERT(isnull(car.get_hitbox_blocker(here, 0)), "A vehicle's own body blocked it")
+	// The vehicle's own shots go out over the back of its body and its grenades are lobbed from beyond it, while anybody else's shots still hit it
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(rider, TRUE), "The rider could not get in")
+	var/obj/item/projectile/bullet/shot = allocate(/obj/item/projectile/bullet)
+	shot.firer = rider
+	TEST_ASSERT(tail.CanPass(shot, NORTH), "A shot from inside the vehicle hit the back of its own body")
+	TEST_ASSERT(car.CanPass(shot, SOUTH), "A shot from inside the vehicle hit the front of its own body")
+	shot.firer = car
+	TEST_ASSERT(tail.CanPass(shot, NORTH), "A shot from the vehicle's own gun hit the back of its own body")
+	TEST_ASSERT(car.CanPass(shot, SOUTH), "A shot from a gun at the back hit the front of its own vehicle")
+	shot.ricochets = 1
+	TEST_ASSERT(!tail.CanPass(shot, SOUTH), "A shot that glanced back went through the vehicle that fired it")
+	shot.ricochets = 0
+	shot.firer = walker
+	TEST_ASSERT(!tail.CanPass(shot, SOUTH), "A shot from outside went through the back of the vehicle")
+	TEST_ASSERT(!car.CanPass(shot, SOUTH), "A shot from outside went through the front of the vehicle")
+	TEST_ASSERT_EQUAL(car.get_launch_turf(here, locate(here.x, here.y - 5, here.z)), locate(here.x, here.y - 2, here.z), "A grenade lobbed backwards was not launched from behind the body")
+	TEST_ASSERT_EQUAL(car.get_launch_turf(here, locate(here.x, here.y + 5, here.z)), get_step(here, NORTH), "A grenade lobbed forwards was not launched from in front")
+	car.mob_exit(rider, TRUE)
 	car.nose_angle = 90
 	car.setDir(EAST)
 	car.apply_body_shift(0)
@@ -4446,6 +4680,82 @@
 	TEST_ASSERT(car.remove_part(gun), "The tail gun could not come off")
 	qdel(gun)
 	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
+/// A shot that stays where it was sent off from, so a test can see where it left and which way it was pointed
+/obj/item/projectile/unit_test_aim
+	name = "test shot"
+
+/obj/item/projectile/unit_test_aim/fire(angle, atom/direct_target, spread_override)
+	return
+
+/// Guns fire from where they are mounted, at the very angle aimed, and shake loose as the vehicle moves
+/datum/unit_test/modular_vehicle_aim/Run()
+	var/turf/open/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 3, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	car.setDir(NORTH)
+	var/datum/vehicle_part/hardpoint/scattershot/tail/gun = new(0, 0)
+	TEST_ASSERT(car.install_part(gun), "A tail gun could not be bolted on")
+	gun.projectile_type = /obj/item/projectile/unit_test_aim
+
+	// The muzzle is on the tile of the body nearest the mount, off its middle toward the mount
+	var/turf/rear = locate(here.x, here.y - 1, here.z)
+	var/list/muzzle = car.get_muzzle(gun)
+	TEST_ASSERT_EQUAL(muzzle[1], rear, "A gun at the back did not fire from the back of the vehicle")
+	TEST_ASSERT(muzzle[2] < 0, "A gun on the left of the vehicle did not fire from the left")
+	var/datum/vehicle_part/hardpoint/scattershot/forward = new(1, 1)
+	TEST_ASSERT_EQUAL(car.get_muzzle(forward)[1], here, "A gun at the front did not fire from the front of the vehicle")
+	qdel(forward)
+	var/bearing = car.get_aim_bearing(list(muzzle[4], muzzle[5]), null, locate(here.x + 4, here.y - 1, here.z), null)
+	TEST_ASSERT_EQUAL(round(bearing), 90, "A gun at the back aimed at a tile level with it was not pointed straight across")
+	car.setDir(EAST)
+	TEST_ASSERT_EQUAL(car.get_muzzle(gun)[1], locate(here.x - 1, here.y, here.z), "The muzzle of a gun at the back did not turn with the vehicle")
+	car.setDir(NORTH)
+
+	// The driver fires the tail gun straight back off the nose, at its true angle rather than the nearest tile's
+	car.nose_angle = 30
+	muzzle = car.get_muzzle(gun)
+	TEST_ASSERT(car.fire_tail_guns(driver), "The driver could not fire the tail gun with the nose turned a little")
+	var/found_straight = FALSE
+	var/shots = 0
+	for(var/obj/item/projectile/unit_test_aim/shot in muzzle[1])
+		shots++
+		found_straight ||= shot.Angle == 210
+		TEST_ASSERT(shot.pixel_x == muzzle[2] && shot.pixel_y == muzzle[3], "A shot did not leave from the mount")
+		qdel(shot)
+	TEST_ASSERT_EQUAL(shots, gun.projectiles_per_shot, "The tail gun's shots did not leave from its muzzle")
+	TEST_ASSERT(found_straight, "No pellet went straight back along the nose")
+	car.nose_angle = 0
+	car.setDir(NORTH)
+
+	// A parked vehicle holds its guns steady, a moving one throws them off, rough ground more so and a slide most of all
+	gun.heat = 0
+	TEST_ASSERT_EQUAL(gun.get_spread(), 0, "A cold gun on a parked vehicle had spread")
+	car.speed_frac = 0.8
+	car.last_drive_time = world.time
+	car.last_drive_delay = 0
+	var/moving = gun.get_spread()
+	TEST_ASSERT(moving > 0, "A gun on a moving vehicle had no spread")
+	var/datum/vehicle_part/hardpoint/turret/turret = new(1, 1)
+	TEST_ASSERT(car.install_part(turret), "A turret could not be bolted on")
+	TEST_ASSERT(turret.get_spread() < moving, "A stabilised turret was thrown off as much as a fixed gun")
+	TEST_ASSERT(car.remove_part(turret), "The turret could not come off")
+	qdel(turret)
+	var/old_slowdown = here.slowdown
+	here.slowdown = 2
+	var/rough = gun.get_spread()
+	here.slowdown = old_slowdown
+	TEST_ASSERT(rough > moving, "Rough ground did not shake the gun more")
+	car.drift_dir = EAST
+	TEST_ASSERT(gun.get_spread() > moving, "A sliding vehicle did not shake the gun more")
+	car.drift_dir = 0
+	car.speed_frac = 0
+	car.last_drive_time = 0
+
+	TEST_ASSERT(car.remove_part(gun), "The tail gun could not come off")
+	qdel(gun)
+	for(var/obj/item/projectile/unit_test_aim/shot in world)
 		qdel(shot)
 
 /// A harpoon hooks the nearest vehicle ahead, drags both of them, and comes loose, snaps or breaks off

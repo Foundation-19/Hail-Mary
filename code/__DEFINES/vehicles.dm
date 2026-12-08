@@ -432,8 +432,15 @@
 #define SPECIAL_AMMO_INCENDIARY "incendiary"
 #define VEHICLE_GUN_UNJAM_HEAT 0.4 //heat a jammed gun has to cool to before it frees itself
 #define VEHICLE_GUN_CLEARED_HEAT 0.7 //most heat a gun is left with after somebody clears the jam by hand
+#define VEHICLE_GUN_WARN_HEAT 0.75 //heat at which whoever fires the gun is warned it is close to jamming
+#define VEHICLE_GUN_CLEAR_TIME 50 //deciseconds a gunner takes to clear the jams by reaching out of an open seat
 #define VEHICLE_GUN_SPREAD_HEAT 0.3 //heat from which a gun starts to throw its shots wide
 #define VEHICLE_GUN_HEAT_SPREAD 20 //extra degrees of spread at full heat
+#define VEHICLE_GUN_MOVING_SPREAD 8 //degrees either way a moving vehicle throws its guns' shots at VEHICLE_GUN_SPREAD_MPH and above, on a good road
+#define VEHICLE_GUN_SPREAD_MPH 50 //speed at which the guns scatter their full VEHICLE_GUN_MOVING_SPREAD
+#define VEHICLE_GUN_ROUGH_SPREAD 0.5 //how much more a moving gun scatters for each point of the ground's slowdown
+#define VEHICLE_GUN_SLIDE_SPREAD 10 //extra degrees either way while the vehicle slides sideways in a drift or a spin
+#define VEHICLE_TURRET_STEADYING 0.5 //share of the vehicle's motion a powered turret's gyros take out of its aim
 #define VEHICLE_SPECIAL_AMMO_SHARE 0.5 //share of a gun's magazine special rounds can fill
 #define VEHICLE_SPECIAL_AMMO_BELT 30 //rounds in a belt of special ammunition
 #define VEHICLE_AP_PENETRATION 0.6 //armour penetration armor-piercing rounds add
@@ -453,6 +460,8 @@
 #define VEHICLE_ROCKET_CALIBER "vehicle rocket" //what a rocket pod and an ammo rack call a rocket
 #define VEHICLE_ROCKET_DAMAGE 70 //damage of a rocket that hits something, taken as a blast
 #define VEHICLE_ROCKET_CAPACITY 4 //rockets a pod holds
+#define VEHICLE_ROCKET_ARM_RANGE 3 //tiles a rocket flies before its warhead arms; one that hits anything closer is a dud
+#define VEHICLE_ROCKET_DUD_DAMAGE 0.3 //share of its damage a dud rocket does, as a heavy blunt hit
 #define VEHICLE_GRENADE_CAPACITY 6 //grenades a launcher holds
 #define VEHICLE_GRENADE_RANGE 7 //tiles a launched grenade flies
 #define VEHICLE_GRENADE_FUSE 15 //deciseconds a launched grenade burns before it goes off
@@ -489,6 +498,9 @@
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
 #define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes
+#define VEHICLE_TURRET_MODE_CREATURES "creatures" //a turret that only shoots hostile creatures
+#define VEHICLE_TURRET_MODE_DEFEND "defend" //a turret that also shoots back at anybody who has just attacked the vehicle
+#define VEHICLE_TURRET_GRUDGE_TIME 300 //deciseconds a turret set to defend keeps somebody who attacked the vehicle marked
 
 //Modular vehicle signals
 #define COMSIG_VEHICLE_PART_INSTALLED "vehicle_part_installed" //from base of /obj/vehicle/sealed/modular/install_part(): (datum/vehicle_part/part)
@@ -507,3 +519,10 @@
 #define VEHICLE_CONTROLS_ICON 'icons/mob/actions/actions_vehicle_controls.dmi'
 /// How often, in deciseconds, the buttons of a vehicle with somebody in it are checked for a light or reading that changed
 #define VEHICLE_CONTROLS_REFRESH 3
+/// Colours of a button's reading: as normal, getting near a limit, and at it
+#define VEHICLE_READOUT_NORMAL "#ffffff"
+#define VEHICLE_READOUT_WARN "#ffc440"
+#define VEHICLE_READOUT_BAD "#ff5c5c"
+/// View range a pilot zooms out to, and what a gunner's sight gives on a vehicle with no long-range optics
+#define VEHICLE_ZOOM_VIEW 16
+#define VEHICLE_SIGHT_VIEW 11

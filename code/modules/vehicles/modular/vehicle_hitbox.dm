@@ -379,6 +379,43 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 		blocker.vehicle = null
 		qdel(blocker)
 
+/// Whether this is a shot from the vehicle's own guns or from somebody inside it. These go out over the vehicle wherever
+/// they leave it from, unless they have glanced off something and come back.
+/obj/vehicle/sealed/modular/proc/is_own_shot(atom/movable/mover)
+	if(!istype(mover, /obj/item/projectile))
+		return FALSE
+	var/obj/item/projectile/shot = mover
+	if(shot.ricochets || !shot.firer)
+		return FALSE
+	return shot.firer == src || shot.firer.loc == src
+
+/// A gun mounted further back fires its shots out over the front tile
+/obj/vehicle/sealed/modular/CanAllowThrough(atom/movable/mover, border_dir)
+	. = ..()
+	if(is_own_shot(mover))
+		return TRUE
+
+/// Every tile the vehicle lies across, as the keys of a list
+/obj/vehicle/sealed/modular/proc/get_body_tile_set()
+	var/list/body = list()
+	var/turf/front = get_turf(src)
+	if(front)
+		body[front] = TRUE
+	for(var/obj/effect/vehicle_body/blocker as anything in body_blockers)
+		if(blocker.loc)
+			body[blocker.loc] = TRUE
+	return body
+
+/// The first tile clear of the vehicle on the line from the start toward the destination, for what is thrown out of it.
+/// A thrown thing stops on anything solid it shares a tile with, so it can't be let through the body the way a shot is.
+/obj/vehicle/sealed/modular/proc/get_launch_turf(turf/start, turf/destination)
+	var/list/body = get_body_tile_set()
+	for(var/turf/tile as anything in getline(start, destination))
+		if(tile == start || body[tile])
+			continue
+		return tile.density ? start : tile
+	return start
+
 /// Stands in for a vehicle on a tile its body lies across, other than the one the vehicle itself is on
 /obj/effect/vehicle_body
 	name = "vehicle"
@@ -403,10 +440,10 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 		vehicle = null
 	return ..()
 
-/// What the vehicle lets through, the body does too: its trailer, whatever tows it and the vehicle itself
+/// What the vehicle lets through, the body does too: its trailer, whatever tows it, the vehicle itself and its own shots
 /obj/effect/vehicle_body/CanAllowThrough(atom/movable/mover, border_dir)
 	. = ..()
-	if(!vehicle || mover == vehicle || mover == vehicle.towing || mover == vehicle.towed_by)
+	if(!vehicle || mover == vehicle || mover == vehicle.towing || mover == vehicle.towed_by || vehicle.is_own_shot(mover))
 		return TRUE
 	return vehicle.CanPass(mover, border_dir)
 

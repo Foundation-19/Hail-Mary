@@ -194,7 +194,9 @@
 		to_chat(victim, span_userdanger("Glass sprays across you!"))
 
 /// A bullet has hit somebody inside. It rattles the driver, who jerks the wheel and lifts off the gas.
-/obj/vehicle/sealed/modular/on_occupant_shot(mob/victim)
+/obj/vehicle/sealed/modular/on_occupant_shot(mob/victim, obj/item/projectile/shot)
+	if(shot?.firer)
+		note_attacker(shot.firer)
 	if(!has_transmission || victim != get_driver())
 		return
 	pedal = max(0, pedal - 0.3)

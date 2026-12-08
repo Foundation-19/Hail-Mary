@@ -194,12 +194,12 @@
 	var/mob/victim = get_bullet_occupant(Proj)
 	if(victim)
 		victim.bullet_act(Proj) // driver dinkage
-		on_occupant_shot(victim)
+		on_occupant_shot(victim, Proj)
 		return BULLET_ACT_HIT
 	. = ..()
 
 /// Called when a bullet reaches somebody inside, after it has hit them
-/obj/vehicle/proc/on_occupant_shot(mob/victim)
+/obj/vehicle/proc/on_occupant_shot(mob/victim, obj/item/projectile/shot)
 	return
 
 /obj/vehicle/proc/vehicle_update_water()

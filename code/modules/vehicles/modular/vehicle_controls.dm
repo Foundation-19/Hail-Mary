@@ -63,7 +63,7 @@
 /datum/action/vehicle/proc/refresh_if_changed()
 	if(!owner || !button)
 		return
-	var/signature = "[get_lit()]|[get_readout()]|[IsAvailable(TRUE)]"
+	var/signature = "[get_lit()]|[get_readout()]|[get_readout_colour()]|[IsAvailable(TRUE)]"
 	if(signature == control_signature)
 		return
 	control_signature = signature
@@ -95,6 +95,14 @@
 	if(!istype(vehicle) || !vehicle.has_transmission)
 		return null
 	return vehicle.get_gear_label()
+
+/// The driver reads their seat weapons off the drawer while it is shut
+/datum/action/drawer/vehicle/weapons/get_readout()
+	var/obj/vehicle/sealed/modular/vehicle = vehicle_target
+	if(!istype(vehicle) || !vehicle.is_driver(owner))
+		return null
+	var/list/weapons = vehicle.get_driver_weapons()
+	return length(weapons) ? vehicle.get_weapons_readout(weapons) : null
 
 /// The modular vehicle this button works, or null
 /datum/action/vehicle/sealed/modular/proc/get_vehicle()
@@ -143,7 +151,7 @@
 
 /datum/action/vehicle/sealed/modular/zoom/get_lit()
 	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
-	return vehicle?.zoomed
+	return vehicle?.is_zoomed(owner)
 
 /datum/action/vehicle/sealed/modular/landing/get_lit()
 	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
@@ -227,6 +235,26 @@
 		if(weapon.special_ammo > 0 && weapon.special_selected)
 			return TRUE
 	return FALSE
+
+/datum/action/vehicle/sealed/modular/weapon_select/get_readout()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle?.get_weapons_readout(vehicle.get_selected_weapons(owner))
+
+/datum/action/vehicle/sealed/modular/weapon_select/get_readout_colour()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle ? vehicle.get_weapons_readout_colour(vehicle.get_selected_weapons(owner)) : ..()
+
+/datum/action/vehicle/sealed/modular/tail_gun/get_readout()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle?.get_weapons_readout(vehicle.get_driver_weapons())
+
+/datum/action/vehicle/sealed/modular/tail_gun/get_readout_colour()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle ? vehicle.get_weapons_readout_colour(vehicle.get_driver_weapons()) : ..()
+
+/datum/action/vehicle/sealed/modular/clear_jam/get_lit()
+	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
+	return vehicle?.has_jammed_guns()
 
 /datum/action/vehicle/sealed/modular/hazard/get_readout()
 	var/obj/vehicle/sealed/modular/vehicle = get_vehicle()
