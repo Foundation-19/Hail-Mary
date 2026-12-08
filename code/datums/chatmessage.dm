@@ -1,22 +1,33 @@
 #define CHAT_MESSAGE_SPAWN_TIME		0.2 SECONDS
 #define CHAT_MESSAGE_LIFESPAN		5 SECONDS
+#define CHAT_MESSAGE_LIFESPAN_MAX	9 SECONDS // The longest a message is held up for, however long it is
+#define CHAT_MESSAGE_READ_FREE		40 // Characters that can be read in the base lifespan
+#define CHAT_MESSAGE_READ_TIME		0.06 SECONDS // Extra time a message is held up for each character past the free ones
 #define CHAT_MESSAGE_EOL_FADE		0.7 SECONDS
 #define CHAT_MESSAGE_EXP_DECAY		0.7 // Messages decay at pow(factor, idx in stack)
 #define CHAT_MESSAGE_HEIGHT_DECAY	0.9 // Increase message decay based on the height of the message
 #define CHAT_MESSAGE_APPROX_LHEIGHT	11 // Approximate height in pixels of an 'average' line, used for height decay
+#define CHAT_MESSAGE_MAX_LINES		10 // Lines a stack of messages can reach before the ones pushed past the top fade out at once
 #define CHAT_MESSAGE_WIDTH			96 // pixels
 #define CHAT_MESSAGE_MAX_LENGTH		110 // characters
+#define CHAT_LAYER_Z_STEP			0.0001 // Layer step between messages, so a newer one is drawn over an older one it overlaps
+#define CHAT_LAYER_MAX_Z			1000 // Messages before the layer steps wrap back round
 #define WXH_TO_HEIGHT(x)			text2num(copytext((x), findtextEx((x), "x") + 1)) // thanks lummox
 
 /**
  * # Chat Message Overlay
  *
  * Datum for generating a message overlay on the map
+ *
+ * A message is normally drawn over whoever said it. A speaker riding inside something that keeps its riders in view, such
+ * as somebody in a vehicle, can't be drawn on the map, so the message is drawn on that host instead: over the speaker's
+ * place in it, in one stack shared by everyone aboard so that a crew talking over each other never overlap, labelled
+ * with who said it when there is more than one of them, and muffled for listeners shut out of it.
  */
 /datum/chatmessage
 	/// The visual element of the chat messsage
 	var/image/message
-	/// The location in which the message is appearing
+	/// The location in which the message is appearing: the speaker, or the host it rides in
 	var/atom/message_loc
 	/// The client who heard this message
 	var/client/owned_by
@@ -30,12 +41,13 @@
  *
  * Arguments:
  * * text - The text content of the overlay
- * * target - The target atom to display the overlay at
+ * * target - The speaker, whose colour the message takes
  * * owner - The mob that owns this overlay, only this mob will be able to view it
  * * extra_classes - Extra classes to apply to the span that holds the text
- * * lifespan - The lifespan of the message in deciseconds
+ * * lifespan - The lifespan of the message in deciseconds, or null for long enough to read it
+ * * host - What the message is drawn on instead of the speaker, such as the vehicle the speaker rides in
  */
-/datum/chatmessage/New(text, atom/target, mob/owner, list/extra_classes = list(), lifespan = CHAT_MESSAGE_LIFESPAN)
+/datum/chatmessage/New(text, atom/target, mob/owner, list/extra_classes = list(), lifespan, atom/movable/host)
 	. = ..()
 	if (!istype(target))
 		CRASH("Invalid target given for chatmessage")
@@ -43,7 +55,7 @@
 		stack_trace("/datum/chatmessage created with [isnull(owner) ? "null" : "invalid"] mob owner")
 		qdel(src)
 		return
-	INVOKE_ASYNC(src, PROC_REF(generate_image), text, target, owner, extra_classes, lifespan)
+	INVOKE_ASYNC(src, PROC_REF(generate_image), text, target, owner, extra_classes, lifespan, host)
 
 /datum/chatmessage/Destroy()
 	if (owned_by)
@@ -59,19 +71,25 @@
  * Calls qdel on the chatmessage when its parent is deleted, used to register qdel signal
  */
 /datum/chatmessage/proc/on_parent_qdel()
+	SIGNAL_HANDLER
 	qdel(src)
+
+/// How long a message is held up: the base lifespan, and longer for a long one so there is time to read it
+/proc/get_chat_message_lifespan(text)
+	return min(CHAT_MESSAGE_LIFESPAN + max(0, length_char(text) - CHAT_MESSAGE_READ_FREE) * CHAT_MESSAGE_READ_TIME, CHAT_MESSAGE_LIFESPAN_MAX)
 
 /**
  * Generates a chat message image representation
  *
  * Arguments:
  * * text - The text content of the overlay
- * * target - The target atom to display the overlay at
+ * * target - The speaker, whose colour the message takes
  * * owner - The mob that owns this overlay, only this mob will be able to view it
  * * extra_classes - Extra classes to apply to the span that holds the text
- * * lifespan - The lifespan of the message in deciseconds
+ * * lifespan - The lifespan of the message in deciseconds, or null for long enough to read it
+ * * host - What the message is drawn on instead of the speaker
  */
-/datum/chatmessage/proc/generate_image(text, atom/target, mob/owner, list/extra_classes, lifespan)
+/datum/chatmessage/proc/generate_image(text, atom/target, mob/owner, list/extra_classes, lifespan, atom/movable/host)
 	// Register client who owns this message
 	owned_by = owner.client
 	RegisterSignal(owned_by, COMSIG_PARENT_QDELETING, PROC_REF(on_parent_qdel))
@@ -80,6 +98,8 @@
 	var/maxlen = owned_by.prefs.max_chat_length
 	if (length_char(text) > maxlen)
 		text = copytext_char(text, 1, maxlen + 1) + "..." // BYOND index moment
+	if (isnull(lifespan))
+		lifespan = get_chat_message_lifespan(text)
 
 	// Calculate target color if not already present
 	if (!target.chat_color || target.chat_color_name != target.name)
@@ -112,7 +132,22 @@
 	// Non mobs speakers can be small
 	if (!ismob(target))
 		extra_classes |= "small"
-	
+
+	// Emphasis only applies to what was said, never to the name or icons put in front of it
+	text = owner.say_emphasis(text)
+
+	// A speaker drawn on a host, such as one of a vehicle's crew, is told apart by name, and is heard muffled by a
+	// listener with something shut between them
+	var/muffled = FALSE
+	if (host)
+		var/label = host.get_runechat_label(target, owner)
+		if (label)
+			text = "<b>[label]</b>[extra_classes.Find("emote") ? " " : ": "][text]"
+		muffled = host.is_runechat_muffled(target, owner)
+		if (muffled)
+			extra_classes |= "italics"
+			text = "<i>[text]</i>"
+
 	var/list/prefixes
 
 	// Append radio icon if from a virtual speaker
@@ -126,22 +161,25 @@
 	if(prefixes)
 		text = "[prefixes.Join("&nbsp;")][text]"
 
-	// We dim italicized text to make it more distinguishable from regular text
-	var/tgt_color = extra_classes.Find("italics") ? target.chat_color_darkened : target.chat_color
+	// We dim italicized and muffled text to make it more distinguishable from regular text
+	var/tgt_color = (muffled || extra_classes.Find("italics")) ? target.chat_color_darkened : target.chat_color
 
 	// Approximate text height
 	// Note we have to replace HTML encoded metacharacters otherwise MeasureText will return a zero height
 	// BYOND Bug #2563917
 	// Construct text
 	var/static/regex/html_metachars = new(@"&[A-Za-z]{1,7};", "g")
-	var/complete_text = "<span class='center maptext [extra_classes.Join(" ")]' style='color: [tgt_color]'>[owner.say_emphasis(text)]</span>"
+	var/complete_text = "<span class='center maptext [extra_classes.Join(" ")]' style='color: [tgt_color]'>[text]</span>"
 	var/mheight = WXH_TO_HEIGHT(owned_by?.MeasureText(replacetext(complete_text, html_metachars, "m"), null, CHAT_MESSAGE_WIDTH))
 	approx_lines = max(1, mheight / CHAT_MESSAGE_APPROX_LHEIGHT)
 
-	// Translate any existing messages upwards, apply exponential decay factors to timers
-	message_loc = target
-	if(!owned_by)
+	// Translate any existing messages upwards, apply exponential decay factors to timers. Messages pushed past the top of
+	// a tall stack, such as a whole crew talking at once, fade out at once.
+	message_loc = host || target
+	if(!owned_by || QDELETED(message_loc))
+		qdel(src)
 		return
+	RegisterSignal(message_loc, COMSIG_PARENT_QDELETING, PROC_REF(on_parent_qdel))
 	if (owned_by.seen_messages)
 		var/idx = 1
 		var/combined_height = approx_lines
@@ -152,18 +190,23 @@
 			var/sched_remaining = m.scheduled_destruction - world.time
 			if (sched_remaining > CHAT_MESSAGE_SPAWN_TIME)
 				var/remaining_time = (sched_remaining) * (CHAT_MESSAGE_EXP_DECAY ** idx++) * (CHAT_MESSAGE_HEIGHT_DECAY ** combined_height)
+				if (combined_height > CHAT_MESSAGE_MAX_LINES)
+					remaining_time = CHAT_MESSAGE_SPAWN_TIME
 				m.scheduled_destruction = world.time + remaining_time
 				addtimer(CALLBACK(m, PROC_REF(end_of_life)), remaining_time, TIMER_UNIQUE|TIMER_OVERRIDE)
 
-	// Build message image
-	message = image(loc = message_loc, layer = CHAT_LAYER)
+	// Build message image. Each message is layered over the last, so where two stacks overlap the newest line reads on top.
+	var/static/current_z_idx = 0
+	message = image(loc = message_loc, layer = CHAT_LAYER + CHAT_LAYER_Z_STEP * current_z_idx)
+	current_z_idx = (current_z_idx + 1) % CHAT_LAYER_MAX_Z
 	message.plane = CHAT_PLANE
 	message.appearance_flags = APPEARANCE_UI_IGNORE_ALPHA | KEEP_APART
 	message.alpha = 0
-	message.pixel_y = owner.bound_height * 0.95
+	var/list/anchor = message_loc.get_runechat_offset(target)
+	message.pixel_y = anchor[2]
 	message.maptext_width = CHAT_MESSAGE_WIDTH
 	message.maptext_height = mheight
-	message.maptext_x = (CHAT_MESSAGE_WIDTH - owner.bound_width) * -0.5
+	message.maptext_x = anchor[1] - CHAT_MESSAGE_WIDTH * 0.5
 	message.maptext = complete_text
 
 	// View the message
@@ -206,12 +249,51 @@
 	if (originalSpeaker != src && speaker == src)
 		return
 
+	// A rider the map can't show is drawn on what they ride in, and what they do there is only seen by those who can see them
+	var/atom/movable/host = speaker.get_runechat_host()
+	if (host && (runechat_flags & RUNECHAT_VISUAL) && !host.runechat_shows_speaker(speaker, src))
+		return
+
 	// Display visual above source
 	if(runechat_flags & EMOTE_MESSAGE)
-		new /datum/chatmessage(raw_message, speaker, src, list("emote", "italics"))
+		new /datum/chatmessage(raw_message, speaker, src, list("emote", "italics"), null, host)
 	else
-		new /datum/chatmessage(lang_treat(speaker, message_language, raw_message, spans, null, TRUE), speaker, src, spans)
+		new /datum/chatmessage(lang_treat(speaker, message_language, raw_message, spans, null, TRUE), speaker, src, spans, null, host)
 
+//Hosts: what a message is drawn on, where on it, and how it reads to each listener
+
+/// Where on this a runechat message from the speaker sits, as list(x, y) in pixels from the corner the atom is drawn
+/// from: the middle of the bottom line of the text
+/atom/proc/get_runechat_offset(atom/movable/speaker)
+	return list(world.icon_size * 0.5, world.icon_size * 0.95)
+
+/atom/movable/get_runechat_offset(atom/movable/speaker)
+	return list(bound_width * 0.5, bound_height * 0.95)
+
+/// What this atom's runechat is drawn on instead of itself, or null to draw it on itself as usual: whatever it rides in, if
+/// that keeps its riders in view
+/atom/movable/proc/get_runechat_host()
+	RETURN_TYPE(/atom/movable)
+	var/atom/movable/holder = loc
+	if (ismovable(holder) && holder.hosts_runechat_of(src))
+		return holder
+	return null
+
+/// Whether something inside this has its runechat drawn on this
+/atom/movable/proc/hosts_runechat_of(atom/movable/speaker)
+	return FALSE
+
+/// The name a message from a speaker hosted here is labelled with for the viewer, or null for none
+/atom/movable/proc/get_runechat_label(atom/movable/speaker, mob/viewer)
+	return null
+
+/// Whether a speaker hosted here is heard muffled by the viewer
+/atom/movable/proc/is_runechat_muffled(atom/movable/speaker, mob/viewer)
+	return FALSE
+
+/// Whether the viewer can see a speaker hosted here, for what the speaker does rather than says
+/atom/movable/proc/runechat_shows_speaker(atom/movable/speaker, mob/viewer)
+	return TRUE
 
 // Tweak these defines to change the available color ranges
 #define CM_COLOR_SAT_MIN	0.6

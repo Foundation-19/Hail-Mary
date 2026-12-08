@@ -66,6 +66,8 @@
 #define VEHICLE_MAX_TERRAIN_DRAG 4 //most a rough surface can multiply the movedelay by
 #define VEHICLE_DAMAGE_SMOKE_FRACTION 0.5 //an engine below this fraction of its integrity smokes while running
 #define VEHICLE_WINDOW_SIGHT_RANGE 7 //how far away somebody can still make out who is behind a window
+#define VEHICLE_RUNECHAT_SEAT_SHIFT 16 //pixels at most a rider's runechat is slid off the middle of the vehicle toward their seat
+#define VEHICLE_RUNECHAT_SINK 2 //pixels a rider's runechat overlaps the top of the vehicle's body, as one does a speaker's head
 
 //Modular vehicle wear. Wear is separate from damage: repairs mend integrity, while oil changes, new tyres and rebuilds mend wear.
 #define VEHICLE_WEAR_MAX 100
@@ -198,12 +200,25 @@
 #define VEHICLE_SPIN_SPEED 0.35 //share of its speed a vehicle keeps through a spin-out
 #define VEHICLE_HANDBRAKE_MPH 12 //slowest a vehicle can be going for the handbrake to throw its tail out. Slower, it just stops
 #define VEHICLE_HANDBRAKE_STOP 0.5 //share of its speed a vehicle keeps when the handbrake is pulled with the wheel straight
-#define VEHICLE_DRIFT_TILES 3 //tiles a handbrake turn lasts
-#define VEHICLE_DRIFT_YAW 1.8 //how much further the nose swings per tile in a drift, before slippery ground adds to it
-#define VEHICLE_DRIFT_SCRUB 0.03 //share of its speed a drifting vehicle sheds per tile: most of it is kept
+#define VEHICLE_DRIFT_KICK 25 //degrees a pull on the handbrake swings the tail out at once, the nose turning that far off the way the vehicle is going
+#define VEHICLE_DRIFT_ANGLE 30 //degrees a drift settles at on the throttle with the driver's hands off the wheel
+#define VEHICLE_DRIFT_STEER_ANGLE 25 //degrees more a drift opens up to with the wheel wound all the way into it
+#define VEHICLE_DRIFT_COUNTER_ANGLE 60 //degrees less a drift holds with the wheel wound all the way against it, enough to swing it through straight
+#define VEHICLE_DRIFT_RATE 12 //degrees per tile a drift on the throttle swings toward the angle the wheel and pedal ask for
+#define VEHICLE_DRIFT_RECOVER 16 //degrees per tile a drift straightens once the driver lifts off and the rear tyres bite
+#define VEHICLE_DRIFT_BEND 0.4 //share of the drift angle the vehicle's path bends toward the nose per tile, which is what carries it round the corner
+#define VEHICLE_DRIFT_SCRUB 0.08 //share of its speed a drift sideways at 90 degrees sheds per tile, less at a shallower angle and half on the throttle
+#define VEHICLE_DRIFT_KICK_SCRUB 0.05 //share of its speed a pull on the handbrake costs
+#define VEHICLE_DRIFT_KICK_COOLDOWN 5 //deciseconds before another pull on the handbrake kicks a drift under way out further
+#define VEHICLE_DRIFT_EXIT_ANGLE 6 //degrees off straight at which a drift is over and the tyres grip again
+#define VEHICLE_DRIFT_TRANSITION 0.75 //share of full counter-lock, held on the throttle as the drift swings through straight, that flicks it into one the other way
+#define VEHICLE_DRIFT_SPIN_ANGLE 75 //degrees off its path past which a drift can't be held and the vehicle spins out
 #define VEHICLE_DRIFT_WEAR 4 //tyre wear, in moves' worth, per tile of drift
-#define VEHICLE_DRIFT_HEAVY_AGILITY 0.9 //a vehicle with less steer_agility than this can't hold a drift above the heavy speed
+#define VEHICLE_DRIFT_HEAVY_AGILITY 0.9 //a vehicle with less steer_agility than this holds a drift above the heavy speed only at a shallower angle
 #define VEHICLE_DRIFT_HEAVY_MPH 30
+#define VEHICLE_SKID_MARK_LIFE 1500 //deciseconds the rubber a drift leaves on the ground takes to fade
+#define VEHICLE_SKID_MARKS_PER_TILE 4 //most skid marks kept on one tile, the oldest wiped as more are laid
+#define VEHICLE_SKID_MARK_MAX 400 //most skid marks kept on the whole map, the oldest wiped as more are laid
 #define VEHICLE_JUKE_MPH 25 //slowest a double tap of left or right swerves a vehicle a tile sideways
 #define VEHICLE_JUKE_WINDOW 4 //deciseconds within which a second tap of the same steering key counts as a double tap
 #define VEHICLE_JUKE_TAP_CALLS 3 //most key repeats a press can have before it is a held key rather than a tap, which a gap in a laggy connection must not turn into half of a double tap
@@ -217,8 +232,9 @@
 #define VEHICLE_STEER_HOLD 1 //deciseconds a left or right key counts as still held after it was last seen. Held keys are seen every tick, so a bare tap winds the wheels less than VEHICLE_ALIGN_WHEEL
 #define VEHICLE_STEER_TAP_MEMORY 25 //deciseconds a tap on a steering key waits for the next tile to turn the nose on, longer than a tile takes at a crawl
 #define VEHICLE_STEER_GRIP_CAP 1.1 //how far past the grip the tyres have the driver winds the wheels at speed. Beyond that more lock only skids, so the driver doesn't spin a car on a dry road by holding a key
-#define VEHICLE_WHEELBASE 5 //metres between the axles that a vehicle with a steer_agility of 1 turns as if it had
-#define VEHICLE_FLIP_DELAY 5 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
+#define VEHICLE_WHEELBASE 5 //metres between the axles of a vehicle with only one row of wheels to measure, about what a two-tile car has
+#define VEHICLE_MIN_WHEELBASE 8 //pixels the axles must be apart on the rig to count as two axles
+#define VEHICLE_FLIP_DELAY 4 //deciseconds an automatic's driver holds the brake at a standstill before it shifts into Reverse, or out of it
 #define VEHICLE_ALIGN_STEP 45 //the headings a stopped vehicle settles onto, in degrees: the eight directions the tiles run in
 #define VEHICLE_HEADING_STEP 45 //the headings a moving vehicle with straight wheels settles onto, and how far one tap on a steering key turns it: the directions the tiles and the body follow
 #define VEHICLE_ALIGN_WHEEL 6 //degrees of wheel turn that count as the wheels being straight, with play in the steering below it
@@ -256,7 +272,8 @@
 //Driveline: which wheels the engine drives, and how it shares power across an axle
 #define VDRIVE_RWD "rwd"
 #define VDRIVE_FWD "fwd"
-#define VDRIVE_AWD "awd"
+#define VDRIVE_AWD "awd" //full-time: a centre differential lets the front and rear axles turn at their own speeds
+#define VDRIVE_4WD "4wd" //part-time: rear-wheel drive until the driver locks the front axle in, then both turn together
 #define VDIFF_OPEN "open"
 #define VDIFF_LIMITED "limited"
 #define VDIFF_LOCKED "locked"
@@ -264,6 +281,20 @@
 #define VEHICLE_FWD_GRIP_BONUS 0.1
 #define VEHICLE_LIMITED_GRIP_BONUS 0.07
 #define VEHICLE_LOCKED_GRIP_BONUS 0.15
+#define VEHICLE_AWD_FRONT_SHARE 0.4 //share of the pull a full-time centre differential sends to the front axle
+#define VEHICLE_WEIGHT_TRANSFER 0.2 //share of the weight that moves onto the rear axle for each g of pull: the centre of mass sits about a fifth of the wheelbase up
+#define VEHICLE_SCRUB_FLOOR 0.3 //share of VEHICLE_STEER_SCRUB a turn costs at a crawl. The rest grows with how hard the turn works the tyres
+#define VEHICLE_BIND_SCRUB 0.05 //share of its speed a locked axle sheds for turning through 45 degrees on ground that grips, its inside and outside wheels forced round together
+#define VEHICLE_BIND_CENTRE_SCRUB 0.04 //the same for front and rear axles locked together, the front one having further to go round a turn
+#define VEHICLE_BIND_PUSH 0.12 //share of the turn a locked axle on ground that grips takes off, the tyres fighting it
+#define VEHICLE_BIND_WEAR 3 //tyre wear, in moves' worth, for each point of binding
+#define VEHICLE_BIND_NOTICE 15 //degrees a tile has to swing the nose for a locked driveline to make itself felt
+#define VEHICLE_BIND_NOTICE_DELAY 80 //deciseconds between complaints from a locked driveline
+#define VEHICLE_OVERSTEER_YAW 1.5 //how much further the nose swings for each point of grip the back wheels are short of
+#define VEHICLE_POWERSLIDE_SHORTFALL 0.25 //grip the back wheels are short of under power that throws the tail out into a slide
+#define VEHICLE_POWERSLIDE_KICK 15 //degrees the tail steps out when the throttle breaks the rear tyres loose, the start of a drift held for as long as the driver stays on the gas
+#define VEHICLE_DIFF_LOCK_MPH 10 //fastest the differential lock can be put in: the dogs have to line up. It comes out at any speed
+#define VEHICLE_FOUR_WHEEL_MPH 45 //fastest the front axle of a part-time four-wheel drive can be locked in or out
 
 //Modular vehicle combat
 #define VEHICLE_EXPOSED_HIT_CHANCE 65 //percent of the shots that line up with an open window or door that find the person behind it
@@ -401,8 +432,15 @@
 #define SPECIAL_AMMO_INCENDIARY "incendiary"
 #define VEHICLE_GUN_UNJAM_HEAT 0.4 //heat a jammed gun has to cool to before it frees itself
 #define VEHICLE_GUN_CLEARED_HEAT 0.7 //most heat a gun is left with after somebody clears the jam by hand
+#define VEHICLE_GUN_WARN_HEAT 0.75 //heat at which whoever fires the gun is warned it is close to jamming
+#define VEHICLE_GUN_CLEAR_TIME 50 //deciseconds a gunner takes to clear the jams by reaching out of an open seat
 #define VEHICLE_GUN_SPREAD_HEAT 0.3 //heat from which a gun starts to throw its shots wide
 #define VEHICLE_GUN_HEAT_SPREAD 20 //extra degrees of spread at full heat
+#define VEHICLE_GUN_MOVING_SPREAD 8 //degrees either way a moving vehicle throws its guns' shots at VEHICLE_GUN_SPREAD_MPH and above, on a good road
+#define VEHICLE_GUN_SPREAD_MPH 50 //speed at which the guns scatter their full VEHICLE_GUN_MOVING_SPREAD
+#define VEHICLE_GUN_ROUGH_SPREAD 0.5 //how much more a moving gun scatters for each point of the ground's slowdown
+#define VEHICLE_GUN_SLIDE_SPREAD 10 //extra degrees either way while the vehicle slides sideways in a drift or a spin
+#define VEHICLE_TURRET_STEADYING 0.5 //share of the vehicle's motion a powered turret's gyros take out of its aim
 #define VEHICLE_SPECIAL_AMMO_SHARE 0.5 //share of a gun's magazine special rounds can fill
 #define VEHICLE_SPECIAL_AMMO_BELT 30 //rounds in a belt of special ammunition
 #define VEHICLE_AP_PENETRATION 0.6 //armour penetration armor-piercing rounds add
@@ -422,6 +460,8 @@
 #define VEHICLE_ROCKET_CALIBER "vehicle rocket" //what a rocket pod and an ammo rack call a rocket
 #define VEHICLE_ROCKET_DAMAGE 70 //damage of a rocket that hits something, taken as a blast
 #define VEHICLE_ROCKET_CAPACITY 4 //rockets a pod holds
+#define VEHICLE_ROCKET_ARM_RANGE 3 //tiles a rocket flies before its warhead arms; one that hits anything closer is a dud
+#define VEHICLE_ROCKET_DUD_DAMAGE 0.3 //share of its damage a dud rocket does, as a heavy blunt hit
 #define VEHICLE_GRENADE_CAPACITY 6 //grenades a launcher holds
 #define VEHICLE_GRENADE_RANGE 7 //tiles a launched grenade flies
 #define VEHICLE_GRENADE_FUSE 15 //deciseconds a launched grenade burns before it goes off
@@ -458,6 +498,9 @@
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
 #define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes
+#define VEHICLE_TURRET_MODE_CREATURES "creatures" //a turret that only shoots hostile creatures
+#define VEHICLE_TURRET_MODE_DEFEND "defend" //a turret that also shoots back at anybody who has just attacked the vehicle
+#define VEHICLE_TURRET_GRUDGE_TIME 300 //deciseconds a turret set to defend keeps somebody who attacked the vehicle marked
 
 //Modular vehicle signals
 #define COMSIG_VEHICLE_PART_INSTALLED "vehicle_part_installed" //from base of /obj/vehicle/sealed/modular/install_part(): (datum/vehicle_part/part)
@@ -476,3 +519,10 @@
 #define VEHICLE_CONTROLS_ICON 'icons/mob/actions/actions_vehicle_controls.dmi'
 /// How often, in deciseconds, the buttons of a vehicle with somebody in it are checked for a light or reading that changed
 #define VEHICLE_CONTROLS_REFRESH 3
+/// Colours of a button's reading: as normal, getting near a limit, and at it
+#define VEHICLE_READOUT_NORMAL "#ffffff"
+#define VEHICLE_READOUT_WARN "#ffc440"
+#define VEHICLE_READOUT_BAD "#ff5c5c"
+/// View range a pilot zooms out to, and what a gunner's sight gives on a vehicle with no long-range optics
+#define VEHICLE_ZOOM_VIEW 16
+#define VEHICLE_SIGHT_VIEW 11

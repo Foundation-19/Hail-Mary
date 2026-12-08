@@ -29,6 +29,8 @@
 	icon_state = "ammobox"
 	w_class = WEIGHT_CLASS_NORMAL
 
+/// A rocket's warhead only arms once it has flown VEHICLE_ROCKET_ARM_RANGE tiles, so one fired into something close is a
+/// dud that hits like a thrown brick instead of blowing up the vehicle that fired it
 /obj/item/projectile/bullet/vehicle_rocket
 	name = "rocket"
 	desc = "Incoming."
@@ -36,15 +38,32 @@
 	damage = VEHICLE_ROCKET_DAMAGE
 	flag = "bomb"
 	ricochets_max = 0
+	/// Whether it struck before its warhead had armed
+	var/dud = FALSE
+
+/// Whether the warhead has flown far enough to arm by the time it reaches the target
+/obj/item/projectile/bullet/vehicle_rocket/proc/is_armed_at(atom/target)
+	var/turf/impact = get_turf(target)
+	return !starting || !impact || get_dist(starting, impact) >= VEHICLE_ROCKET_ARM_RANGE
+
+/obj/item/projectile/bullet/vehicle_rocket/prehit(atom/target)
+	. = ..()
+	if(. && !dud && !is_armed_at(target))
+		dud = TRUE
+		damage = round(damage * VEHICLE_ROCKET_DUD_DAMAGE)
+		flag = "melee"
 
 /obj/item/projectile/bullet/vehicle_rocket/on_hit(atom/target, blocked = FALSE)
 	. = ..()
+	if(dud)
+		target.visible_message(span_warning("The rocket slams into [target] without going off: it hadn't flown far enough to arm!"))
+		return
 	explosion(target, -1, 0, 2, credit_to = isliving(firer) ? firer : null)
 
 /// A pod of unguided rockets. They hit hard, and the pod kicks the vehicle hard enough to slow it.
 /datum/vehicle_part/hardpoint/rocket_pod
 	name = "rocket pod"
-	desc = "A pod of unguided rockets aimed ahead of the vehicle. Fired by whoever sits in a gunner's seat. Slow to reload and it kicks hard."
+	desc = "A pod of unguided rockets aimed ahead of the vehicle. Fired by whoever sits in a gunner's seat, once they pick it with Weapon Select. Slow to reload and it kicks hard. The warheads only arm a few tiles out, so nothing too close gets blown up."
 	mass = 55
 	max_integrity = 70
 	projectile_type = /obj/item/projectile/bullet/vehicle_rocket
@@ -54,6 +73,7 @@
 	ammo_caliber = VEHICLE_ROCKET_CALIBER
 	takes_special = FALSE
 	aim_arc = 100
+	ordnance = TRUE
 	heat_per_shot = 0.4
 	cooling = 0.05
 	recoil = 3
@@ -70,18 +90,16 @@
 	playsound(vehicle, 'sound/weapons/shotgunpump.ogg', 40, TRUE)
 	return TRUE
 
-/datum/vehicle_part/hardpoint/rocket_pod/discharge(mob/user, atom/target, params, turf/start)
+/datum/vehicle_part/hardpoint/rocket_pod/discharge(mob/user, atom/target, params, list/muzzle, aim_angle)
 	try_rack_feed()
 	if(ammo <= 0)
 		to_chat(user, span_warning("The [name] is out of rockets!"))
 		playsound(vehicle, "gun_dry_fire", 30, TRUE)
 		return FALSE
 	ammo--
-	var/obj/item/projectile/shot = new projectile_type(start)
-	shot.firer = user || vehicle
-	shot.original = target
-	shot.preparePixelProjectile(target, user || vehicle, params, get_heat_spread())
-	shot.fire()
+	var/obj/item/projectile/shot = new projectile_type(muzzle[1])
+	var/spread = get_spread()
+	aim_shot(shot, user, target, params, muzzle, aim_angle, spread ? rand(-spread, spread) : 0)
 	return TRUE
 
 //Grenades
@@ -92,7 +110,7 @@
  */
 /datum/vehicle_part/hardpoint/grenade_launcher
 	name = "grenade launcher"
-	desc = "A tube that lobs grenades in any direction. Fired by whoever sits in a gunner's seat. Use any grenade on the vehicle to load it, the one loaded last goes first."
+	desc = "A tube that lobs grenades in any direction. Fired by whoever sits in a gunner's seat, once they pick it with Weapon Select. Use any grenade on the vehicle to load it, the one loaded last goes first."
 	mass = 35
 	max_integrity = 70
 	fire_sound = 'sound/weapons/grenadelaunch.ogg'
@@ -100,6 +118,7 @@
 	max_ammo = VEHICLE_GRENADE_CAPACITY
 	starting_ammo_fraction = 0
 	takes_special = FALSE
+	ordnance = TRUE
 	heat_per_shot = 0.2
 	cooling = 0.05
 	recoil = 1.5
@@ -136,7 +155,7 @@
 	playsound(vehicle, 'sound/weapons/shotgunpump.ogg', 40, TRUE)
 	return TRUE
 
-/datum/vehicle_part/hardpoint/grenade_launcher/discharge(mob/user, atom/target, params, turf/start)
+/datum/vehicle_part/hardpoint/grenade_launcher/discharge(mob/user, atom/target, params, list/muzzle, aim_angle)
 	if(!length(loaded))
 		to_chat(user, span_warning("The [name] is empty!"))
 		playsound(vehicle, "gun_dry_fire", 30, TRUE)
@@ -144,10 +163,11 @@
 	var/obj/item/grenade/nade = loaded[length(loaded)]
 	loaded.len--
 	ammo = length(loaded)
-	nade.forceMove(start)
+	var/turf/launch = vehicle.get_launch_turf(muzzle[1], get_turf(target))
+	nade.forceMove(launch)
 	nade.preprime(null, VEHICLE_GRENADE_FUSE, FALSE)
 	nade.primed_by = user
-	nade.throw_at(target, min(get_dist(start, target), VEHICLE_GRENADE_RANGE), 2, user)
+	nade.throw_at(target, min(get_dist(launch, target), VEHICLE_GRENADE_RANGE), 2, user)
 	return TRUE
 
 //Ammo rack

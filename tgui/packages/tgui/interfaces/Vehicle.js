@@ -791,6 +791,11 @@ const Drivetrain = (props, context) => {
     canCruise,
     driveline,
     traction,
+    wheelspin = 0,
+    canFourWheel,
+    fourWheel,
+    canDiffLock,
+    diffLock,
     rpm,
     idleRpm,
   } = data;
@@ -883,6 +888,31 @@ const Drivetrain = (props, context) => {
         </LabeledList.Item>
         <LabeledList.Item label="Driveline">
           {driveline} ({traction}% traction)
+          {wheelspin > 10 && (
+            <Box as="span" color="average" ml={1}>
+              Wheelspin {wheelspin}%
+            </Box>
+          )}
+          {!!canFourWheel && (
+            <Button
+              ml={1}
+              icon="truck-monster"
+              content={fourWheel ? '4H' : '2H'}
+              selected={!!fourWheel}
+              disabled={!isDriver}
+              tooltip="Lock the front axle in for loose ground. Shifts below 45 mph."
+              onClick={() => act('four_wheel')} />
+          )}
+          {!!canDiffLock && (
+            <Button
+              ml={1}
+              icon="lock"
+              content={diffLock ? 'Diffs locked' : 'Lock diffs'}
+              selected={!!diffLock}
+              disabled={!isDriver}
+              tooltip="Every driven wheel turns together: pulls through mud, fights tight turns on good ground. Locks below 10 mph."
+              onClick={() => act('diff_lock')} />
+          )}
           <Button
             ml={1}
             icon="tachometer-alt"
@@ -1160,6 +1190,11 @@ const WeaponsTab = (props, context) => {
                   <Flex.Item grow={1} bold>
                     <Icon name="crosshairs" mr={1} />
                     {weapon.name}
+                    {!!weapon.picked && (
+                      <Box as="span" color="good" ml={1}>
+                        (picked)
+                      </Box>
+                    )}
                   </Flex.Item>
                   <Flex.Item color="label">
                     {weapon.broken ? (
@@ -1199,7 +1234,7 @@ const WeaponsTab = (props, context) => {
                         color={weapon.jammed
                           ? 'bad' : (weapon.heat > 60 ? 'average' : 'good')}>
                         {weapon.jammed
-                          ? 'JAMMED: clear it from the Service tab'
+                          ? 'JAMMED: clear it from an open seat or Service'
                           : `Barrel ${weapon.heat}%`}
                       </ProgressBar>
                     </Flex.Item>
@@ -1232,6 +1267,15 @@ const WeaponsTab = (props, context) => {
                     disabled={!isDriver || !!turret.broken}
                     content={turret.armed ? 'Armed' : 'Safe'}
                     onClick={() => act('turret', { ref: turret.ref })} />
+                  <Button
+                    icon={turret.mode === 'defend' ? 'shield-alt' : 'paw'}
+                    disabled={!isDriver}
+                    content={turret.mode === 'defend' ? 'Defend' : 'Creatures'}
+                    tooltip={turret.mode === 'defend'
+                      ? 'Shooting hostile creatures and anybody who attacks'
+                        + ' the vehicle'
+                      : 'Shooting hostile creatures only'}
+                    onClick={() => act('turret_mode', { ref: turret.ref })} />
                   {!!turret.crew && (
                     <Button
                       icon="sign-out-alt"
@@ -1242,9 +1286,11 @@ const WeaponsTab = (props, context) => {
               </Flex>
             ))}
             <Box color="label" mt={1}>
-              Armed turrets shoot hostile creatures on their own. Computer
-              turrets spend battery charge with every shot; crewed mounts are
-              worked by a friendly creature dragged onto the vehicle.
+              Armed turrets shoot hostile creatures on their own, and on
+              Defend, anybody who has just attacked the vehicle. They hold
+              fire while a bystander is in the way. Computer turrets spend
+              battery charge with every shot; crewed mounts are worked by a
+              friendly creature dragged onto the vehicle.
             </Box>
           </Section>
         </Stack.Item>

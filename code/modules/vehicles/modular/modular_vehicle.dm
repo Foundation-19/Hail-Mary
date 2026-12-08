@@ -60,10 +60,12 @@
 	/// Lets the driver move without turning to face where they go
 	var/can_strafe = FALSE
 	var/strafing = FALSE
-	/// Lets the driver zoom out. Zooming holds the vehicle still.
+	/// Long-range optics: the driver can zoom out, which holds the vehicle still, and a gunner's sight zooms out as far
 	var/can_zoom = FALSE
+	/// Whether the driver is zoomed out, which holds the vehicle still
 	var/zoomed = FALSE
-	var/datum/weakref/zoomer_ref
+	/// Everybody inside who is zoomed out
+	var/list/zoomers
 	/// Lets the driver drop a smoke screen
 	var/has_smoke = FALSE
 	var/next_smoke_time = 0
@@ -197,10 +199,14 @@
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
 	pushers = null
+	clear_body_blockers()
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
 	. = ..()
 	QDEL_LIST(parts)
+	zoomers = null
+	weapon_choice = null
+	recent_attackers = null
 
 /obj/vehicle/sealed/modular/generate_actions()
 	. = ..()
@@ -215,6 +221,10 @@
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/rev, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/cruise, VEHICLE_CONTROL_DRIVE)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/handbrake, VEHICLE_CONTROL_DRIVE)
+		if(drive_layout == VDRIVE_4WD)
+			initialize_controller_action_type(/datum/action/vehicle/sealed/modular/four_wheel, VEHICLE_CONTROL_DRIVE)
+		if(has_diff_lock)
+			initialize_controller_action_type(/datum/action/vehicle/sealed/modular/diff_lock, VEHICLE_CONTROL_DRIVE)
 	if(horn_sound)
 		initialize_controller_action_type(/datum/action/vehicle/sealed/modular/horn, VEHICLE_CONTROL_DRIVE)
 	if(headlight_range || starting_parts_include(/datum/vehicle_part/tool/floodlight))
@@ -666,27 +676,26 @@
 /obj/vehicle/sealed/modular/proc/gunner_click(mob/user, atom/target, params)
 	if(!(occupants[user] & VEHICLE_CONTROL_EQUIPMENT))
 		return FALSE
-	if(target == src || target == user || (target in src))
+	// Only what is out in the world is shot at. What the gunner carries, and anybody or anything else inside, is clicked as usual.
+	if(target == src || (!isturf(target) && !isturf(target.loc)))
 		return FALSE
 	var/fired = FALSE
 	var/out_of_arc = FALSE
-	for(var/datum/vehicle_part/hardpoint/weapon in parts)
-		if(weapon.auto_fire)
-			continue
+	var/list/weapons = get_selected_weapons(user)
+	for(var/datum/vehicle_part/hardpoint/weapon as anything in weapons)
 		if(!weapon.can_reach(target))
 			out_of_arc = TRUE
 			continue
 		fired = weapon.fire(user, target, params) || fired
 	if(out_of_arc && !fired)
-		to_chat(user, span_warning("Nothing you have can swing round to aim there. Your guns cover: [get_arc_summary()]."))
+		to_chat(user, span_warning("Nothing you have picked can swing round to aim there. It covers: [get_arc_summary(weapons)]."))
 	return TRUE
 
-/// The directions the mounted guns cover, in words
-/obj/vehicle/sealed/modular/proc/get_arc_summary()
+/// The directions these guns cover, or all the ones a gunner aims, in words
+/obj/vehicle/sealed/modular/proc/get_arc_summary(list/weapons)
 	var/list/labels = list()
-	for(var/datum/vehicle_part/hardpoint/weapon in parts)
-		if(!weapon.auto_fire)
-			labels |= weapon.get_aim_label()
+	for(var/datum/vehicle_part/hardpoint/weapon as anything in weapons || get_manual_weapons())
+		labels |= weapon.get_aim_label()
 	return length(labels) ? english_list(labels) : "nothing"
 
 //Wreckage
@@ -834,15 +843,30 @@
 	strafing = !strafing
 	return strafing
 
-/// Zooming out holds the vehicle still, so only the driver's view is changed.
+/// Zooms an occupant's view out or back in. A driver zoomed out can't drive; a gunner looking through the sight doesn't hold
+/// the vehicle up, and sees as far as the pilot only on a vehicle with long-range optics.
 /obj/vehicle/sealed/modular/proc/set_zoom(mob/M, enable)
-	zoomed = enable
-	zoomer_ref = enable ? WEAKREF(M) : null
+	if(enable)
+		LAZYOR(zoomers, M)
+	else
+		LAZYREMOVE(zoomers, M)
+	zoomed = FALSE
+	for(var/mob/zoomer as anything in zoomers)
+		if(is_driver(zoomer))
+			zoomed = TRUE
+			break
 	if(!M.client)
 		return
-	M.client.change_view(enable ? 16 : CONFIG_GET(string/default_view))
+	M.client.change_view(enable ? get_zoom_view(M) : CONFIG_GET(string/default_view))
 	if(enable)
 		SEND_SOUND(M, sound('sound/mecha/imag_enh.ogg', volume = 50))
+
+/obj/vehicle/sealed/modular/proc/is_zoomed(mob/M)
+	return !!(LAZYFIND(zoomers, M))
+
+/// How far an occupant sees when zoomed out
+/obj/vehicle/sealed/modular/proc/get_zoom_view(mob/M)
+	return (can_zoom || is_driver(M)) ? VEHICLE_ZOOM_VIEW : VEHICLE_SIGHT_VIEW
 
 /obj/vehicle/sealed/modular/proc/release_smoke()
 	if(world.time < next_smoke_time)
@@ -1186,7 +1210,7 @@
 		scrape_tail(FALSE)
 	finish_drive_step(direction, step_time, next_frac, turn_angle)
 	if(steered)
-		skid_step()
+		skid_step(turn_angle)
 	run_over_prone()
 	if(!inertia_step || cruise_speed)
 		burn_fuel(0, TRUE)
@@ -1306,8 +1330,9 @@
 	remove_control_flags(M, ALL)
 	seat.seat_occupant(M)
 	add_control_flags(M, seat.control_flags)
-	if(zoomed && zoomer_ref?.resolve() == M && !is_driver(M))
+	if(is_zoomed(M))
 		set_zoom(M, FALSE)
+	LAZYREMOVE(weapon_choice, M)
 	if(engine_on && !driver_amount())
 		park_unattended()
 	to_chat(M, span_notice("You move to the [seat.name]."))
@@ -1351,8 +1376,9 @@
 
 /obj/vehicle/sealed/modular/after_remove_occupant(mob/M)
 	. = ..()
-	if(zoomed && zoomer_ref?.resolve() == M)
+	if(is_zoomed(M))
 		set_zoom(M, FALSE)
+	LAZYREMOVE(weapon_choice, M)
 	for(var/datum/vehicle_part/seat/seat in parts)
 		if(seat.get_occupant() == M)
 			seat.clear_occupant()
@@ -1514,6 +1540,8 @@
 	return target
 
 /obj/vehicle/sealed/modular/take_damage(damage_amount, damage_type = BRUTE, damage_flag = 0, sound_effect = 1, attack_dir, armour_penetration = 0, atom/attacked_by)
+	if(attacked_by)
+		note_attacker(attacked_by)
 	. = ..()
 	if(!. || QDELETED(src))
 		return
@@ -1650,7 +1678,7 @@
 
 /datum/action/vehicle/sealed/modular/zoom
 	name = "Zoom"
-	desc = "Zoom your view out. You can't drive while zoomed."
+	desc = "Zoom your view out. A driver can't drive while zoomed, but a gunner's sight doesn't hold the vehicle up."
 	button_icon_state = "zoom"
 	drawer_type = /datum/action/drawer/vehicle/weapons
 	control_order = 6
@@ -1660,7 +1688,7 @@
 	if(!..() || !istype(vehicle_entered_target, /obj/vehicle/sealed/modular))
 		return
 	var/obj/vehicle/sealed/modular/modular_vehicle = vehicle_entered_target
-	modular_vehicle.set_zoom(owner, !modular_vehicle.zoomed)
+	modular_vehicle.set_zoom(owner, !modular_vehicle.is_zoomed(owner))
 
 /datum/action/vehicle/sealed/modular/smoke
 	name = "Smoke Screen"

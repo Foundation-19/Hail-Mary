@@ -19,21 +19,27 @@
 	var/body = get_body_tiles() * VEHICLE_RIG_CELL
 	return list((part.x_offset + 0.5) * VEHICLE_RIG_CELL - grid[1] * VEHICLE_RIG_CELL / 2, (part.y_offset + 0.5) * body / grid[2] - body / 2)
 
-/// The middle of the wheels at the rear or the front of the vehicle, pushed out to where the axle really is. Null without wheels.
+/// The middle of the wheels at the front of the vehicle, or of all the ones behind them, pushed out to where the axle
+/// really is. A tandem pair of rear axles turns about the point between them. Null without wheels.
 /obj/vehicle/sealed/modular/proc/get_axle_point(front)
-	var/row
-	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
-		if(isnull(row))
-			row = wheel.y_offset
-		else
-			row = front ? max(row, wheel.y_offset) : min(row, wheel.y_offset)
-	if(isnull(row))
+	var/list/wheels = get_parts_by_slot(VPART_SLOT_WHEEL)
+	var/front_row
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(isnull(front_row) || wheel.y_offset > front_row)
+			front_row = wheel.y_offset
+	if(isnull(front_row))
 		return null
+	// A single row of wheels is both axles
+	var/single_row = TRUE
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(wheel.y_offset != front_row)
+			single_row = FALSE
+			break
 	var/total_x = 0
 	var/total_y = 0
 	var/count = 0
-	for(var/datum/vehicle_part/wheel/wheel in get_parts_by_slot(VPART_SLOT_WHEEL))
-		if(wheel.y_offset != row)
+	for(var/datum/vehicle_part/wheel/wheel in wheels)
+		if(!single_row && (wheel.y_offset == front_row) != !!front)
 			continue
 		var/list/point = get_part_point(wheel)
 		total_x += point[1]
@@ -56,9 +62,20 @@
 		rig[joint] = rig_overrides[joint]
 	return rig
 
+/// The joint's point on the rig, as list(x, y)
 /obj/vehicle/sealed/modular/proc/get_rig_point(joint)
 	var/list/joints = get_rig()
 	return joints[joint]
+
+/// The distance between the front axle and the rear one (or the middle of a tandem pair), in metres. A vehicle with a
+/// single row of wheels has nothing to measure, so it is taken as about what a two-tile car has.
+/obj/vehicle/sealed/modular/proc/get_wheelbase()
+	var/list/front = get_rig_point(VRIG_FRONT_AXLE)
+	var/list/rear = get_rig_point(VRIG_REAR_AXLE)
+	var/pixels = front[2] - rear[2]
+	if(pixels < VEHICLE_MIN_WHEELBASE)
+		return VEHICLE_WHEELBASE
+	return pixels / VEHICLE_RIG_CELL * VEHICLE_METERS_PER_TILE
 
 /// The points where the rear tyres meet the road, or the rear axle if the vehicle has no wheels
 /obj/vehicle/sealed/modular/proc/get_rear_wheel_points()
@@ -193,26 +210,51 @@
 
 /// Slides the sprite onto the tiles the body lies on, over the time given in deciseconds
 /obj/vehicle/sealed/modular/proc/apply_body_shift(time = 0, angle)
+	if(isnull(angle))
+		angle = peek_nose_angle()
+	update_body_blockers()
 	if(isnull(base_pixel_x) || get_body_tiles() <= 1)
+		refresh_light_offset(time, angle)
 		return
-	var/list/shift = get_body_shift(isnull(angle) ? peek_nose_angle() : angle)
+	var/list/shift = get_body_shift(angle)
 	var/new_x = base_pixel_x + round(shift[1])
 	var/new_y = base_pixel_y + round(shift[2])
-	if(new_x == pixel_x && new_y == pixel_y)
-		return
-	if(time > 0)
-		animate(src, pixel_x = new_x, pixel_y = new_y, time = time, flags = ANIMATION_PARALLEL)
-	else
-		pixel_x = new_x
-		pixel_y = new_y
-	refresh_light_offset()
+	if(new_x != pixel_x || new_y != pixel_y)
+		if(time > 0)
+			animate(src, pixel_x = new_x, pixel_y = new_y, time = time, flags = ANIMATION_PARALLEL)
+		else
+			pixel_x = new_x
+			pixel_y = new_y
+	refresh_light_offset(time, angle)
 
-/// The cone of the headlights hangs off the sprite, so it is moved back to the vehicle's own tile as the sprite slides
-/obj/vehicle/sealed/modular/proc/refresh_light_offset()
+/**
+ * The headlights shine along the exact way the nose points, not just the nearest compass point. The light lands on the
+ * turf along the nose, and the cone, which only has the eight directions drawn, is turned the rest of the way. The cone
+ * hangs off the sprite, so it is also moved back to the vehicle's own tile as the sprite slides.
+ */
+/obj/vehicle/sealed/modular/proc/refresh_light_offset(time = 0, angle)
 	var/datum/component/overlay_lighting/lighting = GetComponent(/datum/component/overlay_lighting)
 	if(!lighting?.cone)
 		return
-	lighting.cone.transform = matrix().Translate(-32 - pixel_x, -32 - pixel_y)
+	if(isnull(angle))
+		angle = peek_nose_angle()
+	var/old_dir = lighting.cone.dir
+	var/residual = lighting.set_cast_angle(angle)
+	var/matrix/aim = matrix()
+	aim.Turn(residual)
+	aim.Translate(-32 - pixel_x, -32 - pixel_y)
+	if(time <= 0 || isnull(drawn_beam))
+		lighting.cone.transform = aim
+	else
+		// A cone swapped onto its next drawn direction is first put back where it was pointing, so it turns on from there
+		if(old_dir != lighting.cone.dir)
+			var/shown = dir2angle(lighting.cone.dir) || 0
+			var/matrix/was = matrix()
+			was.Turn(get_heading_error(drawn_beam, shown))
+			was.Translate(-32 - pixel_x, -32 - pixel_y)
+			lighting.cone.transform = was
+		animate(lighting.cone, transform = aim, time = time)
+	drawn_beam = angle
 
 /// Turns to the way the nose points. The sprite follows once lean_to_nose has it turning, rather than jumping.
 /obj/vehicle/sealed/modular/proc/face_nose()

@@ -1,3 +1,90 @@
+//Aim. Every point here is in pixels from the bottom left corner of the map, as list(x, y).
+
+/// The middle of a turf, in pixels from the corner of the map
+/proc/get_turf_pixel_point(turf/tile)
+	return list(tile.x * world.icon_size - world.icon_size / 2, tile.y * world.icon_size - world.icon_size / 2)
+
+/// Where a part sits on the map: its place on the part grid, laid along the body behind the front tile and turned to the nose
+/obj/vehicle/sealed/modular/proc/get_part_map_point(datum/vehicle_part/part)
+	var/list/front = get_turf_pixel_point(get_turf(src))
+	var/list/point = get_part_point(part)
+	var/back = (get_body_tiles() - 1) * VEHICLE_RIG_CELL / 2
+	var/list/turned = rotate_rig_point(list(point[1], point[2] - back), get_nose_angle())
+	return list(front[1] + turned[1], front[2] + turned[2])
+
+/**
+ * Where the shots of a gun leave from, as list(turf, pixel_x, pixel_y, map_x, map_y): the tile of the body nearest the
+ * mount and how far off its middle the mount is, then the same point on the map. A gun on a tile wedged into a wall fires
+ * from the front tile instead.
+ */
+/obj/vehicle/sealed/modular/proc/get_muzzle(datum/vehicle_part/part)
+	var/turf/front = get_turf(src)
+	var/list/mount = get_part_map_point(part)
+	var/turf/best = front
+	var/best_distance = INFINITY
+	for(var/turf/tile as anything in get_body_turfs(front, get_nose_angle()))
+		var/list/tile_middle = get_turf_pixel_point(tile)
+		var/distance = (tile_middle[1] - mount[1]) ** 2 + (tile_middle[2] - mount[2]) ** 2
+		if(distance < best_distance)
+			best = tile
+			best_distance = distance
+	if(best.density)
+		best = front
+	var/list/middle = get_turf_pixel_point(best)
+	var/edge = world.icon_size / 2 - 1
+	var/offset_x = round(clamp(mount[1] - middle[1], -edge, edge))
+	var/offset_y = round(clamp(mount[2] - middle[2], -edge, edge))
+	return list(best, offset_x, offset_y, middle[1] + offset_x, middle[2] + offset_y)
+
+/// The point on the map under the mouse when the user clicked, or null if the click doesn't say. The view is centred on
+/// the tile of whatever the user's eye is on, slid by the client's own pixel offset.
+/obj/vehicle/sealed/modular/proc/get_click_point(mob/user, params)
+	if(!params || !user?.client)
+		return null
+	var/list/mouse = params2list(params)
+	if(!mouse["screen-loc"])
+		return null
+	var/list/screen_xy = splittext(mouse["screen-loc"], ",")
+	if(length(screen_xy) < 2)
+		return null
+	var/list/screen_x = splittext(screen_xy[1], ":")
+	var/list/screen_y = splittext(screen_xy[2], ":")
+	if(length(screen_x) < 2 || length(screen_y) < 2)
+		return null
+	var/x = text2num(screen_x[length(screen_x) - 1]) * world.icon_size + text2num(screen_x[length(screen_x)]) - world.icon_size
+	var/y = text2num(screen_y[length(screen_y) - 1]) * world.icon_size + text2num(screen_y[length(screen_y)]) - world.icon_size
+	var/list/view_size = getviewsize(user.client.view)
+	var/turf/eye = get_turf(user.client.eye) || get_turf(user)
+	if(!eye)
+		return null
+	var/list/middle = get_turf_pixel_point(eye)
+	return list(middle[1] + x - round(view_size[1] * world.icon_size / 2) + user.client.pixel_x, middle[2] + y - round(view_size[2] * world.icon_size / 2) + user.client.pixel_y)
+
+/// The bearing, in degrees clockwise from north, from a point on the map to what was aimed at: the very spot clicked when
+/// the click says where that was, or else the middle of the target's tile
+/obj/vehicle/sealed/modular/proc/get_aim_bearing(list/from_point, mob/user, atom/target, params)
+	var/list/aim_point = get_click_point(user, params)
+	if(!aim_point)
+		var/turf/target_turf = get_turf(target)
+		if(!target_turf)
+			return null
+		aim_point = get_turf_pixel_point(target_turf)
+	var/dx = aim_point[1] - from_point[1]
+	var/dy = aim_point[2] - from_point[2]
+	if(!dx && !dy)
+		return null
+	return SIMPLIFY_DEGREES(arctan(dy, dx))
+
+/// Degrees either way the vehicle's motion throws its guns' aim off: more the faster it goes and more again over rough
+/// ground, as the bumps come quicker and harder, and a lot while it slides sideways
+/obj/vehicle/sealed/modular/proc/get_motion_spread()
+	. = 0
+	var/mph = get_speed_mph()
+	if(mph > 0)
+		. += VEHICLE_GUN_MOVING_SPREAD * min(1, mph / VEHICLE_GUN_SPREAD_MPH) * (1 + get_ground_slowdown() * VEHICLE_GUN_ROUGH_SPREAD)
+	if(drift_dir || world.time < spin_until)
+		. += VEHICLE_GUN_SLIDE_SPREAD
+
 /// The seat a mob is sitting in, or null
 /obj/vehicle/sealed/modular/proc/get_seat_of(mob/M)
 	RETURN_TYPE(/datum/vehicle_part/seat)

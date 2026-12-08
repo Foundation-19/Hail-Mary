@@ -66,3 +66,5 @@
 #define PUT_NAME_IN (1<<2)
 // Substitute %SELF_NAME%/%ACTOR_NAME% tokens in the message per-hearer via get_display_name(), instead of a flat string - see visible_message()/audible_message()'s name_actor arg.
 #define ANONYMIZE_NAMES (1<<3)
+// The runechat is for something seen rather than heard, so it isn't shown to anyone who can't see the speaker, such as somebody outside a vehicle with no view in
+#define RUNECHAT_VISUAL (1<<4)

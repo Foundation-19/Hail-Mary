@@ -135,6 +135,9 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 		for(var/atom/movable/thing as anything in tile)
 			if(!thing.density || seen[thing] || thing == src || thing == towing || thing == towed_by)
 				continue
+			// Another vehicle's body is measured from the vehicle itself, and this one's own is no obstacle to it
+			if(istype(thing, /obj/effect/vehicle_body))
+				continue
 			if(!near && !istype(thing, /obj/vehicle/sealed/modular))
 				continue
 			seen[thing] = TRUE
@@ -336,3 +339,133 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 			if(is_solid_pixel(sprite.GetPixel(pixel_x + 1, pixel_y + 1)))
 				return TRUE
 	return FALSE
+
+//The body's other tiles. The vehicle itself only stands on its front tile, so the rest of the body has a blocker on each
+//tile it lies across, which stops people and things as the vehicle would and hands whatever meets it on to the vehicle.
+
+/obj/vehicle/sealed/modular
+	/// The blockers on the tiles the body lies across behind its front one
+	var/list/body_blockers
+
+/obj/vehicle/sealed/modular/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
+	. = ..()
+	update_body_blockers()
+
+/// Puts a blocker on each tile the body lies across behind the front one, and takes them off the tiles it has left
+/obj/vehicle/sealed/modular/proc/update_body_blockers()
+	var/list/wanted = list()
+	if(isturf(loc) && !QDELETED(src) && get_body_tiles() > 1)
+		wanted = get_body_turfs(loc, peek_nose_angle())
+		wanted.Cut(1, 2)
+	var/count = length(wanted)
+	while(length(body_blockers) > count)
+		var/obj/effect/vehicle_body/spare = body_blockers[length(body_blockers)]
+		body_blockers.len--
+		qdel(spare)
+	for(var/index in 1 to count)
+		var/obj/effect/vehicle_body/blocker
+		if(index <= length(body_blockers))
+			blocker = body_blockers[index]
+		else
+			blocker = new(null, src)
+			LAZYADD(body_blockers, blocker)
+		if(blocker.loc != wanted[index])
+			blocker.abstract_move(wanted[index])
+
+/obj/vehicle/sealed/modular/proc/clear_body_blockers()
+	var/list/old_blockers = body_blockers
+	body_blockers = null
+	for(var/obj/effect/vehicle_body/blocker as anything in old_blockers)
+		blocker.vehicle = null
+		qdel(blocker)
+
+/// Whether this is a shot from the vehicle's own guns or from somebody inside it. These go out over the vehicle wherever
+/// they leave it from, unless they have glanced off something and come back.
+/obj/vehicle/sealed/modular/proc/is_own_shot(atom/movable/mover)
+	if(!istype(mover, /obj/item/projectile))
+		return FALSE
+	var/obj/item/projectile/shot = mover
+	if(shot.ricochets || !shot.firer)
+		return FALSE
+	return shot.firer == src || shot.firer.loc == src
+
+/// A gun mounted further back fires its shots out over the front tile
+/obj/vehicle/sealed/modular/CanAllowThrough(atom/movable/mover, border_dir)
+	. = ..()
+	if(is_own_shot(mover))
+		return TRUE
+
+/// Every tile the vehicle lies across, as the keys of a list
+/obj/vehicle/sealed/modular/proc/get_body_tile_set()
+	var/list/body = list()
+	var/turf/front = get_turf(src)
+	if(front)
+		body[front] = TRUE
+	for(var/obj/effect/vehicle_body/blocker as anything in body_blockers)
+		if(blocker.loc)
+			body[blocker.loc] = TRUE
+	return body
+
+/// The first tile clear of the vehicle on the line from the start toward the destination, for what is thrown out of it.
+/// A thrown thing stops on anything solid it shares a tile with, so it can't be let through the body the way a shot is.
+/obj/vehicle/sealed/modular/proc/get_launch_turf(turf/start, turf/destination)
+	var/list/body = get_body_tile_set()
+	for(var/turf/tile as anything in getline(start, destination))
+		if(tile == start || body[tile])
+			continue
+		return tile.density ? start : tile
+	return start
+
+/// Stands in for a vehicle on a tile its body lies across, other than the one the vehicle itself is on
+/obj/effect/vehicle_body
+	name = "vehicle"
+	density = TRUE
+	anchored = TRUE
+	move_resist = INFINITY
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	resistance_flags = INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | UNACIDABLE | ACID_PROOF
+	/// The vehicle this is part of
+	var/obj/vehicle/sealed/modular/vehicle
+
+/obj/effect/vehicle_body/Initialize(mapload, obj/vehicle/sealed/modular/owner)
+	. = ..()
+	vehicle = owner
+	if(!vehicle)
+		return INITIALIZE_HINT_QDEL
+	name = vehicle.name
+
+/obj/effect/vehicle_body/Destroy()
+	if(vehicle)
+		LAZYREMOVE(vehicle.body_blockers, src)
+		vehicle = null
+	return ..()
+
+/// What the vehicle lets through, the body does too: its trailer, whatever tows it, the vehicle itself and its own shots
+/obj/effect/vehicle_body/CanAllowThrough(atom/movable/mover, border_dir)
+	. = ..()
+	if(!vehicle || mover == vehicle || mover == vehicle.towing || mover == vehicle.towed_by || vehicle.is_own_shot(mover))
+		return TRUE
+	return vehicle.CanPass(mover, border_dir)
+
+/obj/effect/vehicle_body/Bumped(atom/movable/AM)
+	. = ..()
+	vehicle?.Bumped(AM)
+
+/obj/effect/vehicle_body/bullet_act(obj/item/projectile/P, def_zone)
+	if(!vehicle)
+		return ..()
+	return vehicle.bullet_act(P, def_zone)
+
+/obj/effect/vehicle_body/hitby(atom/movable/AM, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
+	if(!vehicle)
+		return ..()
+	return vehicle.hitby(AM, skipcatch, hitpush, blocked, throwingdatum)
+
+/obj/effect/vehicle_body/ex_act(severity, target)
+	return
+
+/obj/effect/vehicle_body/singularity_act()
+	return
+
+/obj/effect/vehicle_body/singularity_pull(S, current_size)
+	return

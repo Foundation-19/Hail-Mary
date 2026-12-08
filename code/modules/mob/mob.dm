@@ -246,7 +246,7 @@
 			msg = blind_message
 
 		if(visible_message_flags & EMOTE_MESSAGE && runechat_prefs_check(M, visible_message_flags) && !M.is_blind())
-			M.create_chat_message(src, raw_message = raw_msg, runechat_flags = visible_message_flags)
+			M.create_chat_message(src, raw_message = raw_msg, runechat_flags = visible_message_flags | RUNECHAT_VISUAL)
 
 		if(msg && !CHECK_BITFIELD(visible_message_flags, ONLY_OVERHEAD))
 			//Still runs for non-living (e.g. ghost) hearers - see the matching comment in the target_message branch above.

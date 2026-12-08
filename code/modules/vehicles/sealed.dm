@@ -245,3 +245,45 @@
 	for(var/k in occupants)
 		var/mob/M = k
 		M.setDir(newdir)
+
+//Runechat: the crew can't be drawn on the map, so what they say is drawn over the vehicle, in one stack shared by the whole
+//crew. With more than one aboard each line is labelled with who said it, as far as the listener can tell. A cabin shut all
+//round keeps talk in and out (get_speech_barrier), so a listener on the other side of it only hears shouts, muffled.
+
+/obj/vehicle/sealed/hosts_runechat_of(atom/movable/speaker)
+	return ismob(speaker) && is_occupant(speaker)
+
+/// Whether the cabin is shut all round, so talk inside can't be heard out of it, nor talk outside in it. A shout gets through muffled.
+/obj/vehicle/sealed/proc/muffles_speech()
+	return enclosed
+
+/obj/vehicle/sealed/runechat_shows_speaker(atom/movable/speaker, mob/viewer)
+	return !enclosed || isobserver(viewer) || is_occupant(viewer)
+
+/obj/vehicle/sealed/is_runechat_muffled(atom/movable/speaker, mob/viewer)
+	return muffles_speech() && !isobserver(viewer) && !is_occupant(viewer)
+
+/// The shut vehicle cabin that stands between a speaker and a listener, or null if they can hear each other plainly: both
+/// in the same place, or neither shut in
+/proc/get_speech_barrier(atom/movable/speaker, atom/movable/listener)
+	if(!istype(speaker) || !istype(listener) || speaker.loc == listener.loc || isobserver(listener))
+		return null
+	for(var/obj/vehicle/sealed/shell in list(speaker.loc, listener.loc))
+		if(shell.muffles_speech())
+			return shell
+	return null
+
+/// Labelled by the name the listener knows the speaker by: their face if the listener can see them, or else a voice they
+/// have made a note of. A voice they don't know comes out of the vehicle unlabelled.
+/obj/vehicle/sealed/get_runechat_label(atom/movable/speaker, mob/viewer)
+	if(length(occupants) < 2)
+		return null
+	if(!isliving(speaker))
+		return "[speaker]"
+	var/mob/living/rider = speaker
+	if(runechat_shows_speaker(speaker, viewer))
+		return rider.get_display_name(viewer)
+	if(isliving(viewer))
+		var/mob/living/listener = viewer
+		return listener.knows_voice(rider)
+	return null

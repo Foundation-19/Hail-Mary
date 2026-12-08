@@ -253,20 +253,37 @@
 		eavesrendered = compose_message(src, message_language, eavesdropping, null, spans, message_mode, FALSE, source)
 
 	var/rendered = compose_message(src, message_language, message, null, spans, message_mode, FALSE, source)
+	// A shut vehicle cabin between speaker and listener stops talk, and lets only a shout through, muffled
+	var/shouted = say_test(message) == "2" && !eavesdropping_modes[message_mode]
+	var/muffled_message
+	var/muffled_rendered
+	var/list/unheard
 	for(var/_AM in listening)
 		var/atom/movable/AM = _AM
+		if(!the_dead[AM] && get_speech_barrier(src, AM))
+			if(!shouted)
+				LAZYADD(unheard, AM)
+				continue
+			if(isnull(muffled_message))
+				muffled_message = stars(message)
+				muffled_rendered = compose_message(src, message_language, muffled_message, null, spans, message_mode, FALSE, source)
+			AM.Hear(muffled_rendered, src, message_language, muffled_message, null, spans, message_mode, source, just_chat)
+			continue
 		if(eavesdrop_range && get_dist(source, AM) > message_range && !(the_dead[AM]))
 			AM.Hear(eavesrendered, src, message_language, eavesdropping, null, spans, message_mode, source, just_chat)
 		else
 			AM.Hear(rendered, src, message_language, message, null, spans, message_mode, source, just_chat)
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message)
+	if(unheard)
+		listening -= unheard
 
 	//speech bubble
 	var/list/speech_bubble_recipients = list()
 	for(var/mob/M in listening)
 		if(M.client?.prefs && !M.client.prefs.chat_on_map)
 			speech_bubble_recipients.Add(M.client)
-	var/image/I = image('icons/mob/talk.dmi', src, "[bubble_type][say_test(message)]", FLY_LAYER)
+	// A rider the map can't show has the bubble over what they ride in
+	var/image/I = image('icons/mob/talk.dmi', get_runechat_host() || src, "[bubble_type][say_test(message)]", FLY_LAYER)
 	I.appearance_flags = APPEARANCE_UI_IGNORE_ALPHA
 	INVOKE_ASYNC(GLOBAL_PROC,GLOBAL_PROC_REF(flick_overlay), I, speech_bubble_recipients, 30)
 
