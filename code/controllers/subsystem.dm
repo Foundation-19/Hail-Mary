@@ -129,6 +129,10 @@
 		Master.subsystems -= src
 	return ..()
 
+/// Extra detail for hitch logs when a fire of this subsystem blocks the server. Override to say what was being processed.
+/datum/controller/subsystem/proc/hitch_context()
+	return
+
 
 /** Update next_fire for the next run.
  *  reset_time (bool) - Ignore things that would normally alter the next fire, like tick_overrun, and last_fire. (also resets postpone)

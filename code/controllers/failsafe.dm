@@ -6,6 +6,9 @@
 
 GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 
+/// Real time (deciseconds) the server can go without advancing game time before failsafe reports a freeze
+#define FAILSAFE_HITCH_THRESHOLD (5 SECONDS)
+
 /datum/controller/failsafe // This thing pretty much just keeps poking the master controller
 	name = "Failsafe"
 
@@ -20,6 +23,9 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 	// Track the MC iteration to make sure its still on track.
 	var/master_iteration = 0
 	var/running = TRUE
+	/// REALTIMEOFDAY of the previous loop, used to spot freezes where game time stopped advancing
+	var/last_check_realtime = 0
+	COOLDOWN_DECLARE(hitch_admin_alert_cooldown)
 
 /datum/controller/failsafe/New()
 	// Highlander-style: there can only be one! Kill off the old and replace it with the new.
@@ -75,12 +81,35 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 			overrunning += "[SS.name]=[round(SS.tick_overrun, 0.1)]"
 	log_game("FailSafe: MC stalled (DEFCON [defcon_pretty()], iteration [Master.iteration]). last_processed=[Master.last_type_processed || "none"] world.time=[world.time] runlevel=[Master.current_runlevel] ticklimit=[Master.current_ticklimit] sleep_delta=[round(Master.sleep_delta, 0.1)] cpu=[round(world.cpu, 1)] tick_usage=[round(world.tick_usage, 1)] clients=[length(GLOB.clients)] ai_on=[length(GLOB.simple_animals[AI_ON])] ai_idle=[length(GLOB.simple_animals[AI_IDLE])] timers=[length(SStimer.timer_id_dict)](second_queue=[length(SStimer.second_queue)],buckets=[SStimer.bucket_count]) not_idle_ss=[busy.Join(", ") || "none"] overrunning_ss=[overrunning.Join(", ") || "none"] costly_ss=[costly.Join(", ")]")
 
+/// Detects freezes where the whole server stopped (no ticks ran), which the DEFCON check can't see because it freezes too.
+/datum/controller/failsafe/proc/check_for_hitch(previous_tick)
+	var/now = REALTIMEOFDAY
+	var/previous_check = last_check_realtime
+	last_check_realtime = now
+	if(!previous_check || !Master.current_runlevel)
+		return
+	var/lost_time = (now - previous_check) - (world.time - previous_tick)
+	if(lost_time < FAILSAFE_HITCH_THRESHOLD)
+		return
+	var/cause
+	if(Master.last_hitch_realtime >= previous_check)
+		cause = "subsystem fire: [Master.last_hitch_source]"
+	else
+		cause = "not a subsystem fire (a verb, Topic or async proc ran long, or the host stalled DreamDaemon)"
+	var/msg = "HITCH: server froze for [round(lost_time / 10, 0.1)]s. Cause: [cause]. clients=[length(GLOB.clients)] cpu=[round(world.cpu, 1)] mc_last=[Master.last_type_processed || "none"]"
+	log_game(msg)
+	if(COOLDOWN_FINISHED(src, hitch_admin_alert_cooldown))
+		COOLDOWN_START(src, hitch_admin_alert_cooldown, 1 MINUTES)
+		message_admins(msg)
+
 /datum/controller/failsafe/proc/Loop()
 	while(running)
+		var/previous_tick = lasttick
 		lasttick = world.time
 		if(!Master)
 			// Break out of the main loop so we go into emergency state
 			break
+		check_for_hitch(previous_tick)
 		// Only poke it if overrides are not in effect.
 		if(processing_interval > 0)
 			if(Master.processing && Master.iteration)
@@ -198,3 +227,5 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 /datum/controller/failsafe/stat_entry(msg)
 	msg = "Defcon: [defcon_pretty()] (Interval: [Failsafe.processing_interval] | Iteration: [Failsafe.master_iteration])"
 	return msg
+
+#undef FAILSAFE_HITCH_THRESHOLD
