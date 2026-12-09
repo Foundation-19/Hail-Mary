@@ -75,6 +75,10 @@ SUBSYSTEM_DEF(dbcore)
 	var/pass = CONFIG_GET(string/feedback_password)
 	var/db = CONFIG_GET(string/feedback_database)
 	var/address = CONFIG_GET(string/address)
+	// rust-g's mysql client gives up on the first address "localhost" resolves to (usually ::1) instead of trying the rest,
+	// so it never reaches a database listening on 127.0.0.1. The IP is still loopback, so it still upgrades to the unix socket
+	if(address == "localhost")
+		address = "127.0.0.1"
 	var/port = CONFIG_GET(number/port)
 
 	var/timeout = max(CONFIG_GET(number/async_query_timeout), CONFIG_GET(number/blocking_query_timeout))
