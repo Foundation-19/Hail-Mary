@@ -50,6 +50,7 @@
 #include "designs.dm"
 #include "geoclimate.dm"
 #include "initialize_sanity.dm"
+#include "log_pruning.dm"
 #include "medical_wounds.dm"
 #include "merge_type.dm"
 #include "metabolizing.dm"

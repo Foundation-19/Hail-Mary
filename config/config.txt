@@ -166,6 +166,10 @@ LOG_VIRUS
 ##Log camera pictures - Must have picture logging enabled
 PICTURE_LOGGING_CAMERA
 
+## Delete round logs (data/logs) and picture logs (data/picture_logs) older than this many days at server startup.
+## Comment out or set to 0 to keep them forever.
+LOG_RETENTION_DAYS 30
+
 ## period of time in seconds for players to be considered inactive
 # INACTIVITY_PERIOD 300
 

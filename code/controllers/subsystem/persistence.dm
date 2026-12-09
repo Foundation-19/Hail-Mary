@@ -48,7 +48,45 @@ SUBSYSTEM_DEF(persistence)
 	LoadPanicBunker()
 	SSjob.AddMapJobs() //shut up
 	LoadPaintings() //i am in physical pain
+	INVOKE_ASYNC(src, PROC_REF(PruneOldLogs))
 	return ..()
+
+/// Deletes round and picture log folders older than LOG_RETENTION_DAYS, since nothing else ever clears them out and they fill the disk
+/datum/controller/subsystem/persistence/proc/PruneOldLogs()
+	var/days = CONFIG_GET(number/log_retention_days)
+	if(days <= 0)
+		return
+	var/cutoff = text2num(time2text(world.realtime - days * 24 HOURS, "YYYYMMDD"))
+	var/pruned = 0
+	for(var/root in list("data/logs/", "data/picture_logs/"))
+		pruned += prune_dated_dirs(root, cutoff)
+	if(pruned)
+		log_world("Pruned [pruned] day(s) of logs older than [days] days.")
+
+/// Deletes every root/YYYY/MM/DD/ folder dated before cutoff (a YYYYMMDD number), then any month or year folder that leaves empty.
+/// Anything not laid out by date, like unit test log folders, is left alone. Returns how many day folders were deleted
+/datum/controller/subsystem/persistence/proc/prune_dated_dirs(root, cutoff)
+	. = 0
+	var/static/regex/year_dir = regex(@"^\d{4}/$")
+	var/static/regex/day_dir = regex(@"^\d{2}/$")
+	for(var/year in flist(root))
+		if(!year_dir.Find(year))
+			continue
+		for(var/month in flist("[root][year]"))
+			if(!day_dir.Find(month))
+				continue
+			for(var/day in flist("[root][year][month]"))
+				if(!day_dir.Find(day))
+					continue
+				if(text2num(replacetext("[year][month][day]", "/", "")) >= cutoff)
+					continue
+				fdel("[root][year][month][day]")
+				.++
+				stoplag()
+			if(!length(flist("[root][year][month]")))
+				fdel("[root][year][month]")
+		if(!length(flist("[root][year]")))
+			fdel("[root][year]")
 
 /datum/controller/subsystem/persistence/proc/LoadSatchels()
 	var/placed_satchel = 0

@@ -53,6 +53,10 @@ SUBSYSTEM_DEF(timer)
 	var/static/bucket_auto_reset = TRUE
 	/// How many times bucket was reset
 	var/bucket_reset_count = 0
+	/// Proc path of the most recently invoked callback, reported if a timer fire blocks the server
+	var/last_invoked_delegate
+	/// Type of the datum that owned the most recently invoked callback (null for global procs)
+	var/last_invoked_type
 
 /datum/controller/subsystem/timer/PreInit()
 	bucket_list.len = BUCKET_LEN
@@ -69,6 +73,9 @@ SUBSYSTEM_DEF(timer)
 /datum/controller/subsystem/timer/stat_entry(msg)
 	msg = "B:[bucket_count] P:[length(second_queue)] H:[length(hashes)] C:[length(clienttime_timers)] S:[length(timer_id_dict)] RST:[bucket_reset_count]"
 	return ..()
+
+/datum/controller/subsystem/timer/hitch_context()
+	return last_invoked_delegate ? "last callback: [last_invoked_delegate] on [last_invoked_type || "global proc"]" : null
 
 /datum/controller/subsystem/timer/proc/dump_timer_buckets(full = TRUE)
 	var/list/to_log = list("Timer bucket reset. world.time: [world.time], head_offset: [head_offset], practical_offset: [practical_offset]")
@@ -135,6 +142,8 @@ SUBSYSTEM_DEF(timer)
 			continue
 		
 		ctime_timer.spent = REALTIMEOFDAY
+		last_invoked_delegate = callBack.delegate
+		last_invoked_type = istype(callBack.object) ? callBack.object.type : null
 		callBack.InvokeAsync()
 
 		if(ctime_timer.flags & TIMER_LOOP)
@@ -180,6 +189,8 @@ SUBSYSTEM_DEF(timer)
 			// Invoke callback if possible
 			if (!timer.spent)
 				timer.spent = world.time
+				last_invoked_delegate = callBack.delegate
+				last_invoked_type = istype(callBack.object) ? callBack.object.type : null
 				callBack.InvokeAsync()
 				last_invoke_tick = world.time
 

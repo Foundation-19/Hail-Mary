@@ -29,6 +29,10 @@ if ! [ -x "$has_cargo" ]; then
 	. ~/.profile
 fi
 
+# rust-g 7.x requires Rust 1.93.1+; build it with an up-to-date stable toolchain
+echo "Updating rust..."
+~/.cargo/bin/rustup toolchain install stable --profile minimal
+
 # apt packages, libssl needed by rust-g but not included in TGS barebones install
 if ! ( [ -x "$has_git" ] && [ -x "$has_grep" ] && [ -f "/usr/lib/i386-linux-gnu/libssl.so" ] ); then
 	echo "Installing apt dependencies..."
@@ -52,17 +56,17 @@ if [ ! -d "rust-g" ]; then
 	echo "Cloning rust-g..."
 	git clone https://github.com/tgstation/rust-g
 	cd rust-g
-	~/.cargo/bin/rustup target add i686-unknown-linux-gnu
+	~/.cargo/bin/rustup target add --toolchain stable i686-unknown-linux-gnu
 else
 	echo "Fetching rust-g..."
 	cd rust-g
-	git fetch
-	~/.cargo/bin/rustup target add i686-unknown-linux-gnu
+	git fetch --tags
+	~/.cargo/bin/rustup target add --toolchain stable i686-unknown-linux-gnu
 fi
 
 echo "Deploying rust-g..."
 git checkout "$RUST_G_VERSION"
-env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo build --release --target=i686-unknown-linux-gnu
+env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo +stable build --release --target=i686-unknown-linux-gnu
 mv target/i686-unknown-linux-gnu/release/librust_g.so "$1/librust_g.so"
 cd ..
 

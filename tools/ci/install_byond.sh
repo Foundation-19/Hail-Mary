@@ -3,7 +3,7 @@ set -euo pipefail
 
 sudo dpkg --add-architecture i386
 sudo apt-get update
-sudo apt install libcurl4:i386
+sudo apt-get install -y --no-install-recommends libcurl4t64:i386
 
 source dependencies.sh
 

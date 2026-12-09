@@ -8,7 +8,7 @@ export BYOND_MAJOR=516
 export BYOND_MINOR=1689
 
 #rust_g git tag
-export RUST_G_VERSION=3.0.0
+export RUST_G_VERSION=7.1.0
 
 #node version
 export NODE_VERSION=18

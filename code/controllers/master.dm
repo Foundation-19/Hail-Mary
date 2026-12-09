@@ -11,6 +11,11 @@
 //2019 update: the failsafe,config and Global controllers also do it
 GLOBAL_REAL(Master, /datum/controller/master) = new
 
+/// A single subsystem fire taking at least this many milliseconds is logged as a hitch
+#define MC_HITCH_LOG_MS 1000
+/// A single subsystem fire taking at least this many milliseconds also alerts admins
+#define MC_HITCH_ADMIN_MS 5000
+
 //THIS IS THE INIT ORDER
 //Master -> SSPreInit -> GLOB -> world -> config -> SSInit -> Failsafe
 //GOT IT MEMORIZED?
@@ -49,6 +54,11 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 
 	/// The type of the last subsystem to be fire()'d.
 	var/last_type_processed
+
+	/// REALTIMEOFDAY of the last subsystem fire that blocked the server for MC_HITCH_LOG_MS or longer. Read by the failsafe hitch detector.
+	var/last_hitch_realtime = 0
+	/// Which subsystem fire caused the last hitch
+	var/last_hitch_source
 
 	var/datum/controller/subsystem/queue_head //!Start of queue linked list
 	var/datum/controller/subsystem/queue_tail //!End of queue linked list (used for appending to the list)
@@ -545,6 +555,8 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 
 			if (tick_usage < 0)
 				tick_usage = 0
+			if (TICK_DELTA_TO_MS(tick_usage) >= MC_HITCH_LOG_MS)
+				report_fire_hitch(queue_node, TICK_DELTA_TO_MS(tick_usage))
 			queue_node.tick_overrun = max(0, MC_AVG_FAST_UP_SLOW_DOWN(queue_node.tick_overrun, tick_usage-tick_precentage))
 			queue_node.state = state
 
@@ -664,3 +676,16 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 	for (var/thing in subsystems)
 		var/datum/controller/subsystem/SS = thing
 		SS.OnConfigLoad()
+
+/// Logs a single subsystem fire that blocked the whole server, so freezes can be attributed after the fact.
+/datum/controller/master/proc/report_fire_hitch(datum/controller/subsystem/SS, duration_ms)
+	var/context = SS.hitch_context()
+	last_hitch_realtime = REALTIMEOFDAY
+	last_hitch_source = "[SS.name][context ? " ([context])" : ""]"
+	var/msg = "HITCH: [last_hitch_source] fire blocked the server for [round(duration_ms / 1000, 0.1)]s"
+	log_game(msg)
+	if (duration_ms >= MC_HITCH_ADMIN_MS)
+		message_admins(msg)
+
+#undef MC_HITCH_LOG_MS
+#undef MC_HITCH_ADMIN_MS
