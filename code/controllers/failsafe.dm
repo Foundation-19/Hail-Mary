@@ -25,6 +25,8 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 	var/running = TRUE
 	/// REALTIMEOFDAY of the previous loop, used to spot freezes where game time stopped advancing
 	var/last_check_realtime = 0
+	/// Set when the server empties; an empty world may be paused by BYOND, which isn't a freeze
+	var/world_was_empty = FALSE
 	COOLDOWN_DECLARE(hitch_admin_alert_cooldown)
 
 /datum/controller/failsafe/New()
@@ -86,7 +88,11 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 	var/now = REALTIMEOFDAY
 	var/previous_check = last_check_realtime
 	last_check_realtime = now
-	if(!previous_check || !Master.current_runlevel)
+	var/empty_now = !length(GLOB.clients)
+	// BYOND pauses an empty world (sleep_offline), so time lost while nobody was connected isn't a freeze anyone felt
+	var/was_empty = empty_now || world_was_empty
+	world_was_empty = empty_now
+	if(!previous_check || !Master.current_runlevel || was_empty)
 		return
 	var/lost_time = (now - previous_check) - (world.time - previous_tick)
 	if(lost_time < FAILSAFE_HITCH_THRESHOLD)

@@ -3901,5 +3901,4 @@
 #include "interface\menu.dm"
 #include "interface\stylesheet.dm"
 #include "interface\skin.dmf"
-#include "code\__hitch_test_TEMP.dm"
 // END_INCLUDE
