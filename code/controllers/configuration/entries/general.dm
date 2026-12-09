@@ -502,6 +502,11 @@
 
 /datum/config_entry/flag/picture_logging_camera
 
+/// Round and picture log folders older than this many days are deleted at startup. 0 keeps them forever
+/datum/config_entry/number/log_retention_days
+	config_entry_value = 0
+	min_val = 0
+
 /datum/config_entry/number/max_bunker_days
 	config_entry_value = 7
 	min_val = 1
