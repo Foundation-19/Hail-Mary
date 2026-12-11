@@ -51,6 +51,9 @@
 /// the live map). 5 ticks × 2 s = 10 s, so a cable severed by an explosion (or anything else)
 /// stops being powered shortly after, without needing a manual rescan.
 #define FGEN_LINK_PRUNE_INTERVAL 5
+/// Safety-net: force a prune after this many ticks even if nothing known to break a link happened
+/// (e.g. a wall built across a diagonal). 60 ticks x 2 s = 2 min.
+#define FGEN_LINK_PRUNE_FORCE_INTERVAL 60
 /// SSobj ticks between recalc_draw() relay-tree walks. This recursively sums every downstream
 /// relay/client's watt draw, so with many generators/relays live it's one of the costliest
 /// things SSobj does every tick -- throttled instead of running every 2 s. 5 ticks x 2 s = 10 s
@@ -167,6 +170,10 @@ GLOBAL_LIST_EMPTY(f13_generators)
 GLOBAL_LIST_EMPTY(f13_relays)
 GLOBAL_LIST_EMPTY(f13_jboxes)
 
+/// Bumped whenever something that can invalidate a cable link happens (cable removed, grid machine
+/// moved). Generators skip their periodic dead-link prune while this is unchanged.
+GLOBAL_VAR_INIT(f13_cable_version, 0)
+
 /// Append a timestamped message to the rolling trace log AND to
 /// game/log so it also shows up in the log files on disk.
 /proc/f13_log_op(msg)
@@ -277,4 +284,8 @@ GLOBAL_LIST_EMPTY(f13_jboxes)
 // F13 machines manage their own power — never let APC power_change() set NOPOWER on them.
 /obj/machinery/f13/power_change()
 	return
+
+/obj/machinery/f13/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
+	. = ..()
+	GLOB.f13_cable_version++
 

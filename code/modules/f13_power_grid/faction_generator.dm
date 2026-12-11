@@ -182,6 +182,8 @@
 	var/uptime_ticks        = 0
 	/// Ticks elapsed since the last automatic dead-link prune (see FGEN_LINK_PRUNE_INTERVAL).
 	var/link_prune_ticks    = 0
+	/// GLOB.f13_cable_version at the last prune; the periodic prune is skipped while it matches.
+	var/last_prune_version  = -1
 	/// Ticks elapsed since the last recalc_draw() relay-tree walk (see FGEN_DRAW_RECALC_INTERVAL).
 	var/draw_recalc_ticks   = FGEN_DRAW_RECALC_INTERVAL
 	/// TRUE once wear_level > 0 — the generator could use a wrench service.
@@ -271,7 +273,8 @@
 	// tile is found.  Nodes behind another relay are left for that relay's own scan,
 	// which preserves the breaker-box cascade topology regardless of BYOND's world
 	// iteration order.
-	var/list/visited = list(src_turf)
+	var/list/visited = list()
+	visited[src_turf] = TRUE
 	var/list/frontier = list(src_turf)
 
 	while(frontier.len)
@@ -281,9 +284,9 @@
 				if(!f13_diagonal_open(T, dir))
 					continue
 				var/turf/N = get_step(T, dir)
-				if(!N || (N in visited))
+				if(!N || visited[N])
 					continue
-				visited += N
+				visited[N] = TRUE
 				var/blocked = FALSE
 				for(var/obj/machinery/f13/power_relay/R in N)
 					if(!QDELETED(R))
@@ -324,15 +327,20 @@
 /// Validate every existing logical connection against the current cable layout.
 /// Any relay or client whose cable path is gone gets unpowered and unlinked.
 /// Returns the number of connections removed.
-/obj/machinery/f13/faction_generator/proc/_prune_dead_links()
+/obj/machinery/f13/faction_generator/proc/_prune_dead_links(list/visited)
 	var/turf/src_turf = get_turf(src)
 	if(!src_turf)
 		return 0
+	last_prune_version = GLOB.f13_cable_version
+	if(!visited)
+		visited = list()
 	var/removed = 0
+	// One flood of the cable network answers every link check below.
+	var/list/reach = (linked_relays || linked_clients) ? f13_cable_flood(src_turf) : null
 	if(linked_relays)
 		var/list/to_remove = list()
 		for(var/obj/machinery/f13/power_relay/R in linked_relays)
-			if(QDELETED(R) || !f13_cable_path_exists(src_turf, get_turf(R)))
+			if(QDELETED(R) || !reach[get_turf(R)])
 				to_remove += R
 		for(var/obj/machinery/f13/power_relay/R in to_remove)
 			f13_remove_upstream_ref(R.upstream_refs, src)
@@ -349,11 +357,11 @@
 	if(linked_relays)
 		for(var/obj/machinery/f13/power_relay/PR in linked_relays)
 			if(!QDELETED(PR))
-				removed += PR._prune_dead_links(TRUE)
+				removed += PR._prune_dead_links(TRUE, visited)
 	if(linked_clients)
 		var/list/to_remove = list()
 		for(var/obj/machinery/f13/grid_client/C in linked_clients)
-			if(QDELETED(C) || !f13_cable_path_exists(src_turf, get_turf(C)))
+			if(QDELETED(C) || !reach[get_turf(C)])
 				to_remove += C
 		for(var/obj/machinery/f13/grid_client/C in to_remove)
 			f13_remove_upstream_ref(C.upstream_refs, src)
@@ -421,7 +429,9 @@
 		// Periodically re-validate wired links — a cable severed by an explosion (or anything
 		// else) won't otherwise be noticed until someone manually hits rescan.
 		link_prune_ticks++
-		if(link_prune_ticks >= FGEN_LINK_PRUNE_INTERVAL)
+		// Only re-flood the cable network if something that can break a link has happened since
+		// the last prune (cable removed, machine moved), or as a slow safety net.
+		if(link_prune_ticks >= FGEN_LINK_PRUNE_INTERVAL && (last_prune_version != GLOB.f13_cable_version || link_prune_ticks >= FGEN_LINK_PRUNE_FORCE_INTERVAL))
 			link_prune_ticks = 0
 			_prune_dead_links()
 

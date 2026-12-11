@@ -374,7 +374,8 @@
 
 	// BFS from this relay's turf, stopping the frontier at relay/client tiles.
 	// set_relay_power / on_grid_power_change fire via the cascade after this returns.
-	var/list/visited = list(src_turf)
+	var/list/visited = list()
+	visited[src_turf] = TRUE
 	var/list/frontier = list(src_turf)
 
 	while(frontier.len)
@@ -384,9 +385,9 @@
 				if(!f13_diagonal_open(T, dir))
 					continue
 				var/turf/N = get_step(T, dir)
-				if(!N || (N in visited))
+				if(!N || visited[N])
 					continue
-				visited += N
+				visited[N] = TRUE
 				var/blocked = FALSE
 				for(var/obj/machinery/f13/power_relay/R in N)
 					if(!QDELETED(R) && R != src)
@@ -422,11 +423,18 @@
 	var/turf/src_turf = get_turf(src)
 	if(!src_turf)
 		return 0
+	if(!visited)
+		visited = list()
+	if(visited[src])
+		return 0
+	visited[src] = TRUE
 	var/removed = 0
+	// One flood of the cable network answers every link check below.
+	var/list/reach = (downstream_relays || linked_clients) ? f13_cable_flood(src_turf) : null
 	if(downstream_relays)
 		var/list/to_remove = list()
 		for(var/obj/machinery/f13/power_relay/R in downstream_relays)
-			if(QDELETED(R) || !f13_cable_path_exists(src_turf, get_turf(R)))
+			if(QDELETED(R) || !reach[get_turf(R)])
 				to_remove += R
 		for(var/obj/machinery/f13/power_relay/R in to_remove)
 			f13_remove_upstream_ref(R.upstream_refs, src)
@@ -436,7 +444,7 @@
 	if(linked_clients)
 		var/list/to_remove = list()
 		for(var/obj/machinery/f13/grid_client/C in linked_clients)
-			if(QDELETED(C) || !f13_cable_path_exists(src_turf, get_turf(C)))
+			if(QDELETED(C) || !reach[get_turf(C)])
 				to_remove += C
 		for(var/obj/machinery/f13/grid_client/C in to_remove)
 			f13_remove_upstream_ref(C.upstream_refs, src)
@@ -444,11 +452,8 @@
 			linked_clients -= C
 			removed++
 	if(recurse && downstream_relays)
-		if(!visited)
-			visited = list()
-		visited[src] = TRUE
 		for(var/obj/machinery/f13/power_relay/DR in downstream_relays)
-			if(!QDELETED(DR) && !visited[DR])
+			if(!QDELETED(DR))
 				removed += DR._prune_dead_links(TRUE, visited)
 	return removed
 
