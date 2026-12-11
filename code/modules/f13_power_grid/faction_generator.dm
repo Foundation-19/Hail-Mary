@@ -222,6 +222,9 @@
 	// its relay-tree walk on the exact same SSmachines fire, producing a periodic cost spike
 	// instead of spreading the work evenly across FGEN_DRAW_RECALC_INTERVAL ticks.
 	draw_recalc_ticks = rand(0, FGEN_DRAW_RECALC_INTERVAL - 1)
+	// Same reason: spread the forced safety-net prunes so every generator doesn't flood its
+	// cable network on one tick every FGEN_LINK_PRUNE_FORCE_INTERVAL.
+	link_prune_ticks = rand(0, FGEN_LINK_PRUNE_FORCE_INTERVAL - 1)
 	// Liquid-fuel variants use their type-level var default; discrete-unit variants start
 	// with FGEN_DEFAULT_FUEL, capped to max_fuel — a tank can't hold more than it can hold,
 	// so ejecting it back out can never spawn more cores than would actually fit in a slot.
@@ -430,9 +433,13 @@
 		// else) won't otherwise be noticed until someone manually hits rescan.
 		link_prune_ticks++
 		// Only re-flood the cable network if something that can break a link has happened since
-		// the last prune (cable removed, machine moved), or as a slow safety net.
-		if(link_prune_ticks >= FGEN_LINK_PRUNE_INTERVAL && (last_prune_version != GLOB.f13_cable_version || link_prune_ticks >= FGEN_LINK_PRUNE_FORCE_INTERVAL))
+		// the last prune (cable removed, machine moved), or as a slow safety net. The counter is
+		// only reset by the safety net, so a grid-wide change (which every generator sees on the
+		// same tick) can't line all their safety-net prunes back up onto one tick.
+		if(link_prune_ticks >= FGEN_LINK_PRUNE_FORCE_INTERVAL)
 			link_prune_ticks = 0
+			_prune_dead_links()
+		else if(!(link_prune_ticks % FGEN_LINK_PRUNE_INTERVAL) && last_prune_version != GLOB.f13_cable_version)
 			_prune_dead_links()
 
 		// Recompute available watts (liquid: flat; discrete: one slot of output per live core).
@@ -910,28 +917,24 @@
 				powered_area_instances += A
 
 	// Resolve turret tag strings → live turret refs (identical to terminal.dm).
+	// Each tag list is matched in ONE pass over world, not one full world scan per tag.
 	if(map_turret_tags && length(map_turret_tags))
 		linked_turrets = list()
-		var/list/tags = splittext(map_turret_tags, ",")
-		for(var/raw_tag in tags)
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/turret_tags = f13_split_tags(map_turret_tags)
+		if(turret_tags.len)
 			for(var/obj/machinery/porta_turret/T in world)
-				if(T.tag == target_tag)
-					if(!(T in linked_turrets))
-						linked_turrets += T
+				if(T.tag && turret_tags[T.tag] && !(T in linked_turrets))
+					linked_turrets += T
+					RegisterSignal(T, COMSIG_PARENT_QDELETING, PROC_REF(_on_linked_turret_qdel), TRUE)
 
 	// Auto-wire relays by tag (mapper convenience — no multitool needed at round start).
 	if(map_relay_tags && length(map_relay_tags))
 		if(!linked_relays)
 			linked_relays = list()
-		for(var/raw_tag in splittext(map_relay_tags, ","))
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/relay_tags = f13_split_tags(map_relay_tags)
+		if(relay_tags.len)
 			for(var/obj/machinery/f13/power_relay/R in world)
-				if(R.tag == target_tag && !(R in linked_relays))
+				if(R.tag && relay_tags[R.tag] && !(R in linked_relays))
 					linked_relays += R
 					if(!R.upstream_refs) R.upstream_refs = list()
 					R.upstream_refs += WEAKREF(src)
@@ -941,15 +944,19 @@
 	if(map_client_tags && length(map_client_tags))
 		if(!linked_clients)
 			linked_clients = list()
-		for(var/raw_tag in splittext(map_client_tags, ","))
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/client_tags = f13_split_tags(map_client_tags)
+		if(client_tags.len)
 			for(var/obj/machinery/f13/grid_client/C in world)
-				if(C.tag == target_tag && !(C in linked_clients))
+				if(C.tag && client_tags[C.tag] && !(C in linked_clients))
 					linked_clients += C
 					if(!C.upstream_refs) C.upstream_refs = list()
 					C.upstream_refs += WEAKREF(src)
+
+/// A linked turret is being deleted: drop it so this list doesn't keep it alive (a hard delete).
+/obj/machinery/f13/faction_generator/proc/_on_linked_turret_qdel(datum/source)
+	SIGNAL_HANDLER
+	if(linked_turrets)
+		linked_turrets -= source
 // LOCK ACCESS CHECK
 // ============================================================
 
@@ -2138,7 +2145,7 @@
 	/// Base reach in tiles.  Each powered relay within reach becomes its own anchor,
 	/// extending coverage by another power_reach hop in any direction.
 	var/power_reach = 10
-	/// Cached list of /obj/machinery/light within power_reach in the generator's own area.
+	/// Cached weakrefs to /obj/machinery/light within power_reach in the generator's own area.
 	/// Built once on the first stamp_zone() call; reused on every subsequent toggle.
 	var/list/range_light_cache = null
 
@@ -2169,9 +2176,10 @@
 			if(get_area(T) != own_area)
 				continue  // different area — skip (no bleed)
 			for(var/obj/machinery/light/L in T)
-				range_light_cache += L
-	for(var/obj/machinery/light/L in range_light_cache)
-		if(!QDELETED(L))
+				range_light_cache += WEAKREF(L)  // weak, so a smashed light isn't held (hard delete)
+	for(var/datum/weakref/light_ref in range_light_cache)
+		var/obj/machinery/light/L = light_ref.resolve()
+		if(L && !QDELETED(L))
 			// seton(FALSE) triggers update() which re-enables emergency_mode.
 			// Kill the light directly so it goes dark instead of red.
 			L.on = FALSE

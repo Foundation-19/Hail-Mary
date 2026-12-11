@@ -214,17 +214,23 @@ GLOBAL_VAR_INIT(f13_cable_version, 0)
 /area/f13/proc/f13_power_off_async()
 	f13_log_op("stamp_area OFF [name] (start)")
 	var/count = 0
+	// One pass over the area (it was walked twice, and the light pass never yielded).
 	for(var/obj/machinery/M in src)
-		if(!istype(M, /obj/machinery/light))
+		if(istype(M, /obj/machinery/light))
+			var/obj/machinery/light/L = M
+			if(!QDELETED(L))
+				L.on = FALSE
+				L.emergency_mode = FALSE
+				L.set_light(0)
+				L.update_icon()
+		else
 			M.power_change()
 		if(++count % 25 == 0)
 			CHECK_TICK
-	for(var/obj/machinery/light/L in src)
-		if(!QDELETED(L))
-			L.on = FALSE
-			L.emergency_mode = FALSE
-			L.set_light(0)
-			L.update_icon()
+			// Re-powered while we slept; the ON pass owns the area now, don't black it out again.
+			if(power_light)
+				f13_log_op("stamp_area OFF [name] (aborted, re-powered)")
+				return
 	if(sub_areas)
 		for(var/area/sub in sub_areas)
 			f13_stamp_area_power(sub, FALSE)
@@ -287,5 +293,17 @@ GLOBAL_VAR_INIT(f13_cable_version, 0)
 
 /obj/machinery/f13/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
 	. = ..()
-	GLOB.f13_cable_version++
+	f13_cable_topology_changed()
+
+/// Splits a comma-separated mapper tag string into an assoc list of tag -> TRUE (blanks dropped),
+/// so a single pass over world can match every tag at once.
+/proc/f13_split_tags(tag_text)
+	var/list/tags = list()
+	if(!tag_text)
+		return tags
+	for(var/raw_tag in splittext(tag_text, ","))
+		var/target_tag = trim(raw_tag)
+		if(length(target_tag))
+			tags[target_tag] = TRUE
+	return tags
 

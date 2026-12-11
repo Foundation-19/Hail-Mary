@@ -130,26 +130,24 @@
 			if(A && !QDELETED(A))
 				powered_area_instances += A
 
+	// Each tag list is matched in ONE pass over world, not one full world scan per tag.
 	if(map_turret_tags && length(map_turret_tags))
 		linked_turrets = list()
-		for(var/raw_tag in splittext(map_turret_tags, ","))
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/turret_tags = f13_split_tags(map_turret_tags)
+		if(turret_tags.len)
 			for(var/obj/machinery/porta_turret/T in world)
-				if(T.tag == target_tag && !(T in linked_turrets))
+				if(T.tag && turret_tags[T.tag] && !(T in linked_turrets))
 					linked_turrets += T
+					RegisterSignal(T, COMSIG_PARENT_QDELETING, PROC_REF(_on_linked_turret_qdel), TRUE)
 
 	// Auto-wire downstream relays by tag.
 	if(map_downstream_tags && length(map_downstream_tags))
 		if(!downstream_relays)
 			downstream_relays = list()
-		for(var/raw_tag in splittext(map_downstream_tags, ","))
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/relay_tags = f13_split_tags(map_downstream_tags)
+		if(relay_tags.len)
 			for(var/obj/machinery/f13/power_relay/R in world)
-				if(R.tag == target_tag && !(R in downstream_relays) && !src._has_upstream(R) && !R._subtree_contains(src))
+				if(R.tag && relay_tags[R.tag] && !(R in downstream_relays) && !src._has_upstream(R) && !R._subtree_contains(src))
 					downstream_relays += R
 					if(!R.upstream_refs) R.upstream_refs = list()
 					R.upstream_refs += WEAKREF(src)
@@ -158,15 +156,19 @@
 	if(map_client_tags && length(map_client_tags))
 		if(!linked_clients)
 			linked_clients = list()
-		for(var/raw_tag in splittext(map_client_tags, ","))
-			var/target_tag = trim(raw_tag)
-			if(!length(target_tag))
-				continue
+		var/list/client_tags = f13_split_tags(map_client_tags)
+		if(client_tags.len)
 			for(var/obj/machinery/f13/grid_client/C in world)
-				if(C.tag == target_tag && !(C in linked_clients))
+				if(C.tag && client_tags[C.tag] && !(C in linked_clients))
 					linked_clients += C
 					if(!C.upstream_refs) C.upstream_refs = list()
 					C.upstream_refs += WEAKREF(src)
+
+/// A linked turret is being deleted: drop it so this list doesn't keep it alive (a hard delete).
+/obj/machinery/f13/power_relay/proc/_on_linked_turret_qdel(datum/source)
+	SIGNAL_HANDLER
+	if(linked_turrets)
+		linked_turrets -= source
 
 
 /// Walk this relay's subtree and return total watt draw (self + downstream).
@@ -796,7 +798,7 @@
 	desc          = "Power distribution on a shoestring: an automotive fuse block, lamp cord, and a junction box that has seen better decades, all clamped to a rebar post with pipe fittings. Carries power down the line just as well as the original. Mostly."
 	/// Radius in tiles — must match the wastelander generator's power_reach.
 	var/power_reach = 10
-	/// Cached list of /obj/machinery/light within power_reach in the relay's own area.
+	/// Cached weakrefs to /obj/machinery/light within power_reach in the relay's own area.
 	/// Built once on the first stamp_zone() call; reused on every subsequent toggle.
 	var/list/range_light_cache = null
 
@@ -832,9 +834,10 @@
 			if(get_area(T) != own_area)
 				continue  // different area — skip (no bleed)
 			for(var/obj/machinery/light/L in T)
-				range_light_cache += L
-	for(var/obj/machinery/light/L in range_light_cache)
-		if(!QDELETED(L))
+				range_light_cache += WEAKREF(L)  // weak, so a smashed light isn't held (hard delete)
+	for(var/datum/weakref/light_ref in range_light_cache)
+		var/obj/machinery/light/L = light_ref.resolve()
+		if(L && !QDELETED(L))
 			if(state)
 				L.seton(L.status == LIGHT_OK)
 			else
