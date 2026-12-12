@@ -13,6 +13,10 @@
 GLOBAL_LIST_EMPTY(vehicle_footprints)
 /// The size of the body of each vehicle sprite, worked out the first time one is wanted. FALSE for a sprite that doesn't give it.
 GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
+/// The solid pixels of each sprite by "icon|state|dir", list(width, height, summed area table), so a sprite is only read pixel by pixel once
+GLOBAL_LIST_EMPTY(vehicle_sprite_solids)
+/// The icon states in each icon file, as a lookup, so checking for one doesn't list the whole file every time
+GLOBAL_LIST_EMPTY(vehicle_icon_states)
 
 /obj/vehicle/sealed/modular
 	generic_canpass = FALSE
@@ -276,30 +280,85 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 			return whole
 		offset_x += shape.c
 		offset_y += shape.f
+	offset_x = round(offset_x)
+	offset_y = round(offset_y)
 	var/key = "[icon_name]|[thing.icon_state]|[thing.dir]|[offset_x]|[offset_y]|[thing.bound_x]|[thing.bound_y]|[thing.bound_width]|[thing.bound_height]"
-	if(!(key in GLOB.vehicle_footprints))
-		GLOB.vehicle_footprints[key] = trace_vehicle_footprint(thing.icon, thing.icon_state, thing.dir, offset_x, offset_y, thing.bound_x, thing.bound_y, thing.bound_width, thing.bound_height) || FALSE
-	return GLOB.vehicle_footprints[key] || whole
+	// Indexed rather than checked with "in", which walks the whole list
+	var/list/footprint = GLOB.vehicle_footprints[key]
+	if(isnull(footprint))
+		if(length(GLOB.vehicle_footprints) >= VEHICLE_FOOTPRINT_CACHE_MAX)
+			GLOB.vehicle_footprints.Cut()
+		footprint = trace_vehicle_footprint(thing.icon, thing.icon_state, thing.dir, offset_x, offset_y, thing.bound_x, thing.bound_y, thing.bound_width, thing.bound_height) || FALSE
+		GLOB.vehicle_footprints[key] = footprint
+	return footprint || whole
 
 /// Traces the solid parts of a sprite inside the bounds, or null if it shows nothing there. A direction the state doesn't have is drawn as it would be.
 /proc/trace_vehicle_footprint(icon_file, state, facing, offset_x, offset_y, left, bottom, width, height)
-	if(!(state in icon_states(icon_file)))
+	if(!vehicle_icon_has_state(icon_file, state))
 		return null
 	var/list/facings = list(facing)
 	if(facing & (facing - 1))
 		facings |= facing & (EAST | WEST)
 	facings |= SOUTH
 	for(var/sprite_dir in facings)
-		var/list/rects = trace_sprite_cells(icon(icon_file, state, sprite_dir, 1), offset_x, offset_y, left, bottom, width, height)
+		var/list/rects = trace_sprite_cells(get_vehicle_sprite_solids(icon_file, state, sprite_dir), offset_x, offset_y, left, bottom, width, height)
 		if(length(rects))
 			return rects
 	return null
 
+/// Whether an icon file has a state, listing the file's states only the first time it is asked about
+/proc/vehicle_icon_has_state(icon_file, state)
+	if(isnull(state))
+		return FALSE
+	var/file_key = "[icon_file]"
+	var/list/states = GLOB.vehicle_icon_states[file_key]
+	if(!states)
+		states = list()
+		for(var/each_state in icon_states(icon_file))
+			states[each_state] = TRUE
+		GLOB.vehicle_icon_states[file_key] = states
+	return states[state] || FALSE
+
+/**
+ * The solid pixels of a sprite as list(width, height, table), read pixel by pixel only the first time it is wanted. The table
+ * is a summed area table: entry y * (width + 1) + x + 1 counts the solid pixels left of x and below y, so how many are in any
+ * rectangle of the sprite takes four lookups however big it is.
+ */
+/proc/get_vehicle_sprite_solids(icon_file, state, facing)
+	RETURN_TYPE(/list)
+	var/key = "[icon_file]|[state]|[facing]"
+	var/list/solids = GLOB.vehicle_sprite_solids[key]
+	if(solids)
+		return solids
+	if(length(GLOB.vehicle_sprite_solids) >= VEHICLE_SPRITE_CACHE_MAX)
+		GLOB.vehicle_sprite_solids.Cut()
+	solids = read_sprite_solids(icon(icon_file, state, facing, 1))
+	GLOB.vehicle_sprite_solids[key] = solids
+	return solids
+
+/// Reads a sprite pixel by pixel into list(width, height, summed area table) of its solid pixels
+/proc/read_sprite_solids(icon/sprite)
+	RETURN_TYPE(/list)
+	var/width = sprite.Width()
+	var/height = sprite.Height()
+	var/row = width + 1
+	var/list/table = new /list(row * (height + 1))
+	for(var/column in 1 to row)
+		table[column] = 0
+	for(var/pixel_y in 1 to height)
+		var/base = pixel_y * row
+		var/below = base - row
+		table[base + 1] = 0
+		var/solid_in_row = 0
+		for(var/pixel_x in 1 to width)
+			if(is_solid_pixel(sprite.GetPixel(pixel_x, pixel_y)))
+				solid_in_row++
+			table[base + pixel_x + 1] = table[below + pixel_x + 1] + solid_in_row
+	return list(width, height, table)
+
 /// Marks out the squares of the bounds that have anything solid drawn in them, joined into as few rectangles as it takes
-/proc/trace_sprite_cells(icon/sprite, offset_x, offset_y, left, bottom, width, height)
+/proc/trace_sprite_cells(list/solids, offset_x, offset_y, left, bottom, width, height)
 	var/cell = VEHICLE_FOOTPRINT_CELL
-	var/sprite_width = sprite.Width()
-	var/sprite_height = sprite.Height()
 	var/right = left + width
 	var/top = bottom + height
 	var/columns = CEILING(width / cell, 1)
@@ -312,7 +371,7 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 		// One past the last column, to close a run that reaches the edge
 		for(var/column in 0 to columns)
 			var/cell_x = left + column * cell
-			var/solid = column < columns && is_solid_cell(sprite, cell_x - offset_x, cell_y - offset_y, min(cell_x + cell, right) - offset_x, cell_top - offset_y, sprite_width, sprite_height)
+			var/solid = column < columns && is_solid_cell(solids, cell_x - offset_x, cell_y - offset_y, min(cell_x + cell, right) - offset_x, cell_top - offset_y)
 			if(solid)
 				if(isnull(run_start))
 					run_start = cell_x
@@ -333,12 +392,17 @@ GLOBAL_LIST_EMPTY(vehicle_hitbox_sizes)
 	return rects
 
 /// Whether a square of a sprite, from its bottom left to its top right corner in pixels from the sprite's own, has anything solid in it
-/proc/is_solid_cell(icon/sprite, from_x, from_y, to_x, to_y, sprite_width, sprite_height)
-	for(var/pixel_y in max(from_y, 0) to min(to_y, sprite_height) - 1)
-		for(var/pixel_x in max(from_x, 0) to min(to_x, sprite_width) - 1)
-			if(is_solid_pixel(sprite.GetPixel(pixel_x + 1, pixel_y + 1)))
-				return TRUE
-	return FALSE
+/proc/is_solid_cell(list/solids, from_x, from_y, to_x, to_y)
+	var/sprite_width = solids[1]
+	from_x = max(from_x, 0)
+	from_y = max(from_y, 0)
+	to_x = min(to_x, sprite_width)
+	to_y = min(to_y, solids[2])
+	if(from_x >= to_x || from_y >= to_y)
+		return FALSE
+	var/list/table = solids[3]
+	var/row = sprite_width + 1
+	return table[to_y * row + to_x + 1] - table[from_y * row + to_x + 1] - table[to_y * row + from_x + 1] + table[from_y * row + from_x + 1] > 0
 
 //The body's other tiles. The vehicle itself only stands on its front tile, so the rest of the body has a blocker on each
 //tile it lies across, which stops people and things as the vehicle would and hands whatever meets it on to the vehicle.

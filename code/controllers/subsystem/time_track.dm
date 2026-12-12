@@ -11,6 +11,8 @@ SUBSYSTEM_DEF(time_track)
 	var/time_dilation_avg_slow = 0
 
 	var/first_run = TRUE
+	/// Set when the last client leaves. BYOND pauses an empty world (sleep_offline), and that pause isn't dilation.
+	var/world_was_empty = FALSE
 
 	var/last_tick_realtime = 0
 	var/last_tick_byond_time = 0
@@ -52,6 +54,13 @@ SUBSYSTEM_DEF(time_track)
 	var/current_realtime = REALTIMEOFDAY
 	var/current_byondtime = world.time
 	var/current_tickcount = world.time/world.tick_lag
+	if(world_was_empty)
+		// Start the measurements over once somebody is back, rather than count the time the world sat paused
+		world_was_empty = !length(GLOB.clients)
+		last_tick_realtime = current_realtime
+		last_tick_byond_time = current_byondtime
+		last_tick_tickcount = current_tickcount
+		return
 	GLOB.glide_size_multiplier = (current_byondtime - last_tick_byond_time) / (current_realtime - last_tick_realtime)
 
 	if(times_fired % 10)	// everything else is once every 10 seconds

@@ -51,6 +51,9 @@
 /// the live map). 5 ticks × 2 s = 10 s, so a cable severed by an explosion (or anything else)
 /// stops being powered shortly after, without needing a manual rescan.
 #define FGEN_LINK_PRUNE_INTERVAL 5
+/// Safety-net: force a prune after this many ticks even if nothing known to break a link happened
+/// (e.g. a wall built across a diagonal). 60 ticks x 2 s = 2 min.
+#define FGEN_LINK_PRUNE_FORCE_INTERVAL 60
 /// SSobj ticks between recalc_draw() relay-tree walks. This recursively sums every downstream
 /// relay/client's watt draw, so with many generators/relays live it's one of the costliest
 /// things SSobj does every tick -- throttled instead of running every 2 s. 5 ticks x 2 s = 10 s
@@ -167,6 +170,10 @@ GLOBAL_LIST_EMPTY(f13_generators)
 GLOBAL_LIST_EMPTY(f13_relays)
 GLOBAL_LIST_EMPTY(f13_jboxes)
 
+/// Bumped whenever something that can invalidate a cable link happens (cable removed, grid machine
+/// moved). Generators skip their periodic dead-link prune while this is unchanged.
+GLOBAL_VAR_INIT(f13_cable_version, 0)
+
 /// Append a timestamped message to the rolling trace log AND to
 /// game/log so it also shows up in the log files on disk.
 /proc/f13_log_op(msg)
@@ -207,17 +214,23 @@ GLOBAL_LIST_EMPTY(f13_jboxes)
 /area/f13/proc/f13_power_off_async()
 	f13_log_op("stamp_area OFF [name] (start)")
 	var/count = 0
+	// One pass over the area (it was walked twice, and the light pass never yielded).
 	for(var/obj/machinery/M in src)
-		if(!istype(M, /obj/machinery/light))
+		if(istype(M, /obj/machinery/light))
+			var/obj/machinery/light/L = M
+			if(!QDELETED(L))
+				L.on = FALSE
+				L.emergency_mode = FALSE
+				L.set_light(0)
+				L.update_icon()
+		else
 			M.power_change()
 		if(++count % 25 == 0)
 			CHECK_TICK
-	for(var/obj/machinery/light/L in src)
-		if(!QDELETED(L))
-			L.on = FALSE
-			L.emergency_mode = FALSE
-			L.set_light(0)
-			L.update_icon()
+			// Re-powered while we slept; the ON pass owns the area now, don't black it out again.
+			if(power_light)
+				f13_log_op("stamp_area OFF [name] (aborted, re-powered)")
+				return
 	if(sub_areas)
 		for(var/area/sub in sub_areas)
 			f13_stamp_area_power(sub, FALSE)
@@ -277,4 +290,20 @@ GLOBAL_LIST_EMPTY(f13_jboxes)
 // F13 machines manage their own power — never let APC power_change() set NOPOWER on them.
 /obj/machinery/f13/power_change()
 	return
+
+/obj/machinery/f13/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
+	. = ..()
+	f13_cable_topology_changed()
+
+/// Splits a comma-separated mapper tag string into an assoc list of tag -> TRUE (blanks dropped),
+/// so a single pass over world can match every tag at once.
+/proc/f13_split_tags(tag_text)
+	var/list/tags = list()
+	if(!tag_text)
+		return tags
+	for(var/raw_tag in splittext(tag_text, ","))
+		var/target_tag = trim(raw_tag)
+		if(length(target_tag))
+			tags[target_tag] = TRUE
+	return tags
 

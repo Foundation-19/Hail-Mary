@@ -513,8 +513,10 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 
 /client/Destroy()
 	GLOB.clients -= src
-	if(!length(GLOB.clients) && Failsafe)
-		Failsafe.world_was_empty = TRUE
+	if(!length(GLOB.clients))
+		if(Failsafe)
+			Failsafe.world_was_empty = TRUE
+		SStime_track.world_was_empty = TRUE
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")
 	GLOB.ahelp_tickets.ClientLogout(src)

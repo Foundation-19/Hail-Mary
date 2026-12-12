@@ -57,17 +57,40 @@
 	map_icon.Scale(x2 - x1 + 1, y2 - y1 + 1) // arrays start at 1
 	meta_icon.Scale(x2 - x1 + 1, y2 - y1 + 1)
 
-	// Keyed by "icon-icon_state-dir" so turfs sharing the same appearance (which is most
-	// of them) only ever sample one throwaway /icon instead of allocating one per tile --
-	// doing this per-turf across a whole map was enough new /icon objects to crash the server.
+	// icon -> icon_state -> dir-indexed colors, so turfs sharing an appearance (which is most of
+	// them) only ever sample one throwaway /icon instead of allocating one per tile -- doing this
+	// per-turf across a whole map was enough new /icon objects to crash the server.
 	var/list/turf_color_cache = list()
+	// Darkened wall/window tints, keyed by base color, so BlendRGB runs once per color instead of once per tile.
+	var/list/wall_shade_cache = list()
+	var/list/window_shade_cache = list()
+	// Pixels are buffered a row at a time and drawn as same-colored runs; one DrawBox per pixel
+	// (two per turf) was a big chunk of the round-start bake cost.
+	var/row_width = x2 - x1 + 1
+	var/list/map_row = new /list(row_width)
+	var/list/meta_row = new /list(row_width)
+	var/row_y = 0
+	var/last_cx
+	var/last_cy
+	var/meta_color
+	var/area/last_area
+	var/last_named_color
 	var/bake_start = REALTIMEOFDAY
 	for(var/turf/T in block(locate(x1, y1, z_level), locate(x2, y2, z_level)))
 		CHECK_TICK // baking a whole z-level's worth of turfs in one go used to freeze the server at round start
 		var/area/A = T.loc
 		var/img_x = T.x - x1 + 1 // arrays start at 1
 		var/img_y = T.y - y1 + 1
-		if(!istype(A, /area/space) || istype(T, /turf/closed/wall))
+		if(img_y != row_y)
+			if(row_y)
+				draw_row_runs(map_icon, map_row, row_y)
+				draw_row_runs(meta_icon, meta_row, row_y)
+				map_row = new /list(row_width)
+				meta_row = new /list(row_width)
+			row_y = img_y
+		var/is_wall = istype(T, /turf/closed/wall)
+		var/is_space = istype(A, /area/space)
+		if(!is_space || is_wall)
 			minx = min(minx, T.x)
 			maxx = max(maxx, T.x)
 			miny = min(miny, T.y)
@@ -78,36 +101,57 @@
 		// Keyed off raw world coords (not img_x/img_y or anything crop/display-relative) so this
 		// always matches reveal_around()'s bucketing exactly -- a mismatch here is what caused the
 		// revealed area to show up offset from the player's actual position.
-		var/chunk_key = "[round(T.x / MINIMAP_CHUNK_SIZE)]-[round(T.y / MINIMAP_CHUNK_SIZE)]"
-		var/meta_color = chunk_to_color[chunk_key]
-		if(!meta_color)
-			meta_color = rgb(rand(0, 255), rand(0, 255), rand(0, 255)) // technically conflicts could happen but it's like very unlikely and it's not that big of a deal if one happens
-			chunk_to_color[chunk_key] = meta_color
-		color_area_names[meta_color] = A.name
-		meta_icon.DrawBox(meta_color, img_x, img_y)
+		var/cx = round(T.x / MINIMAP_CHUNK_SIZE)
+		var/cy = round(T.y / MINIMAP_CHUNK_SIZE)
+		if(cx != last_cx || cy != last_cy)
+			last_cx = cx
+			last_cy = cy
+			var/chunk_key = "[cx]-[cy]"
+			meta_color = chunk_to_color[chunk_key]
+			if(!meta_color)
+				meta_color = rgb(rand(0, 255), rand(0, 255), rand(0, 255)) // technically conflicts could happen but it's like very unlikely and it's not that big of a deal if one happens
+				chunk_to_color[chunk_key] = meta_color
+		if(A != last_area || meta_color != last_named_color)
+			last_area = A
+			last_named_color = meta_color
+			color_area_names[meta_color] = A.name
+		meta_row[img_x] = meta_color
 
-		if(istype(T, /turf/closed/wall))
+		if(is_wall)
 			// Walls (and, on roof z-levels, solid/inaccessible roof mass) still read as a
 			// darkened tint of their own material instead of a flat black void so roofs
 			// actually show something on the map.
 			var/color = get_turf_minimap_color(T, turf_color_cache)
-			map_icon.DrawBox(color ? BlendRGB(color, "#000000", 0.6) : "#000000", img_x, img_y)
+			if(color)
+				var/shaded = wall_shade_cache[color]
+				if(!shaded)
+					shaded = wall_shade_cache[color] = BlendRGB(color, "#000000", 0.6)
+				map_row[img_x] = shaded
+			else
+				map_row[img_x] = "#000000"
 
-		else if(!istype(A, /area/space))
+		else if(!is_space)
 			// Sample the turf's own appearance first so open ground reads as actual
 			// terrain (dirt/rock/road/rubble etc), falling back to the area's flat
 			// color for turfs with no meaningful icon_state of their own.
 			var/color = get_turf_minimap_color(T, turf_color_cache) || A.minimap_color || "#FF00FF"
-			if(locate(/obj/machinery/power/solar) in T)
-				color = "#02026a"
+			if(length(T.contents))
+				if(locate(/obj/machinery/power/solar) in T)
+					color = "#02026a"
 
-			if((locate(/obj/effect/spawner/structure/window) in T) || (locate(/obj/structure/grille) in T))
-				color = BlendRGB(color, "#000000", 0.5)
-			map_icon.DrawBox(color, img_x, img_y)
+				if((locate(/obj/effect/spawner/structure/window) in T) || (locate(/obj/structure/grille) in T))
+					var/shaded = window_shade_cache[color]
+					if(!shaded)
+						shaded = window_shade_cache[color] = BlendRGB(color, "#000000", 0.5)
+					color = shaded
+			map_row[img_x] = color
+	if(row_y)
+		draw_row_runs(map_icon, map_row, row_y)
+		draw_row_runs(meta_icon, meta_row, row_y)
 
 	map_icon.Crop(minx, miny, maxx, maxy)
 	meta_icon.Crop(minx, miny, maxx, maxy)
-	log_world("Minimap '[name]' (z[z_level]) baked in [(REALTIMEOFDAY - bake_start) / 10]s using [icon_samples] sampled icons ([length(turf_color_cache)] cached appearances)")
+	log_world("Minimap '[name]' (z[z_level]) baked in [(REALTIMEOFDAY - bake_start) / 10]s using [icon_samples] sampled icons")
 	overlay_icon = new(map_icon)
 	overlay_icon.Scale(16, 16)
 	//we're done baking, now we ship it.
@@ -121,13 +165,36 @@
 		CRASH("ERROR: send called, but the minimap id is null/missing. ID: [id]")
 	SSassets.transport.send_assets(user, list("[map_asset_name]" = map_icon, "[meta_asset_name]" = meta_icon))
 
+///Draws one buffered pixel row onto I, one DrawBox per run of identical colors. Null entries are left transparent.
+/datum/minimap/proc/draw_row_runs(icon/I, list/row, img_y)
+	var/row_len = length(row)
+	var/run_start = 1
+	var/run_color = row[1]
+	for(var/i in 2 to row_len + 1)
+		var/color = (i <= row_len) ? row[i] : null
+		if(i <= row_len && color == run_color)
+			continue
+		if(run_color)
+			I.DrawBox(run_color, run_start, img_y, i - 1, img_y)
+		run_start = i
+		run_color = color
+
 ///Samples a turf's own rendered appearance for a representative flat color, or null if it has none worth sampling.
 /datum/minimap/proc/get_turf_minimap_color(turf/T, list/cache)
-	if(!T.icon_state || T.icon_state == "unknown")
+	if(!T.icon || !T.icon_state || T.icon_state == "unknown")
 		return null
-	var/cache_key = "[T.icon]-[T.icon_state]-[T.dir]"
-	if(cache_key in cache) // also covers cached misses, otherwise every blank-centered tile re-allocated an /icon
-		return cache[cache_key]
+	var/list/by_state = cache[T.icon]
+	if(!by_state)
+		by_state = cache[T.icon] = list()
+	var/list/by_dir = by_state[T.icon_state]
+	if(!by_dir)
+		by_dir = by_state[T.icon_state] = new /list(10) // indexed by dir, NORTH (1) through SOUTHWEST (10)
+	var/dir_index = T.dir
+	if(dir_index < 1 || dir_index > 10)
+		dir_index = SOUTH
+	var/cached = by_dir[dir_index]
+	if(!isnull(cached)) // FALSE marks a cached miss, otherwise every blank-centered tile re-allocated an /icon
+		return cached || null
 	var/icon/I = new(T.icon, T.icon_state, T.dir)
 	icon_samples++
 	// Scaling straight down to 1x1 averages in transparent edge pixels (usually stored as
@@ -142,7 +209,7 @@
 		var/b = hex2num(copytext(color, 6, 8))
 		if((r + g + b) < 30) // near-black sample, almost certainly a blank/transparent spot
 			color = null
-	cache[cache_key] = color
+	by_dir[dir_index] = color || FALSE
 	. = color
 
 ///Translates a turf into 0-indexed, north-up pixel coordinates on this minimap's image, or null if it's off this map.

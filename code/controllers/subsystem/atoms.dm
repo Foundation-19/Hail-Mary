@@ -184,12 +184,17 @@ SUBSYSTEM_DEF(atoms)
 		// Camera visibility deferred to post-init — no clients are connected during init.
 		addtimer(CALLBACK(src, PROC_REF(update_camera_visibility)), 0)
 /datum/controller/subsystem/atoms/proc/update_camera_visibility()
+	// Camera chunks are built lazily by AI eyes, and /datum/camerachunk/New() applies static to its own
+	// turfs, so only turfs inside already-built chunks need refreshing. Walking every turf in the world
+	// here was ~4s of CPU at round start that did nothing while no chunks existed.
 	var/batch_count = 0
-	for(var/turf/T in world)
-		T.visibilityChanged()
-		if(++batch_count >= 100)
-			batch_count = 0
-			CHECK_TICK
+	for(var/key in GLOB.cameranet.chunks)
+		var/datum/camerachunk/chunk = GLOB.cameranet.chunks[key]
+		for(var/turf/T as anything in chunk.turfs)
+			T.visibilityChanged()
+			if(++batch_count >= 100)
+				batch_count = 0
+				CHECK_TICK
 
 /datum/controller/subsystem/atoms/proc/InitAtom(atom/A, list/arguments)
 	var/the_type = A.type

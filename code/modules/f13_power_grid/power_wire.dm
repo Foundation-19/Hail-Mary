@@ -224,12 +224,10 @@ GLOBAL_LIST_EMPTY(f13_wire_session_times)
 				if(!QDELETED(R) && R.relay_powered)
 					return TRUE
 			for(var/dir in GLOB.f13_cable_dirs)
-				if(!f13_diagonal_open(T, dir))
-					continue
 				var/turf/N = get_step(T, dir)
 				if(!N || visited[N])
 					continue
-				if(f13_cable_can_step(T, N, dir))
+				if(f13_cable_can_step(T, N, dir) && f13_diagonal_open(T, dir))
 					visited[N] = TRUE
 					next_frontier += N
 		frontier = next_frontier
@@ -262,16 +260,25 @@ GLOBAL_LIST_EMPTY(f13_wire_session_times)
 /// Debounced so a blast that deletes dozens of tiles triggers one prune, not dozens.
 /obj/structure/cable/Destroy()
 	. = ..()
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(f13_notify_cable_cut)), 20, TIMER_UNIQUE | TIMER_OVERRIDE)
+	f13_cable_topology_changed()
+
+/// Something that can break a cable link happened (cable removed, grid machine moved). Bumps the
+/// version the generators' periodic prune checks, and queues one debounced grid-wide prune.
+/proc/f13_cable_topology_changed()
+	GLOB.f13_cable_version++
+	if(length(GLOB.f13_generators))
+		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(f13_notify_cable_cut)), 20, TIMER_UNIQUE | TIMER_OVERRIDE)
 
 /// Notify all F13 generators and relays that a cable was removed at turf T so they
 /// can prune any logical connections that no longer have a physical cable path.
 /proc/f13_notify_cable_cut(turf/T)
 	// Each generator prunes its whole downstream tree (relays recurse), so one pass per
 	// generator covers every link; no need to walk the relay registry separately.
+	// The shared visited list means a relay reachable from several generators is only checked once.
+	var/list/visited = list()
 	for(var/obj/machinery/f13/faction_generator/G in GLOB.f13_generators)
 		if(!QDELETED(G))
-			G._prune_dead_links()
+			G._prune_dead_links(visited)
 
 /// Remove the first WEAKREF in /list/refs whose resolved value equals /obj/target.
 /// Safe to call even if refs is null or target is not in the list.
@@ -289,6 +296,38 @@ GLOBAL_LIST_EMPTY(f13_wire_session_times)
 	for(var/obj/machinery/f13/faction_generator/G in GLOB.f13_generators)
 		if(!QDELETED(G))
 			G.recalc_draw()
+
+/// Floods the cable network once from start and returns an assoc list of every turf reachable within
+/// max_steps (same traversal rules as f13_cable_path_exists). Checking N targets against this one
+/// flood is N list lookups instead of N full BFS runs. start is always in the result; if it holds
+/// no cable it is the only entry.
+/proc/f13_cable_flood(turf/start, max_steps = F13_WIRE_MAX_PATH)
+	var/list/visited = list()
+	if(!start)
+		return visited
+	visited[start] = TRUE
+	if(!(locate(/obj/structure/cable) in start))
+		return visited
+	var/list/frontier = list(start)
+	var/steps = 0
+	while(frontier.len && steps < max_steps)
+		var/list/next_frontier = list()
+		for(var/turf/T in frontier)
+			for(var/check_dir in GLOB.f13_cable_dirs)
+				var/turf/N = get_step(T, check_dir)
+				if(!N || visited[N])
+					continue
+				// Cable check first: it rejects most neighbours before the costlier diagonal wall check.
+				if(!f13_cable_can_step(T, N, check_dir) || !f13_diagonal_open(T, check_dir))
+					continue
+				visited[N] = TRUE
+				// A machine is an endpoint, not a conductor.
+				if(locate(/obj/machinery/f13) in N)
+					continue
+				next_frontier += N
+		frontier = next_frontier
+		steps++
+	return visited
 
 /// Returns TRUE if a continuous cable path exists from start to end
 /// within F13_WIRE_MAX_PATH steps, checking cardinal and (corner-guarded)
@@ -318,24 +357,21 @@ GLOBAL_LIST_EMPTY(f13_wire_session_times)
 		var/list/next_frontier = list()
 		for(var/turf/T in frontier)
 			for(var/check_dir in GLOB.f13_cable_dirs)
-				if(!f13_diagonal_open(T, check_dir))
-					continue
 				var/turf/N = get_step(T, check_dir)
 				if(!N || visited[N])
 					continue
-				// Reached destination? (the last hop must connect like any other)
-				if(N == end)
-					if(f13_cable_can_step(T, N, check_dir))
-						return TRUE
+				// Only continue through tiles whose cable actually connects to this one
+				// (the last hop into the destination must connect like any other).
+				if(!f13_cable_can_step(T, N, check_dir) || !f13_diagonal_open(T, check_dir))
 					continue
-				// Only continue through tiles whose cable actually connects to this one.
-				if(f13_cable_can_step(T, N, check_dir))
-					visited[N] = TRUE
-					// A machine is an endpoint, not a conductor: a run may not pass through another
-					// F13 machine's tile, or a breaker box / relay on a chain could be tunnelled through.
-					if(locate(/obj/machinery/f13) in N)
-						continue
-					next_frontier += N
+				if(N == end)
+					return TRUE
+				visited[N] = TRUE
+				// A machine is an endpoint, not a conductor: a run may not pass through another
+				// F13 machine's tile, or a breaker box / relay on a chain could be tunnelled through.
+				if(locate(/obj/machinery/f13) in N)
+					continue
+				next_frontier += N
 		frontier = next_frontier
 		steps++
 
