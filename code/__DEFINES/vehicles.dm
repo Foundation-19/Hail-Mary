@@ -255,6 +255,8 @@
 #define VEHICLE_HITBOX_GRAZE 4 //pixels a vehicle may brush into anything without being stopped, like paint scraping a post
 #define VEHICLE_TAIL_SCRAPE 16 //pixels the trailing end of a body may swing into scenery as it turns, scraping along it rather than stopping dead, as a real car's overhang does
 #define VEHICLE_FOOTPRINT_CELL 4 //pixels across the squares a sprite's solid parts are traced out in
+#define VEHICLE_FOOTPRINT_CACHE_MAX 2048 //footprints kept before the cache is emptied and refilled as they are wanted, so pixel offsets can't grow it forever
+#define VEHICLE_SPRITE_CACHE_MAX 256 //sprites whose solid pixels are kept before that cache is emptied and refilled the same way
 #define VEHICLE_MOB_HITBOX 20 //pixels across the middle of their tile a person takes up, whatever they wear
 #define VEHICLE_HITBOX_REACH 2 //tiles beyond the ones a vehicle's box lies across that another vehicle's body could reach in from
 #define VEHICLE_TRAILER_MAX_ANGLE 80 //most degrees a trailer folds in against what hauls it, short of jackknifing

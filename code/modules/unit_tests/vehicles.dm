@@ -3571,10 +3571,10 @@
 	sprite.Scale(world.icon_size, world.icon_size)
 	sprite.DrawBox(null, 1, 1, world.icon_size, world.icon_size)
 	sprite.DrawBox("#000000", 1, 1, 4, 4)
-	var/list/rects = trace_sprite_cells(sprite, 0, 0, 0, 0, world.icon_size, world.icon_size)
+	var/list/rects = trace_sprite_cells(read_sprite_solids(sprite), 0, 0, 0, 0, world.icon_size, world.icon_size)
 	TEST_ASSERT(length(rects) == 1 && rects[1][1] == 0 && rects[1][2] == 0 && rects[1][3] == 4 && rects[1][4] == 4, "A thin post was not traced as just its corner of the tile")
 	sprite.DrawBox("#000000", 1, 1, 32, 32)
-	rects = trace_sprite_cells(sprite, 0, 16, 0, 0, world.icon_size, world.icon_size)
+	rects = trace_sprite_cells(read_sprite_solids(sprite), 0, 16, 0, 0, world.icon_size, world.icon_size)
 	TEST_ASSERT(length(rects) == 1 && rects[1][2] == 16 && rects[1][4] == 32, "A sprite drawn up over the tile above counted outside its own tile")
 
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -5746,3 +5746,11 @@
 	torch.scorch(here)
 	TEST_ASSERT(victim.on_fire && victim.fire_stacks >= FLAMETHROWER_STACKS, "The jet did not set its target alight")
 	TEST_ASSERT(!bystander.on_fire, "The jet set a mob in another tile alight")
+
+/datum/unit_test/modular_vehicle_auto_shift/focus = TRUE
+/datum/unit_test/modular_vehicle_body/focus = TRUE
+/datum/unit_test/modular_vehicle_driving/focus = TRUE
+/datum/unit_test/modular_vehicle_hitbox/focus = TRUE
+/datum/unit_test/modular_vehicle_pacing/focus = TRUE
+/datum/unit_test/modular_vehicle_rig/focus = TRUE
+/datum/unit_test/modular_vehicle_steer_latency/focus = TRUE
