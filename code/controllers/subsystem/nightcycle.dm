@@ -30,6 +30,9 @@
 #define NIGHTCYCLE_TRANSITION_TIME (90 SECONDS)
 /// Cloud cover has to shift the sun's power by this much before the light objects are animated again
 #define NIGHTCYCLE_CLOUD_MIN_STEP 3
+/// How often a fade sets the light objects to the next value. The fade is stepped by hand instead of using animate(): the source
+/// object sits in every sunlit turf's vis_contents, and an animate() on it stalls DreamDaemon's engine for 40+ seconds once it ends
+#define NIGHTCYCLE_FADE_STEP (2 SECONDS)
 
 SUBSYSTEM_DEF(nightcycle)
 	name = "Day/Night Cycle"
@@ -40,6 +43,16 @@ SUBSYSTEM_DEF(nightcycle)
 	var/current_sun_power = 230
 	/// current_sun_power after clouds have dimmed it: what the light objects and anything reading the sun's strength go by
 	var/effective_sun_power = 230
+
+	// The fade in progress, see AnimateTransition()
+	var/fade_from_alpha = 0
+	var/fade_to_alpha = 0
+	var/fade_from_color = "#FFFFFF"
+	var/fade_to_color = "#FFFFFF"
+	var/fade_start = 0
+	var/fade_end = 0
+	/// TRUE while run_fade() is stepping the light objects
+	var/fading = FALSE
 
 	// Variables for badmining
 	var/sunrise_sun_color = "#ffd1b3"
@@ -197,13 +210,39 @@ SUBSYSTEM_DEF(nightcycle)
 		return
 	AnimateTransition(WEATHER_CLOUD_INTERVAL)
 
+/// Fades the shared light objects to the current sun over `time`. A fade already running carries on from wherever it got to
 /datum/controller/subsystem/nightcycle/proc/AnimateTransition(time = NIGHTCYCLE_TRANSITION_TIME)
-	// The light objects are shared through vis_contents, so animating them fades every turf's light at once instead of snapping at the phase boundary
-	animate(sunlight_source_object, alpha = effective_sun_power, color = current_sun_color, time = time)
+	fade_from_alpha = sunlight_source_object.alpha
+	fade_from_color = sunlight_source_object.color || "#FFFFFF"
+	fade_to_alpha = effective_sun_power
+	fade_to_color = current_sun_color
+	fade_start = world.time
+	fade_end = world.time + max(time, 1)
+	if(!fading)
+		fading = TRUE
+		INVOKE_ASYNC(src, PROC_REF(run_fade))
+
+/// Steps the light objects toward the fade's target every NIGHTCYCLE_FADE_STEP until it is reached
+/datum/controller/subsystem/nightcycle/proc/run_fade()
+	while(TRUE)
+		var/progress = clamp((world.time - fade_start) / (fade_end - fade_start), 0, 1)
+		set_sun_light(round(LERP(fade_from_alpha, fade_to_alpha, progress), 1), BlendRGB(fade_from_color, fade_to_color, progress))
+		if(progress >= 1)
+			break
+		sleep(NIGHTCYCLE_FADE_STEP)
+	fading = FALSE
+
+/// Sets every shared light object's alpha and color directly, spread over ticks with CHECK_TICK
+/datum/controller/subsystem/nightcycle/proc/set_sun_light(alpha, color)
+	if(sunlight_source_object.alpha != alpha || sunlight_source_object.color != color)
+		sunlight_source_object.alpha = alpha
+		sunlight_source_object.color = color
 	for(var/key in sunlight_border_objects)
 		var/atom/movable/sunlight/border = sunlight_border_objects[key]
-		if(border)
-			animate(border, alpha = effective_sun_power, color = current_sun_color, time = time)
+		if(border && (border.alpha != alpha || border.color != color))
+			border.alpha = alpha
+			border.color = color
+		CHECK_TICK
 
 /datum/controller/subsystem/nightcycle/proc/get_border_object(object_key)
 	. = sunlight_border_objects["[object_key]"]
