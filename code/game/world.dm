@@ -7,6 +7,8 @@ GLOBAL_VAR_INIT(tgs_initialized, FALSE)
 GLOBAL_VAR(topic_status_lastcache)
 GLOBAL_LIST(topic_status_cache)
 
+GLOBAL_VAR_INIT(profiler_lib, "")
+
 //This happens after the Master subsystem new(s) (it's a global datum)
 //So subsystems globals exist, but are not initialised
 
@@ -20,6 +22,25 @@ GLOBAL_LIST(topic_status_cache)
 			catch(var/exception/e)
 				log_world("Failed to initialize debug_server.dll: [e]")
 	//AUXTOOLS_CHECK(AUXMOS)
+
+	if (world.system_type == UNIX)
+		if (fexists("libprof.so"))
+			GLOB.profiler_lib = "libprof.so"
+	else
+		if (fexists("prof.dll"))
+			GLOB.profiler_lib = "prof.dll"
+
+	if(GLOB.profiler_lib)
+		var/init = LIBCALL(GLOB.profiler_lib, "init")()
+
+		if(length(init) != 0 && init[1] == ".") // if first character is ., then it returned the output filename
+			world.log << "Tracy output file: [init]"
+
+		else if("0" != init)
+			world.log << "Tracy init error: [init]"
+	else
+		world.log << "Tracy profiler library not found"
+
 #ifdef EXTOOLS_REFERENCE_TRACKING
 	enable_reference_tracking()
 #endif
@@ -293,6 +314,8 @@ GLOBAL_LIST(topic_status_cache)
 	var/debug_server = world.GetConfig("env", "AUXTOOLS_DEBUG_DLL")
 	if (debug_server)
 		LIBCALL(debug_server, "auxtools_shutdown")()
+	if(GLOB.profiler_lib)
+		LIBCALL(GLOB.profiler_lib, "destroy")()
 	..()
 
 /world/proc/update_status()
