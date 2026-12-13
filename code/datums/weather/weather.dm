@@ -790,7 +790,7 @@
 	var/list/view_reduced = list()
 	var/shade_scale = cloud_shadow * get_daylight()
 	var/density_mult = get_density_mult()
-	for(var/mob/M as anything in outside + watching)
+	for(var/mob/M as anything in covered + watching)
 		var/client/C = M.client
 		if(!C)
 			continue
@@ -798,9 +798,9 @@
 		var/fade = get_screen_alpha(M) * density_mult
 		if(fade <= 0)
 			continue
-		// The patch also shades the ground, and it is darker the thicker it is overhead
+		// The patch also shades the open ground, and it is darker the thicker it is overhead. Someone under cover sees it through the window, as it only falls outside
 		var/shade_alpha = round(WEATHER_SHADE_MAX_ALPHA * shade_scale * fade / WEATHER_SCREEN_MAX_ALPHA)
-		if(shade_alpha > 0 && (shades_outsiders || (M in outside)))
+		if(shade_alpha > 0 && (shades_outsiders || (M in covered)))
 			var/obj/screen/fullscreen/shade = M.overlay_fullscreen("cloud_shadow_[type]", /obj/screen/fullscreen/cloud_shadow)
 			if(shade)
 				if(!(M in shaded_mobs))

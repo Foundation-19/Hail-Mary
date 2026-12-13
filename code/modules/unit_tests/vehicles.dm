@@ -5865,11 +5865,3 @@
 	torch.scorch(here)
 	TEST_ASSERT(victim.on_fire && victim.fire_stacks >= FLAMETHROWER_STACKS, "The jet did not set its target alight")
 	TEST_ASSERT(!bystander.on_fire, "The jet set a mob in another tile alight")
-
-/datum/unit_test/modular_vehicle_auto_shift/focus = TRUE
-/datum/unit_test/modular_vehicle_body/focus = TRUE
-/datum/unit_test/modular_vehicle_driving/focus = TRUE
-/datum/unit_test/modular_vehicle_hitbox/focus = TRUE
-/datum/unit_test/modular_vehicle_pacing/focus = TRUE
-/datum/unit_test/modular_vehicle_rig/focus = TRUE
-/datum/unit_test/modular_vehicle_steer_latency/focus = TRUE

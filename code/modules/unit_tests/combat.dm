@@ -907,10 +907,12 @@
 /datum/unit_test/weather_cloud_follows_viewer/Run()
 	var/turf/base = run_loc_bottom_left
 	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human)
-	var/obj/screen/fullscreen/ambient_clouds/clouds = allocate(/obj/screen/fullscreen/ambient_clouds)
+	var/obj/screen/plane_master/ambient_clouds/clouds = allocate(/obj/screen/plane_master/ambient_clouds)
+	clouds.lay_tiles(WEATHER_CLOUD_MIN_RADIUS)
 	walker.forceMove(locate(5, base.y, base.z))
 	clouds.follow(walker)
-	TEST_ASSERT_EQUAL(clouds.offset_x, -((5 * world.icon_size) % WEATHER_CLOUD_TILE_SIZE), "The cloud shadows were not slid to the ground under the viewer")
+	TEST_ASSERT_EQUAL(clouds.offset_x, get_cloud_offset(5), "The cloud shadows were not slid to the ground under the viewer")
+	TEST_ASSERT(abs(clouds.offset_x) <= WEATHER_CLOUD_TILE_SIZE / 2, "The cloud shadows were slid more than half a tile of the texture off the middle, so the edge of the sheet could come into view")
 	var/before = clouds.offset_x
 	walker.forceMove(locate(6, base.y, base.z))
 	TEST_ASSERT_EQUAL(clouds.offset_x, before - world.icon_size, "The cloud shadows did not follow a step east")
@@ -918,6 +920,35 @@
 	TEST_ASSERT_EQUAL(clouds.offset_x, before, "The cloud shadows did not follow a step back west")
 	walker.forceMove(locate(5 + WEATHER_CLOUD_TILE_SIZE / world.icon_size, base.y, base.z))
 	TEST_ASSERT_EQUAL(clouds.offset_x, before, "The texture did not repeat after one whole tile of walking")
+	var/obj/structure/closet/ride = allocate(/obj/structure/closet, locate(5, base.y, base.z))
+	walker.forceMove(ride)
+	clouds.follow(walker)
+	ride.forceMove(locate(6, base.y, base.z))
+	TEST_ASSERT_EQUAL(clouds.offset_x, before - world.icon_size, "The cloud shadows did not follow what the viewer was riding in")
+	TEST_ASSERT_EQUAL(length(clouds.filters), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2 + 1, "The cloud shadows were not laid out as a square of tiles and the mask")
+	clouds.set_drift(list(1, 0))
+	clouds.set_drift(list(0, 1))
+	var/relaid_at = world.time
+	sleep(1)
+	TEST_ASSERT(world.time > relaid_at, "Laying drifting cloud shadows out afresh stopped the server")
+	TEST_ASSERT_EQUAL(length(clouds.filters), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2 + 1, "Turning the wind did not lay the cloud shadows out afresh")
+	TEST_ASSERT_EQUAL(get_cloud_tile_radius(48 * world.icon_size), WEATHER_CLOUD_MIN_RADIUS, "Two tiles each way did not cover a 48 tile view")
+	TEST_ASSERT(get_cloud_tile_radius(49 * world.icon_size) > WEATHER_CLOUD_MIN_RADIUS, "A view too wide for the cloud shadows did not get more of them")
+	clouds.alpha = 0
+	clouds.faded_at = 0
+	clouds.hide_clouds()
+	TEST_ASSERT(!length(clouds.filters) && !clouds.tile_radius, "Faded out cloud shadows left the client drawing the texture")
+	walker.forceMove(locate(5, base.y + 1, base.z))
+	var/area/A = get_area(walker)
+	var/old_outdoors = A.outdoors
+	var/old_zlevels = SSweather.eligible_zlevels
+	A.outdoors = FALSE
+	SSweather.eligible_zlevels = list(base.z)
+	var/openness = SSweather.get_sky_openness(walker)
+	SSweather.eligible_zlevels = old_zlevels
+	A.outdoors = old_outdoors
+	TEST_ASSERT_EQUAL(openness, 1, "Cloud shadows vanished from the ground outside for someone indoors")
+	TEST_ASSERT(length(SSnightcycle.sunlight_source_object.overlays), "Open ground does not mark where cloud shadows may fall")
 
 /datum/unit_test/weather_remote_trays/Run()
 	var/turf/here = run_loc_bottom_left

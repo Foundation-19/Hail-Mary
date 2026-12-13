@@ -146,8 +146,11 @@
 #define WEATHER_CLOUD_WANDER_MAX 0.25
 /// Most the wander moves in one WEATHER_CLOUD_INTERVAL
 #define WEATHER_CLOUD_WANDER_STEP 0.03
-/// How many tiles of the texture wide and high the cloud shadow layer is built from, enough to cover a big view while it scrolls
-#define WEATHER_CLOUD_TILES 5
+/// Fewest and most tiles of the texture the cloud shadows are laid out each way from the middle of the screen. Two covers a view up to 48 tiles across however it is slid and drifted
+#define WEATHER_CLOUD_MIN_RADIUS 2
+#define WEATHER_CLOUD_MAX_RADIUS 4
+/// How long the cloud shadows take to fade in or out as they thicken, thin or the view moves under more or less sky
+#define WEATHER_CLOUD_FADE_TIME (2 SECONDS)
 /// The cloud shadow layer is skipped for anything fainter than this alpha
 #define WEATHER_CLOUD_LAYER_MIN_ALPHA 2
 /// Animals out in the rain look for cover this often, and no farther than this many tiles

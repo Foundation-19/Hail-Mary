@@ -123,6 +123,19 @@
 #define EMISSIVE_UNBLOCKABLE_LAYER 14
 #define EMISSIVE_UNBLOCKABLE_RENDER_TARGET "*EMISSIVE_UNBLOCKABLE_PLANE"
 
+//---------- SKY -------------
+// Under the lighting, so cloud shadows darken whatever stands outside and fade with the light at night
+
+///Marks the open ground under the sky, so cloud shadows land outdoors and never indoors. Doesn't render directly
+#define SKY_MASK_PLANE 89
+#define SKY_MASK_RENDER_TARGET "*SKY_MASK_PLANE"
+
+///The shade a weather patch casts on the open ground under it
+#define CLOUD_SHADOW_PLANE 90
+
+///The drifting shadows of clouds that belong to no weather, drawn by the plane master itself
+#define AMBIENT_CLOUD_PLANE 91
+
 
 //---------- LIGHTING -------------
 
