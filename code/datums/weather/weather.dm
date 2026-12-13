@@ -179,6 +179,8 @@
 	var/lightning_rate = 0
 	/// How dark the ground gets under the patch, 1 is the usual, 0 casts no shadow
 	var/cloud_shadow = 0.4
+	/// What colour that shadow is. A storm lit from within throws a tinted gloom rather than a plain grey one
+	var/shade_color = "#000000"
 	/// Deciseconds the ground stays wet after it has been rained on, 0 leaves it dry
 	var/wet_ground_time = 0
 	/// Deciseconds before a turf the weather already acted on is acted on again while it is still under the patch. 0 acts once per turf, which would let wet ground dry out under a storm that outlasts wet_ground_time
@@ -539,18 +541,30 @@
 	sortTim(keys, GLOBAL_PROC_REF(cmp_text_asc))
 	return keys.Join("|")
 
-/// The parts of the map near a player, by z level: "z" to an assoc of chunk number to TRUE. Weather far from everyone is not painted or swept
-/datum/weather/proc/get_active_chunks()
+/// The parts of the map near a player, by z level: "z" to an assoc of chunk number to TRUE. Weather far from everyone is not painted or swept.
+/// Enough chunks are taken around each player that the edge of what is done can never come into their view, wherever they stand in their chunk.
+/// Observers only count for what is seen, so a ghost looking on sees the weather on the ground but does not have it act on anything
+/datum/weather/proc/get_active_chunks(include_observers = FALSE)
 	. = list()
-	for(var/turf/T as anything in get_viewer_turfs())
+	for(var/mob/M as anything in GLOB.player_list)
+		if(!isliving(M) && !(include_observers && isobserver(M)))
+			continue
+		var/turf/T = get_turf(M.client?.eye || M)
+		if(!T || !(T.z in impacted_z_levels))
+			continue
+		var/reach = WEATHER_ACTIVE_CHUNKS
+		if(M.client)
+			var/list/size = getviewsize(M.client.view)
+			var/sight = max(size[1], size[2]) / 2 + max(abs(M.client.pixel_x), abs(M.client.pixel_y)) / world.icon_size
+			reach = clamp(CEILING(sight / WEATHER_CHUNK_SIZE, 1), WEATHER_ACTIVE_CHUNKS, WEATHER_ACTIVE_CHUNKS_MAX)
 		var/list/level_chunks = .["[T.z]"]
 		if(!level_chunks)
 			level_chunks = list()
 			.["[T.z]"] = level_chunks
 		var/chunk_x = CEILING(T.x / WEATHER_CHUNK_SIZE, 1)
 		var/chunk_y = CEILING(T.y / WEATHER_CHUNK_SIZE, 1)
-		for(var/dx in -WEATHER_ACTIVE_CHUNKS to WEATHER_ACTIVE_CHUNKS)
-			for(var/dy in -WEATHER_ACTIVE_CHUNKS to WEATHER_ACTIVE_CHUNKS)
+		for(var/dx in -reach to reach)
+			for(var/dy in -reach to reach)
 				if(chunk_x + dx < 1 || chunk_y + dy < 1)
 					continue
 				level_chunks["[(chunk_x + dx) + (chunk_y + dy) * 256]"] = TRUE // text, a number would index the list instead of keying it
@@ -561,8 +575,8 @@
 	var/list/level_chunks = active_chunks["[z]"]
 	if(!level_chunks)
 		return
-	var/reach_x = round(C.radius_x * C.scale * (1 + WEATHER_CELL_LUMP)) + 1
-	var/reach_y = round(C.radius_y * C.scale * (1 + WEATHER_CELL_LUMP)) + 1
+	var/reach_x = C.get_reach_x()
+	var/reach_y = C.get_reach_y()
 	var/min_x = round(C.x) - reach_x
 	var/max_x = round(C.x) + reach_x
 	var/min_y = round(C.y) - reach_y
@@ -622,9 +636,7 @@
 /datum/weather/proc/get_turf_visual_interval()
 	var/tiles = 0
 	for(var/datum/weather_cell/C as anything in unique_cells)
-		var/reach_x = round(C.radius_x * C.scale * (1 + WEATHER_CELL_LUMP)) + 1
-		var/reach_y = round(C.radius_y * C.scale * (1 + WEATHER_CELL_LUMP)) + 1
-		tiles += (2 * reach_x + 1) * (2 * reach_y + 1) * length(C.z_levels)
+		tiles += (2 * C.get_reach_x() + 1) * (2 * C.get_reach_y() + 1) * length(C.z_levels)
 	if(tiles <= WEATHER_TURF_VISUAL_BASELINE_TILES)
 		return WEATHER_TURF_VISUAL_INTERVAL
 	return min(WEATHER_TURF_VISUAL_INTERVAL * (tiles / WEATHER_TURF_VISUAL_BASELINE_TILES), WEATHER_TURF_VISUAL_INTERVAL_MAX)
@@ -662,15 +674,15 @@
 				new_state = end_overlay
 	var/list/turf/covered = list()
 	if(new_state)
-		var/list/active_chunks = get_active_chunks()
+		var/list/active_chunks = get_active_chunks(TRUE)
 		var/density_mult = get_density_mult()
 		for(var/datum/weather_cell/C as anything in unique_cells)
 			for(var/z in C.z_levels)
 				for(var/turf/T as anything in get_active_turfs(C, z, active_chunks))
-					if(!impacted_areas[T.loc] || !C.covers(T))
+					if(!impacted_areas[T.loc])
 						continue
-					// Same strength it would show on the screen of someone stood right there, so the view from outside matches what it feels like from within
-					var/alpha = C.screen_alpha(T) * density_mult
+					// As thick as it would look on the screen of someone stood right there, feathered off at the rim so from outside it has no hard edge
+					var/alpha = C.ground_alpha(T) * density_mult
 					if(alpha > 0)
 						covered[T] = get_weather_alpha_bucket(alpha)
 					CHECK_TICK
@@ -803,6 +815,8 @@
 		if(shade_alpha > 0 && (shades_outsiders || (M in covered)))
 			var/obj/screen/fullscreen/shade = M.overlay_fullscreen("cloud_shadow_[type]", /obj/screen/fullscreen/cloud_shadow)
 			if(shade)
+				if(shade.color != shade_color)
+					shade.color = shade_color
 				if(!(M in shaded_mobs))
 					shade.alpha = 0
 				animate(shade, alpha = shade_alpha, time = 1 SECONDS)

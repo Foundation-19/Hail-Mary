@@ -878,6 +878,43 @@
 	storm.stage = END_STAGE
 	storm.update_turf_visuals()
 
+/datum/unit_test/weather_ground_edges/Run()
+	var/turf/base = run_loc_bottom_left
+	var/cx = base.x + 25
+	var/cy = base.y + 25
+	var/datum/weather_cell/cell = new(list(base.z), cx, cy, 20, 20, 0, 0)
+	cell.scale = 1
+	var/turf/heart = locate(cx, cy, base.z)
+	TEST_ASSERT_EQUAL(cell.ground_alpha(heart), cell.screen_alpha(heart), "The heart of a storm was thinned as if it were its rim")
+	var/turf/rim
+	var/turf/beyond
+	for(var/dx in 1 to 40)
+		var/turf/T = locate(cx + dx, cy, base.z)
+		if(!cell.covers(T))
+			beyond = T
+			break
+		rim = T
+	TEST_ASSERT(rim && beyond, "Could not find the edge of the patch")
+	TEST_ASSERT(cell.ground_alpha(rim) < WEATHER_SCREEN_MIN_ALPHA, "The rim of a storm on the ground was a hard edge at [cell.ground_alpha(rim)] alpha instead of feathering out")
+	TEST_ASSERT_EQUAL(cell.ground_alpha(beyond), 0, "The ground past the edge of a storm was painted")
+
+	// Stretched along the way it is heading, north here, so it reaches further up than across
+	var/datum/weather_cell/stretched = new(list(base.z), cx, cy, 20, 5, 0, 1)
+	stretched.scale = 1
+	TEST_ASSERT(stretched.get_reach_y() >= 20, "A patch heading north was cut short along its length, leaving a straight edge on the ground")
+	TEST_ASSERT(stretched.get_reach_x() < 20, "A patch heading north was given its length across the map")
+
+	// A ghost looking on sees the storm painted on the ground around it, but the weather does not act there for its sake
+	var/datum/weather/storm = allocate(/datum/weather, list(base.z))
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	ghost.forceMove(heart)
+	var/old_players = GLOB.player_list.Copy()
+	GLOB.player_list = list(ghost)
+	var/list/seen = storm.get_active_chunks(TRUE)
+	var/list/acted = storm.get_active_chunks()
+	GLOB.player_list = old_players
+	TEST_ASSERT(length(seen["[base.z]"]), "The ground around a ghost was not painted, so it saw the weather stop dead in a straight line")
+	TEST_ASSERT(!length(acted), "Weather acted on the ground around a ghost")
 /datum/unit_test/weather_player_signature/Run()
 	var/turf/base = run_loc_bottom_left
 	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)

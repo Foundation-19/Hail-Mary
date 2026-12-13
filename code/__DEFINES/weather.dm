@@ -63,6 +63,8 @@
 #define WEATHER_CELL_LUMP 0.12
 /// A patch is at full strength this far in from its edge, as a fraction of its size, and fades to nothing at the edge
 #define WEATHER_CELL_FADE 0.35
+/// Tiles in from its edge over which a patch painted on the ground thins out to nothing, so seen from outside it has a soft rim. Wider behind a moving patch
+#define WEATHER_CELL_FEATHER 6
 /// Size of a forming patch as a fraction of its full size
 #define WEATHER_CELL_START_SCALE 0.3
 /// Size a patch grows to while the weather is still gathering
@@ -83,8 +85,10 @@
 #define WEATHER_CHUNK_SIZE 16
 /// Chunks out from every player's chunk that still count as near them. 1 is a 3x3 block, at least a screen's width of margin in every direction
 #define WEATHER_ACTIVE_CHUNKS 1
-/// The ground overlay's opacity is rounded up to one of this many steps, so the whole patch shares a handful of looks instead of each tile having its own
-#define WEATHER_ALPHA_BUCKETS 7
+/// However far someone can see, no more chunks than this out from theirs count as near them
+#define WEATHER_ACTIVE_CHUNKS_MAX 4
+/// The ground overlay's opacity is rounded up to one of this many steps, so the whole patch shares a handful of looks instead of each tile having its own. Fine enough that a feathered rim fades out smoothly
+#define WEATHER_ALPHA_BUCKETS 12
 /// Opacity of the weather overlay at the heart of a patch, kept well under solid so the middle of a storm is still readable
 #define WEATHER_SCREEN_MAX_ALPHA 150
 /// How far, in steps, the wanted view has to be from the one someone has before it changes, so the edge of a lumpy cloud does not flicker the view back and forth
