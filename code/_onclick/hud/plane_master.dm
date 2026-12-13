@@ -367,7 +367,9 @@
 	// Moving a whole tile of the texture looks the same as not having moved, so the loop jumps back with no one the wiser. The tiles are set half a tile back against the wind to keep the sheet centred as it drifts
 	var/drifted = matrix(1, 0, drift_x * WEATHER_CLOUD_TILE_SIZE, 0, 1, drift_y * WEATHER_CLOUD_TILE_SIZE)
 	var/time = WEATHER_CLOUD_DRIFT_SECONDS * 10 * sqrt(drift_x ** 2 + drift_y ** 2)
+	// The jump back has to be its own step: the client plays a loop of a single step once and then leaves it where it ended
 	animate(sheet, transform = drifted, time = time, loop = -1)
+	animate(transform = null, time = 0)
 
 /// Where the tile this many along from the middle goes across, before the sheet is slid
 /obj/screen/plane_master/ambient_clouds/proc/get_tile_x(tile)
