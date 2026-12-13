@@ -244,15 +244,19 @@
 	. = ..()
 	filters += filter(type = "alpha", render_source = SKY_MASK_RENDER_TARGET)
 
+/// The plane master showing this client its drifting cloud shadows. Only one shows them at a time, so a client that changes mobs never sees two sheets
+/client/var/obj/screen/plane_master/ambient_clouds/cloud_layer
+
 /**
  * The shadows of clouds that belong to no weather, drifting over the open ground with the wind.
  *
- * The plane master draws them itself, from layer filters of a tileable texture laid side by side. Anything on the screen
- * that reaches past the edge of the view makes BYOND shrink the whole map to fit it, which a sheet big enough to drift
- * and follow the viewer has to. Filters on a plane master don't count towards that.
+ * The sheet is an image only this client sees, riding on whatever the viewer's eye is in or on, with a tileable texture
+ * laid side by side as overlays. It sits in the world rather than on the screen, since anything on the screen that
+ * reaches past the edge of the view makes BYOND shrink the whole map to fit it. Overlays are drawn straight to the plane:
+ * each layer filter would make the client keep a whole extra texture the size of the sheet, which ran it out of memory.
  *
  * The sheet drifts a whole tile of the texture at a time, so the loop jumps back without a seam, and is slid against
- * the viewer's footsteps so the shadows stay put on the ground. Its alpha is how thick the clouds are for this viewer.
+ * the viewer's footsteps so the shadows stay put on the ground. The plane's alpha is how thick the clouds are for this viewer.
  */
 /obj/screen/plane_master/ambient_clouds
 	name = "ambient cloud plane master"
@@ -265,18 +269,33 @@
 	/// Which way the tiles drift, in whole tiles of the texture across and up
 	var/drift_x = 0
 	var/drift_y = 0
-	/// Where, in pixels, the tiles are slid to match the ground under the viewer, within half a tile of the texture
+	/// Where, in pixels, the sheet is slid to match the ground under the viewer, within half a tile of the texture
 	var/offset_x = 0
 	var/offset_y = 0
-	/// What the viewer's eye rides in or on, whose moves slide the tiles
+	/// What the viewer's eye rides in or on, which carries the sheet and whose moves slide it
 	var/datum/weakref/anchor
-	/// When the clouds will have faded out, after which the tiles are taken away so the client isn't drawing them under nothing
+	/// When the clouds will have faded out, after which the sheet is taken away so the client isn't drawing it under nothing
 	var/faded_at = 0
+	/// The sheet of cloud shadows
+	var/image/sheet
+	/// Who the sheet is shown to
+	var/client/viewer
+
+/obj/screen/plane_master/ambient_clouds/Initialize(mapload)
+	. = ..()
+	filters += filter(type = "alpha", render_source = SKY_MASK_RENDER_TARGET)
 
 /obj/screen/plane_master/ambient_clouds/Destroy()
-	stop_following()
-	stop_tiles()
+	release()
 	return ..()
+
+/// Stops showing the clouds to anyone and forgets the viewer, for when they look through another plane master
+/obj/screen/plane_master/ambient_clouds/proc/release()
+	stop_following()
+	take_sheet()
+	if(viewer?.cloud_layer == src)
+		viewer.cloud_layer = null
+	viewer = null
 
 /obj/screen/plane_master/ambient_clouds/proc/stop_following()
 	var/atom/movable/old = anchor?.resolve()
@@ -284,7 +303,16 @@
 		UnregisterSignal(old, COMSIG_MOVABLE_MOVED)
 	anchor = null
 
-/// Fades the clouds out, and once they are gone takes the tiles away and stops following the viewer
+/// Takes the sheet away from the client
+/obj/screen/plane_master/ambient_clouds/proc/take_sheet()
+	tile_radius = 0
+	if(!sheet)
+		return
+	viewer?.images -= sheet
+	sheet.loc = null
+	sheet = null
+
+/// Fades the clouds out, and once they are gone takes the sheet away and stops following the viewer
 /obj/screen/plane_master/ambient_clouds/proc/hide_clouds()
 	if(alpha)
 		animate(src, alpha = 0, time = WEATHER_CLOUD_FADE_TIME)
@@ -292,41 +320,61 @@
 		return
 	if(!tile_radius || world.time < faded_at)
 		return
-	tile_radius = 0
-	stop_tiles()
-	filters = list()
+	take_sheet()
 	stop_following()
 
-/// Stops every tile's animations. Taking filters away while they still animate locks up the server, so this comes first
-/obj/screen/plane_master/ambient_clouds/proc/stop_tiles()
-	for(var/i in 1 to length(filters))
-		animate(filters[i])
+/// Shows the sheet to this client, taking it from whichever plane master showed them clouds before
+/obj/screen/plane_master/ambient_clouds/proc/show_to(client/C)
+	if(viewer == C && C?.cloud_layer == src)
+		return
+	if(C?.cloud_layer && C.cloud_layer != src)
+		C.cloud_layer.release()
+	if(viewer && sheet)
+		viewer.images -= sheet
+	viewer = C
+	if(!C)
+		return
+	C.cloud_layer = src
+	if(sheet)
+		C.images += sheet
 
-/// Lays the texture out radius tiles from the middle each way, drifting with the wind, then masks it to the open ground
+/// Lays the texture out radius tiles from the middle each way, drifting with the wind
 /obj/screen/plane_master/ambient_clouds/proc/lay_tiles(radius)
-	var/static/icon/texture = icon('icons/effects/cloud_shadow.dmi', "cloud_shadow")
 	tile_radius = radius
-	var/list/new_filters = list()
+	if(!sheet)
+		sheet = new
+		sheet.plane = AMBIENT_CLOUD_PLANE
+		sheet.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM | KEEP_APART
+		sheet.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		sheet.loc = anchor?.resolve()
+		viewer?.images += sheet
+	// Overlays are drawn from the corner of what carries them, so the texture is pulled back to centre it on the viewer
+	var/centre = (WEATHER_CLOUD_TILE_SIZE - world.icon_size) / 2
+	var/list/tiles = list()
 	for(var/x in -radius to radius)
 		for(var/y in -radius to radius)
-			new_filters += filter(type = "layer", icon = texture, x = get_tile_x(x), y = get_tile_y(y))
-	new_filters += filter(type = "alpha", render_source = SKY_MASK_RENDER_TARGET)
-	stop_tiles()
-	filters = new_filters
+			var/mutable_appearance/tile = mutable_appearance('icons/effects/cloud_shadow.dmi', "cloud_shadow")
+			tile.pixel_x = get_tile_x(x) - centre
+			tile.pixel_y = get_tile_y(y) - centre
+			tiles += tile
+	animate(sheet)
+	sheet.overlays = tiles
+	sheet.transform = null
+	sheet.pixel_x = offset_x
+	sheet.pixel_y = offset_y
 	if(!drift_x && !drift_y)
 		return
-	// Moving a whole tile of the texture looks the same as not having moved, so the loop jumps back with no one the wiser. A filter only animates its transform from none at all, so the tiles are set half a tile back against the wind to keep the sheet centred as it drifts
+	// Moving a whole tile of the texture looks the same as not having moved, so the loop jumps back with no one the wiser. The tiles are set half a tile back against the wind to keep the sheet centred as it drifts
 	var/drifted = matrix(1, 0, drift_x * WEATHER_CLOUD_TILE_SIZE, 0, 1, drift_y * WEATHER_CLOUD_TILE_SIZE)
 	var/time = WEATHER_CLOUD_DRIFT_SECONDS * 10 * sqrt(drift_x ** 2 + drift_y ** 2)
-	for(var/i in 1 to length(filters) - 1)
-		animate(filters[i], transform = drifted, time = time, loop = -1)
+	animate(sheet, transform = drifted, time = time, loop = -1)
 
-/// Where the tile this many along from the middle goes across the screen
+/// Where the tile this many along from the middle goes across, before the sheet is slid
 /obj/screen/plane_master/ambient_clouds/proc/get_tile_x(tile)
-	return offset_x + (tile - drift_x / 2) * WEATHER_CLOUD_TILE_SIZE
+	return (tile - drift_x / 2) * WEATHER_CLOUD_TILE_SIZE
 
 /obj/screen/plane_master/ambient_clouds/proc/get_tile_y(tile)
-	return offset_y + (tile - drift_y / 2) * WEATHER_CLOUD_TILE_SIZE
+	return (tile - drift_y / 2) * WEATHER_CLOUD_TILE_SIZE
 
 /// How many tiles of the texture each way cover a view this many pixels across, however far the tiles have been slid and drifted
 /proc/get_cloud_tile_radius(view_pixels)
@@ -352,8 +400,9 @@
 	if(tile_radius)
 		lay_tiles(tile_radius)
 
-/// Starts following whatever the mob's eye rides in or on, and puts the tiles where the ground under it says they should be
+/// Starts following whatever the mob's eye rides in or on, carrying the sheet on it, and shows the sheet to the mob's client
 /obj/screen/plane_master/ambient_clouds/proc/follow(mob/M)
+	show_to(M.client)
 	var/atom/movable/target = M.client?.eye || M
 	while(ismovable(target) && ismovable(target.loc))
 		target = target.loc
@@ -366,13 +415,15 @@
 	anchor = WEAKREF(target)
 	if(ismovable(target))
 		RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_anchor_moved))
+	if(sheet)
+		sheet.loc = target
 	sync_position(target, TRUE)
 
 /obj/screen/plane_master/ambient_clouds/proc/on_anchor_moved(atom/movable/source)
 	SIGNAL_HANDLER
 	sync_position(source)
 
-/// Slides the tiles by the whole of the anchor's position, wrapped to one tile of the texture, as fast as it glides. A wrap looks the same as no move, so it is jumped to rather than slid
+/// Slides the sheet against the anchor's position, wrapped to one tile of the texture, as fast as it glides, so the shadows stay on the same ground. A wrap looks the same as no move, so it is jumped to rather than slid
 /obj/screen/plane_master/ambient_clouds/proc/sync_position(atom/target, force = FALSE)
 	var/turf/T = get_turf(target)
 	if(!T)
@@ -387,14 +438,8 @@
 	if(ismovable(target))
 		var/atom/movable/mover = target
 		glide = max(mover.glide_size, 1)
-	var/time = jump ? 0 : max(1, round(world.icon_size / glide))
-	var/radius = tile_radius
 	offset_x = new_x
 	offset_y = new_y
-	if(!radius)
+	if(!sheet)
 		return
-	var/i = 0
-	for(var/x in -radius to radius)
-		for(var/y in -radius to radius)
-			i++
-			animate(filters[i], x = get_tile_x(x), y = get_tile_y(y), time = time, flags = ANIMATION_PARALLEL)
+	animate(sheet, pixel_x = offset_x, pixel_y = offset_y, time = jump ? 0 : max(1, round(world.icon_size / glide)), flags = ANIMATION_PARALLEL)

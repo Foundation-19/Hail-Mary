@@ -962,19 +962,22 @@
 	clouds.follow(walker)
 	ride.forceMove(locate(6, base.y, base.z))
 	TEST_ASSERT_EQUAL(clouds.offset_x, before - world.icon_size, "The cloud shadows did not follow what the viewer was riding in")
-	TEST_ASSERT_EQUAL(length(clouds.filters), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2 + 1, "The cloud shadows were not laid out as a square of tiles and the mask")
+	TEST_ASSERT_EQUAL(clouds.sheet?.loc, ride, "The cloud shadows were not carried on what the viewer was riding in")
+	TEST_ASSERT_EQUAL(length(clouds.sheet?.overlays), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2, "The cloud shadows were not laid out as a square of tiles")
+	// Each filter is a whole extra texture the client keeps, which ran clients out of memory when the tiles were filters
+	TEST_ASSERT_EQUAL(length(clouds.filters), 1, "The cloud shadows were drawn with more than the sky mask filter")
 	clouds.set_drift(list(1, 0))
 	clouds.set_drift(list(0, 1))
 	var/relaid_at = world.time
 	sleep(1)
 	TEST_ASSERT(world.time > relaid_at, "Laying drifting cloud shadows out afresh stopped the server")
-	TEST_ASSERT_EQUAL(length(clouds.filters), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2 + 1, "Turning the wind did not lay the cloud shadows out afresh")
+	TEST_ASSERT_EQUAL(length(clouds.sheet?.overlays), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2, "Turning the wind did not lay the cloud shadows out afresh")
 	TEST_ASSERT_EQUAL(get_cloud_tile_radius(48 * world.icon_size), WEATHER_CLOUD_MIN_RADIUS, "Two tiles each way did not cover a 48 tile view")
 	TEST_ASSERT(get_cloud_tile_radius(49 * world.icon_size) > WEATHER_CLOUD_MIN_RADIUS, "A view too wide for the cloud shadows did not get more of them")
 	clouds.alpha = 0
 	clouds.faded_at = 0
 	clouds.hide_clouds()
-	TEST_ASSERT(!length(clouds.filters) && !clouds.tile_radius, "Faded out cloud shadows left the client drawing the texture")
+	TEST_ASSERT(!clouds.sheet && !clouds.tile_radius, "Faded out cloud shadows left the client drawing the texture")
 	walker.forceMove(locate(5, base.y + 1, base.z))
 	var/area/A = get_area(walker)
 	var/old_outdoors = A.outdoors
