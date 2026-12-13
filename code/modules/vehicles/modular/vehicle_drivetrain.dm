@@ -109,6 +109,14 @@
 	var/accel_rate = 0
 	/// Everyone shoving the vehicle along in Neutral, and when each last put a shoulder to it
 	var/list/pushers
+	/// Which way along the vehicle each of them is shoving: 1 for forward, -1 for back, 0 into its side
+	var/list/push_signs
+	/// When a shove last got the vehicle rolling. For a moment after, keeping it going takes less than starting it did
+	var/last_shove_time = 0
+	/// Set while the people pushing are being walked along with the vehicle, so their steps don't count as fresh shoves
+	var/carrying_pushers = FALSE
+	/// The people pushing who walk along with the step being made. The body brushing them as it turns is no crash.
+	var/list/push_walkers
 	var/rev_until = 0
 	/// Engine revs, which chase whatever the pedal and wheels ask for rather than jumping to it
 	var/rpm = 0
@@ -534,6 +542,54 @@
 		playsound(src, 'sound/machines/click.ogg', 30, TRUE)
 		if(user)
 			to_chat(user, span_notice("You shift into [get_gear_name()]."))
+	if(new_gear == VGEAR_DRIVE && !engine_on)
+		try_bump_start(user)
+	return TRUE
+
+/// The engine rolling the vehicle in gear would turn over, or null: a working engine fired by a spark, which an electric
+/// motor and a team of animals are not
+/obj/vehicle/sealed/modular/proc/get_bump_start_engine()
+	if(!has_transmission)
+		return null
+	for(var/datum/vehicle_part/engine/engine in get_functional_engines())
+		if(engine.needs_ignition)
+			return engine
+
+/**
+ * Bump-starting. A manual box dropped into gear while the vehicle rolls forward turns the engine over with the wheels
+ * instead of the starter, so a flat battery doesn't matter. It takes a fair pace, VEHICLE_BUMP_START_MPH, which a crowd
+ * pushing it in Neutral can reach, and the engine still needs fuel and the key. Rolling slower, the gear only bites and
+ * brings the vehicle up short. An automatic box can't do it. Returns TRUE if the engine caught.
+ */
+/obj/vehicle/sealed/modular/proc/try_bump_start(mob/user)
+	if(engine_on || towed_by || get_speed_fraction() <= 0 || is_rolling_backwards())
+		return FALSE
+	var/datum/vehicle_part/engine/engine = get_bump_start_engine()
+	if(!engine)
+		return FALSE
+	if(!manual_mode)
+		if(user)
+			to_chat(user, span_warning("An automatic box won't turn a dead engine over. Only a manual can be bump-started."))
+		return FALSE
+	if(get_speed_mph() < VEHICLE_BUMP_START_MPH)
+		visible_message(span_warning("[src] lurches to a stop as the gear bites. It wasn't rolling fast enough to turn the engine over."))
+		playsound(src, 'sound/effects/clangsmall1.ogg', 30, TRUE)
+		come_to_rest()
+		return FALSE
+	var/failure
+	if(key_type && !is_key(inserted_key))
+		failure = "there's no key in to fire it"
+	else if(engine.overheated)
+		failure = "it is too hot to fire"
+	else if(!engine.get_usable_fuel())
+		failure = "it is out of fuel"
+	if(failure)
+		visible_message(span_warning("[src] judders to a stop as the gear bites and the engine turns over, but [failure]."))
+		come_to_rest()
+		return FALSE
+	speed_frac *= VEHICLE_BUMP_START_JOLT
+	fire_up_engine(engine)
+	visible_message(span_notice("[src] jolts as the gear bites, and the engine coughs into life!"))
 	return TRUE
 
 /// Picks a forward gear on a manual box. Returns TRUE if it went in.
@@ -869,87 +925,299 @@
 
 //Pushing
 
-/// Why this mob can't shove the vehicle along right now, or null if it can
-/obj/vehicle/sealed/modular/proc/get_push_blocker(mob/living/pusher, direction)
+/// Why the vehicle can't be shoved along right now, or null if it can
+/obj/vehicle/sealed/modular/proc/get_push_blocker()
 	if(!isturf(loc))
 		return "[src] has nowhere to roll."
 	if(gear == VGEAR_PARK)
-		return "[src] is in Park and the wheels are locked."
+		return "[src] is in Park and the wheels are locked. Somebody at the wheel has to put it in Neutral first."
 	if(gear != VGEAR_NEUTRAL)
 		return "[src] is in gear and the engine holds it still. It would have to be in Neutral."
 	if(towed_by)
 		return "[src] is hitched to [towed_by]."
 	if(functional_wheels < min_functional_wheels)
 		return "There aren't enough working wheels to roll it."
-	var/angle = abs(get_steer_angle(direction, dir))
-	if(angle > 45 && angle < 135)
-		return "The wheels won't roll sideways. Push it from the front or the back."
+	if(world.time < brake_until)
+		return "Somebody inside is standing on the brake."
 
-/// How many people are shoving the vehicle together right now
-/obj/vehicle/sealed/modular/proc/get_pusher_count()
-	var/count = 0
-	for(var/mob/living/pusher in pushers?.Copy())
-		if(QDELETED(pusher) || world.time > pushers[pusher] + VEHICLE_PUSH_WINDOW)
-			LAZYREMOVE(pushers, pusher)
+/// Whether somebody is in a state to push: on their feet, outside the vehicle and with their wits about them
+/obj/vehicle/sealed/modular/proc/can_push(mob/living/pusher)
+	return isliving(pusher) && isturf(pusher.loc) && !is_occupant(pusher) && !pusher.incapacitated() && CHECK_MOBILITY(pusher, MOBILITY_STAND)
+
+/// How hard somebody pushes, as the vehicle mass they could keep rolling on flat ground by themselves: Strength, their
+/// build and power armor all count, and it fades as they tire
+/obj/vehicle/sealed/modular/proc/get_push_strength(mob/living/pusher)
+	. = VEHICLE_PUSH_CAPACITY * clamp(1 + (pusher.special_s - SPECIAL_DEFAULT_ATTR_VALUE) * VEHICLE_PUSH_STRENGTH_STEP, 0.4, 2)
+	if(pusher.mob_size >= MOB_SIZE_LARGE)
+		. *= 2
+	else if(pusher.mob_size == MOB_SIZE_SMALL)
+		. *= 0.4
+	else if(pusher.mob_size < MOB_SIZE_SMALL)
+		. *= 0.1
+	if(wears_power_armor(pusher))
+		. *= VEHICLE_PUSH_POWER_ARMOR
+	. *= clamp(1 - pusher.getStaminaLoss() / 200, 0.3, 1)
+
+/// How much pushing it takes to roll the vehicle onto a turf: its weight, made harder by soft ground, flat tyres and
+/// broken wheels, and harder again to get it going from a standstill than to keep it going
+/obj/vehicle/sealed/modular/proc/get_push_load(turf/ground, rolling)
+	. = total_mass * get_terrain_drag(ground)
+	. *= 1 + average_deflation * VEHICLE_FLAT_DRAG * 2
+	if(functional_wheels > 0 && wheel_count > functional_wheels)
+		. *= wheel_count / functional_wheels
+	if(!rolling)
+		. *= VEHICLE_PUSH_BREAKAWAY
+
+/// Whether the vehicle still has way on it, from a shove a moment ago or from being driven, so it takes less to keep going
+/obj/vehicle/sealed/modular/proc/is_push_rolling()
+	return get_speed_fraction() > 0 || (last_shove_time && world.time <= last_shove_time + VEHICLE_PUSH_DELAY + VEHICLE_PUSH_WINDOW)
+
+/// Whether somebody is right up against the body, on any of the tiles it lies across
+/obj/vehicle/sealed/modular/proc/is_touching_body(mob/living/pusher, list/body)
+	if(!isturf(pusher.loc))
+		return FALSE
+	for(var/turf/tile as anything in body || get_body_tile_set())
+		if(tile.z == pusher.z && get_dist(pusher, tile) <= 1)
+			return TRUE
+	return FALSE
+
+/// Which end of the body somebody stands at: 1 behind it, -1 in front of it, 0 alongside. Measured along the way the
+/// nose points, so it holds for a vehicle left at an angle.
+/obj/vehicle/sealed/modular/proc/get_push_end(mob/living/pusher)
+	var/turf/front = get_turf(src)
+	if(!front)
+		return 0
+	var/nose = peek_nose_angle()
+	var/along = (pusher.x - front.x) * sin(nose) + (pusher.y - front.y) * cos(nose)
+	if(along >= 0.7)
+		return -1
+	if(along <= 0.3 - get_body_tiles())
+		return 1
+	return 0
+
+/// Which way along the vehicle somebody pushes it: 1 forward, -1 back, or 0 into its side. From either end it is away
+/// from them. From the side it is whichever way they angle the push, or neither if they push straight in.
+/obj/vehicle/sealed/modular/proc/get_push_sign(mob/living/pusher, contact, key)
+	var/end = get_push_end(pusher)
+	if(end)
+		return end
+	if(key == contact)
+		return 0
+	var/angle = abs(get_steer_angle(key, dir))
+	return angle < 90 ? 1 : (angle > 90 ? -1 : 0)
+
+/// Drops somebody from the crowd pushing the vehicle
+/obj/vehicle/sealed/modular/proc/drop_pusher(mob/living/pusher)
+	LAZYREMOVE(pushers, pusher)
+	LAZYREMOVE(push_signs, pusher)
+	if(!QDELETED(pusher))
+		UnregisterSignal(pusher, COMSIG_MOB_CLIENT_PRE_MOVE)
+
+/// Everyone still pushing: they shoved within VEHICLE_PUSH_WINDOW, are still up against the body and can still push.
+/// Anyone else drops out of the crowd.
+/obj/vehicle/sealed/modular/proc/get_active_pushers()
+	RETURN_TYPE(/list)
+	. = list()
+	if(!LAZYLEN(pushers))
+		return
+	var/list/body = get_body_tile_set()
+	for(var/mob/living/pusher as anything in pushers.Copy())
+		if(QDELETED(pusher) || world.time > pushers[pusher] + VEHICLE_PUSH_WINDOW || !can_push(pusher) || !is_touching_body(pusher, body))
+			drop_pusher(pusher)
 			continue
-		count++
-	return count
+		. += pusher
+
+/// How many people are pushing the vehicle together right now
+/obj/vehicle/sealed/modular/proc/get_pusher_count()
+	return length(get_active_pushers())
+
+/// The crowd pushing the vehicle, added up: list(force pushing it forward, force pushing it back, force pushing into its sides)
+/obj/vehicle/sealed/modular/proc/get_push_crowd()
+	RETURN_TYPE(/list)
+	var/list/crowd = list(0, 0, 0)
+	for(var/mob/living/pusher as anything in get_active_pushers())
+		var/force = get_push_strength(pusher)
+		switch(LAZYACCESS(push_signs, pusher))
+			if(1)
+				crowd[1] += force
+			if(-1)
+				crowd[2] += force
+			else
+				crowd[3] += force
+	return crowd
+
+/// Tells somebody pushing why it isn't going, now and then rather than on every shove
+/obj/vehicle/sealed/modular/proc/tell_pusher(mob/living/pusher, message)
+	if(world.time <= last_blocker_message + 20)
+		return
+	last_blocker_message = world.time
+	to_chat(pusher, span_warning(message))
+
+/// What somebody is told when the crowd can't shift the vehicle: roughly how many more like them it would take, and why
+/obj/vehicle/sealed/modular/proc/get_push_shortfall_text(mob/living/pusher, load, force, rolling, turf/ground)
+	var/more = max(1, CEILING((load - force) / max(get_push_strength(pusher), 1), 1))
+	var/helpers = more == 1 ? "one more person" : "about [more] more people"
+	if(!rolling && load / VEHICLE_PUSH_BREAKAWAY <= force)
+		. = "[src] rocks on its wheels but won't get going. Getting it rolling takes more than keeping it rolling: [helpers] would do it."
+	else
+		. = "[src] won't budge[LAZYLEN(pushers) > 1 ? " even with all of you pushing" : ""]. It would take [helpers] pushing as hard as you."
+	if(get_terrain_drag(ground) > 1.2)
+		. += " The soft ground is holding its wheels."
+	if(average_deflation > 0.3)
+		. += " Its flat tyres drag."
+	if(functional_wheels > 0 && wheel_count > functional_wheels)
+		. += " A broken wheel is dragging."
 
 /**
- * One person puts their shoulder to a vehicle in Neutral. Returns TRUE if it rolled.
+ * Somebody puts their shoulder to the vehicle in Neutral. Returns TRUE if it rolled.
  *
- * A vehicle only rolls along its own length, and only if the crowd pushing it together can shift its weight:
- * each person takes VEHICLE_PUSH_CAPACITY of it on flat ground, less in mud. Each shove sends it a tile or two,
- * further the lighter it is, and tires whoever gave it.
+ * contact is the way they lean into the body and key the way they push, the same unless they angle the push. From
+ * behind or in front they push it along its length away from them, and an angled push turns the road wheels so they
+ * can steer it. From the side they help it along whichever way it is going, or angle the push to choose the way.
+ * Everyone pushing together within VEHICLE_PUSH_WINDOW adds up, less those pushing against the rest. A person of
+ * ordinary Strength keeps VEHICLE_PUSH_CAPACITY of vehicle rolling on flat ground. Getting it going from a standstill
+ * takes VEHICLE_PUSH_BREAKAWAY times that, and mud, flat tyres and broken wheels more again. Each shove rolls it a tile
+ * at a walking pace, quicker the more the crowd has to spare, and tires everyone pushing.
  */
-/obj/vehicle/sealed/modular/proc/push_along(mob/living/pusher, direction)
-	var/blocker = get_push_blocker(pusher, direction)
+/obj/vehicle/sealed/modular/proc/push_along(mob/living/pusher, contact, key)
+	if(!key)
+		key = contact
+	var/blocker = get_push_blocker()
 	if(blocker)
-		if(world.time > last_blocker_message + 20)
-			last_blocker_message = world.time
-			to_chat(pusher, span_warning(blocker))
+		tell_pusher(pusher, blocker)
 		return FALSE
+	var/sign = get_push_sign(pusher, contact, key)
 	LAZYSET(pushers, pusher, world.time)
-	var/push_dir = abs(get_steer_angle(direction, dir)) <= 45 ? dir : turn(dir, 180)
-	var/crew = get_pusher_count()
-	var/force = crew * VEHICLE_PUSH_CAPACITY / get_terrain_drag(get_step(src, push_dir))
-	if(total_mass > force)
-		if(world.time > last_blocker_message + 20)
-			last_blocker_message = world.time
-			to_chat(pusher, span_warning("[src] is too heavy to budge[crew > 1 ? " even with all of you pushing" : ""]. It takes more people."))
+	LAZYSET(push_signs, pusher, sign)
+	var/list/crowd = get_push_crowd()
+	if(!(pusher in pushers))
 		return FALSE
-	var/spare = 1 - total_mass / force
-	var/push_interval = VEHICLE_PUSH_DELAY * (1 - 0.5 * spare)
+	var/net = crowd[1] - crowd[2]
+	var/travel = net > 0 ? 1 : (net < 0 ? -1 : 0)
+	if(!travel)
+		if(crowd[1])
+			tell_pusher(pusher, "You are all pushing against each other.")
+			return FALSE
+		// Pushed only from the side, it goes on the way it was rolling, or forward
+		travel = (is_push_rolling() && is_rolling_backwards()) ? -1 : 1
+	if(sign && sign != travel)
+		tell_pusher(pusher, "You are pushing against the others.")
+	var/push_dir = travel > 0 ? dir : turn(dir, 180)
+	// Leaning on the front or back at an angle turns the wheels that way. Going backwards the tail goes the way the wheels point.
+	if(sign == travel && key != contact && get_push_end(pusher))
+		var/side = get_steer_angle(key, contact) > 0 ? 1 : -1
+		hold_wheel(travel > 0 ? side : -side, FALSE)
+	var/turf/ground = get_step(src, push_dir)
+	var/rolling = is_push_rolling()
+	var/force = abs(net) + crowd[3]
+	var/load = get_push_load(ground, rolling)
+	if(load > force)
+		tell_pusher(pusher, get_push_shortfall_text(pusher, load, force, rolling, ground))
+		return FALSE
+	var/push_interval = VEHICLE_PUSH_DELAY * (1 - 0.3 * (1 - load / force))
 	// A shove waits for the last step to be over as well, slowed by rough ground or rolling on from the last shove, so it never cuts a slide short
 	if(world.time < lastmove + push_interval || get_step_wait() > 0)
 		return FALSE
-	pusher.adjustStaminaLoss(clamp(total_mass / crew / 100, 1, 8))
-	var/push_speed = 0.2 + 0.2 * spare
-	speed_frac = push_speed
+	var/strain = VEHICLE_PUSH_STAMINA * max(0.25, load / force)
+	for(var/mob/living/helper as anything in pushers)
+		helper.adjustStaminaLoss(strain)
+	// However weak its engine, the vehicle crosses the tile at the pace of the push. The speed it is left with is that pace
+	// as a share of its own top speed.
+	var/real_delay = movedelay
+	movedelay = min(real_delay, push_interval)
+	var/shove = movedelay / push_interval
+	speed_frac = shove
 	last_drive_time = world.time
 	last_drive_delay = 0
-	var/old_delay = movedelay
-	// The top delay at which the push speed crosses the tile in the time until the next shove, so the sprite slides across it in just that time
-	movedelay = push_interval * push_speed
+	last_travel_dir = push_dir
 	inertia_step = TRUE
-	shove_speed = push_speed
+	shove_speed = shove
 	. = vehicle_move(push_dir)
 	shove_speed = 0
 	inertia_step = FALSE
-	movedelay = old_delay
+	movedelay = real_delay
 	if(!.)
+		last_shove_time = 0
 		come_to_rest()
+		return FALSE
+	last_shove_time = world.time
+	return TRUE
+
+/// The people pushing who would walk along with the vehicle as it rolls the way given, 1 forward or -1 back: everyone
+/// up against the body bar those in its way, pushing against it
+/obj/vehicle/sealed/modular/proc/get_walking_pushers(travel)
+	if(!LAZYLEN(pushers))
+		return null
+	. = list()
+	for(var/mob/living/pusher as anything in get_active_pushers())
+		if(LAZYACCESS(push_signs, pusher) != -travel)
+			. += pusher
+
+/// Walks the people pushing a step along with the vehicle, so they keep their shoulders to it rather than having to catch
+/// it up. Whoever can't take the step is left behind.
+/obj/vehicle/sealed/modular/proc/walk_pushers(list/walkers, direction, glide)
+	if(!LAZYLEN(walkers))
 		return
-	speed_frac = push_speed
+	carrying_pushers = TRUE
+	// Somebody stepping into a tile another walker is about to leave gets a second go once that one has moved
+	var/list/left = walkers.Copy()
+	for(var/attempt in 1 to 2)
+		for(var/mob/living/walker as anything in left.Copy())
+			if(QDELETED(walker) || !isturf(walker.loc))
+				left -= walker
+				continue
+			var/facing = walker.dir
+			if(walker.Move(get_step(walker, direction), direction, glide))
+				left -= walker
+			walker.setDir(facing)
+	carrying_pushers = FALSE
+
+/// The way somebody pressing a direction leans into the body, or 0 if the key leads away from it. A diagonal key from
+/// behind, in front or beside the body leans into it along one side of the diagonal and angles the push along the other.
+/obj/vehicle/sealed/modular/proc/get_push_contact(mob/living/pusher, direction, list/body)
+	if(direction & (direction - 1))
+		for(var/part in list(direction & (NORTH | SOUTH), direction & (EAST | WEST)))
+			if(body[get_step(pusher, part)])
+				return part
+	if(body[get_step(pusher, direction)])
+		return direction
+	return 0
+
+/// Starts listening to somebody's movement keys, so a key pressed toward or across the body pushes it instead of
+/// stepping round it
+/obj/vehicle/sealed/modular/proc/watch_pusher(mob/living/pusher)
+	if(pusher.client)
+		RegisterSignal(pusher, COMSIG_MOB_CLIENT_PRE_MOVE, PROC_REF(on_pusher_move), TRUE)
+
+/// Somebody up against the vehicle pressed a movement key. Toward the body, or at an angle across it, they push it.
+/// Anything else lets them walk off and stops listening to them.
+/obj/vehicle/sealed/modular/proc/on_pusher_move(mob/living/source, list/move_args)
+	SIGNAL_HANDLER
+	var/direction = move_args[MOVE_ARG_DIRECTION]
+	if(QDELETED(src) || !(source in pushers) || source.a_intent != INTENT_DISARM || !can_push(source))
+		drop_pusher(source)
+		return
+	var/contact = get_push_contact(source, direction, get_body_tile_set())
+	if(!contact)
+		drop_pusher(source)
+		return
+	INVOKE_ASYNC(src, PROC_REF(push_along), source, contact, direction)
+	return COMSIG_MOB_CLIENT_BLOCK_PRE_MOVE
 
 /obj/vehicle/sealed/modular/Bumped(atom/movable/AM)
 	. = ..()
-	if(!has_transmission || !isliving(AM) || is_occupant(AM))
+	if(carrying_pushers || !has_transmission || !isliving(AM) || is_occupant(AM))
 		return
 	var/mob/living/pusher = AM
-	if(pusher.a_intent != INTENT_DISARM || pusher.incapacitated())
+	if(pusher.a_intent != INTENT_DISARM || !can_push(pusher))
 		return
-	push_along(pusher, pusher.dir)
+	// The second half of a diagonal step would only carry them round the corner of the body
+	if(pusher.moving_diagonally == FIRST_DIAG_STEP)
+		pusher.moving_diagonally = 0
+	var/contact = get_push_contact(pusher, pusher.dir, get_body_tile_set()) || pusher.dir
+	push_along(pusher, contact, pusher.dir)
+	if(pusher in pushers)
+		watch_pusher(pusher)
 
 //Stalling
 
@@ -1079,7 +1347,13 @@
 
 /// Whether the vehicle is steered like a car, turning a little with each tile, rather than stepping any way the keys point
 /obj/vehicle/sealed/modular/proc/steers_by_wheel()
-	return has_transmission && !strafing && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE)
+	return has_transmission && !strafing && (gear == VGEAR_DRIVE || gear == VGEAR_REVERSE || gear == VGEAR_NEUTRAL)
+
+/// Whether the vehicle goes tail first: in Reverse, or rolling backwards in Neutral
+/obj/vehicle/sealed/modular/proc/is_travelling_backwards()
+	if(gear == VGEAR_REVERSE)
+		return TRUE
+	return gear == VGEAR_NEUTRAL && is_rolling_backwards()
 
 /// How far round from the reference direction a key points, from -180 to 179, with clockwise as positive
 /obj/vehicle/sealed/modular/proc/get_steer_angle(direction, reference)
@@ -1104,7 +1378,7 @@
 /// and down the brake in Drive, the other way about in Reverse. Left and right alone only turn the wheel.
 /obj/vehicle/sealed/modular/proc/is_brake_key(direction)
 	var/fore = (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
-	return fore && fore == (gear == VGEAR_REVERSE ? 1 : -1)
+	return fore && fore == (is_travelling_backwards() ? 1 : -1)
 
 /// Whether a movement key presses the accelerator
 /obj/vehicle/sealed/modular/proc/is_gas_key(direction)
@@ -1228,7 +1502,7 @@
 		return plan_drift_step()
 	var/nose = get_nose_angle()
 	var/wheel = get_wheel_angle()
-	var/reverse = gear == VGEAR_REVERSE
+	var/reverse = is_travelling_backwards()
 	// A wheel that grips less than the one across from it drags the vehicle toward its side
 	wheel = clamp(wheel + get_wheel_pull(), -VEHICLE_STEER_MAX_ANGLE, VEHICLE_STEER_MAX_ANGLE)
 	var/base_x = steer_err_x
@@ -1336,7 +1610,7 @@
 	var/turf/ahead = get_step(src, direction)
 	if(!ahead || !get_hitbox_blocker(ahead, plan[2]))
 		return plan
-	var/travel = SIMPLIFY_DEGREES(plan[2] + (gear == VGEAR_REVERSE ? 180 : 0))
+	var/travel = SIMPLIFY_DEGREES(plan[2] + (is_travelling_backwards() ? 180 : 0))
 	// A drift's nose points off the way it is going
 	if(length(plan) >= 6)
 		travel = SIMPLIFY_DEGREES(plan[2] - plan[6])
@@ -1505,7 +1779,7 @@
 	if(!has_transmission)
 		return null
 	if(gear == VGEAR_NEUTRAL)
-		return span_notice("It is in Neutral, free to roll. Walk into it on disarm intent to push it, from the front or the back.")
+		return span_notice("It is in Neutral, free to roll. Walk into it on disarm intent to push it, from any side: push at an angle from the front or back to steer, and get more hands on it if it's heavy. Whoever is at the wheel can still steer and brake.")
 	if(!engine_on)
 		return null
 	return span_notice("It is in [get_gear_name()].")

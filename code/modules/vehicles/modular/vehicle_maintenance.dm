@@ -640,13 +640,18 @@
 	. = ..()
 	if(!is_functional())
 		. += list(vehicle_job("replace", src, "Replace the [name]", "Dead and cracked. Unbolt it and fit a new one.", null, 0, null, 1, FALSE))
-	else if(integrity < max_integrity)
+		return
+	if(vehicle && !vehicle.engine_on && !vehicle.has_ignition_power())
+		. += list(vehicle_job("recharge", src, "Recharge the [name]", "Flat, at [round(charge)]/[max_charge]. Too little to turn the engine over.", null, 0, null, 0.9, FALSE))
+	if(integrity < max_integrity)
 		. += list(vehicle_job("rewire", src, "Rewire the [name]", "Corroded terminals, [round(get_integrity_ratio() * 100)]% intact", TOOL_WIRECUTTER, 40,
 			list(list(/obj/item/stack/cable_coil, 5, "cable"), list(/obj/item/stack/crafting/electronicparts, 1, "electronic parts")), 1 - get_integrity_ratio(), TRUE, TRUE))
 
 /datum/vehicle_part/battery/get_job_blocker(kind)
 	if(kind == "replace")
 		return "It is beyond repair. Unbolt it and bolt on a new one."
+	if(kind == "recharge")
+		return "[vehicle ? vehicle.get_flat_battery_advice() : "Hook a power cell up to it"]."
 	return ..()
 
 /datum/vehicle_part/battery/apply_service_job(kind, mob/user, obj/item/held)

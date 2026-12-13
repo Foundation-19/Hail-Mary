@@ -2977,14 +2977,24 @@
 	TEST_ASSERT_EQUAL(diagonal[1], NORTHEAST, "A gentle turn from north-east did not take the diagonal tile")
 	TEST_ASSERT(abs(diagonal[5] - straight[5] * SQRT_2) < 0.01, "A diagonal tile swung the nose [diagonal[5]] degrees against [straight[5]] for a straight one, which turns an octagon instead of a circle")
 
-/// Shoving a vehicle along by hand: only in Neutral, only along its length, and only with enough people for its weight
+/// Lets a pushed test car finish its tile, as if the next shove came along once it had
+/datum/unit_test/proc/settle_pushed_car(obj/vehicle/sealed/modular/car)
+	car.come_to_rest()
+	car.lastmove = world.time - 1000
+	car.last_drive_delay = 0
+
+/// Shoving a vehicle along by hand in Neutral: a crowd adds up, getting it going takes more than keeping it going, the
+/// people pushing walk along with it, and those at the ends can steer it
 /datum/unit_test/modular_vehicle_pushing/Run()
 	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
-	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)
-	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human)
 	car.setDir(NORTH)
-	car.total_mass = VEHICLE_PUSH_CAPACITY * 1.5
+	var/turf/behind = get_step(car.get_rear_turf(), SOUTH)
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human, behind)
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human, get_step(behind, EAST))
+	var/mob/living/carbon/human/third = allocate(/mob/living/carbon/human, get_step(here, EAST))
+	// One person can keep it rolling, but it takes two to get it going
+	car.total_mass = VEHICLE_PUSH_CAPACITY * 0.9 / car.get_terrain_drag(get_step(here, NORTH))
 	car.lastmove = world.time - 1000
 
 	car.gear = VGEAR_PARK
@@ -2992,26 +3002,135 @@
 	car.gear = VGEAR_DRIVE
 	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "A vehicle in gear rolled")
 	car.gear = VGEAR_NEUTRAL
+	car.brake_until = world.time + 10
+	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "A vehicle rolled with somebody inside standing on the brake")
+	car.brake_until = 0
 
-	TEST_ASSERT(!car.push_along(first, EAST) && car.y == here.y && car.x == here.x, "A vehicle rolled sideways")
-	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "One person shifted a vehicle that is far too heavy for one")
+	TEST_ASSERT(!car.push_along(first, NORTH) && car.y == here.y, "One person got a vehicle going from a standstill that takes two")
 	TEST_ASSERT_EQUAL(car.get_pusher_count(), 1, "A shove that failed was not counted toward the crowd")
-
-	TEST_ASSERT(car.push_along(second, NORTH), "Two people could not shift a vehicle that is within their combined strength")
+	TEST_ASSERT(car.push_along(second, NORTH), "Two people could not get a vehicle going that is within their combined strength")
 	TEST_ASSERT_EQUAL(car.y, here.y + 1, "The vehicle did not roll forward when pushed from behind")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle turned it")
 	TEST_ASSERT_EQUAL(car.last_travel_dir, NORTH, "A pushed vehicle did not remember which way it rolled")
-	TEST_ASSERT(car.speed_frac > 0, "A pushed vehicle was given no speed to roll on")
-	TEST_ASSERT(car.last_drive_delay >= VEHICLE_PUSH_DELAY * 0.5 - 0.01 && car.last_drive_delay <= VEHICLE_PUSH_DELAY + 0.01, "A shoved tile took [car.last_drive_delay] deciseconds, not the wait until the next shove, so its slide would be cut short or sit still")
-	TEST_ASSERT(second.getStaminaLoss() > 0, "Pushing a vehicle cost nothing")
+	TEST_ASSERT(first.y == behind.y + 1 && second.y == behind.y + 1, "The people pushing were left behind instead of walking along with the vehicle")
+	TEST_ASSERT(car.get_speed_mph() > 0 && car.get_speed_mph() < VEHICLE_CRASH_MPH, "A pushed vehicle rolled at [car.get_speed_mph()] mph, not a walking pace")
+	TEST_ASSERT(car.last_drive_delay >= VEHICLE_PUSH_DELAY * 0.7 - 0.01, "A shoved tile took [car.last_drive_delay] deciseconds, quicker than anyone could push")
+	TEST_ASSERT(first.getStaminaLoss() > 0 && second.getStaminaLoss() > 0, "Pushing a vehicle tired nobody")
 
-	if(car.coast_timer)
-		deltimer(car.coast_timer)
-		car.coast_timer = null
-	car.come_to_rest()
-	car.lastmove = world.time - 1000
-	TEST_ASSERT(car.push_along(first, SOUTH) && car.y == here.y, "A vehicle could not be pushed back the way it came")
+	// Already rolling, one person keeps it going, and angling the push from behind turns the wheels
+	car.drop_pusher(second)
+	settle_pushed_car(car)
+	set_car_wheel(car, 0)
+	TEST_ASSERT(car.push_along(first, NORTH, NORTHEAST), "One person could not keep a rolling vehicle going")
+	TEST_ASSERT_EQUAL(car.y, here.y + 2, "The vehicle did not roll on")
+	TEST_ASSERT_EQUAL(car.steer_hold, 1, "Pushing the back of the vehicle to the right did not steer it right")
+
+	// From the side, an angled push chooses the way, here back where it came from
+	car.drop_pusher(first)
+	first.forceMove(get_step(behind, WEST))
+	third.forceMove(get_step(get_turf(car), EAST))
+	settle_pushed_car(car)
+	TEST_ASSERT(car.push_along(third, WEST, SOUTHWEST), "Somebody at the side could not push the vehicle back")
+	TEST_ASSERT_EQUAL(car.y, here.y + 1, "A push from the side angled back did not roll the vehicle back")
 	TEST_ASSERT_EQUAL(car.dir, NORTH, "Pushing a vehicle backwards turned it round")
+	TEST_ASSERT_EQUAL(third.y, here.y + 1, "Somebody pushing from the side did not walk along")
+
+	// The strong push harder
+	var/mob/living/carbon/human/plain = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/strong = allocate(/mob/living/carbon/human)
+	strong.special_s = 10
+	TEST_ASSERT(car.get_push_strength(strong) >= car.get_push_strength(plain) * 1.5, "Strength made no difference to how hard somebody pushes")
+
+	// The driver keeps the wheel and the brake in Neutral
+	car.drop_pusher(third)
+	car.last_travel_dir = NORTH
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(driver, TRUE), "The driver could not board")
+	set_car_wheel(car, 0)
+	car.driver_move(driver, WEST)
+	TEST_ASSERT_EQUAL(car.steer_hold, -1, "The driver could not turn the wheel in Neutral")
+	car.driver_move(driver, SOUTH)
+	TEST_ASSERT(car.get_push_blocker(), "The driver could not hold a vehicle in Neutral on the brake")
+
+/// A flat battery, a manual box and a rolling start: the wheels turn the engine over instead of the starter
+/datum/unit_test/modular_vehicle_bump_start/Run()
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	car.key_type = null
+	car.draw_power(car.get_battery_capacity())
+	TEST_ASSERT(!car.start_engine(), "The engine started on a flat battery")
+	TEST_ASSERT(findtext(car.get_flat_battery_advice(), "bump-start"), "A vehicle that can be bump-started did not say so")
+	car.setDir(NORTH)
+
+	car.set_gear(VGEAR_NEUTRAL)
+	car.manual_mode = FALSE
+	roll_car(car, 1)
+	car.set_gear(VGEAR_DRIVE, driver)
+	TEST_ASSERT(!car.engine_on, "An automatic box was bump-started")
+
+	car.set_gear(VGEAR_NEUTRAL)
+	car.manual_mode = TRUE
+	roll_car(car, VEHICLE_BUMP_START_MPH * 0.5 / car.get_top_mph())
+	car.set_gear(VGEAR_DRIVE, driver)
+	TEST_ASSERT(!car.engine_on, "A vehicle rolling at a crawl was bump-started")
+	TEST_ASSERT_EQUAL(car.get_speed_fraction(), 0, "A gear dropped in at a crawl did not bring the vehicle up short")
+
+	car.set_gear(VGEAR_NEUTRAL)
+	roll_car(car, 1)
+	TEST_ASSERT(car.get_speed_mph() >= VEHICLE_BUMP_START_MPH, "The test car cannot roll fast enough to bump-start")
+	car.set_gear(VGEAR_DRIVE, driver)
+	TEST_ASSERT(car.engine_on, "Dropping a manual box into gear at a run did not start the engine")
+	TEST_ASSERT(car.speed_frac < 1, "Bump-starting did not jolt the vehicle")
+	TEST_ASSERT_EQUAL(car.get_battery_charge(), 0, "Bump-starting drew on the flat battery")
+	car.stop_engine()
+	car.come_to_rest()
+
+/// Sets a test car rolling forward at a share of its top speed
+/datum/unit_test/proc/roll_car(obj/vehicle/sealed/modular/car, frac)
+	car.speed_frac = frac
+	car.last_travel_dir = car.dir
+	car.last_drive_time = world.time
+	car.last_drive_delay = 10
+
+/// Jump leads between two vehicles: a flat battery gets enough to start on, and the donor keeps enough for itself
+/datum/unit_test/modular_vehicle_jump_leads/Run()
+	var/obj/vehicle/sealed/modular/unit_test/flat = allocate(/obj/vehicle/sealed/modular/unit_test, locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 2, run_loc_bottom_left.z))
+	var/obj/vehicle/sealed/modular/unit_test/donor = allocate(/obj/vehicle/sealed/modular/unit_test, locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 2, run_loc_bottom_left.z))
+	flat.add_fuel(/datum/reagent/fuel, 100)
+	donor.add_fuel(/datum/reagent/fuel, 100)
+	flat.draw_power(flat.get_battery_capacity())
+
+	var/list/recharge
+	for(var/list/job in flat.get_service_jobs())
+		if(job["kind"] == "recharge")
+			recharge = job
+	TEST_ASSERT(recharge, "A flat battery did not show up in the service list")
+	var/mob/living/carbon/human/mechanic = allocate(/mob/living/carbon/human, locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z))
+	TEST_ASSERT(findtext(flat.job_blocker(recharge, mechanic), "jump leads"), "The flat battery job did not say how to get it going")
+
+	TEST_ASSERT(flat.get_jump_blocker(), "Jump leads went onto a battery under a shut bonnet")
+	flat.bonnet_open = TRUE
+	donor.bonnet_open = TRUE
+	TEST_ASSERT(!flat.get_jump_blocker() && !donor.get_jump_blocker(), "Jump leads could not go onto a battery with the bonnet up")
+	TEST_ASSERT(donor.get_body_gap(flat) <= VEHICLE_JUMP_RANGE, "Two vehicles side by side were out of reach of jump leads")
+
+	var/before = donor.get_battery_charge()
+	var/given = donor.jump_battery(flat)
+	TEST_ASSERT(given > 0 && flat.has_ignition_power(), "A jump did not give a flat battery enough to start on")
+	TEST_ASSERT(abs(donor.get_battery_charge() - (before - given)) < 0.01, "The charge given did not come out of the donor's battery")
+	TEST_ASSERT(donor.has_ignition_power(), "The donor gave away the charge it needs to start itself")
+	TEST_ASSERT(flat.start_engine(), "A jumped battery could not start its engine")
+	flat.stop_engine()
+
+	// A donor with only enough to start itself gives nothing, until its engine is running and charging
+	flat.draw_power(flat.get_battery_capacity())
+	donor.draw_power(donor.get_battery_capacity())
+	donor.add_power(VEHICLE_BATTERY_START_COST)
+	TEST_ASSERT_EQUAL(donor.jump_battery(flat), 0, "A donor gave away the charge it needs to start itself")
+	TEST_ASSERT(donor.start_engine() && donor.is_charging(), "The donor's engine did not start and charge")
+	TEST_ASSERT(donor.jump_battery(flat) > 0 && flat.has_ignition_power(), "A running donor did not give a jump")
+	donor.stop_engine()
 
 /// Winds a test car's wheels onto an angle without any time passing
 /datum/unit_test/proc/set_car_wheel(obj/vehicle/sealed/modular/car, angle)

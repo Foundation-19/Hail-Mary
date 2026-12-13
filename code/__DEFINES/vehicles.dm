@@ -121,6 +121,13 @@
 #define VEHICLE_ALTERNATOR_RATE 1.5 //charge per second a running combustion engine puts back
 #define VEHICLE_HEADLIGHT_DRAW 0.4 //charge per second the headlights take, plus whatever extra lamps ask for
 #define VEHICLE_CELL_UNIT_CHARGE 20
+#define VEHICLE_BUMP_START_MPH 8 //slowest a manual box can be rolling for dropping it into gear to turn a dead engine over
+#define VEHICLE_BUMP_START_JOLT 0.7 //share of its speed a vehicle keeps through the jolt of the gear biting as it bump-starts
+#define VEHICLE_JUMP_RANGE 2 //tiles apart two vehicles can be for jump leads to reach between them
+#define VEHICLE_JUMP_TIME 30 //deciseconds to run jump leads between two vehicles and let the charge across
+#define VEHICLE_JUMP_CHARGE 3 //starts' worth of charge jump leads give a flat battery, VEHICLE_BATTERY_START_COST each
+#define VEHICLE_JUMP_CABLE 5 //lengths of cable coil it takes to make up jump leads
+#define VEHICLE_JUMP_MEMORY 600 //deciseconds one end of the jump leads stays clipped on, waiting for the other end to go on another vehicle
 #define VEHICLE_WEATHER_CACHE_TIME 20 //deciseconds the weather over a vehicle is remembered for
 
 //Modular vehicle drivetrain
@@ -265,9 +272,13 @@
 #define VEHICLE_LOOK_REFRESH 4 //deciseconds between checks on the driver's view, and what its movement takes
 #define VEHICLE_FLIP_GRACE 3 //deciseconds without the key before that wait starts over
 #define VEHICLE_UI_PUSH_DELAY 3 //deciseconds between refreshes of the driver's open vehicle window while the wheel is turning
-#define VEHICLE_PUSH_CAPACITY 400 //vehicle mass one person can shove along flat ground. Mud and rough going cut it, and a crowd adds up
-#define VEHICLE_PUSH_WINDOW 10 //deciseconds a shove counts toward the crowd pushing together
-#define VEHICLE_PUSH_DELAY 8 //deciseconds between shoves when the crowd only just manages, down to half of that when they have plenty to spare. A shoved tile takes just that long
+#define VEHICLE_PUSH_CAPACITY 1600 //vehicle mass an ordinary person keeps rolling on flat ground: a stripped car alone, an armored one with a friend to get it going. Mud, flat tyres and a dead start all ask for more, and a crowd adds up
+#define VEHICLE_PUSH_BREAKAWAY 1.5 //how many times harder it is to get a vehicle standing still rolling than to keep it rolling
+#define VEHICLE_PUSH_STRENGTH_STEP 0.1 //share of VEHICLE_PUSH_CAPACITY each point of Strength above or below the norm adds or takes away
+#define VEHICLE_PUSH_POWER_ARMOR 2.5 //how many times harder somebody in power armor pushes
+#define VEHICLE_PUSH_STAMINA 4 //stamina a shove costs everyone pushing when the crowd only just manages, down to a quarter of that when it is easy
+#define VEHICLE_PUSH_WINDOW 15 //deciseconds a shove counts toward the crowd pushing together, and a pushed vehicle counts as still rolling
+#define VEHICLE_PUSH_DELAY 10 //deciseconds a shoved tile takes when the crowd only just manages, down to 70% of that when they have plenty to spare. A walking pace, slow enough that running into something is only a thud
 #define VEHICLE_RPM_RISE 6000 //rpm per second an engine gains when it is asked for more revs
 #define VEHICLE_RPM_FALL 3500 //rpm per second an engine loses when it is let off
 
