@@ -37,7 +37,7 @@
 	var/weather_overlay
 	/// Color to apply to the area while weather is occuring
 	var/weather_color = null
-	/// Color applied to the fullscreen blur shown to anyone caught in weather that obscures_sight. Left null, the blur is a flat white "whiteout" - set this so a sandstorm reads as a wall of dust rather than snow
+	/// Color of the haze and the wall of dust closing in on anyone caught in weather that obscures_sight. Left null, it is a flat white "whiteout" - set this so a sandstorm reads as a wall of dust rather than snow
 	var/obscure_color = null
 
 	/// Displayed once the weather is over
@@ -120,7 +120,7 @@
 	var/carbons_only = FALSE //Does this weather affect only carbon mobs?
 	/// Kelvin added to the outdoor ambient temperature while this weather is in its main stage, see code/modules/mob/living/carbon/human/climate.dm
 	var/climate_temp_shift = 0
-	/// Multiplies how far hostile mobs can spot anyone standing in the affected areas. Below 1 gives rushers cover to close in
+	/// Multiplies how far hostile mobs can spot anyone standing in the affected areas, and, for weather that obscures_sight, how far players can see at its heart. Below 1 gives rushers cover to close in
 	var/visibility_mult = 1
 	/// Wetness per second gained by carbons caught outside, see climate.dm
 	var/wetness_rate = 0
@@ -164,8 +164,8 @@
 	var/list/blurred_mobs = list()
 	/// Players with the ground darkened by the weather's cloud shadow
 	var/list/shaded_mobs = list()
-	/// Players whose sight range is currently reduced by this weather's obscures_sight, mapped to how many steps in their view is, so it can be restored once they leave, or the weather ends
-	var/list/view_reduced_mobs = list()
+	/// Players walled in by this weather's obscures_sight, mapped to the weather_wall icon state they are shown
+	var/list/walled_mobs = list()
 	/// Players who have already been told about the gust ahead of the patch on this approach
 	var/list/gusted_mobs = list()
 	/// When the main stage began, for working out how far through its life the weather is
@@ -854,9 +854,10 @@
 /datum/weather/proc/update_screens(list/outside, list/covered, list/watching = list())
 	var/list/blurred = list()
 	var/list/shaded = list()
-	var/list/view_reduced = list()
+	var/list/walled = list()
 	var/shade_scale = cloud_shadow * get_daylight()
 	var/density_mult = get_density_mult()
+	var/haze_color = obscures_sight ? get_obscure_tint() : null
 	for(var/mob/M as anything in covered + watching)
 		var/client/C = M.client
 		if(!C)
@@ -880,25 +881,25 @@
 			var/protected = eye_protection_helps && M.has_dust_eye_protection()
 			var/obj/screen/fullscreen/blur = M.overlay_fullscreen("weather_[type]", /obj/screen/fullscreen/blurry)
 			if(blur)
-				blur.color = obscure_color
+				if(blur.color != haze_color)
+					blur.color = haze_color
 				if(!(M in blurred_mobs))
 					blur.alpha = 0
-				animate(blur, alpha = protected ? 0 : fade, time = 1 SECONDS)
+				animate(blur, alpha = protected ? 0 : round(fade * WEATHER_NEAR_HAZE), time = 1 SECONDS)
 			blurred += M
-			// Dust in the air cuts how far anyone can see, thicker the deeper in they are. Goggles keep it out of the eyes, but not out of the air between you and what you are looking at
+			// Dust in the air hides what is further off, thicker the deeper in they are, without taking any of the screen away. Goggles keep it out of the eyes, but not out of the air between you and what you are looking at
 			var/density = (fade / WEATHER_SCREEN_MAX_ALPHA) * (protected ? protected_view_loss : 1)
-			var/old_step = view_reduced_mobs[M]
-			var/new_step = get_view_step(density, old_step)
-			if(old_step)
-				// Whatever changed the view since is in charge of it now, so let go instead of overwriting it
-				if(C.view == get_view_at_step(old_step))
-					if(new_step != old_step)
-						C.change_view(get_view_at_step(new_step))
-					if(new_step)
-						view_reduced[M] = new_step
-			else if(new_step && (C.view == CONFIG_GET(string/default_view) || C.has_vehicle_look_view()))
-				C.change_view(get_view_at_step(new_step))
-				view_reduced[M] = new_step
+			if(density > 0)
+				var/old_step = walled_mobs[M]
+				var/new_step = get_wall_step(get_sight_range(density), C.view, old_step)
+				var/obj/screen/fullscreen/wall = M.overlay_fullscreen("weather_wall_[type]", /obj/screen/fullscreen/weather_wall, new_step)
+				if(wall)
+					if(wall.color != haze_color)
+						wall.color = haze_color
+					if(!old_step)
+						wall.alpha = 0
+						animate(wall, alpha = 255, time = 2 SECONDS)
+				walled[M] = new_step
 	for(var/mob/M as anything in blurred_mobs - blurred)
 		if(QDELETED(M))
 			continue
@@ -907,10 +908,10 @@
 		if(QDELETED(M))
 			continue
 		M.clear_fullscreen("cloud_shadow_[type]")
-	for(var/mob/M as anything in view_reduced_mobs)
-		if(QDELETED(M) || view_reduced[M])
+	for(var/mob/M as anything in walled_mobs)
+		if(QDELETED(M) || walled[M])
 			continue
-		restore_view(M, view_reduced_mobs[M])
+		M.clear_fullscreen("weather_wall_[type]", 2 SECONDS)
 	if(stage == MAIN_STAGE || stage == WIND_DOWN_STAGE)
 		for(var/mob/M as anything in covered - covered_mobs)
 			if(world.time >= cover_messages[M])
@@ -923,46 +924,27 @@
 	covered_mobs = covered
 	blurred_mobs = blurred
 	shaded_mobs = shaded
-	view_reduced_mobs = view_reduced
+	walled_mobs = walled
 
-/// How tightly a dust-blinded mob's sight should close in at the heart of this weather, scaled off visibility_mult relative to the server's normal view size
-/datum/weather/proc/get_reduced_view()
-	var/list/base_view = getviewsize(CONFIG_GET(string/default_view))
-	var/view_x = max(5, round(base_view[1] * visibility_mult))
-	var/view_y = max(5, round(base_view[2] * visibility_mult))
-	if(!(view_x % 2))
-		view_x++
-	if(!(view_y % 2))
-		view_y++
-	return "[view_x]x[view_y]"
+/// The colour the haze and wall of this weather are drawn in, darkened with the light so it does not glow at night
+/datum/weather/proc/get_obscure_tint()
+	var/brightness = WEATHER_NIGHT_HAZE_BRIGHTNESS + (1 - WEATHER_NIGHT_HAZE_BRIGHTNESS) * clamp(get_daylight(), 0, 1)
+	return BlendRGB("#000000", obscure_color || "#FFFFFF", brightness)
 
-/// How many two-tile steps the view can close in by between the normal size and get_reduced_view()
-/datum/weather/proc/get_view_steps()
-	var/list/base_view = getviewsize(CONFIG_GET(string/default_view))
-	var/list/reduced = getviewsize(get_reduced_view())
-	return max(1, round(max(base_view[1] - reduced[1], base_view[2] - reduced[2]) / 2))
+/// How many tiles out someone can still make things out, for a density of 0 to 1 of this weather around them
+/datum/weather/proc/get_sight_range(density)
+	return WEATHER_SIGHT_RANGE * (1 - clamp(density, 0, 1) * (1 - visibility_mult))
 
-/// The view size at this many steps in, 0 being the normal view
-/datum/weather/proc/get_view_at_step(step)
-	if(step <= 0)
-		return CONFIG_GET(string/default_view)
-	var/list/base_view = getviewsize(CONFIG_GET(string/default_view))
-	var/list/reduced = getviewsize(get_reduced_view())
-	return "[max(reduced[1], base_view[1] - 2 * step)]x[max(reduced[2], base_view[2] - 2 * step)]"
-
-/// Which step the view should be at for a dust density of 0 to 1. It only moves once the density has clearly left the current step, so someone at the lumpy edge of the weather does not flicker between two sizes
-/datum/weather/proc/get_view_step(density, current_step = 0)
-	var/steps = get_view_steps()
-	var/wanted = clamp(density, 0, 1) * steps
-	if(abs(wanted - current_step) < WEATHER_VIEW_HYSTERESIS)
+/// Which weather_wall icon state goes solid this many tiles out for someone with this view. The wall is scaled up to cover the long
+/// side of their view, so its states are that much smaller in tiles. It only moves once the range has clearly left the current state,
+/// so someone at the lumpy edge of the weather does not see the wall flicker back and forth
+/datum/weather/proc/get_wall_step(sight_range, client_view, current_step = 0)
+	var/list/size = getviewsize(client_view)
+	var/scale = max(1, size[1], size[2]) / FULLSCREEN_OVERLAY_RESOLUTION_X
+	var/wanted = clamp(sight_range / (scale * WEATHER_WALL_STEP_TILES) - 1, 1, WEATHER_WALL_STEPS)
+	if(current_step && abs(wanted - current_step) < WEATHER_VIEW_HYSTERESIS)
 		return current_step
-	return clamp(round(wanted), 0, steps)
-
-/// Gives back the normal view to someone this weather closed in, unless something else has changed it since
-/datum/weather/proc/restore_view(mob/M, step)
-	var/client/C = M.client
-	if(C && C.view == get_view_at_step(step))
-		C.change_view(CONFIG_GET(string/default_view))
+	return round(wanted, 1)
 
 /// Lightning strikes somewhere under a patch now and then. Storms are livelier at their peak
 /datum/weather/proc/lightning_tick()
@@ -1025,17 +1007,17 @@
 		if(QDELETED(M))
 			continue
 		M.clear_fullscreen("cloud_shadow_[type]")
-	for(var/mob/M as anything in view_reduced_mobs)
+	for(var/mob/M as anything in walled_mobs)
 		if(QDELETED(M))
 			continue
-		restore_view(M, view_reduced_mobs[M])
+		M.clear_fullscreen("weather_wall_[type]", 2 SECONDS)
 	var/list/overlays_to_clear = turf_overlays
 	turf_overlays = list()
 	covered_mobs = list()
 	cover_messages = list()
 	blurred_mobs = list()
 	shaded_mobs = list()
-	view_reduced_mobs = list()
+	walled_mobs = list()
 	gusted_mobs = list()
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(qdel_weather_overlays), overlays_to_clear)
 

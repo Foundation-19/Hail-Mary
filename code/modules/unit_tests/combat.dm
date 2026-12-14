@@ -758,20 +758,23 @@
 	storm.extra_immunity_types = list()
 	TEST_ASSERT(storm.is_immune(person), "The main immunity type did not protect")
 
-/datum/unit_test/weather_view_steps/Run()
+/datum/unit_test/weather_wall_steps/Run()
 	var/datum/weather/storm = allocate(/datum/weather, list(run_loc_bottom_left.z))
 	storm.visibility_mult = 0.5
-	var/steps = storm.get_view_steps()
-	TEST_ASSERT(steps >= 2, "The view closes in fewer than two steps, so there is nothing to step through")
-	TEST_ASSERT_EQUAL(storm.get_view_at_step(0), CONFIG_GET(string/default_view), "Step zero is not the normal view")
-	TEST_ASSERT_EQUAL(storm.get_view_at_step(steps), storm.get_reduced_view(), "The last step is not the fully reduced view")
-	TEST_ASSERT_EQUAL(storm.get_view_step(0, 0), 0, "Clear air closed the view in")
-	TEST_ASSERT_EQUAL(storm.get_view_step(1, 0), steps, "Full density did not close the view in all the way")
-	TEST_ASSERT_EQUAL(storm.get_view_step(0, steps), 0, "The view stayed closed in after the dust cleared")
-	// Hovering around the line between two steps must not flicker between them
-	var/line = (1.5) / steps
-	TEST_ASSERT_EQUAL(storm.get_view_step(line, 1), 1, "The view left a step it had barely drifted from")
-	TEST_ASSERT_EQUAL(storm.get_view_step(line, 2), 2, "The view left a step it had barely drifted from")
+	TEST_ASSERT_EQUAL(storm.get_sight_range(0), WEATHER_SIGHT_RANGE, "Clear air cut how far anyone can see")
+	TEST_ASSERT_EQUAL(storm.get_sight_range(1), WEATHER_SIGHT_RANGE * 0.5, "The heart of the weather did not cut sight by its visibility")
+	// The wall goes solid about as many tiles out on a wide view as on a square one, though it is scaled up further to cover the wide one
+	var/square = storm.get_wall_step(5, "15x15")
+	var/wide = storm.get_wall_step(5, "19x15")
+	TEST_ASSERT_EQUAL((square + 1) * WEATHER_WALL_STEP_TILES, 5, "The wall did not go solid where sight runs out on a square view")
+	var/wide_range = (wide + 1) * WEATHER_WALL_STEP_TILES * 19 / FULLSCREEN_OVERLAY_RESOLUTION_X
+	TEST_ASSERT(abs(wide_range - 5) <= WEATHER_WALL_STEP_TILES, "The wall went solid [wide_range] tiles out on a wide view, not about 5")
+	TEST_ASSERT_EQUAL(storm.get_wall_step(100, "15x15"), WEATHER_WALL_STEPS, "Sight past the screen's edge did not pick the widest wall")
+	TEST_ASSERT_EQUAL(storm.get_wall_step(0, "15x15"), 1, "No sight at all did not pick the tightest wall")
+	// Hovering around the line between two states must not flicker between them
+	TEST_ASSERT_EQUAL(storm.get_wall_step(5.2, "15x15", 9), 9, "The wall left a state it had barely drifted from")
+	TEST_ASSERT_EQUAL(storm.get_wall_step(5.2, "15x15", 10), 10, "The wall left a state it had barely drifted from")
+	TEST_ASSERT_EQUAL(storm.get_wall_step(6, "15x15", 9), 11, "The wall stayed put after the air cleared")
 
 /datum/unit_test/weather_sandstorm_protection/Run()
 	var/mob/living/carbon/human/person = allocate(/mob/living/carbon/human)

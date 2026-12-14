@@ -123,6 +123,23 @@
 	screen_loc = "WEST,SOUTH to EAST,NORTH"
 	icon_state = "blurry"
 
+/// A wall of dust or fog closing in round someone caught in weather that obscures sight: clear close by, thickening to solid further out.
+/// Each icon state leaves a different sized clear space, and it is scaled the same both ways so that space is round and as many tiles
+/// across on any view, without shrinking the view itself
+/obj/screen/fullscreen/weather_wall
+	icon = 'icons/mob/screen_weather.dmi'
+	icon_state = "wall"
+
+/obj/screen/fullscreen/weather_wall/update_for_view(client_view)
+	if(!client_view || view == client_view)
+		return
+	var/list/actualview = getviewsize(client_view)
+	if(length(actualview) < 2)
+		return
+	view = client_view
+	var/scale = max(actualview[1], actualview[2]) / FULLSCREEN_OVERLAY_RESOLUTION_X
+	transform = matrix(scale, 0, 0, 0, scale, 0)
+
 /obj/screen/fullscreen/flash
 	icon = 'icons/mob/screen_gen.dmi'
 	screen_loc = "WEST,SOUTH to EAST,NORTH"

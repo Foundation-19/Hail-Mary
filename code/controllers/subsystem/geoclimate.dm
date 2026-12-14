@@ -561,6 +561,18 @@ GLOBAL_LIST_INIT(geo_marsh_plant_list, list(
 	var/area/A = loc
 	return istype(A) && A.outdoors
 
+/turf/open/transparent/openspace/geo_class()
+	return GEO_TURF_NONE
+
+/turf/open/space/geo_class()
+	return GEO_TURF_NONE
+
+/turf/open/chasm/geo_class()
+	return GEO_TURF_NONE
+
+/turf/open/lava/geo_class()
+	return GEO_TURF_NONE
+
 /turf/open/water/geo_class()
 	return GEO_TURF_WATER
 

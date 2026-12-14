@@ -97,8 +97,17 @@
 #define WEATHER_ALPHA_BUCKETS 12
 /// Opacity of the weather overlay at the heart of a patch, kept well under solid so the middle of a storm is still readable
 #define WEATHER_SCREEN_MAX_ALPHA 150
-/// How far, in steps, the wanted view has to be from the one someone has before it changes, so the edge of a lumpy cloud does not flicker the view back and forth
+/// How far, in steps, the wanted dust wall has to be from the one someone has before it changes, so the edge of a lumpy cloud does not flicker it back and forth
 #define WEATHER_VIEW_HYSTERESIS 0.75
+/// Tiles out at which the wall of weather that obscures sight goes solid, before its visibility_mult cuts it at the heart of the weather. Past the screen's edge, so thin weather only dims the far corners
+#define WEATHER_SIGHT_RANGE 14
+/// Icon states of /obj/screen/fullscreen/weather_wall, thinning out from the middle. State N goes solid (N + 1) * WEATHER_WALL_STEP_TILES tiles from the middle of its 15 tile icon
+#define WEATHER_WALL_STEPS 14
+#define WEATHER_WALL_STEP_TILES 0.5
+/// Share of the weather's screen opacity laid evenly over everything, close by too. The wall does the hiding further out, so this is only a light tint
+#define WEATHER_NEAR_HAZE 0.35
+/// How much of the obscuring colour is left in full dark. Dust or fog lit by nothing should not glow over a black night
+#define WEATHER_NIGHT_HAZE_BRIGHTNESS 0.2
 /// Opacity of the weather overlay at the very fringe of a patch, so the edge never reads as a hard line
 #define WEATHER_SCREEN_MIN_ALPHA 30
 /// People out in the open see a patch coming from this many tiles beyond its edge, as a haze that thickens as they close in
