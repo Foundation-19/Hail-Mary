@@ -11,6 +11,7 @@
 #define GEO_TURF_SOIL 2 // dirt, savannah and grass: grows plants, turns to mud
 #define GEO_TURF_SAND 3 // desert: grows plants badly, drains too fast to turn to mud
 #define GEO_TURF_ROCK 4 // bare natural ground
+#define GEO_TURF_NONE 5 // open air, space, chasms and lava: no ground at all, so nothing grows there
 
 /// How often parcels are brought up to date
 #define GEO_TICK_INTERVAL 20 SECONDS

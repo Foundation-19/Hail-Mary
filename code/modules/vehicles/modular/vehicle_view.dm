@@ -33,7 +33,7 @@
 		return
 	var/client/viewer = driver.client
 	if(viewer)
-		// Whatever has changed the view since, such as dust in the air or a zoom, is in charge of it now
+		// Whatever has changed the view since, such as a zoom, is in charge of it now
 		if(look_view && viewer.view != look_view)
 			release_look_view(driver)
 		if(!look_view && !zoomed && viewer.has_default_view())
