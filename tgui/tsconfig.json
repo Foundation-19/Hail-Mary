@@ -24,5 +24,8 @@
   "include": [
     "./global.d.ts",
     "./packages"
+  ],
+  "exclude": [
+    "./packages/tgui-dev-server"
   ]
 }
