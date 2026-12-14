@@ -32,6 +32,10 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 	var/cost_presence = 0
 	var/cost_shelter = 0
 	var/cost_clouds = 0
+	/// Player ref to where their eye was at the last fire, as list(x, y, z, world.time)
+	var/list/viewer_tracks = list()
+	/// Player ref to how far ahead of them, as list(x, y) in tiles, they will have moved by the time the weather next looks, for players on the move. See get_active_chunks()
+	var/list/viewer_leads = list()
 /// A cloud that has been forecast and is yet to form
 /datum/weather_forecast
 	var/datum/weather/weather_type
@@ -51,7 +55,10 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 /proc/get_weather_family(datum/weather/weather_type)
 	return initial(weather_type.weather_family) || "[weather_type]"
 
-/datum/controller/subsystem/processing/weather/fire()
+/datum/controller/subsystem/processing/weather/fire(resumed = FALSE)
+	// Only once a fire, or a resumed one would see everyone stood still since a moment ago
+	if(!resumed && length(processing))
+		track_viewers()
 	. = ..() //Active weather is handled by . = ..() processing subsystem base fire().
 	if(COOLDOWN_FINISHED(src, cloud_cooldown))
 		update_cloud_cover()
@@ -69,6 +76,33 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 	if(length(forecast) || !LAZYLEN(weather_rolls))
 		return FALSE
 	roll_forecast()
+
+/// Keeps track of how fast every player's eye is moving, so the weather can paint the ground ahead of anyone driving or running into it before they get there
+/datum/controller/subsystem/processing/weather/proc/track_viewers()
+	var/list/tracks = list()
+	var/list/leads = list()
+	for(var/mob/M as anything in GLOB.player_list)
+		var/turf/T = get_turf(M.client?.eye || M)
+		if(!T)
+			continue
+		var/ref = REF(M)
+		tracks[ref] = list(T.x, T.y, T.z, world.time)
+		var/list/last = viewer_tracks[ref]
+		if(!last || last[3] != T.z)
+			continue
+		var/seconds = (world.time - last[4]) / 10
+		if(seconds <= 0 || seconds > WEATHER_LOOKAHEAD_TIME * 2)
+			continue
+		var/dx = T.x - last[1]
+		var/dy = T.y - last[2]
+		if(!dx && !dy)
+			continue
+		if(max(abs(dx), abs(dy)) / seconds > WEATHER_LOOKAHEAD_JUMP_SPEED)
+			continue
+		var/scale = WEATHER_LOOKAHEAD_TIME / seconds
+		leads[ref] = list(clamp(dx * scale, -WEATHER_LOOKAHEAD_MAX_TILES, WEATHER_LOOKAHEAD_MAX_TILES), clamp(dy * scale, -WEATHER_LOOKAHEAD_MAX_TILES, WEATHER_LOOKAHEAD_MAX_TILES))
+	viewer_tracks = tracks
+	viewer_leads = leads
 
 /// Forecasts the next system: one cloud or several, arriving around the same time
 /datum/controller/subsystem/processing/weather/proc/roll_forecast()

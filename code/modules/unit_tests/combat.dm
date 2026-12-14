@@ -915,31 +915,54 @@
 	GLOB.player_list = old_players
 	TEST_ASSERT(length(seen["[base.z]"]), "The ground around a ghost was not painted, so it saw the weather stop dead in a straight line")
 	TEST_ASSERT(!length(acted), "Weather acted on the ground around a ghost")
-/datum/unit_test/weather_player_signature/Run()
-	var/turf/base = run_loc_bottom_left
-	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)
-	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human)
-	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
-	var/datum/weather/storm = allocate(/datum/weather, list(base.z))
+/datum/unit_test/weather_chunks_load_ahead/Run()
+	var/turf/here = run_loc_bottom_left
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human)
+	var/datum/weather/storm = allocate(/datum/weather, list(here.z))
+	storm.set_impacted_areas(list(here.loc))
+	storm.stage = MAIN_STAGE
+	storm.weather_overlay = "thunderstorm"
+	var/datum/weather_cell/cell = new(list(here.z), here.x, here.y, 10, 10, 0, 0)
+	cell.scale = 1
+	storm.cells = list("[here.z]" = cell)
+	storm.unique_cells = list(cell)
 	var/old_players = GLOB.player_list.Copy()
-	GLOB.player_list = list(first, second)
-	var/y = base.y
-	first.forceMove(locate(1, y, base.z))
-	second.forceMove(locate(1 + 2 * WEATHER_CHUNK_SIZE, y, base.z))
-	var/spread = storm.get_player_signature()
-	first.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	second.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	TEST_ASSERT(spread != storm.get_player_signature(), "Two players in different chunks looked the same as two in one chunk, so the ground would not be repainted")
-	first.forceMove(locate(1, y, base.z))
-	second.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	var/pair = storm.get_player_signature()
-	first.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	second.forceMove(locate(1, y, base.z))
-	TEST_ASSERT_EQUAL(storm.get_player_signature(), pair, "Players trading chunks counted as a change")
-	GLOB.player_list |= ghost
-	ghost.forceMove(locate(1 + 3 * WEATHER_CHUNK_SIZE, y, base.z))
-	TEST_ASSERT_EQUAL(storm.get_player_signature(), pair, "A ghost drifting about counted as a change")
+	var/old_tracks = SSweather.viewer_tracks
+	var/old_leads = SSweather.viewer_leads
+	SSweather.viewer_tracks = list()
+	SSweather.viewer_leads = list()
+	GLOB.player_list = list(walker)
+	var/towards = here.x > 4 * WEATHER_CHUNK_SIZE ? 1 : -1
+	var/turf/far = locate(here.x - towards * 3 * WEATHER_CHUNK_SIZE, here.y, here.z)
+	walker.forceMove(far)
+	storm.update_turf_visuals()
+	TEST_ASSERT(!(here in storm.turf_overlays), "Ground three chunks from anyone was painted")
+
+	// Walking up to the storm, its ground is painted the next time the weather looks, without waiting for a whole repaint
+	walker.forceMove(locate(here.x - towards * WEATHER_CHUNK_SIZE, here.y, here.z))
+	storm.paint_new_chunks()
+	TEST_ASSERT(here in storm.turf_overlays, "Ground someone had just come near was left bare until the next whole repaint")
+	walker.forceMove(far)
+	storm.update_turf_visuals()
+	TEST_ASSERT(!(here in storm.turf_overlays), "Ground nobody was near any more kept its overlay through a whole repaint")
+
+	// Driving at the storm at 200 mph, the ground ahead is painted before they are near it
+	SSweather.viewer_tracks[REF(walker)] = list(far.x - towards * 10, far.y, far.z, world.time - 5)
+	SSweather.track_viewers()
+	TEST_ASSERT(SSweather.viewer_leads[REF(walker)], "Someone driving fast was not looked ahead of")
+	storm.paint_new_chunks()
+	TEST_ASSERT(here in storm.turf_overlays, "The ground ahead of someone driving into a storm was not painted before they got there")
+
+	// A ghost jumping across the map has not travelled, so nothing ahead of it is made ready
+	SSweather.viewer_tracks[REF(walker)] = list(far.x - towards * 40, far.y, far.z, world.time - 5)
+	SSweather.track_viewers()
+	TEST_ASSERT(!SSweather.viewer_leads[REF(walker)], "A jump across the map was taken for someone on the move")
+
 	GLOB.player_list = old_players
+	SSweather.viewer_tracks = old_tracks
+	SSweather.viewer_leads = old_leads
+	storm.stage = END_STAGE
+	storm.update_turf_visuals()
 
 /datum/unit_test/weather_cloud_follows_viewer/Run()
 	var/turf/base = run_loc_bottom_left

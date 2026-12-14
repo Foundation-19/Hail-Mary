@@ -87,6 +87,12 @@
 #define WEATHER_ACTIVE_CHUNKS 1
 /// However far someone can see, no more chunks than this out from theirs count as near them
 #define WEATHER_ACTIVE_CHUNKS_MAX 4
+/// Seconds ahead of someone on the move that the ground is made ready, enough to cover the wait until the weather next looks at where everyone is
+#define WEATHER_LOOKAHEAD_TIME 2
+/// Furthest ahead of someone on the move, in tiles, that the ground is made ready
+#define WEATHER_LOOKAHEAD_MAX_TILES 48
+/// Tiles a second past which someone's eye is taken to have jumped rather than travelled, like a ghost teleporting, so nothing ahead of it is made ready
+#define WEATHER_LOOKAHEAD_JUMP_SPEED 30
 /// The ground overlay's opacity is rounded up to one of this many steps, so the whole patch shares a handful of looks instead of each tile having its own. Fine enough that a feathered rim fades out smoothly
 #define WEATHER_ALPHA_BUCKETS 12
 /// Opacity of the weather overlay at the heart of a patch, kept well under solid so the middle of a storm is still readable

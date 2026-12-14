@@ -148,9 +148,8 @@
 	var/last_cell_update = 0
 	var/next_turf_sweep = 0
 	var/next_turf_visual_update = 0
-	/// When the ground was last repainted, and where the players were then, so a repaint is not left waiting for the timer when someone walks somewhere the ground has not been painted
-	var/last_turf_visual = 0
-	var/visual_signature = ""
+	/// The chunks the ground has been painted in since the last whole repaint, in the same form as get_active_chunks(), so ground someone has just come near is painted straight away rather than at the next repaint
+	var/list/painted_chunks = list()
 	/// Turfs a drifting patch has already acted on, so nothing is done twice
 	var/list/turfs_done = list()
 	/// Turf to the /obj/effect/particle_effect/weather_overlay shown on it right now, so the weather itself can be seen on the ground by anyone with line of sight, not only felt by people standing in or near it
@@ -497,12 +496,13 @@
 	var/started
 	if(localized)
 		update_cells()
-		var/signature = get_player_signature()
-		if(world.time >= next_turf_visual_update || (signature != visual_signature && world.time >= last_turf_visual + WEATHER_TURF_VISUAL_INTERVAL))
+		started = TICK_USAGE
+		if(world.time >= next_turf_visual_update)
 			next_turf_visual_update = world.time + get_turf_visual_interval()
-			started = TICK_USAGE
 			update_turf_visuals()
-			SSweather.cost_visuals = MC_AVERAGE(SSweather.cost_visuals, TICK_DELTA_TO_MS(TICK_USAGE - started))
+		else
+			paint_new_chunks()
+		SSweather.cost_visuals = MC_AVERAGE(SSweather.cost_visuals, TICK_DELTA_TO_MS(TICK_USAGE - started))
 	started = TICK_USAGE
 	update_presence()
 	SSweather.cost_presence = MC_AVERAGE(SSweather.cost_presence, TICK_DELTA_TO_MS(TICK_USAGE - started))
@@ -523,26 +523,13 @@
 		if(can_weather_act(L))
 			weather_act(L)
 
-/// The turfs of living players on the weather's z levels. Ghosts are left out so one flying across the map does not keep forcing repaints
-/datum/weather/proc/get_viewer_turfs()
-	. = list()
-	for(var/mob/M as anything in GLOB.player_list)
-		if(!isliving(M))
-			continue
-		var/turf/T = get_turf(M)
-		if(T && (T.z in impacted_z_levels))
-			. += T
-
-/// Text that changes whenever the set of chunks holding a player changes, so the ground is repainted when someone heads somewhere it has not been
-/datum/weather/proc/get_player_signature()
-	var/list/keys = list()
-	for(var/turf/T as anything in get_viewer_turfs())
-		keys |= "[T.z]:[CEILING(T.x / WEATHER_CHUNK_SIZE, 1)]:[CEILING(T.y / WEATHER_CHUNK_SIZE, 1)]"
-	sortTim(keys, GLOBAL_PROC_REF(cmp_text_asc))
-	return keys.Join("|")
+/// The key a chunk is stored under in get_active_chunks() for the tile at x, y. Text, since a number would index the list instead of keying it
+/proc/get_weather_chunk_key(x, y)
+	return "[CEILING(x / WEATHER_CHUNK_SIZE, 1) + CEILING(y / WEATHER_CHUNK_SIZE, 1) * 256]"
 
 /// The parts of the map near a player, by z level: "z" to an assoc of chunk number to TRUE. Weather far from everyone is not painted or swept.
 /// Enough chunks are taken around each player that the edge of what is done can never come into their view, wherever they stand in their chunk.
+/// Someone on the move also has the chunks taken around where they will be by the time the weather next looks, so even a car at speed never outruns it.
 /// Observers only count for what is seen, so a ghost looking on sees the weather on the ground but does not have it act on anything
 /datum/weather/proc/get_active_chunks(include_observers = FALSE)
 	. = list()
@@ -563,11 +550,15 @@
 			.["[T.z]"] = level_chunks
 		var/chunk_x = CEILING(T.x / WEATHER_CHUNK_SIZE, 1)
 		var/chunk_y = CEILING(T.y / WEATHER_CHUNK_SIZE, 1)
-		for(var/dx in -reach to reach)
-			for(var/dy in -reach to reach)
-				if(chunk_x + dx < 1 || chunk_y + dy < 1)
-					continue
-				level_chunks["[(chunk_x + dx) + (chunk_y + dy) * 256]"] = TRUE // text, a number would index the list instead of keying it
+		var/ahead_x = chunk_x
+		var/ahead_y = chunk_y
+		var/list/lead = SSweather.viewer_leads[REF(M)]
+		if(lead)
+			ahead_x = CEILING(clamp(T.x + lead[1], 1, world.maxx) / WEATHER_CHUNK_SIZE, 1)
+			ahead_y = CEILING(clamp(T.y + lead[2], 1, world.maxy) / WEATHER_CHUNK_SIZE, 1)
+		for(var/x in max(min(chunk_x, ahead_x) - reach, 1) to max(chunk_x, ahead_x) + reach)
+			for(var/y in max(min(chunk_y, ahead_y) - reach, 1) to max(chunk_y, ahead_y) + reach)
+				level_chunks["[x + y * 256]"] = TRUE // text, a number would index the list instead of keying it
 
 /// The turfs of this patch's bounding box on a z level that are in the active chunks
 /datum/weather/proc/get_active_turfs(datum/weather_cell/C, z, list/active_chunks)
@@ -656,6 +647,54 @@
 	/// The quarter turns this is rotated by right now, so a repaint can tell when it has not changed
 	var/applied_turn = 0
 
+/// The look the ground takes for the stage the weather is at, or null once there is nothing to paint
+/datum/weather/proc/get_ground_state()
+	switch(stage)
+		if(STARTUP_STAGE)
+			return telegraph_overlay
+		if(MAIN_STAGE)
+			return weather_overlay
+		if(WIND_DOWN_STAGE)
+			return end_overlay
+
+/// The overlay streaks fall straight down the screen, so for weather that is blown sideways they are turned to run with the wind, in quarter turns so the tiles still line up
+/datum/weather/proc/get_overlay_turn()
+	return rotate_with_wind ? round(SIMPLIFY_DEGREES(SSweather.wind_angle - 180), 90) : 0
+
+/// How thick the weather lies on the ground in these chunks, as turf to the opacity of its overlay. Null if a newer repaint started while this one was waiting its turn
+/datum/weather/proc/get_ground_cover(list/chunks, epoch)
+	. = list()
+	var/density_mult = get_density_mult()
+	for(var/datum/weather_cell/C as anything in unique_cells)
+		for(var/z in C.z_levels)
+			for(var/turf/T as anything in get_active_turfs(C, z, chunks))
+				if(!impacted_areas[T.loc])
+					continue
+				// As thick as it would look on the screen of someone stood right there, feathered off at the rim so from outside it has no hard edge
+				var/alpha = C.ground_alpha(T) * density_mult
+				if(alpha > 0)
+					.[T] = get_weather_alpha_bucket(alpha)
+				CHECK_TICK
+				if(epoch != turf_visual_epoch)
+					return null
+
+/// Puts the weather's overlay on a turf, or brings the one already there up to date
+/datum/weather/proc/paint_turf(turf/T, state, alpha, overlay_turn)
+	var/obj/effect/particle_effect/weather_overlay/W = turf_overlays[T]
+	if(!W)
+		W = new(T)
+		turf_overlays[T] = W
+	// Most turfs are the same as last time, and touching a visible atom's looks costs every client that sees it
+	if(W.icon_state != state)
+		W.icon_state = state
+	if(W.color != weather_color)
+		W.color = weather_color
+	if(W.alpha != alpha)
+		W.alpha = alpha
+	if(W.applied_turn != overlay_turn)
+		W.applied_turn = overlay_turn
+		W.transform = overlay_turn ? turn(matrix(), overlay_turn) : matrix()
+
 /// Paints the weather's overlay directly onto every turf the patch currently covers, the same way update_areas() does for weather that blankets a whole area, so the storm itself is visible to anyone looking at those tiles, not only to people standing in or watching near it
 /datum/weather/proc/update_turf_visuals()
 	if(!localized)
@@ -663,54 +702,25 @@
 	// process() and end()/wind_down() can both reach this proc for the same weather on separate call stacks (a per-tick call versus a timer firing),
 	// and CHECK_TICK below can let either one sleep mid-repaint. Claim this epoch so a stale call that resumes after a newer one already finished knows to stand down
 	var/my_epoch = ++turf_visual_epoch
-	var/new_state
-	if(stage != END_STAGE)
-		switch(stage)
-			if(STARTUP_STAGE)
-				new_state = telegraph_overlay
-			if(MAIN_STAGE)
-				new_state = weather_overlay
-			if(WIND_DOWN_STAGE)
-				new_state = end_overlay
+	var/new_state = get_ground_state()
+	var/list/active_chunks = new_state ? get_active_chunks(TRUE) : list()
+	// Kept apart from active_chunks, since paint_new_chunks() adds to it while this repaint may be waiting its turn
+	painted_chunks = list()
+	for(var/z in active_chunks)
+		var/list/level_chunks = active_chunks[z]
+		painted_chunks[z] = level_chunks.Copy()
 	var/list/turf/covered = list()
 	if(new_state)
-		var/list/active_chunks = get_active_chunks(TRUE)
-		var/density_mult = get_density_mult()
-		for(var/datum/weather_cell/C as anything in unique_cells)
-			for(var/z in C.z_levels)
-				for(var/turf/T as anything in get_active_turfs(C, z, active_chunks))
-					if(!impacted_areas[T.loc])
-						continue
-					// As thick as it would look on the screen of someone stood right there, feathered off at the rim so from outside it has no hard edge
-					var/alpha = C.ground_alpha(T) * density_mult
-					if(alpha > 0)
-						covered[T] = get_weather_alpha_bucket(alpha)
-					CHECK_TICK
-					if(my_epoch != turf_visual_epoch)
-						return
-	last_turf_visual = world.time
-	visual_signature = get_player_signature()
+		covered = get_ground_cover(active_chunks, my_epoch)
+		if(!covered)
+			return
 	// Published straight into turf_overlays turf-by-turf as each one is actually touched, instead of being batched into a
 	// throwaway local and swapped in only once every turf is done. A call that gets superseded mid-loop (CHECK_TICK below
 	// can let that happen) still leaves every turf it already repainted correctly tracked, so nothing it already applied
 	// is ever orphaned - stuck on the ground with no record of it left for a later cleanup pass to find and remove
-	// The overlay streaks fall straight down the screen, so for weather that is blown sideways they are turned to run with the wind, in quarter turns so the tiles still line up
-	var/overlay_turn = rotate_with_wind ? round(SIMPLIFY_DEGREES(SSweather.wind_angle - 180), 90) : 0
+	var/overlay_turn = get_overlay_turn()
 	for(var/turf/T as anything in covered)
-		var/obj/effect/particle_effect/weather_overlay/W = turf_overlays[T]
-		if(!W)
-			W = new(T)
-			turf_overlays[T] = W
-		// Most turfs are the same as last time, and touching a visible atom's looks costs every client that sees it
-		if(W.icon_state != new_state)
-			W.icon_state = new_state
-		if(W.color != weather_color)
-			W.color = weather_color
-		if(W.alpha != covered[T])
-			W.alpha = covered[T]
-		if(W.applied_turn != overlay_turn)
-			W.applied_turn = overlay_turn
-			W.transform = overlay_turn ? turn(matrix(), overlay_turn) : matrix()
+		paint_turf(T, new_state, covered[T], overlay_turn)
 		// A big patch (a heat wave's huge dome, say) can cover thousands of turfs - spread this across ticks instead of doing it all in one go, or the whole server hitches every repaint no matter how rarely it happens
 		CHECK_TICK
 		if(my_epoch != turf_visual_epoch)
@@ -721,10 +731,55 @@
 	for(var/turf/T in covered)
 		stale -= T
 	for(var/turf/T as anything in stale)
+		// Ground painted for someone who came near it after this repaint began is not this repaint's to clear
+		var/key = get_weather_chunk_key(T.x, T.y)
+		var/list/painted_level = painted_chunks["[T.z]"]
+		var/list/own_level = active_chunks["[T.z]"]
+		if(painted_level && painted_level[key] && !(own_level && own_level[key]))
+			continue
 		qdel(turf_overlays[T])
 		turf_overlays -= T
 		CHECK_TICK
 		if(my_epoch != turf_visual_epoch)
+			return
+
+/// Paints the ground in chunks that have only just come near someone, without waiting for the next repaint of the whole patch, so walking or driving into a storm never shows ground it has not been painted on.
+/// Ground nobody is near any more keeps its overlay until the next whole repaint clears it, out of anyone's sight
+/datum/weather/proc/paint_new_chunks()
+	if(!localized)
+		return
+	var/new_state = get_ground_state()
+	if(!new_state)
+		return
+	var/list/fresh = list()
+	var/list/active_chunks = get_active_chunks(TRUE)
+	for(var/z in active_chunks)
+		var/list/level_chunks = active_chunks[z]
+		var/list/painted_level = painted_chunks[z]
+		if(!painted_level)
+			painted_level = list()
+			painted_chunks[z] = painted_level
+		for(var/key in level_chunks)
+			if(painted_level[key])
+				continue
+			painted_level[key] = TRUE
+			var/list/fresh_level = fresh[z]
+			if(!fresh_level)
+				fresh_level = list()
+				fresh[z] = fresh_level
+			fresh_level[key] = TRUE
+	if(!length(fresh))
+		return
+	// A whole repaint starting while this waits its turn takes these chunks in with the rest, so this stands down
+	var/epoch = turf_visual_epoch
+	var/list/turf/covered = get_ground_cover(fresh, epoch)
+	if(!covered)
+		return
+	var/overlay_turn = get_overlay_turn()
+	for(var/turf/T as anything in covered)
+		paint_turf(T, new_state, covered[T], overlay_turn)
+		CHECK_TICK
+		if(epoch != turf_visual_epoch)
 			return
 
 /**
