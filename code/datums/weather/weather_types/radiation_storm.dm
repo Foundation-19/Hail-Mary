@@ -45,6 +45,8 @@
 	cell_radius_lower = 0.12
 	cell_radius_upper = 0.2
 	drift_speed = 0.1
+	// The clouds glow, so the gloom under them is a sickly green
+	shade_color = "#0f2a08"
 
 /datum/weather/rad_storm/telegraph()
 	..()

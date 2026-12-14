@@ -137,7 +137,7 @@ GLOBAL_LIST_EMPTY(vehicle_icon_states)
 			if(tile_depths[2] > VEHICLE_HITBOX_GRAZE + VEHICLE_HITBOX_SLOP)
 				depths[tile] = tile_depths + list(TRUE)
 		for(var/atom/movable/thing as anything in tile)
-			if(!thing.density || seen[thing] || thing == src || thing == towing || thing == towed_by)
+			if(!thing.density || seen[thing] || thing == src || thing == towing || thing == towed_by || (thing in push_walkers))
 				continue
 			// Another vehicle's body is measured from the vehicle itself, and this one's own is no obstacle to it
 			if(istype(thing, /obj/effect/vehicle_body))

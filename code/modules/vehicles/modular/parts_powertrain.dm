@@ -172,7 +172,7 @@ GLOBAL_LIST_INIT(vehicle_fuels, init_vehicle_fuels())
 	if(overheated)
 		return "is too hot to start, and needs to cool off"
 	if(needs_ignition && get_usable_fuel() && !vehicle?.has_ignition_power())
-		return "clicks, but the battery is too flat to turn it over"
+		return "clicks, but the battery is too flat to turn it over. [vehicle.get_flat_battery_advice()]"
 	return "is out of fuel"
 
 /// What the vehicle says when this engine gives out

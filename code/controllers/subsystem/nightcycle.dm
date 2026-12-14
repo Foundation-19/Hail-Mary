@@ -79,6 +79,8 @@ SUBSYSTEM_DEF(nightcycle)
 	update_effective_sun_power()
 	sunlight_source_object.alpha = effective_sun_power
 	sunlight_source_object.color = current_sun_color
+	// Every outdoor turf carries the sunlight, so it also marks the open ground cloud shadows can fall on
+	sunlight_source_object.overlays += mutable_appearance('icons/mob/screen_gen.dmi', "flash", plane = SKY_MASK_PLANE, appearance_flags = RESET_COLOR | RESET_ALPHA)
 
 
 /datum/controller/subsystem/nightcycle/fire(resumed = FALSE)

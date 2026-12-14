@@ -32,6 +32,10 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 	var/cost_presence = 0
 	var/cost_shelter = 0
 	var/cost_clouds = 0
+	/// Player ref to where their eye was at the last fire, as list(x, y, z, world.time)
+	var/list/viewer_tracks = list()
+	/// Player ref to how far ahead of them, as list(x, y) in tiles, they will have moved by the time the weather next looks, for players on the move. See get_active_chunks()
+	var/list/viewer_leads = list()
 /// A cloud that has been forecast and is yet to form
 /datum/weather_forecast
 	var/datum/weather/weather_type
@@ -51,7 +55,10 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 /proc/get_weather_family(datum/weather/weather_type)
 	return initial(weather_type.weather_family) || "[weather_type]"
 
-/datum/controller/subsystem/processing/weather/fire()
+/datum/controller/subsystem/processing/weather/fire(resumed = FALSE)
+	// Only once a fire, or a resumed one would see everyone stood still since a moment ago
+	if(!resumed && length(processing))
+		track_viewers()
 	. = ..() //Active weather is handled by . = ..() processing subsystem base fire().
 	if(COOLDOWN_FINISHED(src, cloud_cooldown))
 		update_cloud_cover()
@@ -69,6 +76,33 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 	if(length(forecast) || !LAZYLEN(weather_rolls))
 		return FALSE
 	roll_forecast()
+
+/// Keeps track of how fast every player's eye is moving, so the weather can paint the ground ahead of anyone driving or running into it before they get there
+/datum/controller/subsystem/processing/weather/proc/track_viewers()
+	var/list/tracks = list()
+	var/list/leads = list()
+	for(var/mob/M as anything in GLOB.player_list)
+		var/turf/T = get_turf(M.client?.eye || M)
+		if(!T)
+			continue
+		var/ref = REF(M)
+		tracks[ref] = list(T.x, T.y, T.z, world.time)
+		var/list/last = viewer_tracks[ref]
+		if(!last || last[3] != T.z)
+			continue
+		var/seconds = (world.time - last[4]) / 10
+		if(seconds <= 0 || seconds > WEATHER_LOOKAHEAD_TIME * 2)
+			continue
+		var/dx = T.x - last[1]
+		var/dy = T.y - last[2]
+		if(!dx && !dy)
+			continue
+		if(max(abs(dx), abs(dy)) / seconds > WEATHER_LOOKAHEAD_JUMP_SPEED)
+			continue
+		var/scale = WEATHER_LOOKAHEAD_TIME / seconds
+		leads[ref] = list(clamp(dx * scale, -WEATHER_LOOKAHEAD_MAX_TILES, WEATHER_LOOKAHEAD_MAX_TILES), clamp(dy * scale, -WEATHER_LOOKAHEAD_MAX_TILES, WEATHER_LOOKAHEAD_MAX_TILES))
+	viewer_tracks = tracks
+	viewer_leads = leads
 
 /// Forecasts the next system: one cloud or several, arriving around the same time
 /datum/controller/subsystem/processing/weather/proc/roll_forecast()
@@ -232,13 +266,10 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 	var/north = cos(wind_angle)
 	return list(abs(east) >= 0.38 ? (east > 0 ? 1 : -1) : 0, abs(north) >= 0.38 ? (north > 0 ? 1 : -1) : 0)
 
-/// How much of the sky someone can see to cast cloud shadows on the ground they stand on, 0 indoors, under a storm or in a bank of fog
+/// How much of the sky over someone's view is open to cast cloud shadows on the ground they can see, 0 off the surface, under a storm or in a bank of fog. Being indoors doesn't close it: the shadows only fall on open ground, and stay there to be seen through a window
 /datum/controller/subsystem/processing/weather/proc/get_sky_openness(mob/M)
 	var/turf/T = get_turf(M)
 	if(!T || !(T.z in eligible_zlevels))
-		return 0
-	var/area/A = T.loc
-	if(!A.outdoors)
 		return 0
 	. = 1
 	for(var/datum/weather/W as anything in processing)
@@ -247,35 +278,26 @@ PROCESSING_SUBSYSTEM_DEF(weather)
 		// Weather's own shadow and its murk replace the ambient clouds' as it closes in
 		. *= 1 - clamp(W.get_screen_alpha(T) * W.get_density_mult() / WEATHER_SCREEN_MAX_ALPHA, 0, 1)
 
-/// Keeps every player's drifting cloud shadow layer in step with the cloud cover, the wind and the time of day
+/// Keeps every player's drifting cloud shadows in step with the cloud cover, the wind and the time of day
 /datum/controller/subsystem/processing/weather/proc/update_cloud_layers()
 	var/max_alpha = cloud_cover * get_daylight() * WEATHER_CLOUD_LAYER_MAX_ALPHA
 	var/list/drift = get_cloud_drift()
-	var/drift_key = "[drift[1]],[drift[2]]"
 	for(var/mob/M as anything in GLOB.player_list)
 		var/client/C = M.client
-		if(!C)
+		var/obj/screen/plane_master/ambient_clouds/layer = M.hud_used?.plane_masters["[AMBIENT_CLOUD_PLANE]"]
+		if(!C || !layer)
 			continue
 		var/target = 0
 		if(max_alpha >= WEATHER_CLOUD_LAYER_MIN_ALPHA && !(C.prefs?.toggles & DISABLE_CLOUD_SHADOWS))
 			target = round(max_alpha * get_sky_openness(M))
 		if(target < WEATHER_CLOUD_LAYER_MIN_ALPHA)
-			if(M.screens["ambient_clouds"])
-				M.clear_fullscreen("ambient_clouds", 2 SECONDS)
+			layer.hide_clouds()
 			continue
-		var/obj/screen/fullscreen/ambient_clouds/layer = M.overlay_fullscreen("ambient_clouds", /obj/screen/fullscreen/ambient_clouds)
-		if(!layer)
-			continue
-		if(layer.drift_key != drift_key)
-			layer.drift_key = drift_key
-			layer.pixel_x = 0
-			layer.pixel_y = 0
-			layer.alpha = target
-			// Moving a whole tile of the texture looks the same as not having moved, so the loop can jump back with no one the wiser
-			animate(layer, pixel_x = drift[1] * WEATHER_CLOUD_TILE_SIZE, pixel_y = drift[2] * WEATHER_CLOUD_TILE_SIZE, time = WEATHER_CLOUD_DRIFT_SECONDS * 10 * sqrt(drift[1] ** 2 + drift[2] ** 2), loop = -1)
-		else if(abs(layer.alpha - target) >= 2)
-			animate(layer, alpha = target, time = 2 SECONDS, flags = ANIMATION_PARALLEL)
+		layer.set_drift(drift)
+		layer.fit_view(C)
 		layer.follow(M)
+		if(abs(layer.alpha - target) >= 2)
+			animate(layer, alpha = target, time = WEATHER_CLOUD_FADE_TIME)
 
 /datum/controller/subsystem/processing/weather/stat_entry(msg)
 	. = ..()

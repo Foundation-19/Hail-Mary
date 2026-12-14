@@ -109,8 +109,7 @@
 /// How thick the patch looks to someone at this turf, as an alpha. Outside it fades in from nothing WEATHER_CELL_HALO tiles from the edge so a
 /// storm is seen coming, inside it is eased up to the heart of the patch rather than ramping straight to a wall. Clumps thin it and thicken it
 /// deep inside but never at the edge, so the edge stays smooth
-/datum/weather_cell/proc/screen_alpha(turf/T)
-	var/ratio = distance_ratio(T)
+/datum/weather_cell/proc/screen_alpha(turf/T, ratio = distance_ratio(T))
 	if(ratio > 1)
 		return round(WEATHER_SCREEN_MIN_ALPHA * clamp(1 - tiles_beyond(ratio) / WEATHER_CELL_HALO, 0, 1))
 	var/depth = intensity(T)
@@ -118,6 +117,27 @@
 	var/body = (peak - WEATHER_SCREEN_MIN_ALPHA) * depth * depth * (3 - 2 * depth)
 	body *= 1 + (patchiness(T) - 1) * depth
 	return round(clamp(WEATHER_SCREEN_MIN_ALPHA + body, WEATHER_SCREEN_MIN_ALPHA, WEATHER_SCREEN_MAX_ALPHA))
+
+/// How thick the patch looks painted on the ground at this turf, as an alpha. The same as on the screen, but thinned to nothing over the last
+/// few tiles in to the edge, and more gently behind a moving patch than ahead of it, so from outside a storm has a ragged soft rim and not a wall
+/datum/weather_cell/proc/ground_alpha(turf/T)
+	var/ratio = distance_ratio(T)
+	if(ratio > 1)
+		return 0
+	var/feather = WEATHER_CELL_FEATHER * (1 + WEATHER_CELL_TRAIL * trail(T))
+	var/edge = clamp((1 - ratio) * (radius_x + radius_y) * 0.5 * scale / feather, 0, 1)
+	return screen_alpha(T, ratio) * edge * edge * (3 - 2 * edge)
+
+/// How many tiles across and up from its centre the patch can reach, lumps and all. It is stretched along the way it travels, so that is turned to the map's axes
+/datum/weather_cell/proc/get_reach_x()
+	var/rx = radius_x * scale * (1 + WEATHER_CELL_LUMP)
+	var/ry = radius_y * scale * (1 + WEATHER_CELL_LUMP)
+	return round(sqrt((rx * dir_x) ** 2 + (ry * dir_y) ** 2)) + 1
+
+/datum/weather_cell/proc/get_reach_y()
+	var/rx = radius_x * scale * (1 + WEATHER_CELL_LUMP)
+	var/ry = radius_y * scale * (1 + WEATHER_CELL_LUMP)
+	return round(sqrt((rx * dir_y) ** 2 + (ry * dir_x) ** 2)) + 1
 
 /// 0 to 1, how hard the gust ahead of the patch is blowing at this turf. Only the ground in front of a moving patch gets one, strongest at its edge
 /datum/weather_cell/proc/gust(turf/T)

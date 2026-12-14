@@ -198,7 +198,12 @@
 	hooked_by?.release_harpoon()
 	stop_towing(TRUE)
 	towed_by?.stop_towing(TRUE)
+	for(var/mob/living/pusher as anything in pushers?.Copy())
+		drop_pusher(pusher)
 	pushers = null
+	push_signs = null
+	push_walkers = null
+	jump_lead_ref = null
 	clear_body_blockers()
 	for(var/datum/vehicle_part/part in parts)
 		part.on_vehicle_destroy(src)
@@ -285,6 +290,8 @@
 	if(uses_electrics)
 		if(get_battery_capacity())
 			. += span_notice("The battery is [round(get_battery_charge() / get_battery_capacity() * 100)]% charged.")
+			if(!has_ignition_power() && !engine_on)
+				. += span_warning("The battery is flat. [get_flat_battery_advice()].")
 		else
 			. += span_warning("It has no working battery.")
 	var/list/weather = get_weather_effects()
@@ -594,6 +601,9 @@
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/stock_parts/cell) && user.a_intent != INTENT_GRAB)
 		charge_from_cell(I, user)
+		return STOP_ATTACK_PROC_CHAIN
+	if(istype(I, /obj/item/stack/cable_coil) && (bonnet_open || !has_bonnet()))
+		use_jump_leads(I, user)
 		return STOP_ATTACK_PROC_CHAIN
 	if(istype(I, /obj/item/vehicle_part))
 		bolt_on(I, user)
@@ -990,14 +1000,18 @@
 		var/datum/vehicle_part/engine/first = engines[1]
 		to_chat(user, span_warning("[src] [first.get_no_start_text()]."))
 		return FALSE
-	engine_on = TRUE
-	update_processing()
 	var/datum/vehicle_part/engine/lead_engine = engines[1]
 	if(lead_engine.needs_ignition)
 		draw_power(VEHICLE_BATTERY_START_COST)
+	fire_up_engine(lead_engine)
+	return TRUE
+
+/// The engine catches and runs, however it was turned over
+/obj/vehicle/sealed/modular/proc/fire_up_engine(datum/vehicle_part/engine/lead_engine)
+	engine_on = TRUE
+	update_processing()
 	playsound(src, lead_engine.engine_sound, 75, TRUE)
 	SEND_SIGNAL(src, COMSIG_VEHICLE_ENGINE_STARTED)
-	return TRUE
 
 /// Whether anything on the vehicle needs it to keep ticking
 /obj/vehicle/sealed/modular/proc/needs_processing()
@@ -1088,6 +1102,16 @@
 /obj/vehicle/sealed/modular/driver_move(mob/user, direction)
 	if(gear == VGEAR_PARK)
 		engage_from_park(user, direction)
+	// Rolling or pushed in Neutral, the driver still has the wheel and the brake, just no engine
+	if(has_transmission && gear == VGEAR_NEUTRAL && !towed_by && !strafing)
+		var/steer_key = get_steer_key(direction)
+		if(steer_key)
+			hold_wheel(steer_key, !note_steer_tap(steer_key))
+		if(is_brake_key(direction))
+			brake_input(user)
+			return FALSE
+		if(steer_key && !(direction & (NORTH | SOUTH)))
+			return FALSE
 	var/blocker = get_drive_blocker()
 	if(blocker)
 		var/braking = steers_by_wheel() ? is_brake_key(direction) : (last_travel_dir && abs(get_steer_angle(direction, last_travel_dir)) > 90)
@@ -1165,9 +1189,13 @@
 	var/turf/destination = get_step(src, direction)
 	plowed = FALSE
 	collision_handled = FALSE
+	// The people pushing walk along with a shove and the roll on after it, so the body swinging past them as it turns doesn't run into them
+	var/list/walkers = (shove_speed || (inertia_step && gear == VGEAR_NEUTRAL && last_shove_time && world.time <= last_shove_time + VEHICLE_PUSH_DELAY + VEHICLE_PUSH_WINDOW)) ? get_walking_pushers(is_rolling_backwards() ? -1 : 1) : null
+	push_walkers = walkers
 	// Something the body would run into stops the step, whichever part of the body meets it
 	var/new_nose = steer ? steer[2] : ((strafing || inertia_step) ? get_nose_angle() : (dir2angle(direction) || 0))
 	var/atom/obstacle = destination && get_hitbox_blocker(destination, new_nose)
+	push_walkers = null
 	if(obstacle)
 		if(steer && swing_off_obstacle(get_nose_angle()))
 			return FALSE
@@ -1208,6 +1236,7 @@
 		setDir(facing)
 	if(scraped)
 		scrape_tail(FALSE)
+	walk_pushers(walkers, direction, glide)
 	finish_drive_step(direction, step_time, next_frac, turn_angle)
 	if(steered)
 		skid_step(turn_angle)

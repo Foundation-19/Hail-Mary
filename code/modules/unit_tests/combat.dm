@@ -878,39 +878,101 @@
 	storm.stage = END_STAGE
 	storm.update_turf_visuals()
 
-/datum/unit_test/weather_player_signature/Run()
+/datum/unit_test/weather_ground_edges/Run()
 	var/turf/base = run_loc_bottom_left
-	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human)
-	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human)
-	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	var/cx = base.x + 25
+	var/cy = base.y + 25
+	var/datum/weather_cell/cell = new(list(base.z), cx, cy, 20, 20, 0, 0)
+	cell.scale = 1
+	var/turf/heart = locate(cx, cy, base.z)
+	TEST_ASSERT_EQUAL(cell.ground_alpha(heart), cell.screen_alpha(heart), "The heart of a storm was thinned as if it were its rim")
+	var/turf/rim
+	var/turf/beyond
+	for(var/dx in 1 to 40)
+		var/turf/T = locate(cx + dx, cy, base.z)
+		if(!cell.covers(T))
+			beyond = T
+			break
+		rim = T
+	TEST_ASSERT(rim && beyond, "Could not find the edge of the patch")
+	TEST_ASSERT(cell.ground_alpha(rim) < WEATHER_SCREEN_MIN_ALPHA, "The rim of a storm on the ground was a hard edge at [cell.ground_alpha(rim)] alpha instead of feathering out")
+	TEST_ASSERT_EQUAL(cell.ground_alpha(beyond), 0, "The ground past the edge of a storm was painted")
+
+	// Stretched along the way it is heading, north here, so it reaches further up than across
+	var/datum/weather_cell/stretched = new(list(base.z), cx, cy, 20, 5, 0, 1)
+	stretched.scale = 1
+	TEST_ASSERT(stretched.get_reach_y() >= 20, "A patch heading north was cut short along its length, leaving a straight edge on the ground")
+	TEST_ASSERT(stretched.get_reach_x() < 20, "A patch heading north was given its length across the map")
+
+	// A ghost looking on sees the storm painted on the ground around it, but the weather does not act there for its sake
 	var/datum/weather/storm = allocate(/datum/weather, list(base.z))
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	ghost.forceMove(heart)
 	var/old_players = GLOB.player_list.Copy()
-	GLOB.player_list = list(first, second)
-	var/y = base.y
-	first.forceMove(locate(1, y, base.z))
-	second.forceMove(locate(1 + 2 * WEATHER_CHUNK_SIZE, y, base.z))
-	var/spread = storm.get_player_signature()
-	first.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	second.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	TEST_ASSERT(spread != storm.get_player_signature(), "Two players in different chunks looked the same as two in one chunk, so the ground would not be repainted")
-	first.forceMove(locate(1, y, base.z))
-	second.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	var/pair = storm.get_player_signature()
-	first.forceMove(locate(1 + WEATHER_CHUNK_SIZE, y, base.z))
-	second.forceMove(locate(1, y, base.z))
-	TEST_ASSERT_EQUAL(storm.get_player_signature(), pair, "Players trading chunks counted as a change")
-	GLOB.player_list |= ghost
-	ghost.forceMove(locate(1 + 3 * WEATHER_CHUNK_SIZE, y, base.z))
-	TEST_ASSERT_EQUAL(storm.get_player_signature(), pair, "A ghost drifting about counted as a change")
+	GLOB.player_list = list(ghost)
+	var/list/seen = storm.get_active_chunks(TRUE)
+	var/list/acted = storm.get_active_chunks()
 	GLOB.player_list = old_players
+	TEST_ASSERT(length(seen["[base.z]"]), "The ground around a ghost was not painted, so it saw the weather stop dead in a straight line")
+	TEST_ASSERT(!length(acted), "Weather acted on the ground around a ghost")
+/datum/unit_test/weather_chunks_load_ahead/Run()
+	var/turf/here = run_loc_bottom_left
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human)
+	var/datum/weather/storm = allocate(/datum/weather, list(here.z))
+	storm.set_impacted_areas(list(here.loc))
+	storm.stage = MAIN_STAGE
+	storm.weather_overlay = "thunderstorm"
+	var/datum/weather_cell/cell = new(list(here.z), here.x, here.y, 10, 10, 0, 0)
+	cell.scale = 1
+	storm.cells = list("[here.z]" = cell)
+	storm.unique_cells = list(cell)
+	var/old_players = GLOB.player_list.Copy()
+	var/old_tracks = SSweather.viewer_tracks
+	var/old_leads = SSweather.viewer_leads
+	SSweather.viewer_tracks = list()
+	SSweather.viewer_leads = list()
+	GLOB.player_list = list(walker)
+	var/towards = here.x > 4 * WEATHER_CHUNK_SIZE ? 1 : -1
+	var/turf/far = locate(here.x - towards * 3 * WEATHER_CHUNK_SIZE, here.y, here.z)
+	walker.forceMove(far)
+	storm.update_turf_visuals()
+	TEST_ASSERT(!(here in storm.turf_overlays), "Ground three chunks from anyone was painted")
+
+	// Walking up to the storm, its ground is painted the next time the weather looks, without waiting for a whole repaint
+	walker.forceMove(locate(here.x - towards * WEATHER_CHUNK_SIZE, here.y, here.z))
+	storm.paint_new_chunks()
+	TEST_ASSERT(here in storm.turf_overlays, "Ground someone had just come near was left bare until the next whole repaint")
+	walker.forceMove(far)
+	storm.update_turf_visuals()
+	TEST_ASSERT(!(here in storm.turf_overlays), "Ground nobody was near any more kept its overlay through a whole repaint")
+
+	// Driving at the storm at 200 mph, the ground ahead is painted before they are near it
+	SSweather.viewer_tracks[REF(walker)] = list(far.x - towards * 10, far.y, far.z, world.time - 5)
+	SSweather.track_viewers()
+	TEST_ASSERT(SSweather.viewer_leads[REF(walker)], "Someone driving fast was not looked ahead of")
+	storm.paint_new_chunks()
+	TEST_ASSERT(here in storm.turf_overlays, "The ground ahead of someone driving into a storm was not painted before they got there")
+
+	// A ghost jumping across the map has not travelled, so nothing ahead of it is made ready
+	SSweather.viewer_tracks[REF(walker)] = list(far.x - towards * 40, far.y, far.z, world.time - 5)
+	SSweather.track_viewers()
+	TEST_ASSERT(!SSweather.viewer_leads[REF(walker)], "A jump across the map was taken for someone on the move")
+
+	GLOB.player_list = old_players
+	SSweather.viewer_tracks = old_tracks
+	SSweather.viewer_leads = old_leads
+	storm.stage = END_STAGE
+	storm.update_turf_visuals()
 
 /datum/unit_test/weather_cloud_follows_viewer/Run()
 	var/turf/base = run_loc_bottom_left
 	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human)
-	var/obj/screen/fullscreen/ambient_clouds/clouds = allocate(/obj/screen/fullscreen/ambient_clouds)
+	var/obj/screen/plane_master/ambient_clouds/clouds = allocate(/obj/screen/plane_master/ambient_clouds)
+	clouds.lay_tiles(WEATHER_CLOUD_MIN_RADIUS)
 	walker.forceMove(locate(5, base.y, base.z))
 	clouds.follow(walker)
-	TEST_ASSERT_EQUAL(clouds.offset_x, -((5 * world.icon_size) % WEATHER_CLOUD_TILE_SIZE), "The cloud shadows were not slid to the ground under the viewer")
+	TEST_ASSERT_EQUAL(clouds.offset_x, get_cloud_offset(5), "The cloud shadows were not slid to the ground under the viewer")
+	TEST_ASSERT(abs(clouds.offset_x) <= WEATHER_CLOUD_TILE_SIZE / 2, "The cloud shadows were slid more than half a tile of the texture off the middle, so the edge of the sheet could come into view")
 	var/before = clouds.offset_x
 	walker.forceMove(locate(6, base.y, base.z))
 	TEST_ASSERT_EQUAL(clouds.offset_x, before - world.icon_size, "The cloud shadows did not follow a step east")
@@ -918,6 +980,38 @@
 	TEST_ASSERT_EQUAL(clouds.offset_x, before, "The cloud shadows did not follow a step back west")
 	walker.forceMove(locate(5 + WEATHER_CLOUD_TILE_SIZE / world.icon_size, base.y, base.z))
 	TEST_ASSERT_EQUAL(clouds.offset_x, before, "The texture did not repeat after one whole tile of walking")
+	var/obj/structure/closet/ride = allocate(/obj/structure/closet, locate(5, base.y, base.z))
+	walker.forceMove(ride)
+	clouds.follow(walker)
+	ride.forceMove(locate(6, base.y, base.z))
+	TEST_ASSERT_EQUAL(clouds.offset_x, before - world.icon_size, "The cloud shadows did not follow what the viewer was riding in")
+	TEST_ASSERT_EQUAL(clouds.sheet?.loc, ride, "The cloud shadows were not carried on what the viewer was riding in")
+	TEST_ASSERT_EQUAL(length(clouds.sheet?.overlays), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2, "The cloud shadows were not laid out as a square of tiles")
+	// Each filter is a whole extra texture the client keeps, which ran clients out of memory when the tiles were filters
+	TEST_ASSERT_EQUAL(length(clouds.filters), 1, "The cloud shadows were drawn with more than the sky mask filter")
+	clouds.set_drift(list(1, 0))
+	clouds.set_drift(list(0, 1))
+	var/relaid_at = world.time
+	sleep(1)
+	TEST_ASSERT(world.time > relaid_at, "Laying drifting cloud shadows out afresh stopped the server")
+	TEST_ASSERT_EQUAL(length(clouds.sheet?.overlays), (WEATHER_CLOUD_MIN_RADIUS * 2 + 1) ** 2, "Turning the wind did not lay the cloud shadows out afresh")
+	TEST_ASSERT_EQUAL(get_cloud_tile_radius(48 * world.icon_size), WEATHER_CLOUD_MIN_RADIUS, "Two tiles each way did not cover a 48 tile view")
+	TEST_ASSERT(get_cloud_tile_radius(49 * world.icon_size) > WEATHER_CLOUD_MIN_RADIUS, "A view too wide for the cloud shadows did not get more of them")
+	clouds.alpha = 0
+	clouds.faded_at = 0
+	clouds.hide_clouds()
+	TEST_ASSERT(!clouds.sheet && !clouds.tile_radius, "Faded out cloud shadows left the client drawing the texture")
+	walker.forceMove(locate(5, base.y + 1, base.z))
+	var/area/A = get_area(walker)
+	var/old_outdoors = A.outdoors
+	var/old_zlevels = SSweather.eligible_zlevels
+	A.outdoors = FALSE
+	SSweather.eligible_zlevels = list(base.z)
+	var/openness = SSweather.get_sky_openness(walker)
+	SSweather.eligible_zlevels = old_zlevels
+	A.outdoors = old_outdoors
+	TEST_ASSERT_EQUAL(openness, 1, "Cloud shadows vanished from the ground outside for someone indoors")
+	TEST_ASSERT(length(SSnightcycle.sunlight_source_object.overlays), "Open ground does not mark where cloud shadows may fall")
 
 /datum/unit_test/weather_remote_trays/Run()
 	var/turf/here = run_loc_bottom_left

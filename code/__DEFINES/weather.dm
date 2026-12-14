@@ -63,6 +63,8 @@
 #define WEATHER_CELL_LUMP 0.12
 /// A patch is at full strength this far in from its edge, as a fraction of its size, and fades to nothing at the edge
 #define WEATHER_CELL_FADE 0.35
+/// Tiles in from its edge over which a patch painted on the ground thins out to nothing, so seen from outside it has a soft rim. Wider behind a moving patch
+#define WEATHER_CELL_FEATHER 6
 /// Size of a forming patch as a fraction of its full size
 #define WEATHER_CELL_START_SCALE 0.3
 /// Size a patch grows to while the weather is still gathering
@@ -83,8 +85,16 @@
 #define WEATHER_CHUNK_SIZE 16
 /// Chunks out from every player's chunk that still count as near them. 1 is a 3x3 block, at least a screen's width of margin in every direction
 #define WEATHER_ACTIVE_CHUNKS 1
-/// The ground overlay's opacity is rounded up to one of this many steps, so the whole patch shares a handful of looks instead of each tile having its own
-#define WEATHER_ALPHA_BUCKETS 7
+/// However far someone can see, no more chunks than this out from theirs count as near them
+#define WEATHER_ACTIVE_CHUNKS_MAX 4
+/// Seconds ahead of someone on the move that the ground is made ready, enough to cover the wait until the weather next looks at where everyone is
+#define WEATHER_LOOKAHEAD_TIME 2
+/// Furthest ahead of someone on the move, in tiles, that the ground is made ready
+#define WEATHER_LOOKAHEAD_MAX_TILES 48
+/// Tiles a second past which someone's eye is taken to have jumped rather than travelled, like a ghost teleporting, so nothing ahead of it is made ready
+#define WEATHER_LOOKAHEAD_JUMP_SPEED 30
+/// The ground overlay's opacity is rounded up to one of this many steps, so the whole patch shares a handful of looks instead of each tile having its own. Fine enough that a feathered rim fades out smoothly
+#define WEATHER_ALPHA_BUCKETS 12
 /// Opacity of the weather overlay at the heart of a patch, kept well under solid so the middle of a storm is still readable
 #define WEATHER_SCREEN_MAX_ALPHA 150
 /// How far, in steps, the wanted view has to be from the one someone has before it changes, so the edge of a lumpy cloud does not flicker the view back and forth
@@ -146,8 +156,11 @@
 #define WEATHER_CLOUD_WANDER_MAX 0.25
 /// Most the wander moves in one WEATHER_CLOUD_INTERVAL
 #define WEATHER_CLOUD_WANDER_STEP 0.03
-/// How many tiles of the texture wide and high the cloud shadow layer is built from, enough to cover a big view while it scrolls
-#define WEATHER_CLOUD_TILES 5
+/// Fewest and most tiles of the texture the cloud shadows are laid out each way from the middle of the screen. Two covers a view up to 48 tiles across however it is slid and drifted
+#define WEATHER_CLOUD_MIN_RADIUS 2
+#define WEATHER_CLOUD_MAX_RADIUS 4
+/// How long the cloud shadows take to fade in or out as they thicken, thin or the view moves under more or less sky
+#define WEATHER_CLOUD_FADE_TIME (2 SECONDS)
 /// The cloud shadow layer is skipped for anything fainter than this alpha
 #define WEATHER_CLOUD_LAYER_MIN_ALPHA 2
 /// Animals out in the rain look for cover this often, and no farther than this many tiles
