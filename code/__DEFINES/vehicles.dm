@@ -430,6 +430,9 @@
 
 //Tail gun and harpoon
 #define VEHICLE_TAIL_GUN_RANGE 8 //tiles behind the vehicle a tail gun shoots toward
+#define VEHICLE_DRIVER_BURST_TIME 15 //deciseconds the driver's Fire Weapons button holds the trigger of automatic weapons down
+#define VEHICLE_DRY_FIRE_DELAY 5 //deciseconds a gun that clicked empty or jammed waits before it tries again, so a held trigger does not spam
+#define VEHICLE_SPIN_HOLD 8 //deciseconds a rotary gun keeps spinning after its last shot
 #define VEHICLE_HARPOON_RANGE 6 //tiles a harpoon reaches
 #define VEHICLE_HARPOON_ARC 100 //degrees across the nose a harpoon can find a target in
 #define VEHICLE_HARPOON_SNAP_EXTRA 3 //tiles past its range the chain stretches before it snaps
@@ -461,11 +464,15 @@
 #define VEHICLE_INCENDIARY_CHANCE 35 //chance an incendiary round sets a vehicle alight when its tank is sound
 
 //Flamethrower
-#define VEHICLE_FLAME_RANGE 4 //tiles a flamethrower reaches
-#define VEHICLE_FLAME_FUEL 4 //units of fuel a burst takes
-#define VEHICLE_FLAME_STACKS 4 //fire stacks a burst puts on whoever it catches
-#define VEHICLE_FLAME_DAMAGE 25 //burn damage a burst does to a vehicle it catches
-#define VEHICLE_COOK_TIME 8 //seconds a flame burst keeps a vehicle's cabin baking
+#define VEHICLE_FLAME_RANGE 5 //tiles a flamethrower reaches
+#define VEHICLE_FLAME_FUEL 0.6 //units of fuel each pulse of the jet takes
+#define VEHICLE_FLAME_STACKS 5 //fire stacks whoever the jet catches is topped up to each pulse, on top of what the flames on the ground add
+#define VEHICLE_FLAME_BURN 3 //burn damage each pulse does to whoever it catches, through their fire armor
+#define VEHICLE_FLAME_DAMAGE 6 //burn damage each pulse does to a vehicle it catches
+#define VEHICLE_FLAME_IGNITE_CHANCE 10 //chance each pulse sets a vehicle with a sound tank alight
+#define VEHICLE_FLAME_TEMPERATURE 900 //how hot the burning fuel left on the ground is
+#define VEHICLE_FLAME_VOLUME 80
+#define VEHICLE_COOK_TIME 3 //seconds each pulse of flame keeps a vehicle's cabin baking
 #define VEHICLE_COOK_MAX 20 //most seconds of baking a cabin can have stored up
 #define VEHICLE_COOK_DAMAGE 4 //burn damage per second to each rider of a baking cabin, before the plating takes its share
 
@@ -510,7 +517,8 @@
 
 //Mounted turrets
 #define VEHICLE_TURRET_RANGE 7
-#define VEHICLE_TURRET_SHOT_DRAW 1 //battery charge each turret shot takes
+#define VEHICLE_TURRET_SHOT_DRAW 0.25 //battery charge each turret shot takes
+#define VEHICLE_TURRET_BURST_TIME 6 //deciseconds a turret keeps firing once it opens up on a target
 #define VEHICLE_TURRET_MODE_CREATURES "creatures" //a turret that only shoots hostile creatures
 #define VEHICLE_TURRET_MODE_DEFEND "defend" //a turret that also shoots back at anybody who has just attacked the vehicle
 #define VEHICLE_TURRET_GRUDGE_TIME 300 //deciseconds a turret set to defend keeps somebody who attacked the vehicle marked

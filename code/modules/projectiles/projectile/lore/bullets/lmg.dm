@@ -30,6 +30,31 @@
 	light_power = 0.7
 	light_color = "#FF7F01"
 
+// Vehicle-mounted 5.56 machine gun: a full-power rifle round, one per trigger cycle
+
+/obj/item/projectile/bullet/lmg/vehicle
+	damage = 22
+	armour_penetration = 0.2
+	light_range = 1.5
+	light_power = 0.3
+
+// Vehicle-mounted .50 heavy machine gun: a little lighter than a rifle's hand-loaded slug, but it goes through nearly anything
+
+/obj/item/projectile/bullet/vehicle_hmg
+	name = ".50 round"
+	damage = 40
+	armour_penetration = 0.6
+	icon_state = "mech_autocannon"
+	light_range = 2
+	light_power = 0.5
+	light_color = "#FF7F01"
+	pixels_per_second = TILES_TO_PIXELS(20)
+
+/obj/item/projectile/bullet/vehicle_hmg/Initialize(mapload)
+	. = ..()
+	// High-speed projectile needs larger pixel increments to avoid "took too long" errors
+	set_pixel_increment_amount(TILES_TO_PIXELS(2))
+
 // Mech FNX-99
 
 /obj/item/projectile/bullet/incendiary/fnx99

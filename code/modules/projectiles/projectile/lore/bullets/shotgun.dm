@@ -429,6 +429,15 @@
 	// High-speed mecha projectile needs larger pixel increments to avoid "took too long" errors
 	set_pixel_increment_amount(TILES_TO_PIXELS(2))
 
+// Vehicle scattershot: heavy buckshot that loses its bite quickly with range
+/obj/item/projectile/bullet/scattershot/vehicle
+	name = "heavy buckshot"
+	damage = 13
+	armour_penetration = 0.1
+	light_range = 0
+	damage_falloff = BULLET_FALLOFF_DEFAULT_SHOTGUN_PELLET
+	zone_accuracy_type = ZONE_WEIGHT_SHOTGUN
+
 /obj/item/projectile/bullet/seed
 	damage = 6
 	stamina = 1

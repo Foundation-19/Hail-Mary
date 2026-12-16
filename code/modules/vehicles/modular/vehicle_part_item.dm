@@ -153,6 +153,18 @@
 /obj/item/vehicle_part/tail_gun
 	part_type = /datum/vehicle_part/hardpoint/scattershot/tail
 
+/// A spare 5.56 machine gun mount, for crafting and mapping
+/obj/item/vehicle_part/machine_gun
+	part_type = /datum/vehicle_part/hardpoint/lmg
+
+/// A spare .50 heavy machine gun mount, for crafting and mapping
+/obj/item/vehicle_part/heavy_machine_gun
+	part_type = /datum/vehicle_part/hardpoint/lmg/heavy
+
+/// A spare rotary gun, for crafting and mapping
+/obj/item/vehicle_part/rotary_gun
+	part_type = /datum/vehicle_part/hardpoint/lmg/rotary
+
 /// A spare set of side blades, for crafting and mapping
 /obj/item/vehicle_part/side_blades
 	part_type = /datum/vehicle_part/tool/side_blades

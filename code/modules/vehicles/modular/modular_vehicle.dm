@@ -697,7 +697,8 @@
 			out_of_arc = TRUE
 			continue
 		fired = weapon.fire(user, target, params) || fired
-	if(out_of_arc && !fired)
+	if(out_of_arc && !fired && world.time >= last_arc_warning + 10)
+		last_arc_warning = world.time
 		to_chat(user, span_warning("Nothing you have picked can swing round to aim there. It covers: [get_arc_summary(weapons)]."))
 	return TRUE
 
