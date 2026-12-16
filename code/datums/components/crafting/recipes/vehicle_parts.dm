@@ -668,6 +668,44 @@
 	category = CAT_VEHICLES
 	subcategory = CAT_VEHICLEPARTS
 
+/datum/crafting_recipe/carpart/machine_gun
+	name = "Modular 5.56 Machine Gun Mount"
+	result = /obj/item/vehicle_part/machine_gun
+	reqs = list(/obj/item/stack/sheet/metal = 6,
+	/obj/item/stack/rods = 4,
+	/obj/item/stack/crafting/metalparts = 8,
+	/obj/item/stack/crafting/goodparts = 3)
+	tools = list(TOOL_WORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
+	time = 100
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/heavy_machine_gun
+	name = "Modular .50 Heavy Machine Gun Mount"
+	result = /obj/item/vehicle_part/heavy_machine_gun
+	reqs = list(/obj/item/stack/sheet/metal = 10,
+	/obj/item/stack/sheet/plasteel = 4,
+	/obj/item/stack/rods = 6,
+	/obj/item/stack/crafting/metalparts = 10,
+	/obj/item/stack/crafting/goodparts = 6)
+	tools = list(TOOL_AWORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
+	time = 150
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
+/datum/crafting_recipe/carpart/rotary_gun
+	name = "Modular Rotary Gun"
+	result = /obj/item/vehicle_part/rotary_gun
+	reqs = list(/obj/item/stack/sheet/metal = 10,
+	/obj/item/stack/rods = 8,
+	/obj/item/stack/crafting/metalparts = 12,
+	/obj/item/stack/crafting/goodparts = 6,
+	/obj/item/stack/cable_coil = 10)
+	tools = list(TOOL_AWORKBENCH, TOOL_WELDER, TOOL_SCREWDRIVER)
+	time = 150
+	category = CAT_VEHICLES
+	subcategory = CAT_VEHICLEPARTS
+
 /datum/crafting_recipe/carpart/side_blades
 	name = "Modular Side Blades"
 	result = /obj/item/vehicle_part/side_blades

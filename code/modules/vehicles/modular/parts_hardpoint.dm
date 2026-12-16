@@ -11,10 +11,21 @@
 	mass = 40
 	var/projectile_type
 	var/fire_sound
+	/// Projectiles one round sends off: pellets for a shotgun
 	var/projectiles_per_shot = 1
+	/// Rounds each cycle of the action fires, for a rotary gun that fires faster than the server ticks
+	var/rounds_per_shot = 1
 	/// Total spread, in degrees, the projectiles of one shot are fanned across
 	var/variance = 0
+	/// Degrees either way each projectile wanders off its aim even from a cold gun on a parked vehicle: barrel whip and a loose mount
+	var/dispersion = 0
+	/// Deciseconds between cycles of the action. 600 / cooldown is the rate of fire in rounds a minute, times rounds_per_shot.
 	var/cooldown = 10
+	/// Keeps firing for as long as the trigger is held
+	var/automatic = FALSE
+	/// Deciseconds a rotary gun takes to spin up before it fires, and when it stops spinning
+	var/spin_up = 0
+	var/spun_until = 0
 	var/next_fire_time = 0
 	var/ammo = 0
 	var/max_ammo = 30
@@ -188,14 +199,28 @@
 	var/list/muzzle = vehicle.get_muzzle(src)
 	if(muzzle[1] == destination)
 		return FALSE
-	next_fire_time = world.time + cooldown
+	if(spin_up && world.time > spun_until)
+		// The barrels have to come up to speed first; holding the trigger fires once they have
+		spun_until = world.time + spin_up + VEHICLE_SPIN_HOLD
+		next_fire_time = world.time + spin_up
+		playsound(vehicle, 'sound/mecha/mechmove04.ogg', 40, TRUE)
+		return FALSE
+	// A gun kept firing holds its cadence even when its cooldown doesn't land on a server tick
+	if(world.time - next_fire_time < world.tick_lag)
+		next_fire_time += cooldown
+	else
+		next_fire_time = world.time + cooldown
 	if(is_jammed())
+		next_fire_time = max(next_fire_time, world.time + VEHICLE_DRY_FIRE_DELAY)
 		if(!auto_fire)
 			to_chat(user, span_warning("The [name] is jammed! Let it cool, clear it from a seat with an open window or door, or clear it from outside with a screwdriver."))
 			playsound(vehicle, "gun_dry_fire", 30, TRUE)
 		return FALSE
 	if(!discharge(user, target, params, muzzle, aim_angle))
+		next_fire_time = max(next_fire_time, world.time + VEHICLE_DRY_FIRE_DELAY)
 		return FALSE
+	if(spin_up)
+		spun_until = world.time + VEHICLE_SPIN_HOLD
 	if(fire_sound)
 		playsound(vehicle, fire_sound, 50, TRUE)
 	heat = min(1, get_heat() + heat_per_shot)
@@ -214,36 +239,41 @@
 
 /// Spends the ammo and sends the projectiles off from the muzzle (see get_muzzle). Returns FALSE if there was nothing to fire.
 /datum/vehicle_part/hardpoint/proc/discharge(mob/user, atom/target, params, list/muzzle, aim_angle)
-	var/special = uses_special()
-	if(!special)
-		try_rack_feed()
-	if(!special && ammo <= 0)
-		to_chat(user, span_warning("The [name] is out of ammo!"))
-		playsound(vehicle, "gun_dry_fire", 30, TRUE)
-		return FALSE
-	var/kind = special ? special_kind : null
-	if(special)
-		special_ammo--
-		if(special_ammo <= 0)
-			special_kind = null
-			special_selected = FALSE
-			to_chat(user, span_notice("The [name] is out of special rounds and goes back to standard ones."))
-	else
-		ammo--
+	var/fired = 0
 	var/extra_spread = get_spread()
-	var/shot_type = projectile_type
-	if(kind == SPECIAL_AMMO_INCENDIARY)
-		shot_type = /obj/item/projectile/bullet/incendiary/vehicle
-	for(var/i in 1 to projectiles_per_shot)
-		var/obj/item/projectile/shot = new shot_type(muzzle[1])
-		if(kind == SPECIAL_AMMO_AP)
-			shot.armour_penetration = min(1, shot.armour_penetration + VEHICLE_AP_PENETRATION)
-			shot.damage *= VEHICLE_AP_DAMAGE
-		var/spread = variance ? round((i / projectiles_per_shot - 0.5) * variance) : 0
-		if(extra_spread)
-			spread += rand(-extra_spread, extra_spread)
-		aim_shot(shot, user, target, params, muzzle, aim_angle, spread)
-	return TRUE
+	for(var/round_index in 1 to rounds_per_shot)
+		var/special = uses_special()
+		if(!special)
+			try_rack_feed()
+		if(!special && ammo <= 0)
+			if(!fired)
+				to_chat(user, span_warning("The [name] is out of ammo!"))
+				playsound(vehicle, "gun_dry_fire", 30, TRUE)
+			break
+		var/kind = special ? special_kind : null
+		if(special)
+			special_ammo--
+			if(special_ammo <= 0)
+				special_kind = null
+				special_selected = FALSE
+				to_chat(user, span_notice("The [name] is out of special rounds and goes back to standard ones."))
+		else
+			ammo--
+		fired++
+		var/shot_type = projectile_type
+		if(kind == SPECIAL_AMMO_INCENDIARY)
+			shot_type = /obj/item/projectile/bullet/incendiary/vehicle
+		for(var/i in 1 to projectiles_per_shot)
+			var/obj/item/projectile/shot = new shot_type(muzzle[1])
+			if(kind == SPECIAL_AMMO_AP)
+				shot.armour_penetration = min(1, shot.armour_penetration + VEHICLE_AP_PENETRATION)
+				shot.damage *= VEHICLE_AP_DAMAGE
+			var/spread = variance ? round((i / projectiles_per_shot - 0.5) * variance) : 0
+			var/wander = extra_spread + dispersion
+			if(wander)
+				spread += rand(-wander, wander)
+			aim_shot(shot, user, target, params, muzzle, aim_angle, spread)
+	return fired > 0
 
 /// Sends a shot off from the muzzle at the exact spot clicked, or the target, or along the bearing given, turned by the spread
 /datum/vehicle_part/hardpoint/proc/aim_shot(obj/item/projectile/shot, mob/user, atom/target, params, list/muzzle, aim_angle, spread = 0)
@@ -318,47 +348,81 @@
 	if(length(notes))
 		. = "[.] ([notes.Join(", ")])"
 
-/// The shotgun cannon fitted to the armed buggies
+/// The drum-fed auto shotgun fitted to the armed buggies: a fist of buckshot every 0.6 seconds while the trigger is held
 /datum/vehicle_part/hardpoint/scattershot
 	name = "scattershot cannon"
-	desc = "A vehicle-mounted shotgun that sprays a wide pattern of pellets."
-	projectile_type = /obj/item/projectile/bullet/scattershot
+	desc = "A drum-fed automatic shotgun on a pintle. It throws a wide spray of heavy buckshot about a hundred times a minute while the trigger is held: murderous up close, little use past a few car lengths."
+	projectile_type = /obj/item/projectile/bullet/scattershot/vehicle
 	fire_sound = 'sound/weapons/sound_weapons_mech_shotgun.ogg'
-	projectiles_per_shot = 4
-	variance = 25
-	cooldown = 20
-	max_ammo = 40
+	projectiles_per_shot = 8
+	variance = 28
+	cooldown = 6
+	automatic = TRUE
+	max_ammo = 30
 	ammo_caliber = CALIBER_SHOTGUN
-	rounds_per_casing = 2
-	heat_per_shot = 0.14
+	heat_per_shot = 0.05
 	cooling = 0.03
-	recoil = 1
+	recoil = 0.6
 
 /// A shotgun bolted to the back, aimed behind the vehicle, that the driver fires from the seat at whoever is on their tail
 /datum/vehicle_part/hardpoint/scattershot/tail
 	name = "tail gun"
-	desc = "A shotgun cannon bolted to the back and aimed behind the vehicle. The driver fires it with a button, and a gunner can swing it across the rear."
+	desc = "An automatic shotgun bolted to the back and aimed behind the vehicle. The driver fires it with a button, and a gunner can swing it across the rear."
 	mass = 35
-	max_ammo = 24
+	max_ammo = 20
 	aim_offset = 180
 	aim_arc = 140
 	driver_fired = TRUE
-	variance = 18
+	variance = 20
 
-/// The belt-fed machine gun fitted to the armed pickup and the combat vertibirds. One round is a three-shot burst.
+/// The belt-fed machine gun fitted to the armed pickup and the combat vertibirds: 5.56 at about 600 rounds a minute
 /datum/vehicle_part/hardpoint/lmg
 	name = "mounted machine gun"
-	desc = "A vehicle-mounted light machine gun that fires in short bursts."
-	projectile_type = /obj/item/projectile/bullet/lmg
+	desc = "A belt-fed 5.56mm machine gun on a pintle mount. It fires around six hundred rounds a minute for as long as the trigger is held and the barrel holds out. Fire it in bursts or it will overheat and jam."
+	projectile_type = /obj/item/projectile/bullet/lmg/vehicle
 	fire_sound = 'sound/weapons/sound_weapons_mech_autocannon.ogg'
-	projectiles_per_shot = 3
-	variance = 6
-	cooldown = 10
-	max_ammo = 100
+	cooldown = 1
+	automatic = TRUE
+	dispersion = 2
+	max_ammo = 200
 	ammo_caliber = CALIBER_556
-	heat_per_shot = 0.09
-	cooling = 0.04
-	recoil = 0.4
+	heat_per_shot = 0.012
+	cooling = 0.05
+	recoil = 0.05
+
+/// A .50 heavy machine gun: slower than the light gun, but every round goes through a man and most of a car
+/datum/vehicle_part/hardpoint/lmg/heavy
+	name = "heavy machine gun"
+	desc = "A .50 caliber heavy machine gun on a reinforced mount, about five hundred rounds a minute. Each round punches through armor and bodywork, and it shakes the whole vehicle while it fires."
+	mass = 65
+	max_integrity = 100
+	projectile_type = /obj/item/projectile/bullet/vehicle_hmg
+	fire_sound = 'sound/f13weapons/antimaterielfire.ogg'
+	cooldown = 1.2
+	dispersion = 2
+	max_ammo = 100
+	ammo_caliber = CALIBER_50MG
+	heat_per_shot = 0.016
+	cooling = 0.05
+	recoil = 0.15
+
+/// A six-barrelled rotary gun: it spins up for a moment, then hoses 5mm at twelve hundred rounds a minute
+/datum/vehicle_part/hardpoint/lmg/rotary
+	name = "rotary gun"
+	desc = "A motor-driven six-barrel 5mm rotary gun. It takes half a second to spin up, then fires twelve hundred rounds a minute in a wide, hungry cone. It eats belts and barrels alike."
+	mass = 70
+	max_integrity = 90
+	projectile_type = /obj/item/projectile/bullet/m5mm
+	fire_sound = 'sound/weapons/gunshot_smg.ogg'
+	cooldown = 1
+	rounds_per_shot = 2
+	spin_up = 5
+	dispersion = 4
+	max_ammo = 300
+	ammo_caliber = CALIBER_5MM
+	heat_per_shot = 0.014
+	cooling = 0.06
+	recoil = 0.06
 
 /**
  * A gun on a swivel that shoots at hostile animals on its own while it is armed, and when set to defend, at
@@ -367,17 +431,21 @@
  */
 /datum/vehicle_part/hardpoint/turret
 	name = "auto-turret"
-	desc = "A powered gun mount that tracks and fires on hostile creatures, or on anybody who attacks the vehicle when set to defend. It holds fire while a bystander is in the way. Arm it from the vehicle console."
-	projectile_type = /obj/item/projectile/bullet/lmg
+	desc = "A powered 5.56mm gun mount that tracks and fires short bursts on hostile creatures, or on anybody who attacks the vehicle when set to defend. It holds fire while a bystander is in the way. Arm it from the vehicle console."
+	projectile_type = /obj/item/projectile/bullet/lmg/vehicle
 	fire_sound = 'sound/weapons/sound_weapons_mech_autocannon.ogg'
-	projectiles_per_shot = 2
-	variance = 4
-	cooldown = 15
-	max_ammo = 60
+	cooldown = 1
+	dispersion = 2
+	max_ammo = 150
 	ammo_caliber = CALIBER_556
 	auto_fire = TRUE
-	heat_per_shot = 0.06
+	heat_per_shot = 0.01
+	cooling = 0.06
 	steadying = VEHICLE_TURRET_STEADYING
+	/// Deciseconds it keeps firing at a target once it has opened up on it
+	var/burst_time = VEHICLE_TURRET_BURST_TIME
+	/// Counts the bursts opened, so an older one stops when a new target is picked
+	var/burst_serial = 0
 	var/armed = FALSE
 	var/scan_range = VEHICLE_TURRET_RANGE
 	/// What it shoots at: VEHICLE_TURRET_MODE_CREATURES, or VEHICLE_TURRET_MODE_DEFEND to also shoot back at attackers
@@ -475,7 +543,7 @@
 		current = get_step_towards(current, target_turf)
 	return null
 
-/// Looks for something to shoot. Returns TRUE if it fired.
+/// Looks for something to shoot. Returns TRUE if it fired, and keeps firing at the target for the rest of the burst.
 /datum/vehicle_part/hardpoint/turret/proc/scan_and_fire()
 	if(!armed || !can_fire() || ammo <= 0 || !isturf(vehicle.loc))
 		return FALSE
@@ -487,7 +555,31 @@
 		return FALSE
 	if(!pay_for_shot())
 		return FALSE
-	return fire(commander, target, null)
+	. = fire(commander, target, null)
+	if(. && burst_time > cooldown)
+		INVOKE_ASYNC(src, PROC_REF(fire_burst), WEAKREF(target), commander, world.time + burst_time, ++burst_serial)
+
+/// Keeps firing at the target until the burst is over, or the target is down, out of the way or out of sight
+/datum/vehicle_part/hardpoint/turret/proc/fire_burst(datum/weakref/target_ref, mob/living/commander, burst_end, serial)
+	while(world.time < burst_end)
+		sleep(world.tick_lag)
+		if(QDELETED(src) || serial != burst_serial || QDELETED(vehicle) || !armed || !isturf(vehicle.loc) || get_commander() != commander)
+			return
+		if(!can_fire())
+			if(!is_functional())
+				return
+			continue
+		var/mob/living/target = target_ref.resolve()
+		if(!target || !is_valid_target(target, commander) || get_dist(vehicle, target) > scan_range)
+			return
+		if(get_line_blocker(target) || get_bystander_in_line(target, commander, vehicle.get_muzzle(src)[1]))
+			return
+		if(!top_up_for_shot() || !pay_for_shot() || !fire(commander, target, null))
+			return
+
+/// Whether there is a round to fire
+/datum/vehicle_part/hardpoint/turret/proc/top_up_for_shot()
+	return ammo > 0 || try_rack_feed()
 
 /// Takes whatever a shot costs. Returns FALSE, with the turret safed, if it can't be paid.
 /datum/vehicle_part/hardpoint/turret/proc/pay_for_shot()
@@ -546,7 +638,9 @@
 	mass = 35
 	projectiles_per_shot = 1
 	variance = 0
-	cooldown = 15
+	dispersion = 0
+	cooldown = 10
+	burst_time = 0
 	takes_special = FALSE
 	steadying = 0
 	var/mob/living/simple_animal/hostile/crew
@@ -632,42 +726,55 @@
 /// A lighter mount that a cheap rig can carry
 /datum/vehicle_part/hardpoint/turret/light
 	name = "light auto-turret"
-	desc = "A compact powered gun mount with a short belt."
+	desc = "A compact powered 5.56mm gun mount on a short belt. It fires shorter, slower bursts than a full-size turret."
 	max_integrity = 60
 	mass = 30
-	projectiles_per_shot = 1
-	variance = 0
-	cooldown = 10
-	max_ammo = 40
+	cooldown = 1.5
+	dispersion = 3
+	burst_time = 5
+	max_ammo = 100
 
 //Flamethrower
 
 /**
  * A flame projector fed from the vehicle's own fuel tank. The driver fires it with a button, and a gunner can swing it
- * across the front. It scorches everything in a short line, whoever's it is, and sets alight any vehicle it catches.
+ * across the front and hold the trigger down. It hoses a short jet of burning fuel that sets alight anybody it washes
+ * over, whoever's side they are on, leaves the ground burning, and bakes and fires any vehicle it catches.
  */
 /datum/vehicle_part/hardpoint/flamethrower
 	name = "flamethrower"
-	desc = "A fuel-fed flame projector on the nose. It burns whatever fuel the vehicle carries."
+	desc = "A fuel-fed flame projector on the nose. Hold the trigger to hose a jet of burning fuel: it sets people alight, bakes the cabins of the vehicles it catches and lights any with a leaking tank. It burns whatever fuel the vehicle carries."
 	mass = 30
 	max_integrity = 60
 	fire_sound = 'sound/weapons/flamethrower.ogg'
-	cooldown = 25
+	cooldown = 2
+	automatic = TRUE
 	max_ammo = 0
 	takes_special = FALSE
 	aim_arc = 70
 	driver_fired = TRUE
 	ordnance = TRUE
-	heat_per_shot = 0.3
-	cooling = 0.06
+	heat_per_shot = 0.012
+	cooling = 0.03
+	/// When the roar of the jet was last played, so a held trigger doesn't stack it every pulse
+	var/last_roar = 0
 
-/// A fuel the tank has enough of for a burst, or null
+/// A fuel the tank has enough of for a pulse, or null
 /datum/vehicle_part/hardpoint/flamethrower/proc/get_fuel_type()
 	if(!vehicle)
 		return null
 	for(var/fuel_type in vehicle.get_usable_fuels())
 		if(vehicle.get_fuel_amount(fuel_type) >= VEHICLE_FLAME_FUEL)
 			return fuel_type
+
+/datum/vehicle_part/hardpoint/flamethrower/fire(mob/user, atom/target, params, aim_angle)
+	var/sound_to_play = fire_sound
+	if(world.time < last_roar + 10)
+		fire_sound = null
+	. = ..()
+	fire_sound = sound_to_play
+	if(. && fire_sound && world.time >= last_roar + 10)
+		last_roar = world.time
 
 /datum/vehicle_part/hardpoint/flamethrower/discharge(mob/user, atom/target, params, list/muzzle, aim_angle)
 	var/fuel_type = get_fuel_type()
@@ -678,31 +785,66 @@
 	vehicle.consume_fuel(fuel_type, VEHICLE_FLAME_FUEL)
 	vehicle.recalculate_stats()
 	var/list/flames = get_flame_turfs(muzzle[1], get_turf(target))
+	var/list/vehicles_hit = list()
 	for(var/turf/burning as anything in flames)
-		new /obj/effect/temp_visual/fire/vehicle(burning)
-		for(var/mob/living/victim in burning)
-			if(victim == user)
-				continue
-			victim.apply_damage(5, BURN)
-			vehicle_ignite_mob(victim, VEHICLE_FLAME_STACKS)
-	for(var/obj/vehicle/sealed/modular/other in orange(VEHICLE_FLAME_RANGE, vehicle))
-		for(var/turf/occupied in other.locs)
-			if(occupied in flames)
-				other.take_damage(VEHICLE_FLAME_DAMAGE, BURN, "fire", FALSE, get_dir(other, vehicle))
-				if(!QDELETED(other))
-					other.cook_cabin(VEHICLE_COOK_TIME)
-					other.catch_incendiary(VEHICLE_INCENDIARY_CHANCE * 2)
-				break
+		burn_tile(burning, user)
+		for(var/atom/movable/thing in burning)
+			var/obj/vehicle/sealed/modular/other = thing
+			if(istype(thing, /obj/effect/vehicle_body))
+				var/obj/effect/vehicle_body/body = thing
+				other = body.vehicle
+			if(istype(other) && other != vehicle && !QDELETED(other))
+				vehicles_hit |= other
+	for(var/obj/vehicle/sealed/modular/other as anything in vehicles_hit)
+		scorch_vehicle(other, user)
+	if(length(flames))
+		vehicle.Beam(flames[length(flames)], icon_state = "medbeam", time = 3, maxdistance = VEHICLE_FLAME_RANGE + 2, beam_type = /obj/effect/ebeam/flamethrower)
 	return TRUE
 
-/// The tiles in a line from the nozzle toward the target, as far as the flame reaches or until something solid is in the way.
-/// The flame goes out over the vehicle's own tiles without lighting them.
+/// Leaves burning fuel on the tile and sets alight everybody standing in it
+/datum/vehicle_part/hardpoint/flamethrower/proc/burn_tile(turf/burning, mob/user)
+	var/turf/open/floor = burning
+	if(istype(floor) && QDELETED(floor.active_hotspot))
+		// The flames on the ground burn whoever is in them, but leave the loot and furniture alone
+		new /obj/effect/hotspot(floor, VEHICLE_FLAME_VOLUME, VEHICLE_FLAME_TEMPERATURE, FALSE, isliving(user) ? user : null)
+	else
+		new /obj/effect/temp_visual/fire/vehicle(burning)
+	for(var/mob/living/victim in burning)
+		if(victim != user)
+			burn_victim(victim, user)
+
+/// Douses somebody in burning fuel: fire stacks, a few seconds of afterburn and a burn through their fire armor
+/datum/vehicle_part/hardpoint/flamethrower/proc/burn_victim(mob/living/victim, mob/user)
+	var/mob/living/attacker = isliving(user) ? user : null
+	var/list/credit_snapshot = attacker?.start_attack_credit(victim)
+	vehicle_ignite_mob(victim, VEHICLE_FLAME_STACKS)
+	victim.apply_status_effect(/datum/status_effect/flame_afterburn)
+	victim.apply_damage(VEHICLE_FLAME_BURN, BURN, null, victim.run_armor_check(null, "fire"))
+	attacker?.end_attack_credit(credit_snapshot, vehicle)
+
+/// Burns the vehicle's plating, bakes its cabin, maybe lights it, and burns whoever is sitting where the flames can get in
+/datum/vehicle_part/hardpoint/flamethrower/proc/scorch_vehicle(obj/vehicle/sealed/modular/other, mob/user)
+	for(var/mob/living/rider in other.occupants)
+		var/datum/vehicle_part/seat/seat = other.get_seat_of(rider)
+		if(seat && other.is_seat_exposed(seat))
+			burn_victim(rider, user)
+	other.take_damage(VEHICLE_FLAME_DAMAGE, BURN, "fire", FALSE, get_dir(other, vehicle))
+	if(QDELETED(other))
+		return
+	other.cook_cabin(VEHICLE_COOK_TIME)
+	other.catch_incendiary(VEHICLE_FLAME_IGNITE_CHANCE)
+
+/// The tiles in a line from the nozzle toward the target, as far as the flame reaches. It stops short of a wall, and splashes
+/// against the first solid thing in its way (another vehicle, a crate) rather than going through. The flame goes out over
+/// the vehicle's own tiles without lighting them, and washes over people.
 /datum/vehicle_part/hardpoint/flamethrower/proc/get_flame_turfs(turf/start, turf/destination)
 	var/list/result = list()
 	var/dx = destination.x - start.x
 	var/dy = destination.y - start.y
-	var/scale = VEHICLE_FLAME_RANGE / max(abs(dx), abs(dy), 1)
-	var/turf/end = locate(start.x + round(dx * scale), start.y + round(dy * scale), start.z) || destination
+	var/scale = (VEHICLE_FLAME_RANGE + 2) / max(abs(dx), abs(dy), 1)
+	var/end_x = clamp(start.x + round(dx * scale), 1, world.maxx)
+	var/end_y = clamp(start.y + round(dy * scale), 1, world.maxy)
+	var/turf/end = locate(end_x, end_y, start.z) || destination
 	var/list/body = vehicle ? vehicle.get_body_tile_set() : list()
 	for(var/turf/tile as anything in getline(start, end))
 		if(tile == start || body[tile])
@@ -710,7 +852,16 @@
 		if(tile.density || length(result) >= VEHICLE_FLAME_RANGE)
 			break
 		result += tile
+		if(is_flame_stopper(tile))
+			break
 	return result
+
+/// Whether something solid stands on the tile that the jet splashes against
+/datum/vehicle_part/hardpoint/flamethrower/proc/is_flame_stopper(turf/tile)
+	for(var/atom/movable/thing in tile)
+		if(thing.density && !isliving(thing))
+			return TRUE
+	return FALSE
 
 /datum/vehicle_part/hardpoint/flamethrower/get_condition_text()
 	. = ..()
@@ -865,6 +1016,22 @@
 /obj/vehicle/sealed/modular
 	/// The weapon each gunner has picked to fire on its own, keyed by the gunner. A gunner with none fires the guns together.
 	var/list/weapon_choice
+	/// When a gunner was last told their pick can't aim where they clicked, so holding the trigger doesn't spam it
+	var/last_arc_warning = 0
+	/// Until when the driver's automatic weapons keep firing from the last press of Fire Weapons
+	var/driver_trigger_until = 0
+	/// Whether the driver's automatic weapons are firing a sustained burst right now
+	var/driver_trigger_held = FALSE
+
+/// How often a held mouse button re-fires for this rider, or null when nothing they have picked is automatic. It polls
+/// every tick and leaves the rate of fire to the guns themselves.
+/obj/vehicle/sealed/modular/proc/get_autoclick_delay(mob/user)
+	if(!(occupants[user] & VEHICLE_CONTROL_EQUIPMENT))
+		return null
+	for(var/datum/vehicle_part/hardpoint/weapon as anything in get_selected_weapons(user))
+		if(weapon.automatic && weapon.is_functional())
+			return world.tick_lag
+	return null
 
 /// The weapons a gunner aims and fires by clicking, in the order they are fitted: everything but what aims itself
 /obj/vehicle/sealed/modular/proc/get_manual_weapons()
@@ -1027,27 +1194,57 @@
 	return weapon.driver_fired ? weapon.aim_offset : 0
 
 /// Fires every working weapon the driver controls, each straight along its aim off the nose. Returns TRUE if one fired.
+/// Automatic weapons keep firing for a moment after the press, as if the trigger were held; pressing again holds it longer.
 /obj/vehicle/sealed/modular/proc/fire_tail_guns(mob/user)
 	var/fired = FALSE
-	var/turf/here = get_turf(src)
+	var/has_automatic = FALSE
 	var/list/weapons = get_driver_weapons()
 	for(var/datum/vehicle_part/hardpoint/weapon as anything in weapons)
-		if(!here)
-			continue
-		var/bearing = SIMPLIFY_DEGREES(get_nose_angle() + get_driver_aim_offset(weapon))
-		var/aim_x = clamp(here.x + round(sin(bearing) * VEHICLE_TAIL_GUN_RANGE), 1, world.maxx)
-		var/aim_y = clamp(here.y + round(cos(bearing) * VEHICLE_TAIL_GUN_RANGE), 1, world.maxy)
-		fired = weapon.fire(user, locate(aim_x, aim_y, here.z), null, bearing) || fired
+		fired = fire_driver_weapon(weapon, user) || fired
+		if(weapon.automatic && weapon.is_functional())
+			has_automatic = TRUE
 	if(!length(weapons))
 		if(length(get_manual_weapons()) && has_gunner())
 			to_chat(user, span_warning("The guns are your gunner's to fire."))
 		else
 			to_chat(user, span_warning("[src] has no weapon you can fire from the seat."))
+	if(has_automatic)
+		driver_trigger_until = world.time + VEHICLE_DRIVER_BURST_TIME
+		if(!driver_trigger_held)
+			INVOKE_ASYNC(src, PROC_REF(hold_driver_trigger), user)
 	return fired
+
+/// Fires one of the driver's weapons straight along its aim off the nose. Returns TRUE if it fired.
+/obj/vehicle/sealed/modular/proc/fire_driver_weapon(datum/vehicle_part/hardpoint/weapon, mob/user)
+	var/turf/here = get_turf(src)
+	if(!here)
+		return FALSE
+	var/bearing = SIMPLIFY_DEGREES(get_nose_angle() + get_driver_aim_offset(weapon))
+	var/aim_x = clamp(here.x + round(sin(bearing) * VEHICLE_TAIL_GUN_RANGE), 1, world.maxx)
+	var/aim_y = clamp(here.y + round(cos(bearing) * VEHICLE_TAIL_GUN_RANGE), 1, world.maxy)
+	return weapon.fire(user, locate(aim_x, aim_y, here.z), null, bearing)
+
+/// Keeps the driver's automatic weapons firing until the trigger is let go, the driver leaves the seat, or they all stop
+/obj/vehicle/sealed/modular/proc/hold_driver_trigger(mob/user)
+	driver_trigger_held = TRUE
+	while(world.time < driver_trigger_until)
+		sleep(world.tick_lag)
+		if(QDELETED(src) || QDELETED(user) || !is_driver(user))
+			break
+		var/firing = FALSE
+		for(var/datum/vehicle_part/hardpoint/weapon as anything in get_driver_weapons())
+			if(!weapon.automatic || !weapon.is_functional() || weapon.is_jammed())
+				continue
+			firing = TRUE
+			if(weapon.can_fire())
+				fire_driver_weapon(weapon, user)
+		if(!firing)
+			break
+	driver_trigger_held = FALSE
 
 /datum/action/vehicle/sealed/modular/tail_gun
 	name = "Fire Weapons"
-	desc = "Fire the weapons you control from the seat: tail guns at whoever is on your tail, flamethrowers straight ahead, and with no gunner aboard, the guns locked straight ahead."
+	desc = "Fire the weapons you control from the seat: tail guns at whoever is on your tail, flamethrowers straight ahead, and with no gunner aboard, the guns locked straight ahead. Automatic weapons fire a sustained burst; press again to keep it going."
 	button_icon_state = "fire"
 	drawer_type = /datum/action/drawer/vehicle/weapons
 	control_order = 1

@@ -1596,6 +1596,7 @@
 	var/lmg_before = lmg.ammo
 	TEST_ASSERT(car.fire_tail_guns(driver), "A driver alone could not fire the guns")
 	TEST_ASSERT_EQUAL(lmg.ammo, lmg_before - 1, "The driver's shot did not use the machine gun's ammo")
+	TEST_ASSERT(car.driver_trigger_held && car.driver_trigger_until > world.time, "The driver's automatic guns did not hold the trigger down")
 
 	TEST_ASSERT(car.mob_enter(gunner, TRUE) && car.has_gunner(), "The gunner could not board")
 	TEST_ASSERT(!length(car.get_driver_weapons()), "The driver kept the guns with a gunner aboard")
@@ -5268,7 +5269,7 @@
 	gun.heat = 0.8
 	gun.heat_time = world.time
 	TEST_ASSERT(gun.get_heat_spread() > 0, "A hot gun did not lose accuracy")
-	gun.heat = 0.95
+	gun.heat = VEHICLE_GUN_JAM_HEAT - gun.heat_per_shot / 2
 	gun.next_fire_time = 0
 	TEST_ASSERT(gun.fire(driver, target), "The shot that overheated the gun did not fire")
 	TEST_ASSERT(gun.jammed, "A gun at full heat did not jam")
@@ -5418,10 +5419,87 @@
 	TEST_ASSERT(car.remove_part(flamer), "The flamethrower could not come off")
 	qdel(flamer)
 
+/// The flamethrower's jet burns the people it washes over, through to the vehicle it splashes against and whoever rides
+/// that vehicle in the open, and goes no further
+/datum/unit_test/modular_vehicle_flamethrower_burns_people/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 1, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/car = allocate(/obj/vehicle/sealed/modular/unit_test, here)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, locate(here.x, here.y + 2, here.z))
+	var/mob/living/simple_animal/hostile/critter = allocate(/mob/living/simple_animal/hostile, locate(here.x, here.y + 2, here.z))
+	var/obj/vehicle/sealed/modular/unit_test/rival = allocate(/obj/vehicle/sealed/modular/unit_test, locate(here.x, here.y + 3, here.z))
+	var/mob/living/carbon/human/rider = allocate(/mob/living/carbon/human, rival.loc)
+	var/turf/beyond = locate(here.x, here.y + 6, here.z)
+	var/mob/living/carbon/human/sheltered = allocate(/mob/living/carbon/human, beyond)
+	car.setDir(NORTH)
+	rival.setDir(NORTH)
+	car.add_fuel(/datum/reagent/fuel, 100)
+	TEST_ASSERT(rival.mob_enter(rider, TRUE), "The rider could not board the other vehicle")
+	var/datum/vehicle_part/seat/rider_seat = rival.get_seat_of(rider)
+	TEST_ASSERT(rider_seat, "The rider did not take a seat")
+	rider_seat.open_air = TRUE
+	var/datum/vehicle_part/hardpoint/flamethrower/flamer = new(0, 0)
+	TEST_ASSERT(car.install_part(flamer), "A flamethrower could not be bolted on")
+	var/critter_health = critter.health
+
+	var/fired_at = world.time
+	TEST_ASSERT(flamer.fire(driver, locate(here.x, here.y + 5, here.z)), "The flamethrower did not fire")
+	TEST_ASSERT(victim.getFireLoss() > 0, "The jet did not burn somebody standing in it")
+	TEST_ASSERT(victim.has_status_effect(/datum/status_effect/flame_afterburn), "Somebody caught in the jet did not keep burning")
+	TEST_ASSERT(critter.health < critter_health, "The jet did not burn a creature standing in it")
+	TEST_ASSERT(rival.cook_left > 0, "The jet did not bake the cabin of the vehicle it splashed against")
+	TEST_ASSERT(rider.getFireLoss() > 0, "The jet did not burn somebody riding in the open")
+	TEST_ASSERT_EQUAL(sheltered.getFireLoss(), 0, "The jet went through a vehicle to burn somebody behind it")
+	TEST_ASSERT_EQUAL(flamer.next_fire_time, fired_at + flamer.cooldown, "The flamethrower did not pulse at its rate")
+	TEST_ASSERT(car.remove_part(flamer), "The flamethrower could not come off")
+	qdel(flamer)
+
+/// Holding the mouse down keeps firing only what is automatic, and leaves the rate of fire to the guns; a rotary gun spins
+/// up before it fires, and a gun kept firing holds its cadence between server ticks
+/datum/unit_test/modular_vehicle_automatic_fire/Run()
+	var/turf/here = locate(run_loc_bottom_left.x + 3, run_loc_bottom_left.y + 3, run_loc_bottom_left.z)
+	var/obj/vehicle/sealed/modular/unit_test/gunship/car = allocate(/obj/vehicle/sealed/modular/unit_test/gunship, here)
+	car.setDir(NORTH)
+	car.remove_part(car.get_part_at(1, 0, VPART_SLOT_SEAT), TRUE)
+	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, here)
+	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human, here)
+	TEST_ASSERT(car.mob_enter(driver, TRUE) && car.mob_enter(gunner, TRUE), "The crew could not board")
+	var/datum/vehicle_part/hardpoint/lmg/lmg = locate() in car.parts
+	var/datum/vehicle_part/hardpoint/rocket_pod/pod = locate() in car.parts
+	TEST_ASSERT_EQUAL(car.get_autoclick_delay(gunner), world.tick_lag, "Holding the trigger on the guns did not keep firing")
+	TEST_ASSERT(isnull(car.get_autoclick_delay(driver)), "The driver's clicks fired the gunner's guns")
+	LAZYSET(car.weapon_choice, gunner, pod)
+	TEST_ASSERT(isnull(car.get_autoclick_delay(gunner)), "Holding the trigger kept firing rockets")
+	LAZYREMOVE(car.weapon_choice, gunner)
+
+	var/turf/far = locate(here.x, here.y + 5, here.z)
+	lmg.next_fire_time = world.time - world.tick_lag / 2
+	var/held_from = lmg.next_fire_time
+	TEST_ASSERT(lmg.fire(gunner, far, null), "The machine gun did not fire")
+	TEST_ASSERT_EQUAL(lmg.next_fire_time, held_from + lmg.cooldown, "A gun kept firing lost its cadence to the server tick")
+
+	var/datum/vehicle_part/hardpoint/lmg/rotary/rotary = new(0, 0)
+	TEST_ASSERT(car.remove_part(lmg, TRUE), "The machine gun could not come off to make room")
+	TEST_ASSERT(car.install_part(rotary), "The rotary gun could not be bolted on")
+	var/ammo_before = rotary.ammo
+	TEST_ASSERT(!rotary.fire(gunner, far, null), "A rotary gun fired before it spun up")
+	TEST_ASSERT_EQUAL(rotary.ammo, ammo_before, "A rotary gun spinning up used ammo")
+	TEST_ASSERT_EQUAL(rotary.next_fire_time, world.time + rotary.spin_up, "A rotary gun did not wait to spin up")
+	rotary.next_fire_time = 0
+	TEST_ASSERT(rotary.fire(gunner, far, null), "A spun-up rotary gun did not fire")
+	TEST_ASSERT_EQUAL(rotary.ammo, ammo_before - rotary.rounds_per_shot, "A rotary gun did not fire its rounds each cycle")
+	TEST_ASSERT(car.remove_part(rotary, TRUE), "The rotary gun could not come off")
+	qdel(rotary)
+	for(var/obj/item/projectile/shot in world)
+		qdel(shot)
+
 /// The flamethrower and both kinds of special ammunition can be built
 /datum/unit_test/modular_vehicle_weapon_recipes/Run()
 	var/list/wanted = list(
 		/obj/item/vehicle_part/flamethrower,
+		/obj/item/vehicle_part/machine_gun,
+		/obj/item/vehicle_part/heavy_machine_gun,
+		/obj/item/vehicle_part/rotary_gun,
 		/obj/item/vehicle_part/rocket_pod,
 		/obj/item/vehicle_part/grenade_launcher,
 		/obj/item/vehicle_part/ammo_rack,

@@ -70,6 +70,11 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 	if(!object.IsAutoclickable())
 		return
 	var/obj/item/h = get_active_held_item()
+	if(istype(loc, /obj/vehicle/sealed/modular))
+		var/obj/vehicle/sealed/modular/riding = loc
+		. = riding.get_autoclick_delay(src)
+		if(.)
+			return
 	if(istype(loc, /obj/mecha))
 		var/obj/mecha/piloting = loc
 		if(piloting.selected && istype(piloting.selected, /obj/item/mecha_parts/mecha_equipment/weapon))
