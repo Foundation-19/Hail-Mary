@@ -109,7 +109,7 @@
 		updateDialog(usr)		// make sure updates when complete
 
 /datum/song/proc/check_can_use(mob/user)
-	return user.canUseTopic(parent, TRUE, FALSE, FALSE, FALSE)
+	return user.canUseTopic(parent, TRUE, TRUE, FALSE, FALSE)
 
 /datum/song/Topic(href, href_list)
 	if(!check_can_use(usr))
