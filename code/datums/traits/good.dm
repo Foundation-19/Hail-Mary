@@ -360,7 +360,7 @@ Merged into the paired Wasteland Trait "People Person" (code/datums/traits/fallo
 
 /datum/quirk/musician
 	name = "Musician"
-	desc = "You've kept old pre-war instruments alive, and can tune them to play melodies that clear certain negative effects and soothe the soul - and even get one of your choice for free!"
+	desc = "You've kept old pre-war instruments alive - start with an instrument of your choice and a tuner to play melodies that clear certain negative effects and soothe the soul!"
 	value = 1
 	required_special_stat = "special_c"
 	required_special_name = "Charisma"

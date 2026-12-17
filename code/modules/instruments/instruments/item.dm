@@ -45,23 +45,16 @@
 	return (BRUTELOSS)
 
 /obj/item/instrument/attack_self(mob/user)
-	if(!user.IsAdvancedToolUser())
-		to_chat(user, span_warning("You don't have the dexterity to do this!"))
-		return TRUE
 	interact(user)
 
 /obj/item/instrument/attackby(obj/item/W, mob/user, params)
 	if(istype(W, /obj/item/musicaltuner))
-		var/mob/living/carbon/human/H = user
-		if (HAS_TRAIT(H, TRAIT_MUSICIAN))
-			if (!is_tuned())
-				H.visible_message("[H] tunes the [src] to perfection!", span_notice("You tune the [src] to perfection!"))
-				tune_time_left = 600 SECONDS
-				START_PROCESSING(SSprocessing, src)
-			else
-				to_chat(H, span_notice("[src] is already well tuned!"))
+		if (!is_tuned())
+			user.visible_message("[user] tunes the [src] to perfection!", span_notice("You tune the [src] to perfection!"))
+			tune_time_left = 600 SECONDS
+			START_PROCESSING(SSprocessing, src)
 		else
-			to_chat(H, span_warning("You have no idea how to use this."))
+			to_chat(user, span_notice("[src] is already well tuned!"))
 
 /obj/item/instrument/proc/is_tuned()
 	return tune_time_left > 0
