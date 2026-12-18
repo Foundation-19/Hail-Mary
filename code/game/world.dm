@@ -140,6 +140,8 @@ GLOBAL_LIST(topic_status_cache)
 	GLOB.world_crafting_log = "[GLOB.log_directory]/crafting.log"
 	GLOB.click_log = "[GLOB.log_directory]/click.log"
 	GLOB.world_asset_log = "[GLOB.log_directory]/asset.log"
+	GLOB.world_npc_log = "[GLOB.log_directory]/npc.log"
+	GLOB.world_power_log = "[GLOB.log_directory]/power.log"
 
 
 #ifdef UNIT_TESTS
@@ -161,6 +163,8 @@ GLOBAL_LIST(topic_status_cache)
 	start_log(GLOB.reagent_log)
 	start_log(GLOB.world_crafting_log)
 	start_log(GLOB.click_log)
+	start_log(GLOB.world_npc_log)
+	start_log(GLOB.world_power_log)
 
 	var/latest_changelog = file("[global.config.directory]/../html/changelogs/archive/" + time2text(world.timeofday, "YYYY-MM") + ".yml")
 	GLOB.changelog_hash = fexists(latest_changelog) ? md5(latest_changelog) : 0 //for telling if the changelog has changed recently
