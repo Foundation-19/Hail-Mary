@@ -100,7 +100,7 @@ USE_EXP_RESTRICTIONS_ADMIN_BYPASS
 LOG_OOC
 
 ## log client Say
-LOG_SAY
+#LOG_SAY
 
 ## log admin actions
 LOG_ADMIN
