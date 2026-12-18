@@ -549,6 +549,25 @@ It's fairly easy to fix if dealing with single letters but not so much with comp
 			client.player_details.logging[smessage_type] = list()
 		client.player_details.logging[smessage_type] += timestamped_message
 
+	if(log_globally && !ckey)
+		var/npc_tag
+		switch(message_type)
+			if(LOG_SAY)
+				npc_tag = "SAY"
+			if(LOG_WHISPER)
+				npc_tag = "WHISPER"
+			if(LOG_EMOTE)
+				npc_tag = "EMOTE"
+		if(npc_tag)
+			log_npc("[npc_tag]: [key_name(src)] [message] [loc_name(src)]")
+			log_globally = FALSE
+
+	..(message, message_type, color, log_globally)
+
+// "poly" marks simple_animal random speak-list barks; unplayed mobs emit thousands per round
+/mob/log_talk(message, message_type, tag=null, log_globally=TRUE, forced_by=null)
+	if(!ckey && forced_by == "poly")
+		return
 	..()
 
 /mob/proc/can_hear()

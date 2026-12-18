@@ -113,6 +113,13 @@
 	if (CONFIG_GET(flag/log_say))
 		WRITE_LOG(GLOB.world_game_log, "SAY: [text]")
 
+/// Speech and emotes from mobs no player controls, kept out of game.log so player activity stays readable
+/proc/log_npc(text)
+	WRITE_LOG(GLOB.world_npc_log, text)
+
+/proc/log_power(text)
+	WRITE_LOG(GLOB.world_power_log, "POWER: [text]")
+
 /proc/log_ooc(text)
 	if (CONFIG_GET(flag/log_ooc))
 		WRITE_LOG(GLOB.world_game_log, "OOC: [text]")

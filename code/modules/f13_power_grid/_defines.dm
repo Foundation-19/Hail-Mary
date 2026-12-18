@@ -175,14 +175,14 @@ GLOBAL_LIST_EMPTY(f13_jboxes)
 GLOBAL_VAR_INIT(f13_cable_version, 0)
 
 /// Append a timestamped message to the rolling trace log AND to
-/// game/log so it also shows up in the log files on disk.
+/// power.log so it also shows up in the log files on disk.
 /proc/f13_log_op(msg)
 	var/entry = "[world.time]ds: [msg]"
 	GLOB.f13_trace_log += entry
 	// Keep the list capped at 50 entries (trim from the front).
 	if(GLOB.f13_trace_log.len > 50)
 		GLOB.f13_trace_log.Cut(1, GLOB.f13_trace_log.len - 49)
-	log_game("F13_PWR: [msg]")
+	log_power(msg)
 
 // ── area/f13/power_change() override
 // The base area/power_change() iterates machines with no yield points.

@@ -52,6 +52,7 @@
 #include "initialize_sanity.dm"
 #include "instruments.dm"
 #include "log_pruning.dm"
+#include "logging.dm"
 #include "medical_wounds.dm"
 #include "merge_type.dm"
 #include "metabolizing.dm"
