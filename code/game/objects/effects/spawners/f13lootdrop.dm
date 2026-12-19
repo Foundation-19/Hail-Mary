@@ -2349,21 +2349,41 @@
 		/obj/item/reagent_containers/food/snacks/deadmouse = 50)
 */
 
+// Round-wide tally of how many times each item has been handed out by the "good trait book
+// spawner" family (traitbooks/cargo/low/regenerating), keyed by item type. Reset for free every
+// round since /world/Reboot() reinitializes global vars whether the reboot is soft or hard.
+GLOBAL_LIST_EMPTY(f13_traitbook_spawn_tally)
+
+/// Scales down a trait book loot table's weights by how many of each item have already spawned
+/// this round, so the budget before an item gets throttled is proportional to how generously it
+/// was weighted on the map rather than one flat cap for every entry. Floored at 1 so nothing is
+/// ever fully excluded, only deprioritized once it clumps.
+/proc/f13_traitbook_effective_loot(list/base_loot)
+	var/list/effective_loot = list()
+	for(var/item_type in base_loot)
+		var/base_weight = base_loot[item_type]
+		var/times_spawned = GLOB.f13_traitbook_spawn_tally[item_type] || 0
+		effective_loot[item_type] = max(1, base_weight - times_spawned)
+	return effective_loot
+
+/proc/f13_traitbook_record_spawn(lootspawn)
+	GLOB.f13_traitbook_spawn_tally[lootspawn] = (GLOB.f13_traitbook_spawn_tally[lootspawn] || 0) + 1
+
 /obj/effect/spawner/lootdrop/f13/traitbooks
 	name = "good trait book spawner"
 	icon_state = "book_loot"
 	lootcount = 1
 	// gunsmith_three/four dropped to pa_wear-tier rarity - this spawner is placed 228 times across the maps, so any higher weight makes top-tier gunsmithing common instead of scarce.
 	loot = list(/obj/item/book/granter/trait/rank/greenthumb = 1,
-				/obj/item/book/granter/trait/lowsurgery = 10,
-				/obj/item/book/granter/trait/chemistry = 10,
-				/obj/item/book/granter/trait/trekking = 10,
-				/obj/item/book/granter/trait/techno = 10,
+				/obj/item/book/granter/trait/lowsurgery = 5,
+				/obj/item/book/granter/trait/chemistry = 5,
+				/obj/item/book/granter/trait/trekking = 5,
+				/obj/item/book/granter/trait/techno = 5,
 				/obj/item/book/granter/trait/pa_wear = 1,
-				/obj/item/book/granter/trait/explosives = 10,
-				/obj/item/book/granter/trait/explosives_advanced = 5,
-				/obj/item/book/granter/trait/rifleman = 5,
-				/obj/item/book/granter/trait/lockpicking = 3,
+				/obj/item/book/granter/trait/explosives = 5,
+				/obj/item/book/granter/trait/explosives_advanced = 3,
+				/obj/item/book/granter/trait/rifleman = 3,
+				/obj/item/book/granter/trait/lockpicking = 2,
 				/obj/item/book/granter/crafting_recipe/gunsmith_three = 2,
 				/obj/item/book/granter/crafting_recipe/gunsmith_four = 2,
 				/obj/item/book/granter/trait/rank/silentrun = 1,
@@ -2447,23 +2467,31 @@
 //				/obj/item/book/granter/crafting_recipe/gunsmith_five = 5
 				)
 
+// Dynamic throttle hooks, shared by every "good trait book spawner" variant below
+// (traitbooks/cargo/low); see f13_traitbook_effective_loot() above for the formula.
+/obj/effect/spawner/lootdrop/f13/traitbooks/get_loot_list()
+	return f13_traitbook_effective_loot(loot)
+
+/obj/effect/spawner/lootdrop/f13/traitbooks/on_loot_picked(lootspawn)
+	f13_traitbook_record_spawn(lootspawn)
+
 /obj/effect/spawner/lootdrop/f13/traitbooks/cargo
 //no GnB5
 	name = "cargo  trait book spawner"
 	lootcount = 1
 	loot = list(/obj/item/book/granter/trait/rank/greenthumb = 1,
-				/obj/item/book/granter/trait/lowsurgery = 10,
-				/obj/item/book/granter/trait/chemistry = 10,
-				/obj/item/book/granter/trait/trekking = 10,
-				/obj/item/book/granter/trait/techno = 10,
+				/obj/item/book/granter/trait/lowsurgery = 5,
+				/obj/item/book/granter/trait/chemistry = 5,
+				/obj/item/book/granter/trait/trekking = 5,
+				/obj/item/book/granter/trait/techno = 5,
 				/obj/item/book/granter/trait/pa_wear = 1,
-				/obj/item/book/granter/trait/explosives = 10,
-				/obj/item/book/granter/trait/explosives_advanced = 5,
-				/obj/item/book/granter/trait/rifleman = 5,
-				/obj/item/book/granter/trait/lockpicking = 3,
-				/obj/item/book/granter/crafting_recipe/gunsmith_two = 20,
-				/obj/item/book/granter/crafting_recipe/gunsmith_three = 10,
-				/obj/item/book/granter/crafting_recipe/gunsmith_four = 10,
+				/obj/item/book/granter/trait/explosives = 5,
+				/obj/item/book/granter/trait/explosives_advanced = 3,
+				/obj/item/book/granter/trait/rifleman = 3,
+				/obj/item/book/granter/trait/lockpicking = 2,
+				/obj/item/book/granter/crafting_recipe/gunsmith_two = 10,
+				/obj/item/book/granter/crafting_recipe/gunsmith_three = 5,
+				/obj/item/book/granter/crafting_recipe/gunsmith_four = 5,
 				/obj/item/book/granter/trait/rank/silentrun = 1,
 				/obj/item/book/granter/trait/rank/fixit = 1,
 				/obj/item/book/granter/trait/rank/leadbelly = 1,
@@ -2548,14 +2576,14 @@
 	lootcount = 1
 	loot = list(/obj/item/book/granter/trait/lowsurgery = 5,
 				/obj/item/book/granter/trait/chemistry = 1,
-				/obj/item/book/granter/trait/techno = 10,
-				/obj/item/book/granter/crafting_recipe/scav_one = 10,
-				/obj/item/book/granter/crafting_recipe/scav_two = 10,
-				/obj/item/book/granter/trait/explosives = 10,
-				/obj/item/book/granter/crafting_recipe/ODF = 10,
-				/obj/item/book/granter/action/drink_fling = 10,
-				/obj/item/book/granter/crafting_recipe/gunsmith_one = 10,
-				/obj/item/book/granter/crafting_recipe/gunsmith_two = 10,
+				/obj/item/book/granter/trait/techno = 5,
+				/obj/item/book/granter/crafting_recipe/scav_one = 5,
+				/obj/item/book/granter/crafting_recipe/scav_two = 5,
+				/obj/item/book/granter/trait/explosives = 5,
+				/obj/item/book/granter/crafting_recipe/ODF = 5,
+				/obj/item/book/granter/action/drink_fling = 5,
+				/obj/item/book/granter/crafting_recipe/gunsmith_one = 5,
+				/obj/item/book/granter/crafting_recipe/gunsmith_two = 5,
 				)
 
 // Regenerating variant for mappers who want a book cache that's worth guarding/revisiting instead of a one-time pickup - not placed on any map yet.
@@ -2565,15 +2593,15 @@
 	lootcount = 1
 	respawn_time = 45 MINUTES
 	loot = list(/obj/item/book/granter/trait/rank/greenthumb = 1,
-				/obj/item/book/granter/trait/lowsurgery = 10,
-				/obj/item/book/granter/trait/chemistry = 10,
-				/obj/item/book/granter/trait/trekking = 10,
-				/obj/item/book/granter/trait/techno = 10,
+				/obj/item/book/granter/trait/lowsurgery = 5,
+				/obj/item/book/granter/trait/chemistry = 5,
+				/obj/item/book/granter/trait/trekking = 5,
+				/obj/item/book/granter/trait/techno = 5,
 				/obj/item/book/granter/trait/pa_wear = 1,
-				/obj/item/book/granter/trait/explosives = 10,
-				/obj/item/book/granter/trait/explosives_advanced = 5,
-				/obj/item/book/granter/trait/rifleman = 5,
-				/obj/item/book/granter/trait/lockpicking = 3,
+				/obj/item/book/granter/trait/explosives = 5,
+				/obj/item/book/granter/trait/explosives_advanced = 3,
+				/obj/item/book/granter/trait/rifleman = 3,
+				/obj/item/book/granter/trait/lockpicking = 2,
 				/obj/item/book/granter/crafting_recipe/gunsmith_three = 2,
 				/obj/item/book/granter/crafting_recipe/gunsmith_four = 2,
 				/obj/item/book/granter/trait/rank/silentrun = 1,
@@ -2655,6 +2683,14 @@
 				/obj/item/book/granter/trait/rank/concussive_blow = 1,
 				/obj/item/book/granter/trait/rank/pounce = 1,
 				)
+
+// Separate type branch from /obj/effect/spawner/lootdrop/f13/traitbooks (diverges at
+// regenerating/ vs f13/), so it needs its own hooks, but they share the same global tally.
+/obj/effect/spawner/lootdrop/regenerating/f13/traitbooks/get_loot_list()
+	return f13_traitbook_effective_loot(loot)
+
+/obj/effect/spawner/lootdrop/regenerating/f13/traitbooks/on_loot_picked(lootspawn)
+	f13_traitbook_record_spawn(lootspawn)
 
 /obj/effect/spawner/lootdrop/f13/blueprintLow
 	name = "gun comps spawner"
