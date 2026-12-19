@@ -520,7 +520,10 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")
 	GLOB.ahelp_tickets.ClientLogout(src)
-	// SSserver_maint.UpdateHubStatus()
+	// Refresh the hub/status player count on disconnect. update_status() was previously
+	// only called on mob logins (connects, ghosting, respawns, etc.), never on disconnect,
+	// so the displayed player count could go stale (too high) until the next mob login.
+	world.update_status()
 	if(credits)
 		QDEL_LIST(credits)
 	if(holder)
