@@ -552,6 +552,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 	// !! COYOTE SAVE FILE STUFF !!
 	S["profilePicture"] >> profilePicture // Profile picklies
+	S["profilePictureRevision"] >> profilePictureRevision
 
 	S["gradient_color"]		>> features_override["grad_color"] // Hair gradients!
 	S["gradient_style"]		>> features_override["grad_style"] // Hair gradients electric boogaloo 2!!
@@ -647,7 +648,10 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	scars_list["5"] = sanitize_text(scars_list["5"])
 
 	// !! COYOTE SANITISATION !!
-	profilePicture = sanitize_text(profilePicture) // If we still have issues loading save files with this then comment this out, IT SHOULD BE A STRING REEEE
+	if(profilePicture && !isicon(profilePicture))
+		profilePicture = null // Clear out legacy Discord-link text saved before profile pictures became direct uploads.
+	if(!isnum(profilePictureRevision))
+		profilePictureRevision = 0
 
 	features_override["grad_color"]		= sanitize_hexcolor(features_override["grad_color"], 6, FALSE, default = COLOR_ALMOST_BLACK)
 	features_override["grad_style"]		= sanitize_inlist(features_override["grad_style"], GLOB.hair_gradients, "none")
@@ -807,6 +811,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 	// !! COYOTE SAVEFILE STUFF !!
 	WRITE_FILE(S["profilePicture"],	profilePicture)
+	WRITE_FILE(S["profilePictureRevision"], profilePictureRevision)
 
 	WRITE_FILE(S["gradient_color"]			, features_override["grad_color"])
 	WRITE_FILE(S["gradient_style"]			, features_override["grad_style"])
