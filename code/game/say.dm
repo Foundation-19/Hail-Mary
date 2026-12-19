@@ -345,7 +345,12 @@ And the base of the send_speech() proc, which is the core of saycode.
 /mob/living/proc/sync_identity_override_for(mob/living/viewer)
 	if(!viewer || viewer == src || QDELETED(viewer) || !viewer.client)
 		return
-	if(!viewer.knows_face(src) && !viewer.knows_voice(src))
+	//parry_visual_effect (block/parry windup-active-spindown flashes) is a separate /obj riding in our
+	//vis_contents, not anything baked into our own .appearance - a copied-appearance override image can
+	//never reproduce it, so it'd just render on top of (or behind) our frozen snapshot and look corrupted.
+	//Drop out to our real, live appearance for the duration instead of showing a glitchy mismatch; whoever
+	//triggers/clears parry_visual_effect calls refresh_identity_overrides() so this corrects immediately.
+	if((!viewer.knows_face(src) && !viewer.knows_voice(src)) || parry_visual_effect)
 		var/image/stale = viewer.identity_override_images[src]
 		if(stale)
 			viewer.client.images -= stale

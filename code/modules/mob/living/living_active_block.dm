@@ -56,6 +56,10 @@
 	else
 		visible_message(span_warning("[src] raises their [active_block_item], dropping into a defensive stance!"))
 	animate(src, pixel_x = get_standard_pixel_x_offset(), pixel_y = get_standard_pixel_y_offset(), time = 2.5, FALSE, SINE_EASING | EASE_OUT)
+	//animate() sets the target vars immediately (only the on-screen motion is what interpolates), so
+	//resyncing right away gives any "remembered voice/face" viewer the correct end pose now instead of a
+	//stale one lingering until their next periodic refresh - see sync_identity_override_for() in say.dm.
+	refresh_identity_overrides()
 
 /// Visual effect cleanup for starting a directional block
 /mob/living/proc/active_block_effect_end()
@@ -64,6 +68,7 @@
 	else
 		visible_message(span_warning("[src] lowers their [active_block_item]."))
 	animate(src, pixel_x = get_standard_pixel_x_offset(), pixel_y = get_standard_pixel_y_offset(), time = 2.5, FALSE, SINE_EASING | EASE_IN)
+	refresh_identity_overrides()
 
 /mob/living/proc/continue_starting_active_block()
 	if(SEND_SIGNAL(src, COMSIG_COMBAT_MODE_CHECK, COMBAT_MODE_INACTIVE))
