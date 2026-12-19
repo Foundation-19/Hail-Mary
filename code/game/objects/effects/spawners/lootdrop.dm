@@ -17,16 +17,28 @@
 		do_spawn()
 	return INITIALIZE_HINT_QDEL
 
+/// Returns the weighted list to roll against. Override to apply dynamic weighting
+/// (e.g. a server-wide anti-clump scheme) on top of the stored `loot` table without
+/// having to duplicate do_spawn()'s spawning logic.
+/obj/effect/spawner/lootdrop/proc/get_loot_list()
+	return loot
+
+/// Called once per item actually spawned, so subtypes can track what's being handed
+/// out server-wide (e.g. to feed back into get_loot_list()).
+/obj/effect/spawner/lootdrop/proc/on_loot_picked(lootspawn)
+	return
+
 /obj/effect/spawner/lootdrop/proc/do_spawn()
 	if(QDELETED(src))
 		return
 	var/atom/A = spawn_on_turf ? get_turf(src) : loc
 	var/loot_spawned = 0
 	while((lootcount-loot_spawned) && loot.len)
-		var/lootspawn = pickweight(loot)
+		var/lootspawn = pickweight(get_loot_list())
 		if(!lootdoubles)
 			loot.Remove(lootspawn)
 		if(lootspawn)
+			on_loot_picked(lootspawn)
 			var/atom/movable/spawned_loot = new lootspawn(A)
 			if (!fan_out_items)
 				if (pixel_x != 0)
@@ -57,13 +69,14 @@
 		return
 	spawned_atoms.Cut()
 	var/atom/A = spawn_on_turf ? get_turf(src) : loc
-	var/list/loot_pool = loot.Copy() // never permanently shrink the master table across respawn cycles
+	var/list/loot_pool = get_loot_list().Copy() // never permanently shrink the master table across respawn cycles
 	var/loot_spawned = 0
 	while((lootcount - loot_spawned) && loot_pool.len)
 		var/lootspawn = pickweight(loot_pool)
 		if(!lootdoubles)
 			loot_pool.Remove(lootspawn)
 		if(lootspawn)
+			on_loot_picked(lootspawn)
 			var/atom/movable/spawned_loot = new lootspawn(A)
 			if(!fan_out_items)
 				if(pixel_x != 0)

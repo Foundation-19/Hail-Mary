@@ -53,6 +53,7 @@
 #include "instruments.dm"
 #include "log_pruning.dm"
 #include "logging.dm"
+#include "lootdrop.dm"
 #include "medical_wounds.dm"
 #include "merge_type.dm"
 #include "metabolizing.dm"

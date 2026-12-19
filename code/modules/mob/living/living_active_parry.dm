@@ -112,6 +112,9 @@
 	REMOVE_TRAIT(src, TRAIT_SPRINT_LOCKED, ACTIVE_PARRY_TRAIT)
 	if(parry_visual_effect)
 		QDEL_NULL(parry_visual_effect)
+		//Our identity override images (see say.dm) hide themselves while parry_visual_effect exists, since
+		//they can never reproduce a vis_contents effect - restore them now that it's gone.
+		refresh_identity_overrides()
 	var/datum/block_parry_data/data = get_parry_data()
 	var/list/effect_text = list()
 	var/successful = FALSE
@@ -138,6 +141,10 @@
 /mob/living/proc/handle_parry_starting_effects(datum/block_parry_data/data)
 	playsound(src, data.parry_start_sound, 75, 1)
 	parry_visual_effect = new /obj/effect/abstract/parry/main(null, TRUE, src, data.parry_effect_icon_state, data.parry_time_windup_visual_override || data.parry_time_windup, data.parry_time_active_visual_override || data.parry_time_active, data.parry_time_spindown_visual_override || data.parry_time_spindown)
+	//parry_visual_effect lives in our vis_contents, which a per-viewer identity override image (see say.dm)
+	//can't reproduce - resync now so any "remembered voice/face" viewer drops to our real appearance instead
+	//of showing a frozen snapshot underneath/behind the live effect.
+	refresh_identity_overrides()
 	switch(parrying)
 		if(ITEM_PARRY)
 			visible_message(span_warning("[src] swings [active_parry_item]!"))
