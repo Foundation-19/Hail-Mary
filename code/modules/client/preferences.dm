@@ -1756,7 +1756,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 						return
 					all_quirks -= quirk
 				else
-					if(value != 0 && (GetPositiveQuirkCount() >= GetMaxQuirks()))
+					if(value > 0 && (GetPositiveQuirkCount() >= GetMaxQuirks()))
 						to_chat(user, span_warning("You can't have more than [GetMaxQuirks()] beneficial Perks!"))
 						return
 					if(balance - value < 0)
