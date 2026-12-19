@@ -39,6 +39,13 @@ Mayor
 	exp_type = EXP_TYPE_EASTWOOD
 	faction = FACTION_EASTWOOD
 
+// Holiday is a Tipton-only town, so it's excluded on every other town map here in one place.
+// Don't add MAP_REMOVE_JOB(holiday) to any map's job_changes.dm - BYOND silently lets the last
+// compiled definition of a proc fully replace earlier ones with no warning, so defining this
+// proc in more than one file means only the last-included map's exclusion actually takes effect.
+/datum/job/holiday/map_check()
+	return !(SSmapping?.config?.map_name in list("Central Pahrump", "Baltimore")) && ..()
+
 /datum/job/holiday/f13mayor   // /obj/item/card/id/captains_spare for any elected mayors. - Blue
 	title = "Mayor"
 	flag = F13HOLIDAYMAYOR
