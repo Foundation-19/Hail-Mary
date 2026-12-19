@@ -205,6 +205,28 @@
 	reader.special_a = 10
 	TEST_ASSERT(book.already_known(reader), "A skill book could be read despite a conflicting quirk")
 
+/datum/unit_test/legacy_trait_book_rank_overlap/Run()
+	var/mob/living/carbon/human/reader = allocate(/mob/living/carbon/human)
+	reader.mind = new /datum/mind()
+	reader.special_i = 5
+	reader.add_quirk(SSquirks.quirks["Chemist I"], FALSE)
+	TEST_ASSERT(reader.has_quirk(/datum/quirk/chemwhiz_rank1), "Chemist I was not granted")
+
+	// A Chemist I holder finding the legacy "Big Book of Science" should rank up, not get blocked.
+	var/obj/item/book/granter/trait/chemistry/legacy_book = allocate(/obj/item/book/granter/trait/chemistry)
+	TEST_ASSERT(!legacy_book.already_known(reader), "A Chemist I holder was blocked from reading the legacy chemistry book")
+	legacy_book.on_reading_finished(reader)
+	TEST_ASSERT(reader.has_quirk(/datum/quirk/chemwhiz_rank2), "Chemist II was not granted after reading the legacy chemistry book")
+	TEST_ASSERT(!reader.has_quirk(/datum/quirk/chemwhiz_rank1), "Chemist I was left behind after ranking up via the legacy book")
+
+	// A fresh reader with no Chemist rank yet should still get the book's original one-shot grant.
+	var/mob/living/carbon/human/virgin_reader = allocate(/mob/living/carbon/human)
+	var/obj/item/book/granter/trait/chemistry/fresh_book = allocate(/obj/item/book/granter/trait/chemistry)
+	TEST_ASSERT(!fresh_book.already_known(virgin_reader), "A reader with no Chemist rank was blocked from the legacy chemistry book")
+	fresh_book.on_reading_finished(virgin_reader)
+	TEST_ASSERT(HAS_TRAIT(virgin_reader, TRAIT_CHEMWHIZ), "The legacy chemistry book did not grant its flat trait to a first-time reader")
+	TEST_ASSERT(!virgin_reader.has_quirk(/datum/quirk/chemwhiz_rank1), "The legacy chemistry book unexpectedly granted a rank quirk to a first-time reader")
+
 /datum/unit_test/climate_exposure/Run()
 	var/mob/living/carbon/human/normal = allocate(/mob/living/carbon/human)
 	var/mob/living/carbon/human/intolerant = allocate(/mob/living/carbon/human)

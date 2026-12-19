@@ -28,7 +28,9 @@
 	. = list("<span class='info'>*---------*\nThis is <EM>[display_name]</EM>!")
 
 	if (profilePicture)
-		. += "<a href='?src=[REF(src)];enlargeImage=1'><img src='[DiscordLink(profilePicture)]' width='125' height='auto' max-height='300'></a>"
+		var/rsc_name = show_profile_picture(user.client, profilePicture, "[REF(src)]", profilePictureRevision)
+		if(rsc_name)
+			. += "<a href='?src=[REF(src)];enlargeImage=1'><img src='[rsc_name]' width='125' height='auto' max-height='300'></a>"
 
 
 	var/vampDesc = ReturnVampExamine(user) // Vamps recognize the names of other vamps.

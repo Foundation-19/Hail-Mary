@@ -345,7 +345,11 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			dat += "</td>"
 
 			dat += "<b>Profile Picture:</b><BR>"
-			dat += "<b>Picture:</b> <a href='?_src_=prefs;preference=ProfilePicture;task=input'>[profilePicture ? "<img src=[DiscordLink(profilePicture)] width='125' height='auto' max-height='300'>" : "Upload a picture!"]</a><BR>"
+			if(profilePicture)
+				var/rsc_name = show_profile_picture(user.client, profilePicture, "pref_[REF(parent)]", profilePictureRevision)
+				dat += "<b>Picture:</b> <a href='?_src_=prefs;preference=ProfilePicture;task=input'><img src='[rsc_name]' width='125' height='auto' max-height='300'></a><BR>"
+			else
+				dat += "<b>Picture:</b> <a href='?_src_=prefs;preference=ProfilePicture;task=input'>Upload a picture!</a><BR>"
 			dat += "</td>"
 
 			/*
@@ -1756,7 +1760,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 						return
 					all_quirks -= quirk
 				else
-					if(value != 0 && (GetPositiveQuirkCount() >= GetMaxQuirks()))
+					if(value > 0 && (GetPositiveQuirkCount() >= GetMaxQuirks()))
 						to_chat(user, span_warning("You can't have more than [GetMaxQuirks()] beneficial Perks!"))
 						return
 					if(balance - value < 0)

@@ -218,3 +218,35 @@
 	TEST_ASSERT_EQUAL(H.get_special_rad_resist_multiplier(), before * 1.25, "Radiation Prone did not raise radiation uptake by 25%")
 	H.remove_quirk(/datum/quirk/modular/radiation_prone)
 	TEST_ASSERT_EQUAL(H.get_special_rad_resist_multiplier(), before, "Removing Radiation Prone did not restore radiation uptake")
+
+/// A liability (negative-value Perk, e.g. Haggler's Curse) must never be blocked by the max-beneficial-Perks cap, which should only gate positive-value Perks
+/datum/unit_test/quirk_liability_beneficial_cap
+	var/old_quirk_points
+
+/datum/unit_test/quirk_liability_beneficial_cap/Run()
+	old_quirk_points = CONFIG_GET(number/quirk_points)
+	CONFIG_SET(number/quirk_points, 999) //keep the Perk Point balance comfortably positive so only the beneficial-Perk cap is under test
+
+	var/datum/preferences/P = new
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+
+	var/list/filler = list()
+	for(var/name in SSquirks.quirk_points)
+		if(SSquirks.quirk_points[name] <= 0 || name == "Trader I" || name == "Trader II" || name == "Toughness I")
+			continue //skip liabilities/traits, Haggler's Curse's blacklisted partners, and the perk reserved below for the cap sanity check
+		filler += name
+		if(length(filler) >= P.GetMaxQuirks())
+			break
+	TEST_ASSERT_EQUAL(length(filler), P.GetMaxQuirks(), "Not enough beneficial Perks exist in the catalog to fill the beneficial Perk cap for this test")
+	P.all_quirks = filler.Copy()
+	TEST_ASSERT(P.GetPositiveQuirkCount() >= P.GetMaxQuirks(), "Test setup did not actually reach the beneficial Perk cap")
+
+	P.process_link(H, list("preference" = "trait", "task" = "update", "trait" = "Haggler's Curse"))
+	TEST_ASSERT(("Haggler's Curse" in P.all_quirks), "A liability was wrongly blocked by the beneficial Perk cap")
+
+	P.process_link(H, list("preference" = "trait", "task" = "update", "trait" = "Toughness I"))
+	TEST_ASSERT(!("Toughness I" in P.all_quirks), "The beneficial Perk cap no longer blocks a genuine beneficial Perk")
+
+/datum/unit_test/quirk_liability_beneficial_cap/Destroy()
+	CONFIG_SET(number/quirk_points, old_quirk_points)
+	return ..()

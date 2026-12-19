@@ -1,48 +1,28 @@
-// Config Entries! Check discordURL
-/datum/config_entry/string/discordImage_p // Prefix, text going before the URL
-	config_entry_value = "https://cdn.discordapp.com/attachments/"
-/datum/config_entry/string/discordImage_s // Suffix, text going after the URL.
-	config_entry_value = ".png"
+// Profile pictures are uploaded directly from the player's computer (via BYOND's native file upload,
+// capped by /client/AllowUpload() in client_procs.dm) and stored as a real /icon, instead of being a
+// hotlinked Discord CDN URL. Discord's CDN now requires a signed, expiring query string on every
+// attachment link, which broke the old link-based system outright (links either failed validation or
+// rendered as broken images, and even "working" links would go stale on their own after a while).
+// Storing the actual image server-side means it can never rot, expire, or depend on a 3rd party host.
+#define PROFILE_PICTURE_MAX_DIMENSION 320 // Max width/height (in pixels) accepted for an uploaded profile picture.
 
-// Helper procs to help make sure the discord link is correct and to conver it with/without the url section.
-/proc/SanitizeDiscordLink(url)
-	var/startURL = CONFIG_GET(string/discordImage_p)
-	var/endURL = CONFIG_GET(string/discordImage_s)
-
-	var/result = 1
-
-	if(!findtext(url, startURL, 1, length(startURL) + 1))
-		result = 0
-
-	var/offset = (length(url) + 1) - (length(endURL) + 2)
-	if(!findtext(url, endURL, offset))
-		result = 0
-	
-	return result
-
-// Applies the prefix and suffix to the link, makes things a liiiiitttle safer in terms of security as we're forcing a specific website to be used.
-/proc/DiscordLink(imageText)
-	var/prefix = CONFIG_GET(string/discordImage_p)
-	var/suffix = CONFIG_GET(string/discordImage_s)
-
-	var/result = prefix + imageText + suffix
-	return result
-
-// Removes the prefix and suffix from the url, pretty much to make sure things are safe if things go bad, idk.
-/proc/StoreDiscordLink(url)
-	var/prefix = CONFIG_GET(string/discordImage_p)
-	var/suffix = CONFIG_GET(string/discordImage_s)
-
-	var/output = copytext(url, (length(prefix) + 1)) // Removes the beggining of the url.
-
-	var/offset = length(output) - length(suffix)
-	output = copytext(output, 1, offset + 1) // Removes the .png on the end.
-
-	return output
+// Registers the icon with the viewing client's resource cache (if not already cached) and returns the
+// name it was registered under, suitable for use in an <img src='...'> tag shown to that client.
+// `unique_ref` should uniquely identify the picture's owner (e.g. a mob REF() or a client REF()) so that
+// one viewer examining multiple different people doesn't have their cache entries collide/overwrite each
+// other, and `revision` should change whenever the picture itself changes so stale cached copies aren't
+// shown after an update.
+/proc/show_profile_picture(client/viewer, icon/profilePicture, unique_ref, revision)
+	if(!viewer || !profilePicture)
+		return
+	var/rsc_name = "pfp_[unique_ref]_[revision].png"
+	viewer << browse_rsc(profilePicture, rsc_name)
+	return rsc_name
 
 // Mob definitions!!!
 /mob/living/carbon/human
-	var/profilePicture
+	var/icon/profilePicture
+	var/profilePictureRevision = 0 // Bumped whenever profilePicture changes, see show_profile_picture().
 
 /mob/living/carbon/human/verb/SetProfilePic()
 	set name = "Set Profile Picture"
@@ -50,16 +30,20 @@
 
 	if(!client)
 		return
-	
-	var/input = stripped_input(usr,"Right click an image from discord (do not expand the image by clicking it) and click 'Copy Link' and paste it here. Must be a png", i_will_sanitize_dont_worry = TRUE)
-	if(length(input))	
-		if(!SanitizeDiscordLink(input))
-			to_chat(usr, span_warning("Link is incorrect, make sure you just right click the image in discord and copy link, do NOT click it to expand the image. It must end in '.png'"))
+
+	var/icon/new_picture = input(usr, "Upload an image to use as your profile picture. Max size [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels. Leave the file dialog empty and press OK to remove your current picture instead.", "Set Profile Picture") as null|icon
+	if(new_picture)
+		if(new_picture.Width() > PROFILE_PICTURE_MAX_DIMENSION || new_picture.Height() > PROFILE_PICTURE_MAX_DIMENSION)
+			to_chat(usr, span_warning("That image is too large. Profile pictures can be at most [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels."))
 			return
 
-		profilePicture = StoreDiscordLink(input)
-		client.prefs.profilePicture = profilePicture
-		client.prefs.save_character()
+		profilePicture = new_picture
+		profilePictureRevision++
+		if(client)
+			client.prefs.profilePicture = profilePicture
+			client.prefs.profilePictureRevision = profilePictureRevision
+			client.prefs.save_character()
+		to_chat(usr, span_notice("Your profile picture has been updated."))
 	else
 		if(profilePicture)
 			var/deletePicture = alert(usr, "Do you wish to remove your profile picture?", "Remove PFP", "Yes", "No")
@@ -68,14 +52,17 @@
 
 
 /mob/living/carbon/human/proc/RemoveProfilePic()
-	profilePicture = ""
+	profilePicture = null
+	profilePictureRevision++
 	if(client)
-		client.prefs.profilePicture = ""
+		client.prefs.profilePicture = null
+		client.prefs.profilePictureRevision = profilePictureRevision
 		client.prefs.save_character()
 
 // Preference code + saving! The rest of the code is located in preferences.dm where the UI is.
 /datum/preferences
-	var/profilePicture = ""
+	var/icon/profilePicture
+	var/profilePictureRevision = 0
 
 
 // Moved this to preferences_savefile.dm as we're having issues with overriding the function I think.
@@ -122,16 +109,18 @@
 		if("input")
 			switch(href_list["preference"])
 				if("ProfilePicture")
-					var/input = stripped_input(usr,"Right click an image from discord (do not expand the image by clicking it) and click 'Copy Link' and paste it here. Must be a png", i_will_sanitize_dont_worry = TRUE)
-					if(input)	
-						if(SanitizeDiscordLink(input))
-							profilePicture = StoreDiscordLink(input)
+					var/icon/new_picture = input(usr, "Upload an image to use as your profile picture. Max size [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels. Leave the file dialog empty and press OK to remove your current picture instead.", "Set Profile Picture") as null|icon
+					if(new_picture)
+						if(new_picture.Width() > PROFILE_PICTURE_MAX_DIMENSION || new_picture.Height() > PROFILE_PICTURE_MAX_DIMENSION)
+							to_chat(usr, span_warning("That image is too large. Profile pictures can be at most [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels."))
 						else
-							to_chat(usr, span_warning("Link is incorrect, make sure you just right click the image in discord and copy link, do NOT click it to expand the image. It must end in '.png'"))
+							profilePicture = new_picture
+							profilePictureRevision++
 					else
 						var/deletePicture = alert(usr, "Do you wish to remove your profile picture?", "Remove PFP", "Yes", "No")
 						if(deletePicture == "Yes")
-							profilePicture = ""
+							profilePicture = null
+							profilePictureRevision++
 
 	..()
 
@@ -139,3 +128,4 @@
 /datum/preferences/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, initial_spawn = FALSE)
 	..()
 	character.profilePicture = profilePicture
+	character.profilePictureRevision = profilePictureRevision

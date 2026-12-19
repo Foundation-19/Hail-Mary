@@ -31,7 +31,9 @@ MAP_REMOVE_JOB(enclave)
 MAP_REMOVE_JOB(khan)
 MAP_REMOVE_JOB(eastwood/f13secretary)
 MAP_REMOVE_JOB(bos/f13paladincommander)
-MAP_REMOVE_JOB(holiday)
+// holiday's map_check() is defined once in code/modules/jobs/job_types/holiday.dm instead of here,
+// since Baltimore/job_changes.dm also needs to exclude it and BYOND silently lets the second
+// MAP_REMOVE_JOB(holiday) definition fully replace the first with no compiler warning.
 MAP_REMOVE_JOB(ranger)
 MAP_REMOVE_JOB(whitelegs)
 MAP_REMOVE_JOB(eighties)

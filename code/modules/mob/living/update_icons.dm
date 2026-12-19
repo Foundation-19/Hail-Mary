@@ -26,3 +26,7 @@
 	if(changed)
 		animate(src, transform = ntransform, time = 2, pixel_y = final_pixel_y, easing = EASE_IN|EASE_OUT)
 		floating_need_update = TRUE
+		//animate() applies the target transform/pixel_y to our vars immediately (only the on-screen motion
+		//interpolates), so resync now instead of leaving any "remembered voice/face" viewer's override
+		//image (see sync_identity_override_for() in say.dm) frozen in our pre-fall/pre-stand pose.
+		refresh_identity_overrides()

@@ -112,9 +112,16 @@ SUBSYSTEM_DEF(bccm)
 		log_access("BCCM data for [C] ([ip]) is loaded from cache!")
 
 	while(!response && is_active && error_counter < max_error_count)
-		var/list/http = world.Export("http://ip-api.com/json/[ip]?fields=17025024")
+		// Use the rust_g async HTTP helper instead of a blocking world.Export() call.
+		// world.Export() halts the *entire* game world until it returns, so a slow or
+		// stalled response from ip-api.com used to freeze the server for all players.
+		var/datum/http_request/request = new()
+		request.prepare(RUSTG_HTTP_METHOD_GET, "http://ip-api.com/json/[ip]?fields=17025024")
+		request.begin_async()
+		UNTIL(request.is_complete())
+		var/datum/http_response/api_response = request.into_response()
 
-		if(!http)
+		if(api_response.errored || !api_response.body)
 			if(C)
 				log_and_message_admins("BCCM: API connection failed, could not check [C], retrying.")
 			else
@@ -123,7 +130,7 @@ SUBSYSTEM_DEF(bccm)
 			sleep(2)
 			continue
 
-		var/raw_response = file2text(http["CONTENT"])
+		var/raw_response = api_response.body
 
 		try
 			response = json_decode(raw_response)

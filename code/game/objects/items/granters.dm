@@ -68,8 +68,72 @@
 	var/granted_trait
 	var/traitname = "being cool"
 	var/list/crafting_recipe_types = list()
+	//If set, this book's granted_trait overlaps with a Wasteland Perk family's rank quirks (see
+	//the ranked skill books below). Once the reader already holds a rank in that family (from a
+	//quirk picked at chargen or earned from a dedicated rank book), further reads defer entirely
+	//to the ranked progression instead of just refusing with "you already know this".
+	var/list/rank_quirks = list()
+
+/obj/item/book/granter/trait/proc/get_current_rank(mob/living/user)
+	for(var/i in length(rank_quirks) to 1 step -1)
+		if(user.has_quirk(rank_quirks[i]))
+			return i
+	return 0
+
+/obj/item/book/granter/trait/proc/meets_next_rank_special(mob/living/user)
+	var/next_rank = get_current_rank(user) + 1
+	if(next_rank > length(rank_quirks))
+		return TRUE
+	var/datum/quirk/next_path = rank_quirks[next_rank]
+	var/stat_name = initial(next_path.required_special_stat)
+	var/stat_name_2 = initial(next_path.required_special_stat_2)
+	if((!stat_name || user.vars[stat_name] >= initial(next_path.required_special_value)) && (!stat_name_2 || user.vars[stat_name_2] >= initial(next_path.required_special_value_2)))
+		return TRUE
+	var/req_text = "[initial(next_path.required_special_name)] [initial(next_path.required_special_value)]"
+	if(stat_name_2)
+		req_text += " and [initial(next_path.required_special_name_2)] [initial(next_path.required_special_value_2)]"
+	to_chat(user, span_warning("You can't make sense of this - you'd need [req_text] or better to learn the next level of [traitname]."))
+	return FALSE
+
+/obj/item/book/granter/trait/proc/rank_already_known(mob/user)
+	if(!isliving(user) || !length(rank_quirks))
+		return TRUE
+	var/mob/living/L = user
+	if(get_current_rank(L) >= length(rank_quirks))
+		to_chat(user, span_notice("You already know everything this book could teach you about [traitname]."))
+		return TRUE
+	if(!meets_next_rank_special(L))
+		return TRUE
+	var/conflict = SSquirks.get_conflicting_quirk(L, rank_quirks[get_current_rank(L) + 1])
+	if(conflict)
+		to_chat(user, span_warning("This runs against everything your [conflict] has taught your body. You can't make it stick."))
+		return TRUE
+	var/next_name = SSquirks.quirk_name_by_path(rank_quirks[get_current_rank(L) + 1])
+	var/list/owned = list()
+	for(var/datum/quirk/held in L.roundstart_quirks)
+		owned += held.name
+	if(!SSquirks.prereqs_met(owned, next_name))
+		to_chat(user, span_warning("You lack the grounding to follow this - you'd need [SSquirks.prereq_text(next_name)] first."))
+		return TRUE
+	return FALSE
+
+/obj/item/book/granter/trait/proc/rank_on_reading_finished(mob/user)
+	if(!isliving(user))
+		return
+	var/mob/living/L = user
+	if(!meets_next_rank_special(L))
+		return
+	var/current = get_current_rank(L)
+	var/next_rank = current + 1
+	if(current > 0)
+		L.remove_quirk(rank_quirks[current])
+	L.add_quirk(rank_quirks[next_rank], TRUE)
+	to_chat(user, span_notice("You feel like you've got a good handle on [traitname]! (Rank [next_rank]/[length(rank_quirks)])"))
+	onlearned(user)
 
 /obj/item/book/granter/trait/already_known(mob/user)
+	if(length(rank_quirks) && isliving(user) && get_current_rank(user))
+		return rank_already_known(user)
 	if(!granted_trait)
 		return TRUE
 	if(HAS_TRAIT(user, granted_trait))
@@ -81,6 +145,9 @@
 	to_chat(user, span_notice("You start reading about [traitname]..."))
 
 /obj/item/book/granter/trait/on_reading_finished(mob/user)
+	if(length(rank_quirks) && isliving(user) && get_current_rank(user))
+		rank_on_reading_finished(user)
+		return
 	. = ..()
 	to_chat(user, span_notice("You feel like you've got a good handle on [traitname]!"))
 	ADD_TRAIT(user, granted_trait, BOOK_TRAIT)
@@ -124,68 +191,14 @@
 //these are found/earned in the world, not bought at chargen). Reading one with no prior rank
 //grants Rank I for free. Reading one at the family's max rank says so and does nothing.
 
-/obj/item/book/granter/trait/rank
-	var/list/rank_quirks = list() //ordered low-to-high rank /datum/quirk typepaths
-
-/obj/item/book/granter/trait/rank/proc/get_current_rank(mob/living/user)
-	for(var/i in length(rank_quirks) to 1 step -1)
-		if(user.has_quirk(rank_quirks[i]))
-			return i
-	return 0
-
-/obj/item/book/granter/trait/rank/proc/meets_next_rank_special(mob/living/user)
-	var/next_rank = get_current_rank(user) + 1
-	if(next_rank > length(rank_quirks))
-		return TRUE
-	var/datum/quirk/next_path = rank_quirks[next_rank]
-	var/stat_name = initial(next_path.required_special_stat)
-	var/stat_name_2 = initial(next_path.required_special_stat_2)
-	if((!stat_name || user.vars[stat_name] >= initial(next_path.required_special_value)) && (!stat_name_2 || user.vars[stat_name_2] >= initial(next_path.required_special_value_2)))
-		return TRUE
-	var/req_text = "[initial(next_path.required_special_name)] [initial(next_path.required_special_value)]"
-	if(stat_name_2)
-		req_text += " and [initial(next_path.required_special_name_2)] [initial(next_path.required_special_value_2)]"
-	to_chat(user, span_warning("You can't make sense of this - you'd need [req_text] or better to learn the next level of [traitname]."))
-	return FALSE
-
 /obj/item/book/granter/trait/rank/already_known(mob/user)
-	if(!isliving(user) || !length(rank_quirks))
-		return TRUE
-	var/mob/living/L = user
-	if(get_current_rank(L) >= length(rank_quirks))
-		to_chat(user, span_notice("You already know everything this book could teach you about [traitname]."))
-		return TRUE
-	if(!meets_next_rank_special(L))
-		return TRUE
-	var/conflict = SSquirks.get_conflicting_quirk(L, rank_quirks[get_current_rank(L) + 1])
-	if(conflict)
-		to_chat(user, span_warning("This runs against everything your [conflict] has taught your body. You can't make it stick."))
-		return TRUE
-	var/next_name = SSquirks.quirk_name_by_path(rank_quirks[get_current_rank(L) + 1])
-	var/list/owned = list()
-	for(var/datum/quirk/held in L.roundstart_quirks)
-		owned += held.name
-	if(!SSquirks.prereqs_met(owned, next_name))
-		to_chat(user, span_warning("You lack the grounding to follow this - you'd need [SSquirks.prereq_text(next_name)] first."))
-		return TRUE
-	return FALSE
+	return rank_already_known(user)
 
 /obj/item/book/granter/trait/rank/on_reading_start(mob/user)
 	to_chat(user, span_notice("You start reading about [traitname]..."))
 
 /obj/item/book/granter/trait/rank/on_reading_finished(mob/user)
-	if(!isliving(user))
-		return
-	var/mob/living/L = user
-	if(!meets_next_rank_special(L))
-		return
-	var/current = get_current_rank(L)
-	var/next_rank = current + 1
-	if(current > 0)
-		L.remove_quirk(rank_quirks[current])
-	L.add_quirk(rank_quirks[next_rank], TRUE)
-	to_chat(user, span_notice("You feel like you've got a good handle on [traitname]! (Rank [next_rank]/[length(rank_quirks)])"))
-	onlearned(user)
+	rank_on_reading_finished(user)
 
 /obj/item/book/granter/trait/rank/gunnut
 	name = "Guns and Bullets"
@@ -1768,6 +1781,7 @@
 	oneuse = TRUE
 	granted_trait = TRAIT_CHEMWHIZ
 	traitname = "chemistry"
+	rank_quirks = list(/datum/quirk/chemwhiz_rank1, /datum/quirk/chemwhiz_rank2, /datum/quirk/chemwhiz_rank3) //overlaps with the Chemist perk family - see /obj/item/book/granter/trait/rank/chemist
 	remarks = list("Always ensure a safe working environment, promptly clean any chemical mess.", "Improperly stored chemicals can quickly lead to safety hazards.", "Do not abuse chemicals for recreational use in the laboratory!", "Labcoats and goggles not only protect you from burns, but give an aura of authority.", "Keep your laboratory clean and organized, utilize cabinets and shelves.", "Potassium and water should not be mixed, or they will react violently.")
 	crafting_recipe_types = list(
 		/datum/crafting_recipe/jet,
@@ -1837,6 +1851,7 @@
 	oneuse = TRUE
 	granted_trait = TRAIT_TECHNOPHREAK
 	traitname = "craftsmanship"
+	rank_quirks = list(/datum/quirk/technophreak_rank1, /datum/quirk/technophreak_rank2, /datum/quirk/technophreak_rank3) //overlaps with the Science! perk family - see /obj/item/book/granter/trait/rank/science
 	crafting_recipe_types = list(/datum/crafting_recipe/tribalradio, /datum/crafting_recipe/durathread_vest, /datum/crafting_recipe/enhancedecp, /datum/crafting_recipe/enhancedenergycell, /datum/crafting_recipe/enhancedmfcell)
 	remarks = list("Troubleshooting is a systematic approach to problem solving, do not skip any steps in the process.", "Ensure you have all the required parts before you begin.", "Always wear personal protective equipment, electric shock can be fatal.", "Combustibles and sparks do not mix, store welding fuel in a safe location.", "Don't lose track of your tools, or you have a new problem to deal with.")
 
@@ -1854,6 +1869,7 @@
 	oneuse = TRUE
 	granted_trait = TRAIT_HARD_YARDS
 	traitname = "trekking"
+	rank_quirks = list(/datum/quirk/modular/survivalist_rank1, /datum/quirk/modular/survivalist_rank2, /datum/quirk/modular/survivalist_rank3) //overlaps with the Survivalist perk family - see /obj/item/book/granter/trait/rank/survivalist
 	remarks = list("Tribes and gangs often hide the best loot in the back room.", "Radiation is best avoided entirely, but it helps to carry spare rad-x.", "Whether ancient or recent, landmines are still a threat, and readers should look out for them.", "Injuries and open bleeding make it harder to travel, always carry spare medical supplies.", "Most animals are simple-minded, and can be led into easy lines of fire.")
 
 /obj/item/book/granter/trait/pa_wear
@@ -1878,6 +1894,7 @@
 	oneuse = TRUE
 	granted_trait = TRAIT_EXPLOSIVE_CRAFTING
 	traitname = "explosive crafting"
+	rank_quirks = list(/datum/quirk/explosive_crafting_rank1, /datum/quirk/explosive_crafting_rank2, /datum/quirk/explosive_crafting_rank3) //overlaps with the Demolition Expert perk family - see /obj/item/book/granter/trait/rank/demolitions
 	remarks = list("If you want to get started making bombs, you're going to need a lot of igniters and black powder.", "Did a Follower write this book, or something?", "All thermite takes is some aluminum and iron.", "Coconut shells make acceptable grenade casings in a pinch.")
 	crafting_recipe_types = list(/datum/crafting_recipe/frag_shrapnel, /datum/crafting_recipe/stinger, /datum/crafting_recipe/flashbang,
 /datum/crafting_recipe/smokebomb, /datum/crafting_recipe/rocket_base, /datum/crafting_recipe/weakrocket)
@@ -1922,6 +1939,7 @@
 				granted_trait = TRAIT_CHEMWHIZ
 				traitname = "chemistry"
 				crafting_recipe_types = list(/datum/crafting_recipe/jet, /datum/crafting_recipe/turbo, /datum/crafting_recipe/psycho, /datum/crafting_recipe/medx, /datum/crafting_recipe/medx/chemistry, /datum/crafting_recipe/buffout, /datum/crafting_recipe/steady)
+				rank_quirks = list(/datum/quirk/chemwhiz_rank1, /datum/quirk/chemwhiz_rank2, /datum/quirk/chemwhiz_rank3) //overlaps with the Chemist perk family - see /obj/item/book/granter/trait/rank/chemist
 				remarks = list("Always ensure a safe working environment, promptly clean any chemical mess.", "Improperly stored chemicals can quickly lead to safety hazards.", "Do not abuse chemicals for recreational use in the laboratory!", "Labcoats and goggles not only protect you from burns, but give an aura of authority.", "Keep your laboratory clean and organized, utilize cabinets and shelves.", "Potassium and water should not be mixed, or they will react violently.")
 	return ..()
 
@@ -1943,6 +1961,7 @@
 			if("Wasteland Survival Guide")
 				granted_trait = TRAIT_HARD_YARDS
 				traitname = "trekking"
+				rank_quirks = list(/datum/quirk/modular/survivalist_rank1, /datum/quirk/modular/survivalist_rank2, /datum/quirk/modular/survivalist_rank3) //overlaps with the Survivalist perk family - see /obj/item/book/granter/trait/rank/survivalist
 				remarks = list("Tribes and gangs often hide the best loot in the back room.", "Radiation is best avoided entirely, but it helps to carry spare rad-x.", "Whether ancient or recent, landmines are still a threat, and readers should look out for them. Their detonators can be removed with a screwdriver.", "Injuries and open bleeding make it harder to travel, always carry spare medical supplies.", "Most animals are simple-minded, and can be led into easy lines of fire.")
 			if("First Aid Pamphlet")
 				granted_trait = TRAIT_SURGERY_LOW
@@ -1951,17 +1970,19 @@
 			if("Big Book of Science")
 				granted_trait = TRAIT_CHEMWHIZ
 				traitname = "chemistry"
+				rank_quirks = list(/datum/quirk/chemwhiz_rank1, /datum/quirk/chemwhiz_rank2, /datum/quirk/chemwhiz_rank3) //overlaps with the Chemist perk family - see /obj/item/book/granter/trait/rank/chemist
 				remarks = list("Always ensure a safe working environment, promptly clean any chemical mess.", "Improperly stored chemicals can quickly lead to safety hazards.", "Do not abuse chemicals for recreational use in the laboratory!", "Labcoats and goggles not only protect you from burns, but give an aura of authority.", "Keep your laboratory clean and organized, utilize cabinets and shelves.", "Potassium and water should not be mixed, or they will react violently.")
 			if("Dean's Electronics")
 				granted_trait = TRAIT_TECHNOPHREAK
 				traitname = "craftsmanship"
+				rank_quirks = list(/datum/quirk/technophreak_rank1, /datum/quirk/technophreak_rank2, /datum/quirk/technophreak_rank3) //overlaps with the Science! perk family - see /obj/item/book/granter/trait/rank/science
 				remarks = list("Troubleshooting is a systematic approach to problem solving, do not skip any steps in the process.", "Ensure you have all the required parts before you begin.", "Always wear personal protective equipment, electric shock can be fatal.", "Combustibles and sparks do not mix, store welding fuel in a safe location.", "Don't lose track of your tools, or you have a new problem to deal with.")
 			if("Grognak the Barbarian")
 				granted_trait = TRAIT_BIG_LEAGUES
 				traitname = "hitting things"
 				remarks = list("Grognak hit the Death Knight only once, but that was enough.", "Grognak is surprisingly agile, never committing too heavily on an attack, dancing between his enemies.", "Grognak isn't good at talking, but he knows it has its place. He has friends to talk for him.", "Other barbarians might change their weapons, but Grognak could never leave his beloved axe.")
 
-	if(HAS_TRAIT(user, granted_trait))
+	if(!length(rank_quirks) && HAS_TRAIT(user, granted_trait))
 		to_chat(user, "<span class ='notice'>You already have all the insight you need about [traitname].")
 		granted_trait = null
 		return FALSE
