@@ -99,9 +99,6 @@ GLOBAL_LIST_INIT(huds, alist(
 			next_time_allowed[M] = world.time + ADD_HUD_TO_COOLDOWN
 			for(var/atom/A in hudatoms)
 				add_to_single_hud(M, A)
-				CHECK_TICK
-				if(QDELETED(M))
-					return
 	else
 		hudusers[M]++
 
@@ -111,9 +108,6 @@ GLOBAL_LIST_INIT(huds, alist(
 		next_time_allowed[M] = world.time + ADD_HUD_TO_COOLDOWN
 		for(var/atom/A in hudatoms)
 			add_to_single_hud(M, A)
-			CHECK_TICK
-			if(QDELETED(M))
-				return
 
 /datum/atom_hud/proc/add_to_hud(atom/A, send_signal)
 	if(!A)
