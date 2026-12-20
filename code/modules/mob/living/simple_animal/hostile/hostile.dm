@@ -457,6 +457,10 @@ GLOBAL_VAR_INIT(debug_ai, FALSE)
 		smoke = new /datum/effect_system/smoke_spread/bad
 		smoke.attach(src)
 
+	// PERFORMANCE: stagger the idle vision-recheck phase per-mob so hundreds of mobs spawned/woken together
+	// don't all redo their full vision scan on the same tick (see GetCachedTargets()).
+	next_idle_vision_recheck = world.time + rand(0, idle_vision_recheck_interval)
+
 /mob/living/simple_animal/hostile/gc_failure_context()
 	. = ..()
 	return "[.] stat=[stat] ai_status=[AIStatus] ai_facts=[length(ai_facts)] faults=[length(ai_faults)] friends=[length(friends)] foes=[length(foes)] searching=[searching] has_target=[!!target] squad=[!!ai_squad] intent_target=[!!ai_intent_target] actions=[length(actions)] abilities=[length(abilities)] do_afters=[length(do_afters)] targeted_by=[length(targeted_by)] buckled=[!!buckled] pulledby=[!!pulledby] client=[!!client]"
@@ -1543,15 +1547,32 @@ GLOBAL_VAR_INIT(ai_purge_pending, FALSE)
 /// vision_reject log throttle
 /mob/living/simple_animal/hostile/var/vision_reject_next = 0
 /mob/living/simple_animal/hostile/var/vision_reject_last_reason
+/// PERFORMANCE: how often a mob with no target and not searching redoes its full ListTargets() vision scan.
+/// Fully engaged/searching mobs always rescan every tick; this only throttles ambient idle wildlife.
+/mob/living/simple_animal/hostile/var/idle_vision_recheck_interval = 2 SECONDS
+/// world.time this mob's next idle vision scan is allowed to run; staggered per-mob at spawn (see Initialize())
+/// so hundreds of idle mobs don't all redo their scan on the same tick.
+/mob/living/simple_animal/hostile/var/next_idle_vision_recheck = 0
 
 /mob/living/simple_animal/hostile/proc/GetCachedTargets()
 	// islist, not truthiness: an empty result is the common case and must be cached too
 	if(cached_targets_time == world.time && cached_targets_from == targets_from && islist(cached_targets))
 		return cached_targets.Copy()
+
+	// PERFORMANCE: a mob with no target that isn't searching is just ambient wildlife standing/wandering around -
+	// it doesn't need a fresh full vision scan (hearers() + per-candidate LOS checks) every single tick.
+	// Reuse the last scan until its staggered recheck timer is due. Engaged/searching mobs, and mobs actively
+	// building up sneak-detection progress on someone, are never throttled.
+	var/idle = !target && !searching && !LAZYLEN(detection_timers)
+	if(idle && islist(cached_targets) && world.time < next_idle_vision_recheck)
+		return cached_targets.Copy()
+
 	var/list/result = sanitize_target_list(ListTargets())
 	cached_targets = result.Copy()
 	cached_targets_time = world.time
 	cached_targets_from = targets_from
+	if(idle)
+		next_idle_vision_recheck = world.time + idle_vision_recheck_interval
 	return result
 
 /// Single normalisation point for ListTargets() output: flat list of live atoms, whatever a subtype override returned.
