@@ -273,17 +273,6 @@
 	icon_state = "darkrusty"
 	},
 /area/f13/bunker)
-"aov" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "api" = (
 /obj/structure/fence/wooden{
 	dir = 1;
@@ -390,8 +379,8 @@
 	pixel_x = 19
 	},
 /obj/structure/wreck/trash/one_barrel{
-	pixel_y = 9;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 9
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
@@ -558,13 +547,13 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 4;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 4
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 4;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 4
 	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday/mine)
@@ -640,15 +629,12 @@
 /obj/effect/spawner/lootdrop/trash,
 /obj/effect/decal/waste{
 	icon_state = "goo10";
-	pixel_y = 16;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 16
 	},
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/indestructible/ground/inside/dirt,
 /area/f13/sewer/powered)
-"aCN" = (
-/turf/closed/wall/f13/wood,
-/area/f13/ncr)
 "aDl" = (
 /obj/structure/lattice/catwalk,
 /obj/structure/handrail/g_central{
@@ -724,11 +710,6 @@
 /obj/structure/wreck/trash/machinepiletwo,
 /turf/open/floor/plating/tunnel,
 /area/f13/bunker/bunkersix)
-"aHa" = (
-/turf/open/floor/f13/wood{
-	icon_state = "housebase3-broken"
-	},
-/area/f13/ncr)
 "aHc" = (
 /obj/structure/lattice,
 /obj/effect/decal/cleanable/dirt,
@@ -1322,8 +1303,8 @@
 "bak" = (
 /obj/structure/rack,
 /obj/item/flashlight/lantern{
-	pixel_y = 19;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 19
 	},
 /obj/effect/spawner/lootdrop/trash,
 /turf/open/floor/plating/dirt,
@@ -1468,12 +1449,12 @@
 /area/f13/sewer/powered)
 "bew" = (
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 14;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 14
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 9;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/water,
 /area/f13/holiday/mine)
@@ -1706,8 +1687,8 @@
 	pixel_y = 19
 	},
 /obj/structure/wreck/trash/halftire{
-	pixel_y = -4;
-	pixel_x = 11
+	pixel_x = 11;
+	pixel_y = -4
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/caves)
@@ -1862,13 +1843,6 @@
 "bui" = (
 /turf/closed/wall/r_wall/rust,
 /area/f13/bunker/bunkerfive)
-"bup" = (
-/obj/structure/barricade/bars,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "buL" = (
 /mob/living/simple_animal/hostile/radroach,
 /turf/open/indestructible/ground/inside/mountain,
@@ -1937,17 +1911,6 @@
 	icon_state = "redmark"
 	},
 /area/f13/sewer/powered)
-"bxH" = (
-/obj/machinery/computer/terminal{
-	dir = 1;
-	pixel_y = 3
-	},
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "bxK" = (
 /obj/structure/reagent_dispensers/barrel/three,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -2380,8 +2343,8 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 10;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 10
 	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday/mine)
@@ -2510,8 +2473,8 @@
 /area/f13/sewer/powered)
 "bTm" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 5;
-	pixel_x = -10
+	pixel_x = -10;
+	pixel_y = 5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/holiday/mine)
@@ -2524,12 +2487,12 @@
 /area/f13/bunker/bunkerseven)
 "bTB" = (
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = -2;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = -2
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 10;
-	pixel_x = 9
+	pixel_x = 9;
+	pixel_y = 10
 	},
 /obj/effect/turf_decal/weather/dirt{
 	dir = 6
@@ -2667,8 +2630,8 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/wreck/trash/four_barrels,
 /obj/structure/wreck/trash/one_barrel{
-	pixel_y = -17;
-	pixel_x = 9
+	pixel_x = 9;
+	pixel_y = -17
 	},
 /turf/open/floor/plating/tunnel,
 /area/f13/den)
@@ -2688,8 +2651,8 @@
 /area/f13/sewer/powered)
 "bYu" = (
 /obj/item/reagent_containers/food/condiment/flour{
-	pixel_y = 15;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 15
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housebase"
@@ -2780,8 +2743,8 @@
 /area/f13/sewer/powered)
 "ccf" = (
 /obj/structure/flora/junglebush/large{
-	pixel_y = 9;
-	pixel_x = -24
+	pixel_x = -24;
+	pixel_y = 9
 	},
 /obj/structure/flora/twig2,
 /obj/structure/flora/ausbushes/sparsegrass,
@@ -2837,14 +2800,14 @@
 /area/f13/sewer/powered)
 "cfY" = (
 /obj/structure/flora/ausbushes/fullgrass{
-	pixel_y = -12;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -12
 	},
 /obj/structure/flora/twig2,
 /obj/item/storage/trash_stack{
 	icon_state = "Junk_3";
-	pixel_y = 11;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 11
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -2942,8 +2905,8 @@
 /obj/structure/lattice,
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/wreck/trash/one_barrel{
-	pixel_y = 14;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = 14
 	},
 /obj/structure/wreck/trash/autoshaft{
 	pixel_x = 13
@@ -3007,13 +2970,6 @@
 /obj/structure/simple_door/metal/barred,
 /turf/open/floor/plasteel/floorgrime,
 /area/f13/sewer/powered)
-"ckT" = (
-/obj/structure/filingcabinet,
-/obj/machinery/light{
-	dir = 1
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "clo" = (
 /obj/structure/barricade/wooden/strong,
 /turf/open/indestructible/ground/inside/mountain,
@@ -3227,20 +3183,6 @@
 /obj/structure/destructible/tribal_torch/wall/lit,
 /turf/open/water,
 /area/f13/caves)
-"cuM" = (
-/obj/item/folder/red{
-	pixel_x = 4
-	},
-/obj/item/folder/blue,
-/obj/item/folder{
-	pixel_x = -4
-	},
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "cwk" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
@@ -3420,8 +3362,8 @@
 	pixel_y = 4
 	},
 /obj/structure/wreck/trash/one_barrel{
-	pixel_y = 11;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 11
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -3680,8 +3622,8 @@
 /area/f13/sewer/powered)
 "cMn" = (
 /obj/structure/flora/grass/jungle/b{
-	pixel_y = 8;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 8
 	},
 /turf/open/floor/plating/dirt/dark,
 /area/f13/caves)
@@ -3759,8 +3701,8 @@
 "cOY" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = -2;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = -2
 	},
 /turf/open/floor/f13{
 	color = "#ffe9de";
@@ -3884,16 +3826,16 @@
 /area/f13/sewer/powered)
 "cUb" = (
 /obj/item/trash/f13/blamco_large{
-	pixel_y = 16;
-	pixel_x = 8
+	pixel_x = 8;
+	pixel_y = 16
 	},
 /obj/item/trash/f13/borscht{
 	pixel_x = -9;
 	pixel_y = 18
 	},
 /obj/item/trash/f13/blamco{
-	pixel_y = 5;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 5
 	},
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/sewer/powered)
@@ -4415,17 +4357,6 @@
 "dtc" = (
 /turf/closed/mineral/random/no_caves,
 /area/f13/holiday/mine)
-"dtE" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine/empty,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "dtK" = (
 /obj/structure/wreck/trash/one_barrel,
 /turf/open/floor/plating/dirt/dark,
@@ -4472,14 +4403,6 @@
 /obj/structure/decoration/rag,
 /turf/closed/wall/f13/ruins,
 /area/f13/bunker)
-"duY" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/item/flashlight/lamp/green,
-/obj/structure/table/booth,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "dvd" = (
 /turf/open/floor/f13{
 	icon_state = "yellowdirtyfull"
@@ -4534,8 +4457,8 @@
 "dxF" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/flora/grass/jungle{
-	pixel_y = -5;
-	pixel_x = -17
+	pixel_x = -17;
+	pixel_y = -5
 	},
 /obj/structure/flora/grass/jungle/b{
 	pixel_y = 9
@@ -4545,9 +4468,9 @@
 "dxP" = (
 /obj/structure/table,
 /obj/machinery/computer/terminal{
-	pixel_y = -3;
+	dir = 8;
 	pixel_x = 4;
-	dir = 8
+	pixel_y = -3
 	},
 /turf/open/floor/f13{
 	icon_state = "darkrusty"
@@ -4782,8 +4705,8 @@
 	dir = 5
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 9;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/water,
 /area/f13/holiday/mine)
@@ -4813,12 +4736,12 @@
 "dID" = (
 /obj/structure/table,
 /obj/item/candle/infinite{
-	pixel_y = -2;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = -2
 	},
 /obj/item/candle/infinite{
-	pixel_y = 9;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 9
 	},
 /obj/item/candle/infinite,
 /turf/open/floor/carpet/green,
@@ -4945,8 +4868,8 @@
 "dNc" = (
 /obj/structure/bed/mattress,
 /obj/item/reagent_containers/glass/bottle/cyanide{
-	pixel_y = -10;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -10
 	},
 /obj/effect/gibspawner/human,
 /obj/item/bedsheet/brown,
@@ -4962,16 +4885,16 @@
 "dNI" = (
 /obj/structure/table/wood/settler,
 /obj/item/reagent_containers/food/drinks/bottle/amaretto{
-	pixel_y = 9;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 9
 	},
 /turf/open/floor/f13/wood,
 /area/f13/den)
 "dNO" = (
 /obj/structure/dresser,
 /obj/item/reagent_containers/food/drinks/bottle/gin{
-	pixel_y = -13;
-	pixel_x = 8
+	pixel_x = 8;
+	pixel_y = -13
 	},
 /turf/open/floor/f13/wood,
 /area/f13/den)
@@ -5173,8 +5096,8 @@
 "dXw" = (
 /obj/effect/decal/cleanable/blood/gibs/human,
 /obj/structure/wreck/trash/four_barrels{
-	pixel_y = 11;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 11
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -5238,11 +5161,6 @@
 /obj/structure/flora/ausbushes/fernybush,
 /turf/open/water,
 /area/f13/caves)
-"dZz" = (
-/obj/structure/bed/wooden,
-/obj/effect/spawner/lootdrop/bedsheet,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "dZN" = (
 /obj/structure/reagent_dispensers/barrel/three,
 /turf/open/indestructible/ground/inside/mountain,
@@ -5271,9 +5189,9 @@
 /area/f13/caves)
 "ebi" = (
 /obj/structure/ladder/unbreakable{
-	id = "regenadesbandaid";
+	height = 2;
 	icon_state = "manhole_open";
-	height = 2
+	id = "regenadesbandaid"
 	},
 /turf/open/floor/plating/tunnel,
 /area/f13/sewer/powered)
@@ -5402,8 +5320,8 @@
 /area/f13/bunker/bunkersix)
 "eke" = (
 /obj/structure/wreck/trash/three_barrels{
-	pixel_y = 11;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 11
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bighornbunker)
@@ -5573,8 +5491,8 @@
 	dir = 6
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 9;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/water,
 /area/f13/holiday/mine)
@@ -5617,8 +5535,8 @@
 "eul" = (
 /obj/structure/table/wood,
 /obj/item/storage/briefcase{
-	pixel_y = 11;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 11
 	},
 /obj/item/storage/bag/trash{
 	pixel_x = -7;
@@ -5731,8 +5649,8 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = -18;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = -18
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
@@ -5777,8 +5695,8 @@
 /area/f13/bunker/bunkerfive)
 "eAa" = (
 /obj/structure/flora/rock/pile/largejungle{
-	pixel_y = -3;
-	pixel_x = -34
+	pixel_x = -34;
+	pixel_y = -3
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -5851,22 +5769,10 @@
 /obj/item/clothing/under/f13/female/tribal,
 /turf/open/floor/f13/wood,
 /area/f13/caves)
-"eDo" = (
-/obj/machinery/light/small/broken,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "eDq" = (
 /obj/structure/lattice,
 /turf/open/floor/plating/tunnel,
 /area/f13/sewer/powered)
-"eDr" = (
-/turf/open/indestructible/ground/outside/ruins{
-	icon_state = "rubbleplate"
-	},
-/area/f13/tunnel)
 "eDs" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/indestructible/ground/inside/subway,
@@ -5930,29 +5836,16 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = -20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -20
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 15;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 15
 	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday/mine)
-"eED" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "eEF" = (
 /obj/structure/table/wood,
 /turf/open/floor/f13{
@@ -6178,11 +6071,6 @@
 	dir = 1
 	},
 /area/f13/radiation)
-"eNG" = (
-/turf/open/floor/f13/wood{
-	icon_state = "housewood3-broken"
-	},
-/area/f13/ncr)
 "eNI" = (
 /obj/structure/bed,
 /obj/item/bedsheet/blanket,
@@ -6760,8 +6648,8 @@
 /area/f13/bunker/bunkerseven)
 "fiO" = (
 /obj/structure/wreck/trash/five_tires{
-	pixel_y = 12;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 12
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -6769,8 +6657,8 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/sign/poster/prewar/poster69{
 	dir = 1;
-	pixel_y = -32;
-	icon_state = "poster90"
+	icon_state = "poster90";
+	pixel_y = -32
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/holiday)
@@ -6954,8 +6842,8 @@
 "frA" = (
 /obj/structure/wreck/car/bike{
 	dir = 9;
-	pixel_y = 10;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 10
 	},
 /obj/structure/wreck/car/bike{
 	dir = 9
@@ -7310,8 +7198,8 @@
 /area/f13/radiation)
 "fCZ" = (
 /obj/structure/wreck/trash/three_barrels{
-	pixel_y = 16;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = 16
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bighornbunker)
@@ -7479,8 +7367,8 @@
 "fJY" = (
 /obj/item/storage/trash_stack{
 	icon_state = "Junk_9";
-	pixel_y = 20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 20
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bighornbunker)
@@ -7583,12 +7471,6 @@
 	dir = 4
 	},
 /area/f13/sewer/powered)
-"fOP" = (
-/obj/structure/chair/wood{
-	dir = 4
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "fOS" = (
 /obj/structure/chair/f13foldupchair{
 	dir = 1
@@ -7837,14 +7719,6 @@
 	icon_state = "yellowrustyfull"
 	},
 /area/f13/tunnel)
-"fZD" = (
-/obj/item/flashlight/lamp/green,
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "gaf" = (
 /obj/item/pickaxe,
 /turf/open/indestructible/ground/inside/mountain,
@@ -7862,8 +7736,8 @@
 	},
 /obj/structure/wreck/car/bike{
 	dir = 9;
-	pixel_y = -1;
-	pixel_x = 2
+	pixel_x = 2;
+	pixel_y = -1
 	},
 /turf/open/indestructible/ground/inside/dirt,
 /area/f13/sewer/powered)
@@ -7872,8 +7746,8 @@
 	pixel_y = 11
 	},
 /obj/structure/wreck/trash/bus_door{
-	pixel_y = -7;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = -7
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/caves)
@@ -7922,18 +7796,6 @@
 	icon_state = "rampdowntop"
 	},
 /area/f13/sewer/powered)
-"gcz" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine/empty,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "gcU" = (
 /obj/structure/barricade/wooden,
 /obj/structure/decoration/rag,
@@ -8018,11 +7880,6 @@
 	icon_state = "greenfull"
 	},
 /area/f13/sewer/powered)
-"gfY" = (
-/turf/open/indestructible/ground/outside/ruins{
-	icon_state = "rubblepillar"
-	},
-/area/f13/tunnel)
 "gfZ" = (
 /obj/machinery/light/small{
 	brightness = 3;
@@ -8393,16 +8250,16 @@
 /area/f13/holiday)
 "guF" = (
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 15;
-	pixel_x = 9
+	pixel_x = 9;
+	pixel_y = 15
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 6;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 6
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 14;
-	pixel_x = -23
+	pixel_x = -23;
+	pixel_y = 14
 	},
 /obj/effect/turf_decal/weather/dirt{
 	dir = 1
@@ -8592,12 +8449,6 @@
 /mob/living/simple_animal/hostile/raider/ranged,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
-"gDm" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/turf/closed/indestructible/wood,
-/area/f13/ncr)
 "gDw" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/item/storage/trash_stack,
@@ -8633,12 +8484,12 @@
 	dir = 8
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 11;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 11
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 1;
-	pixel_x = 2
+	pixel_x = 2;
+	pixel_y = 1
 	},
 /turf/open/water,
 /area/f13/caves)
@@ -8882,9 +8733,6 @@
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/caves)
-"gRX" = (
-/turf/open/indestructible/ground/inside/subway,
-/area/f13/ncr)
 "gRZ" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/plasteel/f13/vault_floor/dark{
@@ -9007,8 +8855,8 @@
 "gVy" = (
 /obj/effect/overlay/junk/oldpipes/end,
 /obj/structure/wreck/trash/three_barrels{
-	pixel_y = 16;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = 16
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
@@ -9116,10 +8964,6 @@
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bunkersix)
-"hbd" = (
-/obj/structure/closet/cabinet,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "hbo" = (
 /obj/structure/nest/radroach,
 /turf/open/indestructible/ground/inside/subway,
@@ -9575,14 +9419,6 @@
 	icon_state = "yellowrustyfull"
 	},
 /area/f13/sewer/powered)
-"hoW" = (
-/obj/machinery/computer/terminal{
-	dir = 4;
-	pixel_y = 10
-	},
-/obj/structure/table/booth,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "hpo" = (
 /obj/item/stack/ore/blackpowder/two,
 /obj/item/stack/ore/blackpowder,
@@ -10113,12 +9949,12 @@
 /area/f13/tunnel)
 "hPl" = (
 /obj/structure/flora/rock/jungle{
-	pixel_y = -9;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = -9
 	},
 /obj/structure/flora/rock/jungle{
-	pixel_y = 7;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 7
 	},
 /turf/open/water,
 /area/f13/caves)
@@ -10229,8 +10065,8 @@
 /area/f13/sewer/powered)
 "hTe" = (
 /obj/structure/flora/ausbushes/fullgrass{
-	pixel_y = -12;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -12
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/caves)
@@ -10268,8 +10104,8 @@
 	dir = 9
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = -2;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = -2
 	},
 /turf/open/water,
 /area/f13/caves)
@@ -10378,10 +10214,10 @@
 /area/f13/bunker)
 "hYh" = (
 /obj/structure/ladder/unbreakable{
-	id = "plantvault2";
-	level = 1;
 	height = 2;
-	icon_state = "manhole_open"
+	icon_state = "manhole_open";
+	id = "plantvault2";
+	level = 1
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -10439,8 +10275,8 @@
 "iaD" = (
 /obj/structure/flora/tree/jungle,
 /obj/structure/flora/burnedlog{
-	pixel_y = -3;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = -3
 	},
 /turf/open/floor/plating/dirt/dark,
 /area/f13/caves)
@@ -10499,8 +10335,8 @@
 	pixel_y = -7
 	},
 /obj/structure/flora/rock/jungle{
-	pixel_y = 2;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 2
 	},
 /turf/open/water,
 /area/f13/caves)
@@ -10977,14 +10813,6 @@
 	},
 /turf/open/water,
 /area/f13/caves)
-"itB" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/bed/wooden,
-/obj/effect/spawner/lootdrop/bedsheet,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "itG" = (
 /obj/structure/rack/shelf_metal,
 /obj/effect/spawner/lootdrop/f13/ncr_k_ration,
@@ -10999,8 +10827,8 @@
 	pixel_y = 3
 	},
 /obj/item/cigbutt/cigarbutt{
-	pixel_y = 6;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 6
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/den)
@@ -11120,8 +10948,8 @@
 /obj/structure/barricade/concrete,
 /obj/effect/decal/cleanable/cobweb/cobweb2,
 /obj/structure/wreck/trash/bus_door{
-	pixel_y = -13;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = -13
 	},
 /turf/open/floor/plating/tunnel,
 /area/f13/sewer/powered)
@@ -11230,21 +11058,6 @@
 /mob/living/simple_animal/crab/evil/kreb,
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
-"iFq" = (
-/obj/structure/table/booth,
-/obj/item/lock_construct,
-/obj/item/lock_construct,
-/obj/item/lock_construct,
-/obj/item/lock_construct,
-/obj/item/key,
-/obj/item/key,
-/obj/item/key,
-/obj/item/key,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "iFz" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -11430,16 +11243,6 @@
 "iMR" = (
 /turf/closed/indestructible/f13/matrix/saltflats,
 /area/f13/tunnel)
-"iMY" = (
-/obj/structure/filingcabinet,
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/machinery/light{
-	dir = 1
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "iNU" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/plasteel/bar,
@@ -11992,9 +11795,6 @@
 /obj/structure/decoration/warning,
 /turf/closed/wall/rust,
 /area/f13/sewer/powered)
-"joi" = (
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "joo" = (
 /obj/effect/turf_decal/weather/dirt{
 	dir = 1
@@ -12013,8 +11813,8 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/wreck/car/bike{
 	dir = 8;
-	pixel_y = 16;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 16
 	},
 /obj/structure/wreck/trash/two_barrels{
 	pixel_x = 6;
@@ -12152,12 +11952,12 @@
 "jtG" = (
 /obj/structure/table,
 /obj/item/candle/infinite{
-	pixel_y = 9;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 9
 	},
 /obj/item/candle/infinite{
-	pixel_y = 2;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 2
 	},
 /obj/item/candle/infinite,
 /turf/open/floor/carpet/green,
@@ -12178,8 +11978,8 @@
 	},
 /obj/structure/flora/grass/wasteland{
 	icon_state = "tall_grass_6";
-	pixel_y = -5;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = -5
 	},
 /turf/open/water,
 /area/f13/sewer/powered)
@@ -12377,9 +12177,6 @@
 	icon_state = "bluedirtychess2"
 	},
 /area/f13/bunker)
-"jBX" = (
-/turf/closed/indestructible/rock,
-/area/f13/ncr)
 "jCO" = (
 /obj/effect/decal/waste{
 	icon_state = "goo12"
@@ -12391,8 +12188,8 @@
 	color = "#363636"
 	},
 /obj/structure/wreck/trash/five_tires{
-	pixel_y = 5;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 5
 	},
 /obj/structure/wreck/trash/bus_door{
 	pixel_y = -15
@@ -12421,13 +12218,13 @@
 "jFj" = (
 /obj/structure/table/wood/settler,
 /obj/item/reagent_containers/food/condiment/enzyme{
-	pixel_y = 9;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 9
 	},
 /obj/item/reagent_containers/glass/beaker/waterbottle,
 /obj/machinery/reagentgrinder{
-	pixel_y = 10;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 10
 	},
 /turf/open/floor/f13/wood,
 /area/f13/den)
@@ -12481,16 +12278,6 @@
 /obj/structure/rack,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/den)
-"jJa" = (
-/obj/structure/table/booth,
-/obj/item/reagent_containers/glass/bucket{
-	pixel_y = 9
-	},
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "jJk" = (
 /obj/structure/reagent_dispensers/barrel/four,
 /obj/effect/decal/cleanable/dirt{
@@ -12683,15 +12470,6 @@
 /obj/item/reagent_containers/food/drinks/bottle/brown/darkbrown,
 /turf/open/floor/f13/wood,
 /area/f13/sewer/powered)
-"jRX" = (
-/obj/machinery/light/small/broken{
-	dir = 4
-	},
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "jSl" = (
 /obj/structure/rack,
 /obj/effect/spawner/bundle/f13/armor/combat,
@@ -12707,22 +12485,6 @@
 	icon_state = "greenfull"
 	},
 /area/f13/sewer/powered)
-"jSD" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/machinery/light/small{
-	dir = 4
-	},
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "jSJ" = (
 /obj/effect/spawner/lootdrop/f13/armor/tier1,
 /turf/open/floor/plasteel/f13/vault_floor/yellow{
@@ -12748,21 +12510,14 @@
 "jUf" = (
 /obj/structure/rack,
 /obj/item/storage/briefcase{
-	pixel_y = 14;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 14
 	},
 /obj/item/storage/pill_bottle/happy{
 	pixel_x = 9
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
-"jUk" = (
-/obj/item/paper_bin,
-/obj/item/pen,
-/obj/item/pen,
-/obj/structure/table/booth,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "jUC" = (
 /obj/structure/chair/stool/retro,
 /obj/effect/decal/cleanable/dirt,
@@ -13052,8 +12807,8 @@
 /area/f13/bunker)
 "kfK" = (
 /obj/item/trash/f13/cram{
-	pixel_y = 18;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 18
 	},
 /obj/item/defibrillator/primitive{
 	pixel_x = 6;
@@ -13337,16 +13092,6 @@
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/caves)
-"kqn" = (
-/obj/machinery/light{
-	dir = 4
-	},
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "kqq" = (
 /turf/open/floor/plasteel/floorgrime,
 /area/f13/sewer/powered)
@@ -13640,8 +13385,8 @@
 /area/f13/bunker/bunkersix)
 "kFI" = (
 /obj/item/reagent_containers/glass/bucket{
-	pixel_y = 27;
-	pixel_x = 10
+	pixel_x = 10;
+	pixel_y = 27
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/tunnel)
@@ -13663,8 +13408,8 @@
 	dir = 9
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 9;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/water,
 /area/f13/holiday/mine)
@@ -14167,8 +13912,8 @@
 	dir = 10
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 5;
-	pixel_x = -10
+	pixel_x = -10;
+	pixel_y = 5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/holiday/mine)
@@ -14486,8 +14231,8 @@
 /area/f13/caves)
 "lmp" = (
 /obj/item/trash/f13/blamco_large{
-	pixel_y = 16;
-	pixel_x = 8
+	pixel_x = 8;
+	pixel_y = 16
 	},
 /obj/item/trash/f13/bubblegum_large,
 /obj/effect/decal/waste{
@@ -14586,15 +14331,6 @@
 	icon_state = "housewood2-broken"
 	},
 /area/f13/den)
-"lrb" = (
-/obj/machinery/light{
-	dir = 4
-	},
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "lsm" = (
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/caves)
@@ -14678,11 +14414,6 @@
 	icon_state = "greenfull"
 	},
 /area/f13/caves)
-"lvR" = (
-/turf/open/floor/f13/wood{
-	icon_state = "housebase"
-	},
-/area/f13/ncr)
 "lwK" = (
 /turf/open/floor/plasteel/f13/vault_floor/neutral/side{
 	icon_state = "neutralrusty"
@@ -15009,8 +14740,8 @@
 /area/f13/tunnel)
 "lIu" = (
 /obj/structure/ladder/unbreakable{
-	id = "tribalbase";
-	height = 1
+	height = 1;
+	id = "tribalbase"
 	},
 /turf/open/floor/f13/wood,
 /area/f13/caves)
@@ -15105,8 +14836,8 @@
 	pixel_y = -8
 	},
 /obj/structure/wreck/trash/five_tires{
-	pixel_y = 13;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 13
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/den)
@@ -15182,8 +14913,8 @@
 /area/f13/sewer/powered)
 "lMV" = (
 /obj/structure/car/rubbish2{
-	pixel_y = 6;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 6
 	},
 /obj/structure/junk/locker{
 	layer = 4.1;
@@ -15310,12 +15041,12 @@
 /area/f13/caves)
 "lQO" = (
 /obj/structure/wreck/trash/three_barrels{
-	pixel_y = 11;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 11
 	},
 /obj/structure/wreck/trash/five_tires{
-	pixel_y = -10;
-	pixel_x = -1
+	pixel_x = -1;
+	pixel_y = -10
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
@@ -15525,8 +15256,8 @@
 "lZE" = (
 /obj/item/storage/trash_stack{
 	icon_state = "Junk_9";
-	pixel_y = 20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 20
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -15886,8 +15617,8 @@
 /area/f13/holiday/mine)
 "mnR" = (
 /obj/structure/flora/rock/jungle{
-	pixel_y = 2;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = 2
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -16406,8 +16137,8 @@
 /area/f13/sewer/powered)
 "mGa" = (
 /obj/structure/flora/junglebush/large{
-	pixel_y = 13;
-	pixel_x = -30
+	pixel_x = -30;
+	pixel_y = 13
 	},
 /obj/structure/flora/ausbushes/fullgrass,
 /turf/open/floor/plating/dirt,
@@ -16491,8 +16222,8 @@
 /area/f13/radiation)
 "mJF" = (
 /obj/structure/flora/rock/pile/largejungle{
-	pixel_y = -3;
-	pixel_x = -34
+	pixel_x = -34;
+	pixel_y = -3
 	},
 /obj/structure/chair/bench,
 /turf/open/floor/plating/dirt,
@@ -16573,8 +16304,8 @@
 /area/f13/bunker)
 "mNG" = (
 /obj/structure/flora/rock/jungle{
-	pixel_y = 7;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 7
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/caves)
@@ -16594,23 +16325,6 @@
 "mOL" = (
 /turf/closed/wall/r_wall/rust,
 /area/f13/sewer/powered)
-"mOO" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/machinery/light/small{
-	dir = 4
-	},
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "mOQ" = (
 /turf/closed/indestructible/f13vaultrusted,
 /area/f13/bunker)
@@ -16735,8 +16449,8 @@
 /area/f13/holiday/mine)
 "mVj" = (
 /obj/structure/campfire/barrel{
-	pixel_y = -1;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = -1
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/den)
@@ -16758,8 +16472,8 @@
 "mVU" = (
 /obj/item/storage/trash_stack{
 	icon_state = "Junk_9";
-	pixel_y = 20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 20
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/sewer/powered)
@@ -16879,8 +16593,8 @@
 	pixel_y = 13
 	},
 /obj/structure/wreck/trash/brokenvendor{
-	pixel_y = 5;
-	pixel_x = 2
+	pixel_x = 2;
+	pixel_y = 5
 	},
 /obj/structure/wreck/trash/one_barrel{
 	pixel_x = -17
@@ -16926,12 +16640,6 @@
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/plasteel/f13/vault_floor/red/redchess/redchess2,
 /area/f13/bunker)
-"ndj" = (
-/obj/machinery/light/small/broken{
-	dir = 4
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "ndl" = (
 /obj/machinery/light/small{
 	dir = 8;
@@ -17015,8 +16723,8 @@
 /area/f13/sewer/powered)
 "nfv" = (
 /obj/structure/wreck/trash/four_barrels{
-	pixel_y = 18;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 18
 	},
 /obj/structure/wreck/trash/bus_door{
 	pixel_y = -7
@@ -17315,8 +17023,8 @@
 	icon_state = "goo10"
 	},
 /obj/structure/reagent_dispensers/barrel/dangerous{
-	pixel_y = -5;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = -5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bighornbunker)
@@ -17418,27 +17126,6 @@
 /obj/effect/spawner/lootdrop/f13/medical/vault/meds,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/radiation)
-"nvo" = (
-/obj/structure/table/wood,
-/obj/item/paper_bin,
-/obj/item/pen,
-/obj/item/pen{
-	pixel_x = 2;
-	pixel_y = 2
-	},
-/obj/item/pen{
-	pixel_x = 4;
-	pixel_y = 3
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
-"nvL" = (
-/obj/structure/campfire/stove,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "nwq" = (
 /obj/structure/simple_door/bunker,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -17513,8 +17200,8 @@
 /area/f13/tunnel)
 "nzH" = (
 /obj/item/trash/f13/sugarbombs{
-	pixel_y = 17;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 17
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/f13{
@@ -17596,8 +17283,8 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 5;
-	pixel_x = -10
+	pixel_x = -10;
+	pixel_y = 5
 	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday/mine)
@@ -17662,12 +17349,6 @@
 	icon_state = "yellowrustyfull"
 	},
 /area/f13/sewer/powered)
-"nDE" = (
-/obj/structure/chair/stool/retro/backed{
-	dir = 4
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "nDT" = (
 /obj/structure/barricade/wooden,
 /obj/effect/decal/cleanable/dirt,
@@ -17770,11 +17451,6 @@
 /obj/machinery/mineral/ore_redemption,
 /turf/open/floor/plasteel/f13/vault_floor/dark,
 /area/f13/holiday)
-"nHX" = (
-/obj/structure/barricade/bars,
-/obj/structure/barricade/wooden/strong,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "nIf" = (
 /obj/structure/table/wood/settler,
 /obj/item/reagent_containers/food/drinks/mug/coco{
@@ -18053,8 +17729,8 @@
 	pixel_y = 2
 	},
 /obj/item/reagent_containers/glass/bucket{
-	pixel_y = 5;
-	pixel_x = -13
+	pixel_x = -13;
+	pixel_y = 5
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/tunnel)
@@ -18085,16 +17761,16 @@
 "nUk" = (
 /obj/structure/table,
 /obj/item/reagent_containers/glass/beaker/waterbottle{
-	pixel_y = 14;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 14
 	},
 /obj/item/reagent_containers/glass/beaker/waterbottle{
-	pixel_y = 6;
-	pixel_x = -1
+	pixel_x = -1;
+	pixel_y = 6
 	},
 /obj/item/cigbutt/cigarbutt{
-	pixel_y = -10;
-	pixel_x = 10
+	pixel_x = 10;
+	pixel_y = -10
 	},
 /turf/open/floor/f13/wood,
 /area/f13/den)
@@ -18497,8 +18173,8 @@
 	dir = 4
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 16;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 16
 	},
 /turf/open/water,
 /area/f13/sewer/powered)
@@ -18764,8 +18440,8 @@
 	dir = 9
 	},
 /obj/item/reagent_containers/glass/bucket/wood{
-	pixel_y = 14;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 14
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housebase"
@@ -19024,12 +18700,12 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/table/booth,
 /obj/item/reagent_containers/food/drinks/bottle/absinthe{
-	pixel_y = 13;
-	pixel_x = 9
+	pixel_x = 9;
+	pixel_y = 13
 	},
 /obj/item/reagent_containers/food/drinks/bottle/absinthe{
-	pixel_y = 8;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 8
 	},
 /turf/open/floor/f13/wood,
 /area/f13/den)
@@ -19235,8 +18911,8 @@
 "oOy" = (
 /obj/structure/decoration/rag{
 	icon_state = "skin";
-	pixel_y = 0;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 0
 	},
 /turf/closed/indestructible/f13vaultrusted,
 /area/f13/sewer/powered)
@@ -19451,8 +19127,8 @@
 "oVn" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/wreck/trash/one_barrel{
-	pixel_y = 10;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 10
 	},
 /obj/structure/wreck/trash/two_tire{
 	pixel_x = -6
@@ -20337,10 +20013,10 @@
 /area/f13/sewer/powered)
 "pHP" = (
 /obj/structure/ladder/unbreakable{
-	id = "plantvault1";
-	level = 1;
+	height = 2;
 	icon_state = "manhole_open";
-	height = 2
+	id = "plantvault1";
+	level = 1
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -20559,15 +20235,6 @@
 /obj/item/stack/cable_coil/random/five,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker)
-"pSH" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/bookcase/random{
-	icon_state = "bookempty"
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "pSO" = (
 /obj/structure/disposalpipe/segment{
 	dir = 8
@@ -20594,8 +20261,8 @@
 	pixel_y = 13
 	},
 /obj/structure/wreck/trash/four_barrels{
-	pixel_y = -1;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = -1
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -20856,12 +20523,12 @@
 /area/f13/tcoms)
 "qgx" = (
 /obj/item/storage/box/drinkingglasses{
-	pixel_y = 9;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 9
 	},
 /obj/item/storage/box/drinkingglasses{
-	pixel_y = 6;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 6
 	},
 /obj/structure/table/reinforced,
 /turf/open/floor/f13/wood,
@@ -20897,17 +20564,6 @@
 /obj/structure/disposalpipe/broken,
 /turf/open/floor/plating/dirt,
 /area/f13/caves)
-"qhX" = (
-/obj/structure/table/booth,
-/obj/item/restraints/handcuffs,
-/obj/item/restraints/handcuffs,
-/obj/item/restraints/handcuffs,
-/obj/item/restraints/handcuffs,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "qij" = (
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier2,
 /turf/open/indestructible/ground/inside/subway,
@@ -21174,15 +20830,6 @@
 	icon_state = "darkrusty"
 	},
 /area/f13/sewer/powered)
-"qtB" = (
-/obj/machinery/light/small/broken{
-	dir = 8
-	},
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "qtP" = (
 /obj/effect/decal/remains/human,
 /obj/effect/decal/waste{
@@ -21400,8 +21047,8 @@
 /obj/structure/fence,
 /obj/structure/barricade/wooden/planks/pregame{
 	density = 0;
-	pixel_y = -32;
-	dir = 4
+	dir = 4;
+	pixel_y = -32
 	},
 /obj/effect/overlay/junk/curtain,
 /turf/open/indestructible/ground/inside/subway,
@@ -21430,9 +21077,6 @@
 	icon_state = "dark"
 	},
 /area/f13/sewer/powered)
-"qCP" = (
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "qCY" = (
 /obj/structure/sign/warning/nosmoking{
 	pixel_y = 31
@@ -21548,16 +21192,16 @@
 "qId" = (
 /obj/structure/table,
 /obj/item/cigbutt{
-	pixel_y = 5;
-	pixel_x = -10
+	pixel_x = -10;
+	pixel_y = 5
 	},
 /obj/item/cigbutt{
-	pixel_y = 2;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 2
 	},
 /obj/item/cigbutt{
-	pixel_y = 9;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 9
 	},
 /obj/effect/decal/cleanable/glass,
 /obj/effect/decal/cleanable/dirt,
@@ -21618,8 +21262,8 @@
 /area/f13/radiation)
 "qJQ" = (
 /obj/item/storage/trash_stack{
-	pixel_y = 20;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 20
 	},
 /obj/structure/wreck/trash/halftire{
 	pixel_x = -5;
@@ -21854,22 +21498,6 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/caves)
-"qSW" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/lizardwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "qTc" = (
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	color = "#c1ac99";
@@ -22078,12 +21706,6 @@
 /obj/machinery/computer/terminal,
 /turf/open/floor/plasteel/f13/vault_floor/blue/white,
 /area/f13/bunker/bighornbunker)
-"rbo" = (
-/obj/structure/bookcase/random{
-	icon_state = "bookempty"
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "rbs" = (
 /obj/structure/rack,
 /obj/effect/spawner/lootdrop/f13/resourcespawner,
@@ -22107,11 +21729,6 @@
 /mob/living/simple_animal/hostile/ghoul/scorched,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker)
-"rcJ" = (
-/turf/open/floor/f13/wood{
-	baseturfs = /turf/open/water/river/notdeep
-	},
-/area/f13/ncr)
 "rcW" = (
 /obj/structure/junk/small/table,
 /obj/structure/destructible/tribal_torch/wall/lit{
@@ -22350,8 +21967,8 @@
 /area/f13/radiation)
 "rkT" = (
 /obj/item/trash/f13/cram_large{
-	pixel_y = 16;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 16
 	},
 /obj/effect/decal/waste{
 	icon_state = "goo8";
@@ -22419,8 +22036,8 @@
 /area/f13/radiation)
 "roq" = (
 /obj/structure/reagent_dispensers/barrel/dangerous{
-	pixel_y = -5;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = -5
 	},
 /obj/effect/decal/waste{
 	icon_state = "goo10"
@@ -22460,8 +22077,8 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = -18;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = -18
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
@@ -22562,8 +22179,8 @@
 	},
 /obj/structure/table/wood,
 /obj/item/flashlight/lantern{
-	pixel_y = 19;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 19
 	},
 /obj/item/kitchen/rollingpin,
 /obj/item/kitchen/knife{
@@ -22830,12 +22447,6 @@
 /obj/item/stack/sheet/mineral/wood/fifty,
 /turf/open/floor/f13/wood,
 /area/f13/caves)
-"rGK" = (
-/obj/structure/chair/office/dark{
-	dir = 8
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "rGP" = (
 /obj/structure/flora/rock/jungle,
 /turf/open/floor/plating/dirt,
@@ -22957,8 +22568,8 @@
 	pixel_y = 14
 	},
 /obj/structure/wreck/trash/bus_door{
-	pixel_y = -5;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = -5
 	},
 /obj/effect/decal/cleanable/greenglow,
 /turf/open/indestructible/ground/inside/subway,
@@ -23012,8 +22623,8 @@
 	},
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/structure/reagent_dispensers/barrel/dangerous{
-	pixel_y = -5;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = -5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -23162,13 +22773,13 @@
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = -20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -20
 	},
 /obj/structure/barricade/wooden/planks{
 	density = 0;
-	pixel_y = 15;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 15
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -23200,8 +22811,8 @@
 /area/f13/sewer/powered)
 "rTX" = (
 /obj/item/paint/anycolor{
-	pixel_y = 14;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 14
 	},
 /turf/open/floor/f13/wood,
 /area/f13/caves)
@@ -23439,13 +23050,6 @@
 /obj/item/storage/trash_stack,
 /turf/open/water,
 /area/f13/sewer/powered)
-"seq" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "ses" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/table,
@@ -23632,8 +23236,8 @@
 /area/f13/caves)
 "smg" = (
 /obj/structure/campfire/barrel{
-	pixel_y = 2;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = 2
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/den)
@@ -24025,15 +23629,6 @@
 /obj/effect/spawner/lootdrop/f13/medical/vault/meds,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
-"sAQ" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/chair/wood{
-	dir = 4
-	},
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "sBt" = (
 /obj/structure/spacevine,
 /obj/structure/flora/rock/jungle,
@@ -24326,14 +23921,14 @@
 "sMn" = (
 /obj/structure/flora/brushwood,
 /obj/item/reagent_containers/food/snacks/fishmeat/shrimp{
+	name = "Krill";
 	pixel_x = 15;
-	pixel_y = -6;
-	name = "Krill"
+	pixel_y = -6
 	},
 /obj/item/fishy/shrimp{
-	pixel_y = -12;
+	name = "Krill";
 	pixel_x = 7;
-	name = "Krill"
+	pixel_y = -12
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -24567,13 +24162,6 @@
 /obj/structure/barricade/wooden,
 /turf/closed/indestructible/rock,
 /area/f13/caves)
-"sYC" = (
-/obj/structure/closet/decay,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "sZi" = (
 /obj/structure/closet/crate/footlocker,
 /obj/effect/spawner/lootdrop/f13/weapon/melee/tier5,
@@ -24595,8 +24183,8 @@
 "sZG" = (
 /obj/structure/rack,
 /obj/item/reagent_containers/glass/bucket/wood{
-	pixel_y = 16;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 16
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housewood4-broken"
@@ -24621,14 +24209,6 @@
 /mob/living/simple_animal/hostile/ghoul/glowing,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
-"taN" = (
-/obj/structure/closet/cabinet,
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/item/warpaint_bowl,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "taS" = (
 /obj/structure/rack,
 /obj/effect/spawner/lootdrop/f13/blueprintVHigh,
@@ -24703,14 +24283,6 @@
 	icon_state = "neutralrusty"
 	},
 /area/f13/bunker/bunkernine)
-"tdt" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/obj/structure/table,
-/obj/structure/closet/crate/bin,
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "tdB" = (
 /obj/machinery/water_purifier,
 /turf/open/floor/f13/wood,
@@ -24739,8 +24311,8 @@
 	pixel_y = 12
 	},
 /obj/structure/wreck/trash/bus_door{
-	pixel_y = -3;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = -3
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/den)
@@ -24875,8 +24447,8 @@
 /area/f13/tunnel)
 "tiL" = (
 /obj/item/toy/plush/beeplushie{
-	pixel_y = 9;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 9
 	},
 /turf/open/floor/f13/wood,
 /area/f13/sewer/powered)
@@ -24893,9 +24465,9 @@
 /area/f13/sewer/powered)
 "tjb" = (
 /obj/structure/ladder/unbreakable{
-	id = "roboticdung";
+	height = 2;
 	icon_state = "manhole_open";
-	height = 2
+	id = "roboticdung"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/sewer/powered)
@@ -24946,18 +24518,6 @@
 /obj/structure/bonfire/prelit,
 /turf/open/floor/f13/wood,
 /area/f13/caves)
-"tlY" = (
-/obj/machinery/smartfridge/bottlerack,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/effect/spawner/lootdrop/f13/alcoholspawner,
-/obj/item/reagent_containers/food/drinks/bottle/brown/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/obj/item/reagent_containers/food/drinks/bottle/wine,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "tml" = (
 /obj/structure/bonfire/prelit,
 /turf/open/indestructible/ground/inside/mountain,
@@ -25377,8 +24937,8 @@
 	pixel_y = -7
 	},
 /obj/structure/reagent_dispensers/barrel/dangerous{
-	pixel_y = -5;
-	pixel_x = -8
+	pixel_x = -8;
+	pixel_y = -5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker/bighornbunker)
@@ -25529,18 +25089,6 @@
 /obj/effect/spawner/lootdrop/f13/blueprintMid,
 /turf/open/floor/plasteel/f13/vault_floor/red/whiteredfull,
 /area/f13/bunker)
-"tHg" = (
-/obj/item/lighter/gold{
-	pixel_y = 8
-	},
-/obj/structure/decoration/clock{
-	pixel_x = 30
-	},
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "tHi" = (
 /obj/structure/fluff/rails,
 /turf/open/indestructible/ground/inside/subway,
@@ -25620,18 +25168,6 @@
 /obj/structure/cable,
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/holiday)
-"tKH" = (
-/obj/item/folder{
-	pixel_x = -4
-	},
-/obj/item/folder/blue,
-/obj/item/folder/red{
-	pixel_x = 4
-	},
-/obj/structure/table/booth,
-/obj/machinery/light,
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "tKV" = (
 /obj/structure/table/wood,
 /obj/machinery/processor/chopping_block{
@@ -25707,8 +25243,8 @@
 	dir = 6
 	},
 /obj/structure/flora/ausbushes/reedbush{
-	pixel_y = 6;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 6
 	},
 /turf/open/water,
 /area/f13/sewer/powered)
@@ -25721,9 +25257,6 @@
 /obj/structure/reagent_dispensers/barrel/dangerous,
 /turf/open/floor/plating/dirt,
 /area/f13/radiation)
-"tNW" = (
-/turf/closed/indestructible/wood,
-/area/f13/ncr)
 "tOd" = (
 /obj/structure/barricade/wooden,
 /obj/structure/spacevine,
@@ -25935,8 +25468,8 @@
 "tVv" = (
 /obj/structure/table/wood/settler,
 /obj/item/reagent_containers/glass/beaker/large{
-	pixel_y = 10;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 10
 	},
 /obj/effect/spawner/lootdrop/f13/weapon/melee/tier2,
 /turf/open/floor/f13/wood,
@@ -26198,8 +25731,8 @@
 "uev" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/item/locked_box/medical/medicine{
-	pixel_y = 13;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 13
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
@@ -26993,8 +26526,8 @@
 	pixel_y = 5
 	},
 /obj/item/reagent_containers/glass/rag{
-	pixel_y = 15;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 15
 	},
 /obj/structure/destructible/tribal_torch/wall{
 	dir = 4
@@ -27269,8 +26802,8 @@
 	pixel_y = 20
 	},
 /obj/structure/flora/ausbushes/stalkybush{
-	pixel_y = 13;
-	pixel_x = 10
+	pixel_x = 10;
+	pixel_y = 13
 	},
 /turf/open/water,
 /area/f13/holiday/mine)
@@ -27307,8 +26840,8 @@
 /area/f13/sewer/powered)
 "uSW" = (
 /obj/structure/flora/rock/pile/largejungle{
-	pixel_y = -7;
-	pixel_x = 0
+	pixel_x = 0;
+	pixel_y = -7
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
@@ -27527,8 +27060,8 @@
 "vaQ" = (
 /obj/structure/table,
 /obj/machinery/reagentgrinder{
-	pixel_y = 3;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 3
 	},
 /obj/machinery/light/small{
 	dir = 8
@@ -27949,8 +27482,8 @@
 "voD" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/flora/grass/jungle{
-	pixel_y = -3;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = -3
 	},
 /obj/structure/spacevine,
 /turf/open/floor/plating/dirt,
@@ -28259,8 +27792,8 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-17";
-	pixel_y = -19;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = -19
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/holiday)
@@ -28910,9 +28443,6 @@
 	icon_state = "yellowdirtyfull"
 	},
 /area/f13/tunnel)
-"vXK" = (
-/turf/open/indestructible/ground/outside/ruins,
-/area/f13/ncr)
 "vYc" = (
 /obj/structure/bed/mattress,
 /obj/effect/decal/cleanable/dirt,
@@ -29346,12 +28876,6 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/f13,
 /area/f13/tunnel)
-"wpz" = (
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "wpA" = (
 /obj/effect/decal/waste{
 	pixel_x = 18;
@@ -29535,11 +29059,6 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/open/floor/plasteel,
 /area/f13/tcoms)
-"wvF" = (
-/turf/open/floor/f13/wood{
-	icon_state = "housewood2-broken"
-	},
-/area/f13/ncr)
 "wvV" = (
 /obj/effect/turf_decal/weather/dirt{
 	dir = 9
@@ -29700,12 +29219,6 @@
 "wDU" = (
 /turf/open/floor/f13/wood,
 /area/f13/den)
-"wEf" = (
-/turf/closed/mineral/ash_rock{
-	color = "#edf2fc";
-	name = "cobblestone cellar wall"
-	},
-/area/f13/ncr)
 "wEq" = (
 /obj/machinery/vending/hydronutrients,
 /turf/open/floor/f13{
@@ -29894,18 +29407,11 @@
 /area/f13/sewer/powered)
 "wMg" = (
 /obj/structure/flora/rock/pile/largejungle{
-	pixel_y = -12;
-	pixel_x = -25
+	pixel_x = -25;
+	pixel_y = -12
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/sewer/powered)
-"wMj" = (
-/obj/item/reagent_containers/glass/bucket,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "wML" = (
 /obj/machinery/door/airlock,
 /turf/open/floor/f13{
@@ -30058,21 +29564,11 @@
 /area/f13/caves)
 "wQi" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 5;
-	pixel_x = -10
+	pixel_x = -10;
+	pixel_y = 5
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
-"wQn" = (
-/obj/structure/bed/mattress{
-	icon_state = "mattress2";
-	pixel_y = -3
-	},
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "wQt" = (
 /obj/structure/chair/sofa/right{
 	dir = 8
@@ -30444,12 +29940,6 @@
 /mob/living/simple_animal/hostile/ghoul/soldier,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/sewer/powered)
-"xcW" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/turf/open/floor/f13/wood,
-/area/f13/ncr)
 "xcZ" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/flora/brushwoodalt,
@@ -30572,8 +30062,8 @@
 /area/f13/tunnel)
 "xgG" = (
 /obj/structure/wreck/trash/five_tires{
-	pixel_y = 9;
-	pixel_x = 9
+	pixel_x = 9;
+	pixel_y = 9
 	},
 /obj/structure/wreck/trash/bus_door{
 	pixel_y = -7
@@ -30642,8 +30132,8 @@
 	},
 /obj/structure/table/wood,
 /obj/item/reagent_containers/glass/rag{
-	pixel_y = 13;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 13
 	},
 /obj/effect/spawner/lootdrop/f13/medical/wasteland/meds,
 /turf/open/floor/f13/wood{
@@ -30676,8 +30166,8 @@
 /area/f13/bunker/bighornbunker)
 "xiT" = (
 /obj/structure/wreck/trash/four_barrels{
-	pixel_y = 11;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 11
 	},
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/indestructible/ground/inside/dirt,
@@ -30827,12 +30317,12 @@
 /area/f13/sewer/powered)
 "xoT" = (
 /obj/structure/flora/grass/jungle{
-	pixel_y = -3;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = -3
 	},
 /obj/structure/flora/junglebush/large{
-	pixel_y = 9;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 9
 	},
 /turf/open/floor/plating/dirt/dark,
 /area/f13/caves)
@@ -31111,17 +30601,10 @@
 	icon_state = "neutralrusty"
 	},
 /area/f13/bunker/bunkernine)
-"xAK" = (
-/obj/structure/simple_door/metal/barred,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "xAZ" = (
 /obj/item/storage/trash_stack{
-	pixel_y = 12;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 12
 	},
 /obj/effect/spawner/lootdrop/trash,
 /turf/open/floor/plating/dirt,
@@ -31251,8 +30734,8 @@
 /area/f13/sewer/powered)
 "xFd" = (
 /obj/structure/flora/rock/jungle{
-	pixel_y = 2;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = 2
 	},
 /obj/structure/flora/grass/jungle{
 	pixel_x = 11;
@@ -31397,13 +30880,6 @@
 /obj/structure/wreck/trash/five_tires,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/bunker)
-"xLq" = (
-/obj/structure/chair/office/dark,
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "xLv" = (
 /obj/structure/disposalpipe/junction/yjunction{
 	dir = 1
@@ -31510,13 +30986,6 @@
 /obj/effect/spawner/lootdrop/f13/junkspawners,
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/tunnel)
-"xOO" = (
-/obj/structure/table/wood,
-/turf/open/indestructible/ground/outside/ruins{
-	color = "#e6edf0";
-	name = "cobblestone floor"
-	},
-/area/f13/ncr)
 "xOX" = (
 /obj/structure/simple_door/bunker,
 /turf/open/indestructible/ground/inside/subway,
@@ -31714,12 +31183,12 @@
 	pixel_y = 13
 	},
 /obj/structure/wreck/trash/bus_door{
-	pixel_y = -6;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = -6
 	},
 /obj/effect/decal/cleanable/greenglow{
-	pixel_y = -2;
-	pixel_x = 19
+	pixel_x = 19;
+	pixel_y = -2
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/caves)
@@ -31923,8 +31392,8 @@
 /obj/item/bedsheet/random,
 /obj/structure/sign/poster/prewar/poster69{
 	dir = 1;
-	pixel_y = -32;
-	icon_state = "poster61"
+	icon_state = "poster61";
+	pixel_y = -32
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/holiday)
@@ -32038,12 +31507,6 @@
 /obj/effect/spawner/lootdrop/f13/weapon/melee/random,
 /turf/open/floor/plasteel/f13/vault_floor/yellow,
 /area/f13/sewer/powered)
-"ykb" = (
-/obj/effect/decal/cleanable/dirt{
-	color = "000000"
-	},
-/turf/open/floor/carpet,
-/area/f13/ncr)
 "ykn" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/effect/spawner/lootdrop/trash,
@@ -50495,7 +49958,7 @@ eYL
 xvl
 xvl
 xvl
-iBp
+dhU
 dhU
 dhU
 dhU
@@ -50743,17 +50206,17 @@ xvl
 htC
 htC
 xvl
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -51000,17 +50463,17 @@ xvl
 mKr
 htC
 xvl
-iBp
-wEf
-wEf
-wEf
-wEf
-wEf
-wEf
-wEf
-wEf
-wEf
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -51257,17 +50720,17 @@ xvl
 mKr
 htC
 xvl
-iBp
-wEf
-wEf
-wpz
-qtB
-wpz
-qtB
-wpz
-wpz
-wEf
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -51514,17 +50977,17 @@ xvl
 mKr
 htC
 xvl
-iBp
-wEf
-wpz
-gRX
-gRX
-aHa
-gRX
-gRX
-eDo
-wEf
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -51771,16 +51234,16 @@ xvl
 htC
 htC
 xvl
-iBp
-wEf
-wpz
-gRX
-gRX
-gRX
-gRX
-gRX
-wpz
-wEf
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 dhU
@@ -52028,17 +51491,17 @@ htC
 htC
 htC
 dhU
-iBp
-wEf
-wpz
-lvR
-wvF
-gRX
-aHa
-gRX
-wpz
-vXK
-eDr
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 yfB
 yfB
 dhU
@@ -52285,17 +51748,17 @@ htC
 qRY
 vWz
 dhU
-iBp
-wEf
-wpz
-gRX
-gRX
-eNG
-gRX
-gRX
-wpz
-vXK
-gfY
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 yfB
 yfB
 tRM
@@ -52542,16 +52005,16 @@ xvl
 xvl
 efK
 dhU
-iBp
-wEf
-wpz
-rcJ
-lvR
-wvF
-gRX
-aHa
-wpz
-wEf
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 dhU
@@ -52799,16 +52262,16 @@ dhU
 dhU
 yfB
 dhU
-iBp
-wEf
-eED
-wpz
-dtE
-joi
-aov
-joi
-eED
-wEf
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -53053,24 +52516,24 @@ lne
 xfF
 xvl
 dhU
-cmg
+yfB
 yfB
 dhU
-iBp
-wEf
-wEf
-wpz
-gcz
-joi
-tlY
-wpz
-qSW
-wEf
-wEf
-tNW
-aCN
-aCN
-aCN
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 dhU
@@ -53310,24 +52773,24 @@ hlp
 xSO
 xvl
 dhU
-cmg
+yfB
 dhU
 dhU
 dhU
-iBp
-wEf
-wEf
-jSD
-wpz
-mOO
-nvL
-wEf
-wEf
-wpz
-xAK
-wpz
-wpz
-aCN
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 tRM
@@ -53567,24 +53030,24 @@ fYZ
 shr
 xvl
 dhU
-cmg
+yfB
 yfB
 yfB
 dhU
 dhU
-jBX
-wEf
-wEf
-wpz
-wEf
-wEf
-wEf
-sYC
-wpz
-bup
-wMj
-wQn
-aCN
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 yfB
@@ -53825,23 +53288,23 @@ xSO
 mQz
 dhU
 dhU
-cmg
+yfB
 yfB
 yfB
 dhU
-iBp
-wEf
-iFq
-wpz
-wpz
-wpz
-bup
-sYC
-wpz
-nHX
-nHX
-aCN
-aCN
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 yfB
@@ -54086,19 +53549,19 @@ dhU
 yfB
 yfB
 dhU
-iBp
-wEf
-jJa
-wpz
-wpz
-wpz
-xAK
-wpz
-wpz
-bup
-wpz
-wpz
-aCN
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 yfB
@@ -54343,20 +53806,20 @@ dhU
 clo
 clo
 dhU
-iBp
-wEf
-qhX
-wpz
-lrb
-wpz
-bup
-wpz
-jRX
-xAK
-wpz
-wpz
-aCN
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 tRM
@@ -54600,20 +54063,20 @@ dhU
 clo
 tRM
 dhU
-iBp
-wEf
-tNW
-tNW
-tNW
-tNW
-tNW
-joi
-tNW
-tNW
-aCN
-aCN
-aCN
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 yfB
@@ -54857,20 +54320,20 @@ dhU
 tRM
 tRM
 dhU
-iBp
-tNW
-tNW
-tNW
-tNW
-tNW
-joi
-joi
-aHa
-tNW
-tNW
-tNW
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 yfB
@@ -55114,20 +54577,20 @@ dhU
 yfB
 clo
 dhU
-iBp
-tNW
-xOO
-joi
-eNG
-joi
-lvR
-joi
-wpz
-joi
-joi
-wpz
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 bbJ
@@ -55371,20 +54834,20 @@ dhU
 dhU
 yfB
 dhU
-iBp
-tNW
-xOO
-joi
-ndj
-joi
-joi
-eNG
-joi
-ndj
-joi
-wpz
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 tRM
@@ -55628,20 +55091,20 @@ dhU
 tRM
 tRM
 dhU
-iBp
-tNW
-tNW
-tNW
-tNW
-xcW
-joi
-tNW
-tNW
-tNW
-wpz
-tNW
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 yfB
@@ -55886,19 +55349,19 @@ tRM
 tRM
 dhU
 dhU
-iBp
-iBp
-tNW
-pSH
-joi
-joi
-nvo
-tNW
-ckT
-joi
-rbo
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 tRM
@@ -56144,18 +55607,18 @@ tRM
 tRM
 dhU
 dhU
-iBp
-tNW
-iMY
-xcW
-joi
-pSH
-tNW
-hbd
-joi
-rbo
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 tRM
@@ -56401,18 +55864,18 @@ tRM
 yfB
 dhU
 dhU
-iBp
-tNW
-ykb
-ykb
-sAQ
-itB
-tNW
-joi
-fOP
-nDE
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 yfB
 tRM
@@ -56658,18 +56121,18 @@ dhU
 yfB
 yfB
 dhU
-iBp
-tNW
-qCP
-tdt
-seq
-fZD
-gDm
-joi
-duY
-hoW
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 tRM
@@ -56915,18 +56378,18 @@ dhU
 tRM
 bbJ
 dhU
-iBp
-tNW
-ykb
-ykb
-xLq
-bxH
-gDm
-joi
-rGK
-jUk
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 dhU
 tRM
@@ -57172,18 +56635,18 @@ xvl
 tRM
 tRM
 dhU
-iBp
-tNW
-taN
-tHg
-kqn
-cuM
-gDm
-dZz
-pSH
-tKH
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 tUy
@@ -57429,18 +56892,18 @@ xvl
 dhU
 tRM
 dhU
-iBp
-tNW
-tNW
-tNW
-tNW
-tNW
-tNW
-tNW
-tNW
-tNW
-tNW
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 yfB
@@ -57687,17 +57150,17 @@ xNZ
 yfB
 dhU
 dhU
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
-iBp
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
+dhU
 dhU
 tRM
 yfB
