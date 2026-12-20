@@ -28,8 +28,11 @@ MAP_REMOVE_JOB(f13minutemencaptain)
 MAP_REMOVE_JOB(f13minutemenmajor)
 MAP_REMOVE_JOB(f13minutemenveteran)
 MAP_REMOVE_JOB(baltimore_bos)
-MAP_REMOVE_JOB(baltimore_outlaw/warlord)
-MAP_REMOVE_JOB(baltimore_outlaw/mercenary)
+// Removing only the warlord/mercenary subtypes left the base baltimore_outlaw/baltimoreoutlaws job
+// active alongside the generic outlaw/outlaws job, both titled "Outlaw" - showing it twice in
+// Occupation Preferences. Every other map keeps exactly one outlaw family active (Baltimore removes
+// outlaw, Pahrump-AB removes baltimore_outlaw entirely), so Tipton should match Pahrump-AB here.
+MAP_REMOVE_JOB(baltimore_outlaw)
 MAP_REMOVE_JOB(enclave)
 MAP_REMOVE_JOB(smutant_boss)
 MAP_REMOVE_JOB(smutant)
