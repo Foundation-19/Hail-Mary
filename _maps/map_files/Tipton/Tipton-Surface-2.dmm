@@ -348,9 +348,6 @@
 /area/f13/ambientlighting/building/d)
 "afG" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/machinery/f13/junction_box/small{
-	pixel_y = -32
-	},
 /turf/open/indestructible/ground/outside/sidewalk{
 	icon_state = "horizontaltopbordertop2right"
 	},
@@ -3621,7 +3618,9 @@
 /area/f13/wasteland/cold)
 "bvB" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/campfire/barrel,
+/obj/structure/bed/mattress{
+	icon_state = "mattress3"
+	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/wasteland/cold)
 "bvF" = (
@@ -7447,6 +7446,7 @@
 /area/f13/tunnel)
 "cVE" = (
 /obj/effect/decal/cleanable/dirt,
+/obj/structure/wreck/trash/four_barrels,
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/wasteland/cold)
 "cVR" = (
@@ -7597,9 +7597,14 @@
 /area/f13/building/powered)
 "cZx" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/wreck/trash/four_barrels,
-/turf/open/indestructible/ground/inside/mountain,
-/area/f13/wasteland/cold)
+/obj/machinery/light/small{
+	dir = 1
+	},
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "cZC" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/weather/snow/corner{
@@ -10281,6 +10286,13 @@
 /obj/item/book/manual/advice_surival,
 /turf/open/floor/f13/wood,
 /area/f13/building)
+"ecb" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light{
+	dir = 1
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "ecv" = (
 /obj/structure/fence/wooden{
 	pixel_x = -9
@@ -12962,6 +12974,19 @@
 /obj/structure/mineral_door/paperframe,
 /turf/open/floor/plasteel/grimy,
 /area/f13/ambientlighting/building/v)
+"fdp" = (
+/obj/machinery/door/unpowered/securedoor{
+	name = "prospector bay";
+	req_access_txt = "277"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/indestructible/ground/inside/mountain,
+/area/f13/holiday)
 "fdB" = (
 /obj/structure/table/wood/settler,
 /obj/effect/spawner/lootdrop/f13/junkspawners,
@@ -13514,6 +13539,12 @@
 	icon_state = "bluerustysolid"
 	},
 /area/f13/ambientlighting/building/g)
+"fpX" = (
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/closed/wall/f13/wood/house,
+/area/f13/holiday)
 "fqb" = (
 /obj/structure/closet/fridge,
 /obj/item/storage/fancy/egg_box,
@@ -18007,6 +18038,14 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/f13/wood,
 /area/f13/building)
+"hgh" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/table/wood/settler,
+/obj/machinery/light/small{
+	pixel_x = -16
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "hgG" = (
 /obj/item/reagent_containers/glass/bucket{
 	pixel_x = 12;
@@ -19315,6 +19354,9 @@
 "hLJ" = (
 /obj/structure/simple_door/dirtyglass,
 /obj/effect/decal/cleanable/dirt,
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
 "hLL" = (
@@ -27738,6 +27780,18 @@
 /obj/item/storage/backpack/duffelbag/med/surgery/primitive,
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/legion)
+"kZK" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/indestructible/ground/inside/mountain,
+/area/f13/wasteland/cold)
 "kZM" = (
 /obj/structure/table/wood/poker,
 /obj/item/candle/infinite{
@@ -28361,6 +28415,11 @@
 "lmw" = (
 /obj/structure/table/wood/settler,
 /obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/small{
+	dir = 4;
+	light_color = "red";
+	pixel_y = 16
+	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
 "lmx" = (
@@ -28546,6 +28605,14 @@
 	icon_state = "horizontalinnermain2"
 	},
 /area/f13/wasteland/cold)
+"lpL" = (
+/obj/effect/spawner/lootdrop/f13/junkspawners,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/small{
+	dir = 8
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "lpO" = (
 /mob/living/simple_animal/hostile/radroach,
 /obj/effect/decal/cleanable/dirt,
@@ -34081,6 +34148,12 @@
 	},
 /area/f13/tunnel)
 "nzf" = (
+/obj/machinery/f13/junction_box/large{
+	pixel_x = -32
+	},
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
 /turf/open/indestructible/ground/outside/sidewalk{
 	icon_state = "verticalrightborderright1"
 	},
@@ -35260,6 +35333,9 @@
 /obj/structure/cable{
 	icon_state = "4-8"
 	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
 /turf/open/indestructible/ground/outside/sidewalk{
 	icon_state = "verticalrightborderright2bottom"
 	},
@@ -36337,6 +36413,9 @@
 /obj/structure/table,
 /obj/effect/spawner/lootdrop/f13/resourcespawner,
 /obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/small{
+	dir = 4
+	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
 "orY" = (
@@ -36669,6 +36748,13 @@
 /obj/structure/table/wood/junk,
 /turf/open/indestructible/ground/outside/road,
 /area/f13/wasteland/cold)
+"oAo" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "oAq" = (
 /obj/machinery/light/small{
 	dir = 1
@@ -37987,6 +38073,15 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
 	dir = 8
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
+"pcs" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
 	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
@@ -46815,6 +46910,16 @@
 	},
 /turf/open/floor/plating/dirt,
 /area/f13/wasteland/cold)
+"sDN" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/f13/junction_box/small{
+	pixel_y = 32
+	},
+/obj/structure/cable{
+	icon_state = "0-4"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "sDX" = (
 /obj/effect/decal/marking{
 	icon_state = "dottedvertical"
@@ -47001,6 +47106,12 @@
 "sJz" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/rack,
+/obj/machinery/f13/junction_box/small{
+	pixel_y = 32
+	},
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
 "sJD" = (
@@ -48925,6 +49036,9 @@
 	name = "prospector bay";
 	req_access_txt = "277"
 	},
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
 /turf/open/floor/f13/wood,
 /area/f13/holiday)
 "tvT" = (
@@ -49302,6 +49416,9 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/cable{
 	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/wasteland/cold)
@@ -54483,8 +54600,8 @@
 /area/f13/caves)
 "vEo" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/bed/mattress{
-	icon_state = "mattress3"
+/obj/structure/cable{
+	icon_state = "2-8"
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/wasteland/cold)
@@ -54950,6 +55067,12 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/ambientlighting/building/d)
+"vMB" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "vMG" = (
 /obj/structure/closet/crate/trashcart,
 /turf/open/indestructible/ground/outside/sidewalk{
@@ -55439,6 +55562,16 @@
 	name = "concrete wall"
 	},
 /area/f13/ambientlighting/building/i)
+"vXi" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/f13/junction_box/small{
+	pixel_y = 32
+	},
+/obj/structure/cable{
+	icon_state = "0-8"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "vXj" = (
 /obj/item/twohanded/required/kirbyplants/random,
 /turf/open/floor/f13{
@@ -55544,6 +55677,15 @@
 /obj/structure/barricade/wooden/strong,
 /turf/closed/wall/f13/tentwall,
 /area/f13/building)
+"vZb" = (
+/obj/machinery/f13/junction_box/small{
+	pixel_y = 32
+	},
+/obj/structure/cable{
+	icon_state = "0-8"
+	},
+/turf/open/floor/f13/wood,
+/area/f13/holiday)
 "vZc" = (
 /obj/structure/simple_door/metal/barred,
 /turf/open/floor/f13{
@@ -102692,7 +102834,7 @@ ooq
 fov
 fov
 vtV
-tJx
+ecb
 tJx
 tJx
 tzW
@@ -103463,7 +103605,7 @@ ooq
 fov
 pcw
 vtV
-tJx
+ecb
 tJx
 tJx
 rvt
@@ -104226,8 +104368,8 @@ nMG
 mYz
 mYz
 roc
-tJx
-mkV
+msh
+lpL
 roc
 vtV
 xYd
@@ -104483,7 +104625,7 @@ nMG
 mYz
 mYz
 tdG
-tJx
+eVD
 tJx
 roc
 vtV
@@ -104740,14 +104882,14 @@ nMG
 mYz
 mYz
 roc
-tJx
-tJx
-roc
-vtV
-vtV
-vtV
-vtV
-jBs
+cZx
+iDW
+iNy
+vaK
+vaK
+vaK
+vaK
+prj
 iie
 oGt
 oGt
@@ -105514,7 +105656,7 @@ sLO
 tJx
 tJx
 mkV
-lfa
+hgh
 roc
 vtV
 fPp
@@ -107065,7 +107207,7 @@ afG
 oCC
 fsz
 vtV
-tJx
+sDN
 ikQ
 tJx
 qww
@@ -107322,7 +107464,7 @@ iKL
 tUT
 sit
 vtV
-tJx
+eVD
 vtV
 uun
 iAg
@@ -107836,8 +107978,8 @@ vtV
 qyY
 vtV
 vtV
-gAe
-gAe
+lkD
+rdF
 nTx
 fMQ
 mCO
@@ -108093,7 +108235,7 @@ oAX
 bix
 bix
 bix
-bix
+kZK
 bix
 kvI
 fMQ
@@ -108607,7 +108749,7 @@ cVE
 tDe
 dLc
 roc
-tJx
+eVD
 ikQ
 tJx
 iAg
@@ -108862,9 +109004,9 @@ mQe
 itm
 bvB
 vEo
-cZx
+dLc
 roc
-tJx
+eVD
 ikQ
 nkL
 rFe
@@ -109109,19 +109251,19 @@ iqt
 vXY
 vXY
 uYh
-roc
-roc
+fpX
+iNy
 hLJ
+iNy
+iNy
+fdp
+iNy
+hlk
 roc
 roc
-qyY
-roc
-fUb
 roc
 roc
-roc
-roc
-tJx
+vXi
 ikQ
 kXy
 qww
@@ -109366,12 +109508,12 @@ gNr
 uwK
 gNr
 roc
-roc
+fUb
 tJx
 tJx
 mkV
 roc
-uDT
+vZb
 uDT
 nso
 kag
@@ -109623,14 +109765,14 @@ kXy
 qVq
 gNr
 sJz
-tJx
+oAo
 mkV
 tJx
 tJx
 roc
-uDT
-uDT
-pbp
+lHo
+vMB
+pcs
 pbp
 ikL
 eDF
