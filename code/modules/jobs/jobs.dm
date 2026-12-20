@@ -111,22 +111,35 @@ GLOBAL_LIST_INIT(brotherhood_positions, list(
 	"Initiate",
 ))
 //Eastwood/Eastwood
+// Covers both /datum/job/eastwood (Pahrump-AB's legacy titles) and /datum/job/holiday
+// (Tipton's renamed titles for the same roles) - they share subtype paths (e.g. f13mayor)
+// but display different titles, and both are in use depending on the map. "Watchman" was
+// previously misspelled "Watchmen" here, silently excluding that role from this category too.
 GLOBAL_LIST_INIT(eastwood_positions, list(
 	"Warden",
+	"Mayor",
 	"Secretary",
 	"Head of the Watch",
-	"Watchmen",
+	"Sheriff",
+	"Watchman",
+	"Deputy",
 	"Farmer",
 	"Blacksmith",
+	"Prospector",
 	"Apothecary",
+	"Doctor",
+	"Tavern Keeper",
+	"Barkeep",
+	"Citizen",
+	"Jester",
+	"Radio Host",
 	"Detective",
 	"Banker",
 	"Merchant",
+	"Quartermaster",
 	"Merchants Mercenary",
-	"Tavern Keeper",
-	"Citizen",
-	"Vertibird Pilot",
-	"Jester"
+	"Trade Worker",
+	"Vertibird Pilot"
 ))
 
 GLOBAL_LIST_INIT(legion_command_positions, list(
