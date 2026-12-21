@@ -81,6 +81,8 @@
 	var/connection_time //world.time they connected
 	var/connection_realtime //world.realtime they connected
 	var/connection_timeofday //world.timeofday they connected
+	/// Set by reject_connection(); the client is only kept around until it has seen why it was refused.
+	var/connection_rejected = FALSE
 
 	var/inprefs = FALSE
 	var/list/topiclimiter

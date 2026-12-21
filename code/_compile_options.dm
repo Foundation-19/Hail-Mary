@@ -46,12 +46,14 @@
 // Compiler version gate (ORIGINAL BASELINE)
 // ---------------------------------------------------------------------
 
-#define MIN_COMPILER_VERSION 513
-#define MIN_COMPILER_BUILD 1514
+// 516.1693 fixes miscompiles of ||=, ?. and labeled loops, and adds icon.Size().
+#define MIN_COMPILER_VERSION 516
+#define MIN_COMPILER_BUILD 1693
 
-#if DM_VERSION < MIN_COMPILER_VERSION || DM_BUILD < MIN_COMPILER_BUILD
+// SpacemanDMM reports its own older DM_BUILD, so only gate the real compiler.
+#if !defined(SPACEMAN_DMM) && (DM_VERSION < MIN_COMPILER_VERSION || (DM_VERSION == MIN_COMPILER_VERSION && DM_BUILD < MIN_COMPILER_BUILD))
 #error Your version of BYOND is too out-of-date to compile this project.
-#error You need version 513.1514 or higher.
+#error You need version 516.1693 or higher.
 #endif
 
 // ---------------------------------------------------------------------

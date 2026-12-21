@@ -5,9 +5,10 @@
 		var/_cached_sizes = FoV.width_n_height_offsets[atom.icon];\
 		if(!_cached_sizes){\
 			var/icon/_I = icon(atom.icon);\
+			var/vector/_size = _I.Size();\
 			var/list/L = list();\
-			L += (_I.Width() - world.icon_size)/2;\
-			L += (_I.Height() - world.icon_size)/2;\
+			L += (_size.x - world.icon_size)/2;\
+			L += (_size.y - world.icon_size)/2;\
 			_cached_sizes = FoV.width_n_height_offsets[atom.icon] = L\
 		}\
 		img.pixel_x = _cached_sizes[1];\

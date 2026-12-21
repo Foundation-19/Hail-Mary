@@ -200,7 +200,8 @@
 	// Scaling straight down to 1x1 averages in transparent edge pixels (usually stored as
 	// black), which is what was making most floor tiles read as solid black. Sampling the
 	// center pixel of the unscaled sprite avoids that.
-	var/color = I.GetPixel(max(1, round(I.Width() / 2)), max(1, round(I.Height() / 2)))
+	var/vector/size = I.Size()
+	var/color = I.GetPixel(max(1, round(size.x / 2)), max(1, round(size.y / 2)))
 	// Icons are freed by refcount; qdel() would push every one through the GC queue for nothing.
 	I = null
 	if(color)

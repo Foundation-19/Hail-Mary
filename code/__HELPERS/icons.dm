@@ -215,6 +215,11 @@ world
 
 #define TO_HEX_DIGIT(n) ascii2text((n&15) + ((n&15)<10 ? 48 : 87))
 
+#ifdef SPACEMAN_DMM
+// icon.Size() is a BYOND 516.1690+ builtin that SpacemanDMM doesn't know yet.
+/icon/proc/Size()
+	RETURN_TYPE(/vector)
+#endif
 
 	// Multiply all alpha values by this float
 /icon/proc/ChangeOpacity(opacity = 1)
@@ -834,9 +839,11 @@ world
 		var/icon/add // Icon of overlay being added
 
 		// Current dimensions of flattened icon
-		var/list/flat_size = list(1, flat.Width(), 1, flat.Height())
+		var/vector/flat_dims = flat.Size()
+		var/list/flat_size = list(1, flat_dims.x, 1, flat_dims.y)
 		// Dimensions of overlay being added
 		var/list/add_size[4]
+		var/vector/add_dims
 
 		for(var/V in layers)
 			var/image/I = V
@@ -851,11 +858,12 @@ world
 			if(!add)
 				continue
 			// Find the new dimensions of the flat icon to fit the added overlay
+			add_dims = add.Size()
 			add_size = list(
 				min(flatX1, I.pixel_x+1),
-				max(flatX2, I.pixel_x+add.Width()),
+				max(flatX2, I.pixel_x+add_dims.x),
 				min(flatY1, I.pixel_y+1),
-				max(flatY2, I.pixel_y+add.Height())
+				max(flatY2, I.pixel_y+add_dims.y)
 			)
 
 			if(flat_size ~! add_size)
@@ -1029,8 +1037,9 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 	if(!I)
 		return 0
 
-	var/Iwidth = I.Width()
-	var/Iheight = I.Height()
+	var/vector/Isize = I.Size()
+	var/Iwidth = Isize.x
+	var/Iheight = Isize.y
 
 	if(drawX > Iwidth || drawX <= 0)
 		return 0
@@ -1199,7 +1208,8 @@ GLOBAL_LIST_INIT(freon_color_matrix, list("#2E5E69", "#60A2A8", "#A1AFB1", rgb(0
 		var/icon/I = thing
 		var/icon_base64 = icon2base64(I)
 
-		if (I.Height() > world.icon_size || I.Width() > world.icon_size)
+		var/vector/Isize = I.Size()
+		if (Isize.y > world.icon_size || Isize.x > world.icon_size)
 			var/icon_md5 = md5(icon_base64)
 			icon_base64 = bicon_cache[icon_md5]
 			if (!icon_base64) // Doesn't exist yet, make it.

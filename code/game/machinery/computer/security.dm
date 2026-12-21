@@ -596,10 +596,11 @@ What a mess.*/
 							qdel(active1.fields["photo_front"])
 							//Lets center it to a 32x32.
 							var/icon/I = photo.picture.picture_image
-							var/w = I.Width()
-							var/h = I.Height()
+							var/vector/size = I.Size()
+							var/w = size.x
+							var/h = size.y
 							var/dw = w - 32
-							var/dh = w - 32
+							var/dh = h - 32
 							I.Crop(dw/2, dh/2, w - dw/2, h - dh/2)
 							active1.fields["photo_front"] = photo
 					if("print_photo_front")
@@ -618,10 +619,11 @@ What a mess.*/
 							qdel(active1.fields["photo_side"])
 							//Lets center it to a 32x32.
 							var/icon/I = photo.picture.picture_image
-							var/w = I.Width()
-							var/h = I.Height()
+							var/vector/size = I.Size()
+							var/w = size.x
+							var/h = size.y
 							var/dw = w - 32
-							var/dh = w - 32
+							var/dh = h - 32
 							I.Crop(dw/2, dh/2, w - dw/2, h - dh/2)
 							active1.fields["photo_side"] = photo
 					if("print_photo_side")

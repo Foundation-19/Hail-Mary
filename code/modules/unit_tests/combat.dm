@@ -1128,7 +1128,8 @@
 	TEST_ASSERT(abs(drift[1]) <= 1 && abs(drift[2]) <= 1 && (drift[1] || drift[2]), "The cloud shadows drift by something other than whole tiles of the texture, or not at all")
 	TEST_ASSERT(("cloud_shadow" in icon_states('icons/effects/cloud_shadow.dmi')), "The cloud shadow texture has no cloud_shadow state")
 	var/icon/texture = icon('icons/effects/cloud_shadow.dmi', "cloud_shadow")
-	TEST_ASSERT(texture.Width() == 512 && texture.Height() == 512, "The cloud shadow texture is not read as a single 512 pixel tile, so its metadata is wrong")
+	var/vector/texture_size = texture.Size()
+	TEST_ASSERT(texture_size.x == 512 && texture_size.y == 512, "The cloud shadow texture is not read as a single 512 pixel tile, so its metadata is wrong")
 
 /datum/unit_test/weather_wet_dries_off/Run()
 	var/mob/living/carbon/human/person = allocate(/mob/living/carbon/human)

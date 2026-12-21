@@ -554,7 +554,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 	var/icon/I = icon(target.icon,target.icon_state,target.dir)
 
-	var/orbitsize = (I.Width()+I.Height())*0.5
+	var/vector/size = I.Size()
+	var/orbitsize = (size.x+size.y)*0.5
 	orbitsize -= (orbitsize/world.icon_size)*(world.icon_size*0.25)
 
 	var/rot_seg

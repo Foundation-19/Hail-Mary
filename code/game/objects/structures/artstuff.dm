@@ -315,8 +315,9 @@
 		return
 	var/icon/I = new(png)
 	var/obj/item/canvas/new_canvas
-	var/w = I.Width()
-	var/h = I.Height()
+	var/vector/size = I.Size()
+	var/w = size.x
+	var/h = size.y
 	for(var/T in typesof(/obj/item/canvas))
 		new_canvas = T
 		if(initial(new_canvas.width) == w && initial(new_canvas.height) == h)

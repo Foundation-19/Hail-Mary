@@ -156,7 +156,8 @@ Moving interrupts
 		return FALSE
 	//No big icon things
 	var/icon/thing_icon = icon(target.icon, target.icon_state)
-	if(thing_icon.Height() != world.icon_size || thing_icon.Width() != world.icon_size)
+	var/vector/thing_size = thing_icon.Size()
+	if(thing_size.y != world.icon_size || thing_size.x != world.icon_size)
 		return FALSE
 	return TRUE
 
