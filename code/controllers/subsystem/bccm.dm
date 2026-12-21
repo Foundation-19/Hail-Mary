@@ -1,6 +1,13 @@
 // BCCM (Ban Counter Counter Measures system) ((Name subject to change)), originally inspired by EAMS (Epic Anti-Multiaccount System), by Epicus
 //version 1.0.2
 
+/// Max time to wait on a single ip-api.com request before rust_g gives up and reports
+/// an error. Without this, a stalled remote host could leave a request pending forever.
+#define BCCM_API_TIMEOUT_SECONDS 10
+/// How long BCCM stays disabled after tripping its error circuit-breaker before it
+/// automatically retries, instead of staying off until an admin manually toggles it.
+#define BCCM_ERROR_COOLDOWN (5 MINUTES)
+
 /datum/bccm_info
 	var/is_loaded = FALSE
 	var/is_whitelisted = FALSE
@@ -65,6 +72,16 @@ SUBSYSTEM_DEF(bccm)
 		HandleASNbanCheck(C, postponed = TRUE)
 		CHECK_TICK
 
+/datum/controller/subsystem/bccm/proc/RunConnectionChecks(client/C)
+	// Called via INVOKE_ASYNC from /client/New() so the DB queries and the
+	// ip-api.com lookup in CollectClientData() -> GetAPIresponse() never run inline
+	// in the engine's connection handshake, which can otherwise stall the whole server.
+	if(!C)
+		return
+	CollectClientData(C)
+	HandleClientAccessCheck(C)
+	HandleASNbanCheck(C)
+
 /datum/controller/subsystem/bccm/proc/CheckDBCon()
 	if(is_active && SSdbcore.Connect())
 		return TRUE
@@ -116,7 +133,7 @@ SUBSYSTEM_DEF(bccm)
 		// world.Export() halts the *entire* game world until it returns, so a slow or
 		// stalled response from ip-api.com used to freeze the server for all players.
 		var/datum/http_request/request = new()
-		request.prepare(RUSTG_HTTP_METHOD_GET, "http://ip-api.com/json/[ip]?fields=17025024")
+		request.prepare(RUSTG_HTTP_METHOD_GET, "http://ip-api.com/json/[ip]?fields=17025024", options = list("timeout_seconds" = BCCM_API_TIMEOUT_SECONDS))
 		request.begin_async()
 		UNTIL(request.is_complete())
 		var/datum/http_response/api_response = request.into_response()
@@ -145,10 +162,15 @@ SUBSYSTEM_DEF(bccm)
 		if(C)
 			log_access("BCCM data for [C]([ip]) is loaded from external API!")
 		CacheData(ip, raw_response)
+		// A successful round-trip means the API/connection has recovered - don't let
+		// errors from an earlier, unrelated blip count against future lookups forever.
+		error_counter = 0
 
 	if(error_counter >= max_error_count && is_active)
-		log_and_message_admins("BCCM was disabled due to connection errors!")
+		log_and_message_admins("BCCM disabled after [max_error_count] consecutive connection errors - will automatically retry in [DisplayTimeText(BCCM_ERROR_COOLDOWN)].")
 		is_active = FALSE
+		error_counter = 0
+		addtimer(CALLBACK(src, PROC_REF(Toggle)), BCCM_ERROR_COOLDOWN)
 		return
 
 	return response
@@ -182,7 +204,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!CheckDBCon())
 		return
 
-	var/datum/db_query/query = SSdbcore.NewQuery("SELECT ckey FROM bccm_whitelist WHERE ckey = '[ckey]'")
+	var/datum/db_query/query = SSdbcore.NewQuery("SELECT ckey FROM bccm_whitelist WHERE ckey = :ckey", list("ckey" = ckey))
 	query.Execute()
 
 	if(query.NextRow())
@@ -203,7 +225,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!CheckDBCon())
 		return
 
-	var/datum/db_query/query = SSdbcore.NewQuery("SELECT `asn` FROM bccm_asn_ban WHERE asn = '[C.bccm_info.ip_as]'")
+	var/datum/db_query/query = SSdbcore.NewQuery("SELECT `asn` FROM bccm_asn_ban WHERE asn = :asn", list("asn" = C.bccm_info.ip_as))
 	query.Execute()
 
 	if(query.NextRow())
@@ -219,7 +241,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!CheckDBCon())
 		return FALSE
 
-	var/datum/db_query/_Cache_select_query = SSdbcore.NewQuery("SELECT response FROM bccm_ip_cache WHERE ip = '[ip]'")
+	var/datum/db_query/_Cache_select_query = SSdbcore.NewQuery("SELECT response FROM bccm_ip_cache WHERE ip = :ip", list("ip" = ip))
 	_Cache_select_query.Execute()
 
 	if(!_Cache_select_query.NextRow())
@@ -237,7 +259,9 @@ SUBSYSTEM_DEF(bccm)
 	if(!CheckDBCon())
 		return FALSE
 
-	var/datum/db_query/_Cache_insert_query = SSdbcore.NewQuery("INSERT INTO bccm_ip_cache (`ip`, `response`) VALUES ('[ip]', '[raw_response]')")
+	// Parameterized - raw_response is the *body of an external HTTP response* (ip-api.com),
+	// so it must never be interpolated directly into SQL.
+	var/datum/db_query/_Cache_insert_query = SSdbcore.NewQuery("INSERT INTO bccm_ip_cache (`ip`, `response`) VALUES (:ip, :response)", list("ip" = ip, "response" = raw_response))
 	_Cache_insert_query.Execute()
 	qdel(_Cache_insert_query)
 
@@ -254,7 +278,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!ckey)
 		return
 
-	var/datum/db_query/_Whitelist_Query = SSdbcore.NewQuery("INSERT INTO bccm_whitelist (`ckey`, `a_ckey`, `timestamp`) VALUES ('[ckey]', '[Admin.ckey]', Now())")
+	var/datum/db_query/_Whitelist_Query = SSdbcore.NewQuery("INSERT INTO bccm_whitelist (`ckey`, `a_ckey`, `timestamp`) VALUES (:ckey, :a_ckey, Now())", list("ckey" = ckey, "a_ckey" = Admin.ckey))
 	_Whitelist_Query.Execute()
 	qdel(_Whitelist_Query)
 
@@ -270,7 +294,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!CheckWhitelist(ckey))
 		return
 
-	var/datum/db_query/_Whitelist_Query = SSdbcore.NewQuery("DELETE FROM bccm_whitelist WHERE `ckey` = '[ckey]'")
+	var/datum/db_query/_Whitelist_Query = SSdbcore.NewQuery("DELETE FROM bccm_whitelist WHERE `ckey` = :ckey", list("ckey" = ckey))
 	_Whitelist_Query.Execute()
 	qdel(_Whitelist_Query)
 
@@ -313,7 +337,9 @@ SUBSYSTEM_DEF(bccm)
 
 	var/ip_as = response["as"]
 
-	var/datum/db_query/_ASban_Insert_Query = SSdbcore.NewQuery("INSERT INTO bccm_asn_ban (`ip`, `asn`, `a_ckey`, `timestamp`) VALUES ('[ip]', '[ip_as]', '[Admin.ckey]', Now())")
+	// Parameterized - ip_as comes from the external ip-api.com response and must
+	// never be interpolated directly into SQL.
+	var/datum/db_query/_ASban_Insert_Query = SSdbcore.NewQuery("INSERT INTO bccm_asn_ban (`ip`, `asn`, `a_ckey`, `timestamp`) VALUES (:ip, :asn, :a_ckey, Now())", list("ip" = ip, "asn" = ip_as, "a_ckey" = Admin.ckey))
 	_ASban_Insert_Query.Execute()
 	qdel(_ASban_Insert_Query)
 
@@ -329,7 +355,7 @@ SUBSYSTEM_DEF(bccm)
 	if(!check_rights(R_SERVER, TRUE, Admin))
 		return
 
-	var/datum/db_query/_ASban_Delete_Query = SSdbcore.NewQuery("DELETE FROM bccm_asn_ban WHERE `asn` = '[ip_as]'")
+	var/datum/db_query/_ASban_Delete_Query = SSdbcore.NewQuery("DELETE FROM bccm_asn_ban WHERE `asn` = :asn", list("asn" = ip_as))
 	_ASban_Delete_Query.Execute()
 	qdel(_ASban_Delete_Query)
 
@@ -363,6 +389,8 @@ SUBSYSTEM_DEF(bccm)
 		if(!postponed)
 			C.log_client_to_db_connection_log()
 		log_and_message_admins(span_notice("BCCM: Failed Login: [C.key]/[C.ckey]([C.address])([C.computer_id]) failed to pass BCCM check."))
+		to_chat(C, span_userdanger("Connection refused: your connection was flagged as a VPN, proxy, or hosting/datacenter IP."))
+		to_chat(C, span_danger("Please reconnect without a VPN/proxy. If you believe this is in error, contact the staff team via Discord to request a whitelist."))
 		qdel(C)
 		return
 
@@ -371,6 +399,8 @@ SUBSYSTEM_DEF(bccm)
 		if(!postponed)
 			C.log_client_to_db_connection_log()
 		log_and_message_admins(span_notice("BCCM: Failed Login: [C.key]/[C.ckey]([C.address])([C.computer_id]) failed to pass ASN ban check."))
+		to_chat(C, span_userdanger("Connection refused: your network provider (ASN) is banned from this server."))
+		to_chat(C, span_danger("If you believe this is in error, contact the staff team via Discord."))
 		qdel(C)
 		return
 

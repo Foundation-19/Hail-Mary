@@ -5,29 +5,40 @@
 	var/method
 	var/body
 	var/headers
+	var/options
 	var/url
 
 	var/_raw_response
 
-/datum/http_request/proc/prepare(method, url, body = "", list/headers)
+/datum/http_request/proc/prepare(method, url, body = "", list/headers, list/options)
 	if (!length(headers))
 		headers = ""
 	else
 		headers = json_encode(headers)
 
+	// `options` supports rust_g's RequestOptions fields, notably "timeout_seconds",
+	// which bounds how long the native HTTP client will wait before erroring out.
+	// Without this, a stalled/unresponsive remote host can leave a request "in
+	// progress" indefinitely.
+	if (!length(options))
+		options = ""
+	else
+		options = json_encode(options)
+
 	src.method = method
 	src.url = url
 	src.body = body
 	src.headers = headers
+	src.options = options
 
 /datum/http_request/proc/execute_blocking()
-	_raw_response = rustg_http_request_blocking(method, url, body, headers, null)
+	_raw_response = rustg_http_request_blocking(method, url, body, headers, options)
 
 /datum/http_request/proc/begin_async()
 	if (in_progress)
 		CRASH("Attempted to re-use a request object.")
 
-	id = rustg_http_request_async(method, url, body, headers, null)
+	id = rustg_http_request_async(method, url, body, headers, options)
 
 	if (isnull(text2num(id)))
 		stack_trace("Proc error: [id]")

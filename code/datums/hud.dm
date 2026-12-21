@@ -102,7 +102,7 @@ GLOBAL_LIST_INIT(huds, alist(
 	else
 		hudusers[M]++
 
-/datum/atom_hud/proc/show_hud_images_after_cooldown(M)
+/datum/atom_hud/proc/show_hud_images_after_cooldown(mob/M)
 	if(queued_to_see[M])
 		queued_to_see -= M
 		next_time_allowed[M] = world.time + ADD_HUD_TO_COOLDOWN
@@ -131,9 +131,14 @@ GLOBAL_LIST_INIT(huds, alist(
 //MOB PROCS
 /mob/proc/reload_huds()
 	for(var/datum/atom_hud/hud in GLOB.all_huds)
+		if(QDELETED(src))
+			return
 		if(hud && hud.hudusers[src])
 			for(var/atom/A in hud.hudatoms)
 				hud.add_to_single_hud(src, A, TRUE)
+				CHECK_TICK
+				if(QDELETED(src))
+					return
 
 /mob/dead/new_player/reload_huds()
 	return

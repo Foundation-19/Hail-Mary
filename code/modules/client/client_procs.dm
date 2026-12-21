@@ -261,9 +261,11 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 			else
 				new /datum/admins(autorank, ckey)
 	//CITADEL EDIT
-	SSbccm.CollectClientData(src)
-	SSbccm.HandleClientAccessCheck(src)
-	SSbccm.HandleASNbanCheck(src)
+	// Run the BCCM checks asynchronously - they can hit the DB and an external IP-API
+	// call, and /client/New() is part of the engine's connection handshake, so any
+	// sleep/stoplag in here (e.g. a slow ip-api.com response) can freeze the whole
+	// server for every connected player, not just this one. See GetAPIresponse().
+	INVOKE_ASYNC(SSbccm, TYPE_PROC_REF(/datum/controller/subsystem/bccm, RunConnectionChecks), src)
 	if(check_rights_for(src, R_DEBUG))	//check if autoadmin gave us it
 		debug_tools_allowed = TRUE
 	if(!debug_tools_allowed)
@@ -516,6 +518,8 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	if(!length(GLOB.clients))
 		if(Failsafe)
 			Failsafe.world_was_empty = TRUE
+		if(Master)
+			Master.world_was_empty = TRUE
 		SStime_track.world_was_empty = TRUE
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")

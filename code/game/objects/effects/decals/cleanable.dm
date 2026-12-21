@@ -48,6 +48,7 @@
 	for(var/obj/effect/decal/cleanable/C in GLOB.pending_beauty_elements)
 		if(!QDELETED(C))
 			C.AddElement(/datum/element/beauty, C.beauty)
+		CHECK_TICK // mapload can queue up thousands of these at once; left unchecked it can freeze the server for a second or more
 	GLOB.pending_beauty_elements.Cut()
 
 /obj/effect/decal/cleanable/proc/replace_decal(obj/effect/decal/cleanable/C) // Returns true if we should give up in favor of the pre-existing decal

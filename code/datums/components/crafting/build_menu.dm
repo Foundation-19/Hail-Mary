@@ -165,6 +165,7 @@ GLOBAL_LIST_EMPTY(build_static_data)
 			material.flat = flat
 			GLOB.build_catalog += material
 		qdel(sample)
+		CHECK_TICK // this loop instantiates every stack type in the game; left unchecked it can freeze the server for several seconds
 	return GLOB.build_catalog
 
 /// Everything the builder can make, for the spritesheet: the result type of every catalog recipe and every builder crafting recipe.
@@ -208,6 +209,7 @@ GLOBAL_LIST_EMPTY(build_static_data)
 			by_icon[icon_key] = sprite
 			Insert(sprite, icon_file, icon_state)
 		type_keys["[result]"] = sprite
+		CHECK_TICK // Insert() scales a new icon per unique sprite; this is the slow part of prewarm_build_menu, so spread it over ticks
 	return ..()
 
 // The menu draws every icon in one square
@@ -255,6 +257,7 @@ GLOBAL_LIST_EMPTY(build_static_data)
 				"time" = R.time,
 				"placeable" = !!R.placeable,
 			))
+		CHECK_TICK
 	GLOB.build_static_data["sources"] = sources
 	GLOB.build_static_data["recipes"] = recipe_data
 	return GLOB.build_static_data

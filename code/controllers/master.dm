@@ -40,6 +40,8 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 	var/init_timeofday
 	var/init_time
 	var/tickdrift = 0
+	/// Set when the last client leaves. BYOND pauses an empty world (sleep_offline), and that pause isn't drift.
+	var/world_was_empty = FALSE
 
 	/// How long is the MC sleeping between runs, read only (set by Loop() based off of anti-tick-contention heuristics)
 	var/sleep_delta = 1
@@ -366,7 +368,15 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 	canary.use_variable()
 	//the actual loop.
 	while (1)
-		tickdrift = max(0, MC_AVERAGE_FAST(tickdrift, (((REALTIMEOFDAY - init_timeofday) - (world.time - init_time)) / world.tick_lag)))
+		// BYOND pauses an empty world (sleep_offline), so time lost while nobody was connected isn't drift
+		var/empty_now = !length(GLOB.clients)
+		var/was_empty = empty_now || world_was_empty
+		world_was_empty = empty_now
+		if(was_empty)
+			init_timeofday = REALTIMEOFDAY
+			init_time = world.time
+		else
+			tickdrift = max(0, MC_AVERAGE_FAST(tickdrift, (((REALTIMEOFDAY - init_timeofday) - (world.time - init_time)) / world.tick_lag)))
 		var/starting_tick_usage = TICK_USAGE
 		if (processing <= 0)
 			current_ticklimit = TICK_LIMIT_RUNNING
