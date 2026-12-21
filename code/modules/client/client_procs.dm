@@ -518,6 +518,8 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	if(!length(GLOB.clients))
 		if(Failsafe)
 			Failsafe.world_was_empty = TRUE
+		if(Master)
+			Master.world_was_empty = TRUE
 		SStime_track.world_was_empty = TRUE
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")
