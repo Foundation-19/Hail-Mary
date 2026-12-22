@@ -362,7 +362,8 @@
 	if (preview_icon)
 		dat += "<td valign='center'>"
 
-		dat += "<div class='statusDisplay'><center><img src=previewicon.png width=[preview_icon.Width()] height=[preview_icon.Height()]></center></div>"
+		var/vector/preview_size = preview_icon.Size()
+		dat += "<div class='statusDisplay'><center><img src=previewicon.png width=[preview_size.x] height=[preview_size.y]></center></div>"
 
 		dat += "</td>"
 

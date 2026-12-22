@@ -240,8 +240,9 @@ GLOBAL_LIST_EMPTY(vehicle_icon_states)
 
 /// How many pixels across the solid part of a sprite is, from its leftmost solid pixel to its rightmost
 /proc/get_solid_span(icon/sprite)
-	var/width = sprite.Width()
-	var/height = sprite.Height()
+	var/vector/size = sprite.Size()
+	var/width = size.x
+	var/height = size.y
 	var/left = 0
 	for(var/column in 1 to width)
 		if(is_solid_column(sprite, column, height))
@@ -339,8 +340,9 @@ GLOBAL_LIST_EMPTY(vehicle_icon_states)
 /// Reads a sprite pixel by pixel into list(width, height, summed area table) of its solid pixels
 /proc/read_sprite_solids(icon/sprite)
 	RETURN_TYPE(/list)
-	var/width = sprite.Width()
-	var/height = sprite.Height()
+	var/vector/size = sprite.Size()
+	var/width = size.x
+	var/height = size.y
 	var/row = width + 1
 	var/list/table = new /list(row * (height + 1))
 	for(var/column in 1 to row)

@@ -6,6 +6,4 @@
 # Example:
 # 500.1337: runtimestation
 # 516.1638: runtimestation;516
-# Lowest supported version
-515.1647: pahrump
-# Ideally bumped up to 516.1648 soon
+# Lowest supported version is the pinned 516.1693 in dependencies.sh (code/_compile_options.dm enforces it), so no older versions are tested.

@@ -334,7 +334,8 @@
 	CHECK_TICK
 	preview_icon.Blend(stamp, ICON_OVERLAY, 49, 1)
 	CHECK_TICK
-	preview_icon.Scale(preview_icon.Width() * 2, preview_icon.Height() * 2) // Scaling here to prevent blurring in the browser.
+	var/vector/preview_size = preview_icon.Size()
+	preview_icon.Scale(preview_size.x * 2, preview_size.y * 2) // Scaling here to prevent blurring in the browser.
 	CHECK_TICK
 	unset_busy_human_dummy(DUMMY_HUMAN_SLOT_ADMIN)
 	return preview_icon

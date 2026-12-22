@@ -158,7 +158,8 @@ GLOBAL_LIST_EMPTY(asset_datums)
 	for (var/size_id in sizes)
 		var/size = sizes[size_id]
 		var/icon/tiny = size[SPRSZ_ICON]
-		out += ".[name][size_id]{display:inline-block;width:[tiny.Width()]px;height:[tiny.Height()]px;background:url('[SSassets.transport.get_asset_url("[name]_[size_id].png")]') no-repeat;}"
+		var/vector/tiny_size = tiny.Size()
+		out += ".[name][size_id]{display:inline-block;width:[tiny_size.x]px;height:[tiny_size.y]px;background:url('[SSassets.transport.get_asset_url("[name]_[size_id].png")]') no-repeat;}"
 
 	for (var/sprite_id in sprites)
 		var/sprite = sprites[sprite_id]
@@ -168,9 +169,10 @@ GLOBAL_LIST_EMPTY(asset_datums)
 
 		var/icon/tiny = size[SPRSZ_ICON]
 		var/icon/big = size[SPRSZ_STRIPPED]
-		var/per_line = big.Width() / tiny.Width()
-		var/x = (idx % per_line) * tiny.Width()
-		var/y = round(idx / per_line) * tiny.Height()
+		var/vector/tiny_size = tiny.Size()
+		var/per_line = big.Width() / tiny_size.x
+		var/x = (idx % per_line) * tiny_size.x
+		var/y = round(idx / per_line) * tiny_size.y
 
 		out += ".[name][size_id].[sprite_id]{background-position:-[x]px -[y]px;}"
 
@@ -182,7 +184,8 @@ GLOBAL_LIST_EMPTY(asset_datums)
 		return
 	//any sprite modifications we want to do (aka, coloring a greyscaled asset)
 	I = ModifyInserted(I)
-	var/size_id = "[I.Width()]x[I.Height()]"
+	var/vector/dims = I.Size()
+	var/size_id = "[dims.x]x[dims.y]"
 	var/size = sizes[size_id]
 
 	if (sprites[sprite_name])

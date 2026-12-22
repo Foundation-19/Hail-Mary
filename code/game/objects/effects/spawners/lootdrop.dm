@@ -21,6 +21,7 @@
 /// (e.g. a server-wide anti-clump scheme) on top of the stored `loot` table without
 /// having to duplicate do_spawn()'s spawning logic.
 /obj/effect/spawner/lootdrop/proc/get_loot_list()
+	RETURN_TYPE(/list)
 	return loot
 
 /// Called once per item actually spawned, so subtypes can track what's being handed

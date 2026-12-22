@@ -36,6 +36,8 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 /client/Topic(href, href_list, hsrc)
 	if(!usr || usr != mob) //stops us calling Topic for somebody else's client. Also helps prevent usr=null
 		return
+	if(connection_rejected)
+		return
 
 	// asset_cache
 	var/asset_cache_job
@@ -340,18 +342,30 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 			message_admins(span_adminnotice("[key_name(src)] has been detected as spoofing their byond version. Connection rejected."))
 			add_system_note("Spoofed-Byond-Version", "Detected as using a spoofed byond version.")
 			log_access("Failed Login: [key] - Spoofed byond version")
-			qdel(src)
+			reject_connection("BYOND reinstall required", full_version, "Official BYOND", "Reinstall BYOND, then reconnect.", "https://secure.byond.com/download", "Download BYOND")
+			return 0
 
 		if (num2text(byond_build) in GLOB.blacklisted_builds)
 			log_access("Failed login: [key] - blacklisted byond version")
-			to_chat(src, span_userdanger("Your version of byond is blacklisted."))
-			to_chat(src, span_danger("Byond build [byond_build] ([byond_version].[byond_build]) has been blacklisted for the following reason: [GLOB.blacklisted_builds[num2text(byond_build)]]."))
-			to_chat(src, "<span class='danger'>Please download a new version of byond. If [byond_build] is the latest, you can go to <a href=\"https://secure.byond.com/download/build\">BYOND's website</a> to download other versions.</span>")
 			if(connecting_admin)
+				to_chat(src, span_userdanger("Your version of byond is blacklisted."))
+				to_chat(src, span_danger("Byond build [byond_build] ([byond_version].[byond_build]) has been blacklisted for the following reason: [GLOB.blacklisted_builds[num2text(byond_build)]]."))
+				to_chat(src, "<span class='danger'>Please download a new version of byond. If [byond_build] is the latest, you can go to <a href=\"https://secure.byond.com/download/build\">BYOND's website</a> to download other versions.</span>")
 				to_chat(src, "As an admin, you are being allowed to continue using this version, but please consider changing byond versions")
 			else
-				qdel(src)
-				return
+				reject_connection("BYOND build not supported", full_version, "Any other build", "Install a different build, then reconnect.", "https://secure.byond.com/download/build", "Browse BYOND builds")
+				return 0
+
+	var/cev = CONFIG_GET(number/client_error_version)
+	var/ceb = CONFIG_GET(number/client_error_build)
+	var/cwv = CONFIG_GET(number/client_warn_version)
+	var/client_outdated = byond_version < cev || (byond_version == cev && byond_build < ceb)
+	// Refused before tgui and the statbrowser load, since outdated clients often can't run them and
+	// would otherwise be dropped without ever seeing the reason.
+	if (client_outdated && !connecting_admin)
+		log_access("Failed Login: [key] - Out of date BYOND client ([full_version], requires [cev].[ceb])")
+		reject_connection("BYOND update required", full_version, "[cev].[ceb]+", "Install the update, restart BYOND, then reconnect.", "https://secure.byond.com/download", "Download BYOND")
+		return 0
 
 	// if(SSinput.initialized) placed here on tg.
 	// 	set_macros()
@@ -373,10 +387,7 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	connection_realtime = world.realtime
 	connection_timeofday = world.timeofday
 	winset(src, null, "command=\".configure graphics-hwmode on\"")
-	var/cev = CONFIG_GET(number/client_error_version)
-	var/ceb = CONFIG_GET(number/client_error_build)
-	var/cwv = CONFIG_GET(number/client_warn_version)
-	if (byond_version < cev || (byond_version == cev && byond_build < ceb))		//Out of date client.
+	if (client_outdated)	//Only admins get this far with an out of date client.
 		to_chat(src, "<span class='danger'><b>Your version of BYOND is too old:</b></span>")
 		var/error_message = CONFIG_GET(string/client_error_message)
 		if(error_message)
@@ -384,11 +395,7 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 		to_chat(src, "Your version: [byond_version].[byond_build]")
 		to_chat(src, "Required version: [cev].[ceb] or later")
 		to_chat(src, "Visit <a href=\"https://secure.byond.com/download\">BYOND's website</a> to get the latest version of BYOND.")
-		if (connecting_admin)
-			to_chat(src, "Because you are an admin, you are being allowed to walk past this limitation, But it is still STRONGLY suggested you upgrade")
-		else
-			qdel(src)
-			return 0
+		to_chat(src, "Because you are an admin, you are being allowed to walk past this limitation, But it is still STRONGLY suggested you upgrade")
 	else if (byond_version < cwv)	//We have words for this client.
 		if(CONFIG_GET(flag/client_warn_popup))
 			var/msg = "<b>Your version of byond may be getting out of date:</b><br>"
@@ -502,6 +509,90 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 /proc/alert_async(mob/target, message)
 	set waitfor = FALSE
 	alert(target, message)
+
+/// Long enough for the popup to reach the client; the window stays open after the connection drops.
+#define CONNECTION_REJECT_DELAY (5 SECONDS)
+
+/**
+ * Tells a connecting client why it is being refused, then disconnects it.
+ *
+ * tgui chat isn't loaded this early in client/New() (and may never load on an outdated client), so a
+ * to_chat() followed by an immediate qdel() was never seen. This uses a plain browse() popup, which every
+ * client version can show, and delays the disconnect so it arrives first.
+ */
+/client/proc/reject_connection(title, installed, required, instructions, link_url, link_text)
+	connection_rejected = TRUE
+	src << browse(connection_rejected_page(title, installed, required, instructions, link_url, link_text), "window=connection_rejected;size=540x430;can_resize=0")
+	to_chat_immediate(src, "[span_userdanger(title)]<br>You have [installed], you need [required]. <a href=\"[link_url]\">[link_text]</a>")
+	disconnect_after(CONNECTION_REJECT_DELAY)
+
+/// Kept to CSS and inline SVG that the IE-based browser in pre-516 clients can still render.
+/client/proc/connection_rejected_page(title, installed, required, instructions, link_url, link_text)
+	return {"<!DOCTYPE html>
+<html><head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<title>[title]</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+	background: #050a06 radial-gradient(ellipse at center, #10301a 0%, #07140b 60%, #030604 100%);
+	color: #7dffa0; font-family: Consolas, "Courier New", monospace; text-align: center; overflow: hidden;
+}
+.scan {
+	position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
+	background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.28) 3px);
+}
+.bar { font-size: 11px; letter-spacing: 3px; color: #3f9c5a; padding: 10px 0 6px; border-bottom: 1px solid #1d4a2a; }
+.glow { text-shadow: 0 0 6px rgba(125,255,160,0.65); }
+h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; text-transform: uppercase; }
+.versions { margin: 0 auto 16px; border-collapse: separate; border-spacing: 10px 0; }
+.card { width: 170px; padding: 10px 0 12px; border: 1px solid; background: rgba(0,0,0,0.35); }
+.card .label { font-size: 10px; letter-spacing: 3px; opacity: 0.8; }
+.card .value { font-size: 24px; font-weight: bold; margin-top: 4px; }
+.have { border-color: #a8452f; color: #ff8a6a; }
+.need { border-color: #2f9c52; color: #7dffa0; }
+.arrow { font-size: 22px; color: #3f9c5a; }
+.btn {
+	display: inline-block; padding: 10px 26px; font-size: 15px; font-weight: bold; letter-spacing: 2px;
+	color: #041008; background: #7dffa0; border: 1px solid #b6ffc8; text-decoration: none; text-transform: uppercase;
+	box-shadow: 0 0 12px rgba(125,255,160,0.45);
+}
+.btn:hover { background: #b6ffc8; }
+.steps { margin-top: 14px; font-size: 13px; color: #b6ffc8; }
+.url { margin-top: 4px; font-size: 11px; color: #3f9c5a; }
+.closed { margin-top: 16px; font-size: 11px; letter-spacing: 2px; color: #3f9c5a; }
+.cursor { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+</style>
+</head><body>
+<div class="bar">ROBCO INDUSTRIES (TM) TERMLINK</div>
+<svg width="86" height="86" viewBox="0 0 100 100" style="margin-top:14px">
+	<circle cx="50" cy="50" r="46" fill="none" stroke="#2f9c52" stroke-width="2" stroke-dasharray="3 6"/>
+	<circle cx="50" cy="50" r="36" fill="#0c2414" stroke="#ffb641" stroke-width="3"/>
+	<path d="M50 28 V58" stroke="#ffb641" stroke-width="7" stroke-linecap="round"/>
+	<path d="M37 46 L50 59 L63 46" fill="none" stroke="#ffb641" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+	<path d="M35 70 H65" stroke="#ffb641" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<h1 class="glow">[title]</h1>
+<table class="versions"><tr>
+	<td class="card have"><div class="label">YOU HAVE</div><div class="value">[installed]</div></td>
+	<td class="arrow">&#9656;</td>
+	<td class="card need"><div class="label">YOU NEED</div><div class="value glow">[required]</div></td>
+</tr></table>
+<a class="btn" href="[link_url]" target="_blank">[link_text]</a>
+<div class="steps">[instructions]</div>
+<div class="url">[link_url]</div>
+<div class="closed">&gt; CONNECTION CLOSED<span class="cursor">_</span></div>
+<div class="scan"></div>
+</body></html>"}
+
+/client/proc/disconnect_after(delay)
+	set waitfor = FALSE
+	sleep(delay)
+	qdel(src)
+
+#undef CONNECTION_REJECT_DELAY
 
 
 //////////////

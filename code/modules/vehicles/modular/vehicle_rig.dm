@@ -102,9 +102,10 @@
 	var/width = VEHICLE_RIG_CELL
 	var/height = VEHICLE_RIG_CELL
 	var/icon/base = icon ? icon(icon) : null
-	if(base && base.Width())
-		width = base.Width()
-		height = base.Height()
+	var/vector/base_size = base?.Size()
+	if(base_size?.x)
+		width = base_size.x
+		height = base_size.y
 	sprite_centre = list(base_pixel_x + (width - VEHICLE_RIG_CELL) / 2, base_pixel_y + (height - VEHICLE_RIG_CELL) / 2)
 	return sprite_centre
 

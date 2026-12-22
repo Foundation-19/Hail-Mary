@@ -214,7 +214,8 @@ GLOBAL_LIST_EMPTY(build_static_data)
 
 // The menu draws every icon in one square
 /datum/asset/spritesheet/build_menu/ModifyInserted(icon/pre_asset)
-	if(pre_asset.Width() != 32 || pre_asset.Height() != 32)
+	var/vector/pre_size = pre_asset.Size()
+	if(pre_size.x != 32 || pre_size.y != 32)
 		pre_asset.Scale(32, 32)
 	return pre_asset
 
