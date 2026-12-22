@@ -56,6 +56,10 @@
 #error You need version 516.1693 or higher.
 #endif
 
+// Lowest client allowed to connect, regardless of CLIENT_ERROR_VERSION/BUILD in config (which can only raise it).
+#define MIN_CLIENT_VERSION 516
+#define MIN_CLIENT_BUILD 1693
+
 // ---------------------------------------------------------------------
 // COMPATIBILITY SHIMS (MERGED — NOT A SECOND COMPILER)
 // ---------------------------------------------------------------------

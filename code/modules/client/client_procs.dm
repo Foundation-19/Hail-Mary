@@ -358,6 +358,9 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 
 	var/cev = CONFIG_GET(number/client_error_version)
 	var/ceb = CONFIG_GET(number/client_error_build)
+	if (cev < MIN_CLIENT_VERSION || (cev == MIN_CLIENT_VERSION && ceb < MIN_CLIENT_BUILD))
+		cev = MIN_CLIENT_VERSION
+		ceb = MIN_CLIENT_BUILD
 	var/cwv = CONFIG_GET(number/client_warn_version)
 	var/client_outdated = byond_version < cev || (byond_version == cev && byond_build < ceb)
 	// Refused before tgui and the statbrowser load, since outdated clients often can't run them and
