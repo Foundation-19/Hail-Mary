@@ -98,12 +98,15 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 	if(lost_time < FAILSAFE_HITCH_THRESHOLD)
 		return
 	var/cause
-	if(Master.last_hitch_realtime >= previous_check)
+	var/subsystem_hitch = Master.last_hitch_realtime >= previous_check
+	if(subsystem_hitch)
 		cause = "subsystem fire: [Master.last_hitch_source]"
 	else
 		cause = "not a subsystem fire (a verb, Topic or async proc ran long, or the host stalled DreamDaemon)"
 	var/msg = "HITCH: server froze for [round(lost_time / 10, 0.1)]s. Cause: [cause]. clients=[length(GLOB.clients)] cpu=[round(world.cpu, 1)] mc_last=[Master.last_type_processed || "none"]"
 	log_game(msg)
+	if(!subsystem_hitch)
+		SSprofiler?.report_hitch()
 	if(COOLDOWN_FINISHED(src, hitch_admin_alert_cooldown))
 		COOLDOWN_START(src, hitch_admin_alert_cooldown, 1 MINUTES)
 		message_admins(msg)
