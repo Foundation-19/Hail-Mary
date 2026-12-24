@@ -250,7 +250,7 @@
 		to_chat(user, span_notice("You load [stocked] round[stocked == 1 ? "" : "s"] into the [name]."))
 		playsound(vehicle, 'sound/weapons/shotgunpump.ogg', 40, TRUE)
 	else if(matched)
-		to_chat(user, span_warning(get_stored() >= max_reserve ? "The [name] is full." : "There is nothing left in [I] to load."))
+		to_chat(user, span_warning((get_stored() >= max_reserve ? "The [name] is full." : "There is nothing left in [I] to load.")))
 	else
 		to_chat(user, span_warning("None of the guns on [vehicle] take that."))
 	return TRUE

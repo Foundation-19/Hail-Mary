@@ -234,6 +234,44 @@
 	/// value is ticks of continuous exposure. See _process_exhaust().
 	var/list/co_exposure_map = null
 
+	// ── Running condition & work orders (see generator_maintenance.dm)
+	/// Mobs partway through a work order on this unit, so nobody starts two at once.
+	var/list/mechanics_working
+	/// TRUE if the engine has an oil sump that ages, burns and leaks.
+	var/uses_oil            = FALSE
+	/// Units of oil a full sump holds.
+	var/oil_capacity        = 0
+	/// How full the sump is, 0..1.
+	var/oil_level           = 1
+	/// Life left in the oil, 0..1. Old oil wears the engine faster.
+	var/oil_quality         = 1
+	/// TRUE if a low-oil-pressure switch cuts the engine out before it can run dry.
+	var/low_oil_cutout      = FALSE
+	/// Ticks the engine has been running dry; it seizes at FGEN_DRY_SEIZE_TICKS.
+	var/dry_running         = 0
+	/// TRUE if the unit has a cooling loop that loses coolant as it runs.
+	var/uses_coolant        = FALSE
+	/// Units of coolant a full loop holds.
+	var/coolant_capacity    = 0
+	/// How full the cooling loop is, 0..1.
+	var/coolant             = 1
+	/// Share of the coolant that is antifreeze, 0..1. Half and half boils off slowest.
+	var/antifreeze_mix      = 0
+	/// TRUE if a temperature switch shuts the unit down when it overheats; FALSE lets it boil.
+	var/overheat_cutout     = FALSE
+	/// TRUE once the boiling-over warning has played, until it cools again.
+	var/overheat_warned     = FALSE
+	/// TRUE if the engine has air and fuel filters that clog.
+	var/uses_filters        = FALSE
+	/// Life left in the air and fuel filters, 0..1.
+	var/filter_life         = 1
+	/// TRUE if the unit has core contacts and field coils (the cell units).
+	var/uses_cell_contacts  = TRUE
+	/// Condition of the core contacts, 0..1. Fouled contacts arc, costing output and causing dropouts.
+	var/contact_condition   = 1
+	/// Field-coil calibration, 0..1. Drifted coils burn more fuel and wear faster.
+	var/coil_calibration    = 1
+
 
 // ============================================================
 // LIFE CYCLE
@@ -1070,7 +1108,7 @@
 
 /// Wear gained per SSobj tick at `load`, in wear percent.
 /obj/machinery/f13/faction_generator/proc/get_wear_rate(load)
-	. = get_wear_stress(load) * wear_rate_multiplier * FGEN_WEAR_MAX / FGEN_WEAR_RATED_LIFE
+	. = get_wear_stress(load) * wear_rate_multiplier * FGEN_WEAR_MAX / FGEN_WEAR_RATED_LIFE * get_condition_wear_mult()
 	if(is_poorly_ventilated())
 		. *= FGEN_WEAR_UNVENTED_MULT
 
@@ -1079,16 +1117,17 @@
 /// idle_fuel_fraction, and wear makes every load point thirstier.
 /obj/machinery/f13/faction_generator/proc/get_fuel_burn(load)
 	load = clamp(load, 0, 1)
-	return (idle_fuel_fraction + (1 - idle_fuel_fraction) * load) * (1 + wear_fuel_penalty * wear / FGEN_WEAR_MAX)
+	return (idle_fuel_fraction + (1 - idle_fuel_fraction) * load) * (1 + wear_fuel_penalty * wear / FGEN_WEAR_MAX) * get_condition_fuel_mult()
 
 /// Multiplier on rated output from wear — 1 until FGEN_WEAR_DERATE_START, then falling linearly
 /// to 1 - FGEN_WEAR_DERATE_MAX_LOSS at FGEN_WEAR_MAX (lost compression / degraded coils).
+/// Clogged filters and fouled contacts take a further cut (get_condition_output_mult()).
 /obj/machinery/f13/faction_generator/proc/get_output_derate()
-	if(wear <= FGEN_WEAR_DERATE_START)
-		return 1
-	return 1 - FGEN_WEAR_DERATE_MAX_LOSS * (wear - FGEN_WEAR_DERATE_START) / (FGEN_WEAR_MAX - FGEN_WEAR_DERATE_START)
+	. = get_condition_output_mult()
+	if(wear > FGEN_WEAR_DERATE_START)
+		. *= 1 - FGEN_WEAR_DERATE_MAX_LOSS * (wear - FGEN_WEAR_DERATE_START) / (FGEN_WEAR_MAX - FGEN_WEAR_DERATE_START)
 
-/// 0 = fine, 1 = service due, 2 = derating, 3 = hazard-prone, 4 = stall-prone.
+/// 0 = fine, 1 = overhaul due, 2 = derating, 3 = hazard-prone, 4 = stall-prone.
 /obj/machinery/f13/faction_generator/proc/get_wear_stage()
 	if(wear >= FGEN_WEAR_STALL_THRESHOLD)
 		return 4
@@ -1106,6 +1145,9 @@
 	_drain_fuel(get_fuel_burn(load))
 	run_ticks++
 	add_wear(get_wear_rate(load))
+	if(QDELETED(src) || !engine_running)
+		return
+	_run_condition(load)
 	if(QDELETED(src) || !engine_running)
 		return
 	wear_check_ticks++
@@ -1130,7 +1172,7 @@
 	var/msg
 	switch(stage)
 		if(1)
-			msg = combustion_engine ? "[src]'s exhaust note has gone ragged — it's overdue for an oil change." : "[src]'s hum picks up an uneven warble — it's due for service."
+			msg = combustion_engine ? "[src]'s exhaust note has gone ragged — it's due for an overhaul." : "[src]'s hum picks up an uneven warble — its field coils are due a rewind."
 		if(2)
 			msg = combustion_engine ? "[src] starts knocking under load, its output sagging." : "[src]'s coils whine under load, its output sagging."
 		if(3)
@@ -1150,45 +1192,46 @@
 			on_maintenance_hazard()
 			if(QDELETED(src) || !is_engine_running())
 				return
+	if(uses_cell_contacts && contact_condition < FGEN_CONTACTS_DROPOUT)
+		if(prob(FGEN_CONTACTS_DROPOUT_CHANCE * (1 - contact_condition / FGEN_CONTACTS_DROPOUT)))
+			_stall("[src]'s core contacts arc with a loud crack and the field drops out.", "fouled contacts")
+			return
 	if(wear >= FGEN_WEAR_STALL_THRESHOLD)
 		var/stall_chance = FGEN_WEAR_STALL_CHANCE_MAX * (wear - FGEN_WEAR_STALL_THRESHOLD) / (FGEN_WEAR_MAX - FGEN_WEAR_STALL_THRESHOLD)
 		if(prob(stall_chance))
 			_stall()
 
-/// The worn engine dies on its own. It needs a manual restart — and really, a service.
-/obj/machinery/f13/faction_generator/proc/_stall()
+/// The engine dies on its own — worn out, or cut out by a safety switch. It needs a manual restart.
+/// msg overrides the stall message; reason is logged.
+/obj/machinery/f13/faction_generator/proc/_stall(msg, reason = "wear")
 	if(!engine_running)
 		return
 	overloaded = FALSE
 	manually_shutdown = TRUE
-	audible_message(span_warning((combustion_engine ? "[src] coughs, shudders and stalls." : "[src]'s field collapses with a falling whine and the unit drops offline.")))
+	if(!msg)
+		msg = combustion_engine ? "[src] coughs, shudders and stalls." : "[src]'s field collapses with a falling whine and the unit drops offline."
+	audible_message(span_warning(msg))
 	playsound(src, 'sound/machines/buzz-sigh.ogg', 50, TRUE)
 	set_power_state(FALSE)
 	_update_engine_state()
-	f13_log_op("GEN STALL: [src] at [AREACOORD(src)] stalled at [round(wear, 1)]% wear")
+	f13_log_op("GEN STALL: [src] at [AREACOORD(src)] stalled ([reason]) at [round(wear, 1)]% wear")
 
-/// The engine is worn out and seizes. It's BROKEN until rebuilt with a wrench.
-/obj/machinery/f13/faction_generator/proc/_seize()
+/// The engine seizes — worn out or run dry. It's BROKEN until a rebuild work order. msg overrides the message.
+/obj/machinery/f13/faction_generator/proc/_seize(msg)
 	stat |= BROKEN
 	wear = FGEN_WEAR_MAX
 	overloaded = FALSE
 	manually_shutdown = TRUE
-	visible_message(span_danger((combustion_engine ? "[src] lets out a grinding bang and locks solid — the engine has seized!" : "[src] lets out a sharp crack and goes dead — its core assembly has failed!")))
+	if(!msg)
+		msg = combustion_engine ? "[src] lets out a grinding bang and locks solid — the engine has seized!" : "[src] lets out a sharp crack and goes dead — its core assembly has failed!"
+	visible_message(span_danger(msg))
 	playsound(src, 'sound/effects/clang.ogg', 70, TRUE)
 	set_power_state(FALSE)
 	_update_engine_state()
 	update_icon()
-	f13_log_op("GEN SEIZED: [src] at [AREACOORD(src)] seized from wear")
+	f13_log_op("GEN SEIZED: [src] at [AREACOORD(src)] seized ([wear >= FGEN_WEAR_MAX && dry_running < FGEN_DRY_SEIZE_TICKS ? "wear" : "ran dry"])")
 
-/// FALSE (and tells `user`) if the engine stopped too recently to be safely worked on.
-/obj/machinery/f13/faction_generator/proc/_check_cooled(mob/user)
-	if(!shutdown_time || (world.time - shutdown_time) >= FGEN_COOLDOWN_TIME)
-		return TRUE
-	var/secs_left = round((FGEN_COOLDOWN_TIME - (world.time - shutdown_time)) / 10, 1)
-	to_chat(user, span_warning("[src] is still too hot to work on. Give it about [secs_left] more second[secs_left != 1 ? "s" : ""] to cool."))
-	return FALSE
-
-/// Clears all wear after a service or rebuild.
+/// Clears all wear after an overhaul, rewind or rebuild.
 /obj/machinery/f13/faction_generator/proc/_reset_wear()
 	wear = 0
 	wear_stage_announced = 0
@@ -1234,17 +1277,29 @@
 		else
 			. += span_warning("No cables lead out from it, and it's offline. Insert a fusion core and wire up some devices to get power flowing.")
 	if(stat & BROKEN)
-		. += span_danger("It's dead and seized solid. It'll need a full strip-down and rebuild with a wrench before it runs again.")
+		. += span_danger("It's dead and seized solid. It needs a full rebuild before it runs again — see the work orders on its terminal.")
 	else
 		switch(get_wear_stage())
 			if(4)
-				. += span_danger("It's badly worn — the housing is scorched, it reeks of hot oil, and it could seize or die at any moment. It needs servicing now.")
+				. += span_danger("It's badly worn — the housing is scorched, it reeks of hot oil, and it could seize or die at any moment. It needs an overhaul now.")
 			if(3)
-				. += span_warning("It's running rough and throwing off unusual heat. Badly overdue for service.")
+				. += span_warning("It's running rough and throwing off unusual heat. Badly overdue for an overhaul.")
 			if(2)
-				. += span_warning("It's visibly worn and losing output. It's overdue for service.")
+				. += span_warning("It's visibly worn and losing output. It's overdue for an overhaul.")
 			if(1)
-				. += span_notice("It's due for routine service. Shut it down, let it cool, and give it a once-over with a wrench.")
+				. += span_notice("It's due for an overhaul. Its terminal lists the work orders.")
+		if(uses_oil && oil_level < FGEN_OIL_LOW)
+			. += span_warning("The dipstick comes up nearly dry.")
+		else if(uses_oil && oil_quality < FGEN_OIL_CHANGE_DUE)
+			. += span_notice("The oil on the dipstick is black and thin.")
+		if(is_overheating())
+			. += span_danger("Its radiator is nearly dry and the casing ticks with heat.")
+		else if(uses_coolant && coolant < FGEN_COOLANT_LOW)
+			. += span_warning("The coolant sight glass is half empty.")
+		if(uses_cell_contacts && contact_condition < FGEN_CONTACTS_DUE)
+			. += span_warning("Scorch marks ring the core contacts.")
+	if(has_due_work())
+		. += span_notice("Its terminal has work orders due. A wrench or welder goes to the most pressing job; pouring oil or coolant on it tops it up.")
 	if(engine_running && !powered)
 		. += span_notice("The engine is idling, but its output breaker has tripped.")
 
@@ -1279,6 +1334,11 @@
 		M.buffer = src
 		to_chat(user, span_notice("You add [src] to multitool buffer."))
 		return
+	// ── Welder — weld the casing (any intent but harm). On harm intent it's just a flame against the casing.
+	if(W.tool_behaviour == TOOL_WELDER && user.a_intent != INTENT_HARM)
+		if(!do_tool_job(W, user))
+			to_chat(user, span_notice("[src]'s casing is sound. There's nothing to weld."))
+		return
 	// ── Heat hazard — a lit welder or open flame held against the generator builds heat.
 	var/item_heat = W.get_temperature()
 	if(item_heat > 0 && isliving(user))
@@ -1306,58 +1366,29 @@
 			L.electrocute_act(50, src, flags = SHOCK_NOGLOVES)
 			return
 
-	// ── Wrench — routine service, patch-up, or rebuild on a stopped, cooled unit; otherwise anchor.
+	// ── Oil, water or antifreeze — top up the sump or the radiator.
+	if(istype(W, /obj/item/reagent_containers) && try_fill_fluids(W, user))
+		return
+
+	// ── Wrench — the most pressing wrench work order (oil change, overhaul, rebuild), else bolt or unbolt.
 	if(W.tool_behaviour == TOOL_WRENCH)
+		var/list/pick = _pick_tool_job(W, user)
+		var/list/job = pick[1] || pick[2]
 		if(powered || engine_running)
-			if(wear >= FGEN_WEAR_SERVICE_DUE)
-				to_chat(user, span_warning("[src] is due for service, but you can't work on it while it's running. Shut it down and let it cool first."))
+			if(job)
+				to_chat(user, span_warning("[job["title"]]: [pick[3] || "Shut the engine down first."]"))
 			else
-				to_chat(user, span_warning("You can't work on [src] while it's running. Shut it down first."))
+				to_chat(user, span_warning("You can't unbolt [src] while it's running. Shut it down first."))
 			return
-		// Seized or wrecked — full strip-down and rebuild.
-		if(stat & BROKEN)
-			if(!_check_cooled(user))
-				return
-			to_chat(user, span_notice("You start stripping [src] down to rebuild it..."))
-			if(!W.use_tool(src, user, FGEN_OVERHAUL_TIME, volume=50))
-				return
-			if(!(stat & BROKEN) || engine_running)
-				return
-			stat &= ~BROKEN
-			emergency_shutdown = FALSE
-			obj_integrity = max_integrity
-			_reset_wear()
-			to_chat(user, span_notice("You rebuild [src] with whatever salvage fits. It should run again — [fuel_is_liquid ? "fuel it up" : "insert fuel"] and start it."))
-			update_icon()
-			return
-		// Damaged casing or an emergency trip — quick patch-up; it doesn't touch engine wear.
-		if(obj_integrity < max_integrity || emergency_shutdown)
-			if(!W.use_tool(src, user, 30, volume=50))
-				return
-			if(engine_running)
-				return
-			emergency_shutdown = FALSE
-			obj_integrity = max_integrity
-			to_chat(user, span_notice("You patch up [src]'s casing and reset its safety cut-out.[wear >= FGEN_WEAR_SERVICE_DUE ? " The engine itself still needs a proper service." : ""]"))
-			update_icon()
-			return
-		// Routine service (oil, filters, plugs / coil recalibration) — offered once there's wear to clear.
-		if(anchored && wear >= FGEN_WEAR_SERVICE_MIN)
-			var/choice = tgui_alert(user, "[src] is at [round(wear, 1)]% wear. Service it, or unbolt it from the floor?", name, list("Service", "Unbolt"))
+		if(job)
+			var/bolt = anchored ? "Unbolt" : "Bolt down"
+			var/choice = tgui_alert(user, pick[1] ? "[job["title"]]?" : "[job["title"]]? ([pick[3]])", name, list(job["title"], bolt))
 			if(!choice || QDELETED(src) || !user.Adjacent(src) || user.get_active_held_item() != W)
 				return
-			if(choice == "Service")
-				if(powered || engine_running || (stat & BROKEN))
-					return
-				if(!_check_cooled(user))
-					return
-				to_chat(user, span_notice((combustion_engine ? "You start draining the old oil and swapping [src]'s filters and plugs..." : "You start cleaning [src]'s contacts and recalibrating its coils...")))
-				if(!W.use_tool(src, user, FGEN_SERVICE_TIME + round(wear, 1), volume=50))
-					return
-				if(powered || engine_running || (stat & BROKEN))
-					return
-				_reset_wear()
-				to_chat(user, span_notice("You finish servicing [src]. It's good for another run."))
+			if(choice == job["title"])
+				perform_job(user, job["id"], W)
+				return
+			if(powered || engine_running)
 				return
 		anchored = !anchored
 		playsound(src, 'sound/items/deconstruct.ogg', 50, TRUE)
@@ -1689,11 +1720,11 @@
 	var/wear_stage = (stat & BROKEN) ? 5 : get_wear_stage()
 	var/static/list/wear_stage_labels = list(
 		"Wear nominal",
-		"Service due — shut down, cool, and service with a wrench",
-		"Worn — output derated, fuel burn up; service now",
-		"Badly worn — hazard risk; service immediately",
+		"Overhaul due — see the work orders",
+		"Worn — output derated, fuel burn up; overhaul now",
+		"Badly worn — hazard risk; overhaul immediately",
 		"Critically worn — may stall or seize at any moment",
-		"Engine seized — rebuild with a wrench"
+		"Seized — rebuild it (see the work orders)"
 	)
 	diag += list(list(wear_stage >= 3 ? "bad" : (wear_stage >= 1 ? "warn" : "good"), wear_stage_labels[wear_stage + 1]))
 	var/diag_load = powered ? get_engine_load() : 0
@@ -1701,8 +1732,9 @@
 		diag += list(list("warn", "Light load — unburned fuel is fouling the engine (wet stacking); run it at 30%+ load"))
 	if(engine_running && is_poorly_ventilated())
 		diag += list(list("warn", "Poor ventilation — engine running hot, wearing faster"))
+	diag += get_condition_diag()
 	if(emergency_shutdown)
-		diag += list(list("bad", "Emergency shutdown latched — explosive damage sustained"))
+		diag += list(list("bad", "Emergency shutdown latched — explosive damage sustained; reset it from the work orders"))
 	if(shed_total > 0)
 		diag += list(list("warn", "[shed_total] device[shed_total != 1 ? "s" : ""] load-shed to stay under capacity"))
 		var/shed_hint = _shed_restore_hint()
@@ -1748,7 +1780,7 @@
 	dat += "<pre>  LOAD BAR : <span class='[load_color]'>[bar_str]</span> [max(load_pct, va_pct)]%</pre>"
 	dat += "<pre class='dim'>  COST REF.: relay=[RELAY_WATT_DRAW]W  fab=[FAB_WATT_DRAW_IDLE]W idle/[FAB_WATT_DRAW_ACTIVE]W active  turret=[TURRET_WATT_DRAW]W</pre>"
 	var/integrity_color = obj_integrity < max_integrity * 0.33 ? "bad" : (obj_integrity < max_integrity * 0.67 ? "warn" : "good")
-	dat += "<pre>  INTEGRITY: <span class='[integrity_color]'>[obj_integrity] / [max_integrity]</span>  <span class='dim'>(wrench while offline to repair)</span></pre>"
+	dat += "<pre>  INTEGRITY: <span class='[integrity_color]'>[obj_integrity] / [max_integrity]</span>  <span class='dim'>(weld while offline to repair)</span></pre>"
 
 	// ── Maintenance / wear meter
 	var/wear_color = wear_stage >= 3 ? "bad" : (wear_stage >= 1 ? "warn" : "good")
@@ -1758,22 +1790,26 @@
 	for(w_bi = 1; w_bi <= 20; w_bi++)
 		wear_bar += w_bi <= wear_bar_fill ? "#" : "."
 	wear_bar += "&#93;"
-	dat += "<pre>  WEAR     : <span class='[wear_color]'>[wear_bar] [round(wear, 1)]%</span>  <span class='dim'>(service due at [FGEN_WEAR_SERVICE_DUE]%; shut down + wrench to service)</span></pre>"
+	dat += "<pre>  WEAR     : <span class='[wear_color]'>[wear_bar] [round(wear, 1)]%</span>  <span class='dim'>(overhaul due at [FGEN_WEAR_SERVICE_DUE]%)</span></pre>"
 	if(engine_running)
 		var/wear_per_hour = get_wear_rate(diag_load) * 1800  // 1800 SSobj ticks per hour
 		var/rate_reason = ""
 		if(is_poorly_ventilated())
 			rate_reason = "unvented"
+		else if(get_condition_wear_mult() > 1.05)
+			rate_reason = "neglected"
 		else if(wear_light_load_threshold > 0 && diag_load < wear_light_load_threshold)
 			rate_reason = "wet stacking"
 		else if(diag_load >= 0.8)
 			rate_reason = "heavy load"
 		dat += "<pre>  WEAR RATE: [round(wear_per_hour, 0.1)]%/h  <span class='dim'>(at [round(diag_load * 100)]% load[rate_reason ? " — [rate_reason]" : ""])</span></pre>"
-	dat += "<pre>  RUN HOURS: [round(run_ticks / 1800, 0.1)]h total  <span class='dim'>([round((run_ticks - service_run_ticks) / 1800, 0.1)]h since service)</span></pre>"
+	dat += "<pre>  RUN HOURS: [round(run_ticks / 1800, 0.1)]h total  <span class='dim'>([round((run_ticks - service_run_ticks) / 1800, 0.1)]h since overhaul)</span></pre>"
 	var/derate_loss = round((1 - get_output_derate()) * 100)
-	var/fuel_penalty = round(wear_fuel_penalty * wear / FGEN_WEAR_MAX * 100)
+	var/fuel_penalty = round(((1 + wear_fuel_penalty * wear / FGEN_WEAR_MAX) * get_condition_fuel_mult() - 1) * 100)
 	if(derate_loss > 0 || fuel_penalty > 0)
-		dat += "<pre>  WEAR LOSS: <span class='[derate_loss > 0 ? "warn" : "dim"]'>-[derate_loss]% output, +[fuel_penalty]% fuel burn</span></pre>"
+		dat += "<pre>  LOSSES   : <span class='[derate_loss > 0 ? "warn" : "dim"]'>-[derate_loss]% output, +[fuel_penalty]% fuel burn</span>  <span class='dim'>(wear and neglect)</span></pre>"
+	dat += "<pre class='sep'>  ----------------------------------------------------------------</pre>"
+	dat += get_service_html(user)
 	dat += "<pre class='sep'>  ----------------------------------------------------------------</pre>"
 
 	// ── Powered areas
@@ -1860,14 +1896,12 @@
 	if(accessible)
 		if(powered || engine_running)
 			dat += "<pre>  <a href='byond://?src=[REF(src)];choice=shutdown'>&#91; EMERGENCY SHUTDOWN &#93;</a>  <span class='dim'>(stops the engine and cuts output)</span></pre>"
-		else if(stat & BROKEN)
-			dat += "<pre class='bad'>  Generator broken — rebuild it with a wrench before restarting.</pre>"
-		else if(emergency_shutdown)
-			dat += "<pre class='bad'>  Emergency shutdown latched — repair it with a wrench before restarting.</pre>"
-		else if(fuel > 0)
-			dat += "<pre>  <a href='byond://?src=[REF(src)];choice=startup'>&#91; START GENERATOR &#93;</a>  <span class='dim'>(start the engine and close the output breaker)</span></pre>"
 		else
-			dat += "<pre class='dim'>  Generator offline — no fuel.  Insert a [fuel_unit_name] to start.</pre>"
+			var/start_blocker = get_start_blocker()
+			if(start_blocker)
+				dat += "<pre class='bad'>  [start_blocker]</pre>"
+			else
+				dat += "<pre>  <a href='byond://?src=[REF(src)];choice=startup'>&#91; START GENERATOR &#93;</a>  <span class='dim'>(start the engine and close the output breaker)</span></pre>"
 	else
 		dat += "<pre class='bad'>  ACCESS DENIED</pre>"
 	dat += "<pre class='sep'>  ----------------------------------------------------------------</pre>"
@@ -1889,6 +1923,12 @@
 	..()
 	var/mob/living/U = usr
 	if(!U || !istype(U) || !Adjacent(U))
+		return
+	// Work orders are hands-on work at the machine, so they don't need the terminal's access lock.
+	if(href_list["job"])
+		perform_job(U, href_list["job"])
+		if(!QDELETED(src) && U.Adjacent(src))
+			show_ui(U)
 		return
 	if(!can_access(U))
 		to_chat(U, span_warning("Access denied."))
@@ -1981,14 +2021,11 @@
 			if(!can_access(U))
 				to_chat(U, span_warning("Access denied."))
 				return
+			var/start_blocker = get_start_blocker()
 			if(powered)
 				to_chat(U, span_notice("Generator is already online."))
-			else if(stat & BROKEN)
-				to_chat(U, span_warning("The engine is seized or broken — rebuild it with a wrench before restarting."))
-			else if(emergency_shutdown)
-				to_chat(U, span_warning("Emergency shutdown latched after explosive damage — repair with a wrench before restarting."))
-			else if(fuel <= 0)
-				to_chat(U, span_notice("No fuel — insert a [fuel_unit_name] first."))
+			else if(start_blocker)
+				to_chat(U, span_warning(start_blocker))
 			else if(overloaded)
 				to_chat(U, span_notice("Overload condition active — reduce network load before restarting."))
 			else
@@ -2199,12 +2236,25 @@
 	wear_per_start       = 0.5
 	wear_fuel_penalty    = 0.2
 	idle_fuel_fraction   = 0.2
+	// Industrial unit: a proper sump and radiator, both with safety switches that shut it down
+	// before it can run dry or cook itself.
+	uses_oil             = TRUE
+	oil_capacity         = 40
+	low_oil_cutout       = TRUE
+	uses_coolant         = TRUE
+	coolant_capacity     = 60
+	antifreeze_mix       = 0.5
+	overheat_cutout      = TRUE
+	uses_filters         = TRUE
+	uses_cell_contacts   = FALSE
 
 
 /obj/machinery/f13/faction_generator/diesel/update_icon_state()
 	icon_state = powered ? "diesel-on" : "diesel-off"
 
 /obj/machinery/f13/faction_generator/diesel/attackby(obj/item/W, mob/user, params)
+	if(istype(W, /obj/item/reagent_containers) && !W.reagents?.has_reagent(/datum/reagent/fuel) && try_fill_fluids(W, user))
+		return
 	if(try_liquid_refuel(W, user))
 		return
 	return ..()
@@ -2371,6 +2421,11 @@
 	wear_full_stress     = 1.5
 	wear_per_start       = 0.4
 	idle_fuel_fraction   = 0.1
+	// Pressurised coolant loop: lose it and the reactor SCRAMs rather than melting.
+	uses_coolant         = TRUE
+	coolant_capacity     = 80
+	antifreeze_mix       = 0.5
+	overheat_cutout      = TRUE
 
 /obj/machinery/f13/faction_generator/atomic/update_icon_state()
 	icon_state = powered ? "generator_uranium" : "generator_off"
@@ -2448,6 +2503,14 @@
 	wear_per_start       = 0.75
 	wear_fuel_penalty    = 0.3
 	idle_fuel_fraction   = 0.25
+	// Salvaged car engine: no low-oil switch and no temperature switch — it'll run itself dry
+	// or boil over without complaint. The radiator is full of plain water.
+	uses_oil             = TRUE
+	oil_capacity         = 30
+	uses_coolant         = TRUE
+	coolant_capacity     = 40
+	uses_filters         = TRUE
+	uses_cell_contacts   = FALSE
 	/// Base reach in tiles.  Each powered relay within reach becomes its own anchor,
 	/// extending coverage by another power_reach hop in any direction.
 	var/power_reach = 10
@@ -2524,6 +2587,8 @@
 	_process_exhaust()
 
 /obj/machinery/f13/faction_generator/wastelander/attackby(obj/item/W, mob/user, params)
+	if(istype(W, /obj/item/reagent_containers) && !W.reagents?.has_reagent(/datum/reagent/fuel) && try_fill_fluids(W, user))
+		return
 	if(try_liquid_refuel(W, user))
 		return
 	// Security module + screwdriver installs the lock-reader upgrade.

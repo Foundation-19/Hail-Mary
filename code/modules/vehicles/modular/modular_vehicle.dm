@@ -901,7 +901,7 @@
 	zMove(move_dir, destination)
 	landed = going_down
 	recalculate_stats()
-	to_chat(user, span_notice(landed ? "You land." : "You take off."))
+	to_chat(user, span_notice((landed ? "You land." : "You take off.")))
 	return TRUE
 
 /// Returns TRUE if the container held fuel for this vehicle (whether or not any fit).

@@ -27,18 +27,19 @@
 // ── Wear & tear
 // Wear is a 0..FGEN_WEAR_MAX percentage that builds every tick the engine turns over, at a rate
 // set by how hard it's working (see /obj/machinery/f13/faction_generator/proc/get_wear_stress()),
-// plus a lump for every start and overload trip. Routine service clears it; a seized unit needs
-// a rebuild.
+// plus a lump for every start and overload trip, and faster still when the oil, coolant or coil
+// calibration has been neglected. Only an overhaul work order clears it; a seized unit needs a
+// rebuild. See generator_maintenance.dm for the work orders.
 
 /// Wear percentage at which the unit is fully worn out and seizes.
 #define FGEN_WEAR_MAX                   100
 /// SSobj ticks of running at a wear stress of 1.0 (roughly half load on a diesel) to go from 0 to
 /// FGEN_WEAR_MAX. 14400 ticks x 2 s = 8 h, so service falls due after ~2.4 h at that load.
 #define FGEN_WEAR_RATED_LIFE            14400
-/// Wear at which routine service (oil, filters, belts / coil recalibration) is due.
+/// Wear at which an overhaul (combustion) or coil rewind (cell units) falls due.
 #define FGEN_WEAR_SERVICE_DUE           30
-/// Below this a wrench on a stopped, anchored unit just unbolts it — there's nothing to service yet.
-#define FGEN_WEAR_SERVICE_MIN           5
+/// Wear below which an overhaul isn't offered — there's nothing worth stripping down for yet.
+#define FGEN_WEAR_SERVICE_MIN           10
 /// Wear at which lost compression / tired coils start derating the unit's output.
 #define FGEN_WEAR_DERATE_START          50
 /// Fraction of rated output lost at FGEN_WEAR_MAX (linear from FGEN_WEAR_DERATE_START).
@@ -62,10 +63,76 @@
 #define FGEN_WARM_START_WINDOW          3000
 /// Deciseconds after the engine stops before it's cool enough to refuel or work on. 30 s.
 #define FGEN_COOLDOWN_TIME              300
-/// Base deciseconds for a routine service, plus 1 ds per point of wear (5-15 s).
-#define FGEN_SERVICE_TIME               50
+/// Deciseconds for an overhaul or coil rewind on a worn (not seized) unit.
+#define FGEN_SERVICE_TIME               100
 /// Deciseconds to strip down and rebuild a seized or broken unit.
 #define FGEN_OVERHAUL_TIME              150
+
+// ── Running condition: the consumables that work orders keep topped up (generator_maintenance.dm)
+// Per-tick rates assume a reference factor of (0.5 + load), so half load = 1.0. 1800 ticks = 1 h.
+
+/// Oil life lost per tick at half load. Change falls due (FGEN_OIL_CHANGE_DUE) after ~2.5 h.
+#define FGEN_OIL_AGE_PER_TICK           0.00013
+/// Share of the sump a sound engine burns per tick, scaled up as it wears.
+#define FGEN_OIL_BURN_PER_TICK          0.00004
+/// Share of the sump a cracked casing leaks per tick, scaled by its damage.
+#define FGEN_OIL_LEAK_PER_TICK          0.001
+/// Oil life below which an oil change is due.
+#define FGEN_OIL_CHANGE_DUE             0.4
+/// Oil level below which the engine is short of oil and wears much faster.
+#define FGEN_OIL_LOW                    0.5
+/// Oil level at which an engine with a low-oil switch cuts out and refuses to start.
+#define FGEN_OIL_CUTOUT                 0.2
+/// Oil level at which a running engine is running dry.
+#define FGEN_OIL_DRY                    0.05
+/// Ticks an engine can run dry before it seizes. 5 x 2 s = 10 s.
+#define FGEN_DRY_SEIZE_TICKS            5
+/// Extra wear (as a multiplier) from oil with no life left in it.
+#define FGEN_OLD_OIL_WEAR               2
+/// Extra wear (as a multiplier) from an engine with its oil all but gone.
+#define FGEN_DRY_OIL_WEAR               8
+/// Coolant lost per tick at half load, vented, on plain water. Low after ~4 h.
+#define FGEN_COOLANT_LOSS_PER_TICK      0.00009
+/// Coolant a cracked casing leaks per tick, scaled by its damage.
+#define FGEN_COOLANT_LEAK_PER_TICK      0.0015
+/// Coolant level the panel calls low; below it the engine runs warm and wears faster.
+#define FGEN_COOLANT_LOW                0.5
+/// Coolant level at which the engine overheats.
+#define FGEN_COOLANT_OVERHEAT           0.15
+/// Extra wear (as a multiplier) from an engine running with its radiator empty.
+#define FGEN_LOW_COOLANT_WEAR           3
+/// Coolant loss multiplier for a combustion engine with nowhere for its heat to go.
+#define FGEN_COOLANT_UNVENTED_MULT      1.5
+/// Air/fuel filter life lost per tick at half load. Due (FGEN_FILTER_DUE) after ~4 h.
+#define FGEN_FILTER_CLOG_PER_TICK       0.0001
+/// Filter life below which new filters are due and the clogged ones start choking output.
+#define FGEN_FILTER_DUE                 0.3
+/// Output lost with fully clogged filters.
+#define FGEN_FILTER_OUTPUT_LOSS         0.15
+/// Extra fuel burned with fully clogged filters (scaled linearly from fresh).
+#define FGEN_FILTER_FUEL_PENALTY        0.15
+/// Core contact condition lost per tick at half load. Due (FGEN_CONTACTS_DUE) after ~3 h.
+#define FGEN_CONTACT_WEAR_PER_TICK      0.00011
+/// Contact condition below which cleaning is due and arcing starts costing output.
+#define FGEN_CONTACTS_DUE               0.4
+/// Output lost with completely fouled contacts.
+#define FGEN_CONTACTS_OUTPUT_LOSS       0.2
+/// Contact condition below which the field can drop out on its own.
+#define FGEN_CONTACTS_DROPOUT           0.2
+/// Percent chance per wear check of a dropout with fully fouled contacts.
+#define FGEN_CONTACTS_DROPOUT_CHANCE    5
+/// Field-coil calibration lost per tick at half load. Due (FGEN_COILS_DUE) after ~3.3 h.
+#define FGEN_COIL_DRIFT_PER_TICK        0.0001
+/// Calibration below which a recalibration is due.
+#define FGEN_COILS_DUE                  0.4
+/// Extra fuel burned with completely drifted coils (scaled linearly from calibrated).
+#define FGEN_COIL_FUEL_PENALTY          0.3
+/// Extra wear (as a multiplier) from completely drifted coils.
+#define FGEN_COIL_DRIFT_WEAR            1
+/// Share of max integrity one weld puts back on the casing.
+#define FGEN_WELD_REPAIR                0.25
+/// Integrity share the casing needs before the safety cut-out can be reset.
+#define FGEN_CUTOUT_RESET_INTEGRITY     0.5
 /// Default starting fuel for a generator (1800 ticks ≈ 60 min — capped to each type's own
 /// max_fuel, so this only matters for types whose tank is at least that big).
 #define FGEN_DEFAULT_FUEL       1800
