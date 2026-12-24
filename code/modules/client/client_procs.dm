@@ -358,6 +358,9 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 
 	var/cev = CONFIG_GET(number/client_error_version)
 	var/ceb = CONFIG_GET(number/client_error_build)
+	if (cev < MIN_CLIENT_VERSION || (cev == MIN_CLIENT_VERSION && ceb < MIN_CLIENT_BUILD))
+		cev = MIN_CLIENT_VERSION
+		ceb = MIN_CLIENT_BUILD
 	var/cwv = CONFIG_GET(number/client_warn_version)
 	var/client_outdated = byond_version < cev || (byond_version == cev && byond_build < ceb)
 	// Refused before tgui and the statbrowser load, since outdated clients often can't run them and
@@ -1099,18 +1102,18 @@ GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 	if(LAZYLEN(GLOB.every_fucking_sound_file))
 		return
 	var/list/fucking_sound_folders = list(
-		"sounds/f13npc/",
-		"sounds/f13weapons/",
-		"sounds/creatures/",
-		"sounds/voice/",
-		"sounds/ambience",
-		"sounds/f13",
-		"sounds/f13ambience",
-		"sounds/effects",
-		"sounds/f13items",
-		"sounds/f13music",
-		"sounds/weapons",
-		"sounds/block_parry",
+		"sound/f13npc/",
+		"sound/f13weapons/",
+		"sound/creatures/",
+		"sound/voice/",
+		"sound/ambience",
+		"sound/f13",
+		"sound/f13ambience",
+		"sound/effects",
+		"sound/f13items",
+		"sound/f13music",
+		"sound/weapons",
+		"sound/block_parry",
 	)
 	for(var/folder in fucking_sound_folders)
 		GLOB.every_fucking_sound_file |= pathwalk(folder)

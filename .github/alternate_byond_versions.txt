@@ -6,4 +6,4 @@
 # Example:
 # 500.1337: runtimestation
 # 516.1638: runtimestation;516
-# Lowest supported version is the pinned 516.1693 in dependencies.sh (code/_compile_options.dm enforces it), so no older versions are tested.
+# Lowest supported compiler is MIN_COMPILER_VERSION/BUILD in code/_compile_options.dm, and the main tests run on the version pinned in dependencies.sh.

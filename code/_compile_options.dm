@@ -34,8 +34,11 @@
 #endif
 #endif
 
+// Never preload the whole .rsc while a player connects: BYOND freezes the entire server for ~12s per
+// player without a cached copy (new players, and everyone after a deploy). Files are fetched on demand
+// instead, sounds are trickled after login by send_resources(), and EXTERNAL_RSC_URLS can serve a zip.
 #ifndef PRELOAD_RSC
-#define PRELOAD_RSC 2
+#define PRELOAD_RSC 0
 #endif
 
 #ifdef LOWMEMORYMODE
@@ -43,8 +46,15 @@
 #endif
 
 // ---------------------------------------------------------------------
-// Compiler version gate (ORIGINAL BASELINE)
+// BYOND version requirements
 // ---------------------------------------------------------------------
+// When BYOND updates:
+// 1. Bump BYOND_MAJOR/BYOND_MINOR in dependencies.sh. That's the version CI, Docker and the build tools use.
+//    The live server's version is set separately in TGS, so update it there too.
+// 2. Only raise MIN_COMPILER_* below if code now relies on a compiler fix or new builtin from that build.
+// 3. Only raise MIN_CLIENT_* below if the build fixes something on the player's side (rendering, sound,
+//    animation). Server-only fixes don't need it, and every raise kicks players until they update.
+// Nothing else needs editing: the messages read these defines, and config CLIENT_ERROR_* can only raise the client floor.
 
 // 516.1693 fixes miscompiles of ||=, ?. and labeled loops, and adds icon.Size().
 #define MIN_COMPILER_VERSION 516
@@ -52,8 +62,16 @@
 
 // SpacemanDMM reports its own older DM_BUILD, so only gate the real compiler.
 #if !defined(SPACEMAN_DMM) && (DM_VERSION < MIN_COMPILER_VERSION || (DM_VERSION == MIN_COMPILER_VERSION && DM_BUILD < MIN_COMPILER_BUILD))
-#error Your version of BYOND is too out-of-date to compile this project.
-#error You need version 516.1693 or higher.
+#error Your BYOND is older than MIN_COMPILER_VERSION.MIN_COMPILER_BUILD above. Install the version in dependencies.sh.
+#endif
+
+// 516.1693 fixes inverted sound priority, multi-step animation hangs and appearance reference bugs on the client.
+#define MIN_CLIENT_VERSION 516
+#define MIN_CLIENT_BUILD 1693
+
+// Catches a typo'd client floor that no released BYOND could meet, which would lock every player out.
+#if !defined(SPACEMAN_DMM) && (MIN_CLIENT_VERSION > DM_VERSION || (MIN_CLIENT_VERSION == DM_VERSION && MIN_CLIENT_BUILD > DM_BUILD))
+#error MIN_CLIENT_VERSION.MIN_CLIENT_BUILD is newer than this compiler, so players couldn't connect. Update BYOND or lower it.
 #endif
 
 // ---------------------------------------------------------------------

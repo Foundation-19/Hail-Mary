@@ -217,6 +217,7 @@ world
 
 #ifdef SPACEMAN_DMM
 // icon.Size() is a BYOND 516.1690+ builtin that SpacemanDMM doesn't know yet.
+// Delete this once SPACEMAN_DMM_VERSION in dependencies.sh is a release that supports it.
 /icon/proc/Size()
 	RETURN_TYPE(/vector)
 #endif

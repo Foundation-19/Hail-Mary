@@ -522,9 +522,15 @@ Critical devices should be wired directly to the generator or a high-priority re
 <br>
 <br>&nbsp;&nbsp; INTERVAL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; TASK
 <br>&nbsp;&nbsp; \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500&nbsp;&nbsp; \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-<br>&nbsp;&nbsp; Every ~90 min&nbsp; Service the generator with a wrench while running to seat
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; fuel line seals.  No shutdown required.  A freshly-serviced unit is
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; reliable for a while; wear risk climbs the longer it runs unserviced.
+<br>&nbsp;&nbsp; Every ~3 h run&nbsp; Clean the core contacts (screwdriver, 1 cloth) and recalibrate the
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; field coils (multitool, with the Unit running).  Fouled contacts arc,
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; cost output and can drop the field; drifted coils waste fuel.
+<br>&nbsp;&nbsp; At 30% wear&nbsp;&nbsp;&nbsp; Rewind the field coils (wirecutters, 5 cable + 1 electronic parts).
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Heavy load, frequent starts, overload trips and neglected contacts
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; and coils all shorten the interval.  A worn Unit loses output and burns
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; more fuel; a failed one needs a full core rebuild.
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; All open work orders, with the tools and spares each needs, are listed
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; under SERVICE in the access terminal.
 <br>&nbsp;&nbsp; Per fuel load&nbsp; Clear exhaust port.  Retrieve depleted casing promptly.
 <br>&nbsp;&nbsp; Weekly&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Run RESCAN NETWORK.  Verify all expected devices listed.
 <br>&nbsp;&nbsp; Monthly&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Inspect cable runs for scorching, kinking, or battle damage.
@@ -617,19 +623,42 @@ must stay below 750 W; loads are shed automatically before a hard grid trip.
 access panel.  A low-fuel alert is broadcast to faction members when approximately
 3 minutes of runtime remain.
 <br>
-<br>Service the unit with a wrench periodically while running -- it stays reliable for
-a good while after a fresh service, but the longer it runs unserviced the more wear
-it accumulates, and badly worn units risk fuel vapour accumulation and ignition.
+<br>The access panel lists every maintenance job under SERVICE, with the tool, spares and
+time each needs.  A wrench or welder applied to the unit goes to the most pressing job.
+<br>
+<br>&nbsp;&nbsp; OIL ....... 40-unit sump.  Change it every ~2-3 hours: wrench out the drain plug with
+a container in hand or at your feet to catch it, then pour in fresh oil.  Old oil wears
+the engine faster; a low sump wears it much faster.  The low-oil-pressure switch shuts the
+engine down before it can run dry, and it won't restart until the sump is topped up.
+<br>&nbsp;&nbsp; COOLANT ... 60-unit loop, factory-filled 50/50 with antifreeze.  Top up with water or
+antifreeze -- a 50/50 mix boils off far slower than plain water.  A low loop runs hot and
+wears faster; the temperature switch cuts the engine out before it overheats.
+<br>&nbsp;&nbsp; FILTERS ... replace every ~4 hours (screwdriver, 1 cloth + 1 metal parts).  Clogged
+filters choke output and waste fuel.
+<br>&nbsp;&nbsp; OVERHAUL .. at 30% wear (wrench, 1 good parts + 2 metal parts; unit cool).  Fresh oil
+does not undo wear -- only an overhaul does.
+<br>&nbsp;&nbsp; CASING .... weld cracks shut (welder, any intent but harm).  A cracked casing leaks
+oil and coolant.
+<br>
+<br>Wear builds the whole time the
+engine turns over -- fastest near full load, and also when idling on almost no load, which
+fouls the cylinders with unburned fuel ("wet stacking").  Run it at 30-80% load for the
+longest life, and vent it outdoors: an unventilated engine runs hot and wears faster.
+Every start and every overload trip adds wear too.  A worn unit loses output and burns
+more fuel; a badly worn one risks fuel vapour ignition, stalls, and finally seizes solid.
 <br>
 <br>
 <b>6. TROUBLESHOOTING</b>
 <br>
-<br>&nbsp;&nbsp; Unit won't start ......... no diesel in tank
+<br>&nbsp;&nbsp; Unit won't start ......... no diesel in tank, sump low, or coolant low
 <br>&nbsp;&nbsp; Won't accept fuel ........ container has no diesel reagent
 <br>&nbsp;&nbsp; OVERLOAD warning ......... draw exceeds 750W -" reduce connected load
 <br>&nbsp;&nbsp; Zone stays dark .......... junction box not wired, or relay offline
 <br>&nbsp;&nbsp; Device missing from UI ... use Rescan Network button in access panel
-<br>&nbsp;&nbsp; Maintenance due .......... apply a wrench while running -- no shutdown needed
+<br>&nbsp;&nbsp; Cuts out under load ...... low oil or overheating -- check OIL and COOLANT on the panel
+<br>&nbsp;&nbsp; Maintenance due .......... see SERVICE on the access panel for the open work orders
+<br>&nbsp;&nbsp; Engine seized ............ rebuild: wrench, 3 good parts + 4 metal parts, unit cool;
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; refill the oil afterwards
 <br>&nbsp;&nbsp; UNGROUNDED warning ....... install a grounding rod while anchored
 <br>&nbsp;&nbsp; Sparks + shock at relay .. parallel generators sharing relay -- rewire independently
 <br>&nbsp;&nbsp; Vapour flash on refuel ... unit still hot -- wait 30 seconds after shutdown
@@ -746,9 +775,18 @@ A low-fuel warning is issued approximately 3 minutes before shutdown.
 to downstream relays and junction boxes for extended coverage.  Load-shedding is
 supported.
 <br>
-<br>Service the unit with a wrench periodically while running.  This maintains
-containment seal integrity -- a freshly-serviced unit is reliable for a good while,
-but badly worn units may exhibit localised radiation leakage from aged seals.
+<br>The access panel lists every maintenance job under SERVICE, with the tool, spares and
+time each needs.
+<br>&nbsp;&nbsp; COOLANT ... 80-unit pressurised loop, factory-filled 50/50 with antifreeze.  Top up
+with water or antifreeze.  A low loop runs hot and wears faster; at critical level the
+reactor SCRAMs and will not restart until the loop is refilled.
+<br>&nbsp;&nbsp; CONTACTS .. clean every ~3 hours (screwdriver, 1 cloth).  Fouled contacts cost output
+and can drop the field.
+<br>&nbsp;&nbsp; COILS ..... recalibrate with a multitool while running.  Drifted coils waste fuel.
+<br>&nbsp;&nbsp; REWIND .... at 30% wear (wirecutters, 5 cable + 1 electronic parts; unit cool).
+<br>The sealed design wears slowly, but heavy load and frequent restarts still take their
+toll; worn units lose output, and badly worn units may leak radiation from aged seals,
+trip offline, or fail outright.
 <br>
 <br>
 <b>6. TROUBLESHOOTING</b>
@@ -757,8 +795,8 @@ but badly worn units may exhibit localised radiation leakage from aged seals.
 <br>&nbsp;&nbsp; Cell rejected ............ cell is depleted (dark indicator light)
 <br>&nbsp;&nbsp; OVERLOAD ................. 1,500W total draw exceeded -" reduce load
 <br>&nbsp;&nbsp; No powered areas ......... wire junction boxes or configure area list
-<br>&nbsp;&nbsp; Unusual radiation ........ containment seals may need service.
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Apply a wrench while running to clear the maintenance log.
+<br>&nbsp;&nbsp; Unusual radiation ........ the unit is badly worn -- rewind it (see SERVICE).
+<br>&nbsp;&nbsp; SCRAM on coolant alarm ... top up the coolant loop with water or antifreeze.
 <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; If leakage persists, contact Poseidon Energy technical support.
 <br>&nbsp;&nbsp; UNGROUNDED in terminal ... install a grounding rod while anchored
 <br>&nbsp;&nbsp; Sparks + shock at relay .. parallel generators sharing relay -- rewire independently
@@ -886,15 +924,22 @@ but badly worn units may exhibit localised radiation leakage from aged seals.
 <br>
 <br><b>MAINTENANCE</b>
 <br>
-<br>HIT IT WITH A WRENCH ONCE IN A WHILE WHILE ITS RUNNING.
-<br>fresh off a service it'll run fine for like an hour and a half, no worries.
-<br>after that the fittings start vibrating loose bit by bit the longer you leave it,
-<br>and the vapour risk climbs the longer you put off checking it.
+<br>THE PANEL HAS A SERVICE LIST. DO WHAT IT SAYS.
+<br>shut it off first and give it half a minute to cool. you cant oil a running engine.
+<br>CHECK THE OIL. there is NO low oil switch on this thing. let it run dry and it
+<br>seizes in seconds. change the oil every couple hours - wrench the drain plug with a
+<br>bucket at your feet, then pour fresh in. used oil works in a pinch but dont last.
+<br>radiator is plain water and it boils off. top it up. antifreeze lasts longer if you got it.
+<br>new filters now and then - a rag and some scrap. weld the cracks or it leaks everything.
+<br>it wears the whole time its running. worst when you load it right up,
+<br>and also when you leave it idling on nothing (gunks itself up). keep it busy but not maxed.
+<br>every time you start it or it trips on overload, a bit more wear. leave it alone and
+<br>it gets weaker, drinks more fuel, starts smoking and coughing, stalls on you,
+<br>and then it locks up solid and you're rebuilding it from scrap.
 <br>i have personally seen one of these catch fire because nobody
 <br>bothered to check it in way too long. it is not a small fire.
 <br>
-<br>you do NOT need to shut it down to service it.
-<br>just wrench it while its running. takes two seconds.
+<br>run it outside or by a door. in a closed room it cooks itself AND you.
 <br>
 <br>---
 <br>

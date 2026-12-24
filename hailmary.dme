@@ -2252,6 +2252,7 @@
 #include "code\modules\f13_power_grid\crafting_recipes.dm"
 #include "code\modules\f13_power_grid\faction_generator.dm"
 #include "code\modules\f13_power_grid\fusion_core.dm"
+#include "code\modules\f13_power_grid\generator_maintenance.dm"
 #include "code\modules\f13_power_grid\grid_client.dm"
 #include "code\modules\f13_power_grid\junction_box.dm"
 #include "code\modules\f13_power_grid\logic_gate.dm"
