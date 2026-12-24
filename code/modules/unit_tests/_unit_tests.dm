@@ -48,6 +48,7 @@
 #include "quirks.dm"
 #include "component_tests.dm"
 #include "designs.dm"
+#include "f13_generators.dm"
 #include "geoclimate.dm"
 #include "initialize_sanity.dm"
 #include "instruments.dm"

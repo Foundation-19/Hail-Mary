@@ -522,9 +522,10 @@ Critical devices should be wired directly to the generator or a high-priority re
 <br>
 <br>&nbsp;&nbsp; INTERVAL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; TASK
 <br>&nbsp;&nbsp; \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500&nbsp;&nbsp; \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-<br>&nbsp;&nbsp; Every ~90 min&nbsp; Service the generator with a wrench while running to seat
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; fuel line seals.  No shutdown required.  A freshly-serviced unit is
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; reliable for a while; wear risk climbs the longer it runs unserviced.
+<br>&nbsp;&nbsp; Every ~2 h run&nbsp; Service when the terminal reports SERVICE DUE (30% wear).  Shut the
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; generator down, allow 30 seconds to cool, then service with a wrench.
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Heavy load, frequent starts and overload trips shorten the interval.
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Neglected units lose output, burn more fuel, and eventually seize.
 <br>&nbsp;&nbsp; Per fuel load&nbsp; Clear exhaust port.  Retrieve depleted casing promptly.
 <br>&nbsp;&nbsp; Weekly&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Run RESCAN NETWORK.  Verify all expected devices listed.
 <br>&nbsp;&nbsp; Monthly&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Inspect cable runs for scorching, kinking, or battle damage.
@@ -617,9 +618,13 @@ must stay below 750 W; loads are shed automatically before a hard grid trip.
 access panel.  A low-fuel alert is broadcast to faction members when approximately
 3 minutes of runtime remain.
 <br>
-<br>Service the unit with a wrench periodically while running -- it stays reliable for
-a good while after a fresh service, but the longer it runs unserviced the more wear
-it accumulates, and badly worn units risk fuel vapour accumulation and ignition.
+<br>Service the unit when the access panel reports SERVICE DUE: shut it down, let it cool,
+then work it over with a wrench (oil, filters, injectors).  Wear builds the whole time the
+engine turns over -- fastest near full load, and also when idling on almost no load, which
+fouls the cylinders with unburned fuel ("wet stacking").  Run it at 30-80% load for the
+longest life, and vent it outdoors: an unventilated engine runs hot and wears faster.
+Every start and every overload trip adds wear too.  A worn unit loses output and burns
+more fuel; a badly worn one risks fuel vapour ignition, stalls, and finally seizes solid.
 <br>
 <br>
 <b>6. TROUBLESHOOTING</b>
@@ -629,7 +634,8 @@ it accumulates, and badly worn units risk fuel vapour accumulation and ignition.
 <br>&nbsp;&nbsp; OVERLOAD warning ......... draw exceeds 750W -" reduce connected load
 <br>&nbsp;&nbsp; Zone stays dark .......... junction box not wired, or relay offline
 <br>&nbsp;&nbsp; Device missing from UI ... use Rescan Network button in access panel
-<br>&nbsp;&nbsp; Maintenance due .......... apply a wrench while running -- no shutdown needed
+<br>&nbsp;&nbsp; Maintenance due .......... shut down, wait 30 seconds, then service with a wrench
+<br>&nbsp;&nbsp; Engine seized ............ strip down and rebuild with a wrench (unit must be cool)
 <br>&nbsp;&nbsp; UNGROUNDED warning ....... install a grounding rod while anchored
 <br>&nbsp;&nbsp; Sparks + shock at relay .. parallel generators sharing relay -- rewire independently
 <br>&nbsp;&nbsp; Vapour flash on refuel ... unit still hot -- wait 30 seconds after shutdown
@@ -746,9 +752,11 @@ A low-fuel warning is issued approximately 3 minutes before shutdown.
 to downstream relays and junction boxes for extended coverage.  Load-shedding is
 supported.
 <br>
-<br>Service the unit with a wrench periodically while running.  This maintains
-containment seal integrity -- a freshly-serviced unit is reliable for a good while,
-but badly worn units may exhibit localised radiation leakage from aged seals.
+<br>Service the unit when the access panel reports SERVICE DUE: shut it down, let it cool,
+then service it with a wrench.  This maintains containment seal and turbine integrity.
+The sealed design wears slowly, but heavy load and frequent restarts still take their
+toll; worn units lose output, and badly worn units may leak radiation from aged seals,
+trip offline, or fail outright.
 <br>
 <br>
 <b>6. TROUBLESHOOTING</b>
@@ -758,7 +766,7 @@ but badly worn units may exhibit localised radiation leakage from aged seals.
 <br>&nbsp;&nbsp; OVERLOAD ................. 1,500W total draw exceeded -" reduce load
 <br>&nbsp;&nbsp; No powered areas ......... wire junction boxes or configure area list
 <br>&nbsp;&nbsp; Unusual radiation ........ containment seals may need service.
-<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Apply a wrench while running to clear the maintenance log.
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Apply a wrench to the stopped, cooled unit to service the seals.
 <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; If leakage persists, contact Poseidon Energy technical support.
 <br>&nbsp;&nbsp; UNGROUNDED in terminal ... install a grounding rod while anchored
 <br>&nbsp;&nbsp; Sparks + shock at relay .. parallel generators sharing relay -- rewire independently
@@ -886,15 +894,17 @@ but badly worn units may exhibit localised radiation leakage from aged seals.
 <br>
 <br><b>MAINTENANCE</b>
 <br>
-<br>HIT IT WITH A WRENCH ONCE IN A WHILE WHILE ITS RUNNING.
-<br>fresh off a service it'll run fine for like an hour and a half, no worries.
-<br>after that the fittings start vibrating loose bit by bit the longer you leave it,
-<br>and the vapour risk climbs the longer you put off checking it.
+<br>SERVICE IT WITH A WRENCH WHEN THE PANEL SAYS SERVICE DUE.
+<br>shut it off first and give it half a minute to cool. you cant oil a running engine.
+<br>it wears the whole time its running. worst when you load it right up,
+<br>and also when you leave it idling on nothing (gunks itself up). keep it busy but not maxed.
+<br>every time you start it or it trips on overload, a bit more wear. leave it alone and
+<br>it gets weaker, drinks more fuel, starts smoking and coughing, stalls on you,
+<br>and then it locks up solid and you're rebuilding it from scrap.
 <br>i have personally seen one of these catch fire because nobody
 <br>bothered to check it in way too long. it is not a small fire.
 <br>
-<br>you do NOT need to shut it down to service it.
-<br>just wrench it while its running. takes two seconds.
+<br>run it outside or by a door. in a closed room it cooks itself AND you.
 <br>
 <br>---
 <br>

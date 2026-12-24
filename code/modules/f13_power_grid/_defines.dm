@@ -24,24 +24,48 @@
 #define GENERATOR_SYPHON_RATE        100
 /// Deciseconds between siphon pump cycles (1 second per pump stroke).
 #define GENERATOR_SYPHON_CYCLE_TIME  10
-/// SSobj ticks a generator can run after being serviced before wear starts accruing at all.
-/// 2700 ticks × 2 s = 5400 s ≈ 90 min.  A freshly-serviced unit is reliable until this passes.
-#define FGEN_WEAR_GRACE_PERIOD          2700
-/// SSobj ticks between wear rolls once past the grace period. 900 ticks × 2 s = 1800 s ≈ 30 min.
-#define FGEN_WEAR_CHECK_INTERVAL        900
-/// Max wear stacks (100% worn). Reached only after many unlucky/neglected rolls.
-#define FGEN_WEAR_MAX                   10
-/// Base percent chance per check to gain a wear stack, before any existing stacks are counted.
-#define FGEN_WEAR_BASE_CHANCE           8
-/// Extra percent chance per existing wear stack when rolling for another one.
-#define FGEN_WEAR_CHANCE_PER_STACK      4
-/// Wear stacks required before a hazard roll is even possible — hazards are a rare, late-stage
-/// consequence of prolonged neglect, not an early risk.
-#define FGEN_WEAR_HAZARD_THRESHOLD      6
-/// Base percent chance per check for an actual hazard once past FGEN_WEAR_HAZARD_THRESHOLD.
-#define FGEN_WEAR_HAZARD_BASE_CHANCE    3
-/// Extra percent chance per wear stack above the hazard threshold.
-#define FGEN_WEAR_HAZARD_CHANCE_PER_STACK 2
+// ── Wear & tear
+// Wear is a 0..FGEN_WEAR_MAX percentage that builds every tick the engine turns over, at a rate
+// set by how hard it's working (see /obj/machinery/f13/faction_generator/proc/get_wear_stress()),
+// plus a lump for every start and overload trip. Routine service clears it; a seized unit needs
+// a rebuild.
+
+/// Wear percentage at which the unit is fully worn out and seizes.
+#define FGEN_WEAR_MAX                   100
+/// SSobj ticks of running at a wear stress of 1.0 (roughly half load on a diesel) to go from 0 to
+/// FGEN_WEAR_MAX. 14400 ticks x 2 s = 8 h, so service falls due after ~2.4 h at that load.
+#define FGEN_WEAR_RATED_LIFE            14400
+/// Wear at which routine service (oil, filters, belts / coil recalibration) is due.
+#define FGEN_WEAR_SERVICE_DUE           30
+/// Below this a wrench on a stopped, anchored unit just unbolts it — there's nothing to service yet.
+#define FGEN_WEAR_SERVICE_MIN           5
+/// Wear at which lost compression / tired coils start derating the unit's output.
+#define FGEN_WEAR_DERATE_START          50
+/// Fraction of rated output lost at FGEN_WEAR_MAX (linear from FGEN_WEAR_DERATE_START).
+#define FGEN_WEAR_DERATE_MAX_LOSS       0.25
+/// Wear at which a type-specific hazard (on_maintenance_hazard()) becomes possible.
+#define FGEN_WEAR_HAZARD_THRESHOLD      60
+/// Percent chance per wear check of a hazard at FGEN_WEAR_MAX, ramping linearly up from 0 at the
+/// threshold and scaled by the unit's wear_hazard_multiplier.
+#define FGEN_WEAR_HAZARD_CHANCE_MAX     1
+/// Wear at which the engine can stall by itself (needs a manual restart).
+#define FGEN_WEAR_STALL_THRESHOLD       75
+/// Percent chance per wear check of a stall at FGEN_WEAR_MAX, ramping up from 0 at the threshold.
+#define FGEN_WEAR_STALL_CHANCE_MAX      3
+/// SSobj ticks between hazard/stall rolls. 30 ticks x 2 s = 1 min.
+#define FGEN_WEAR_CHECK_INTERVAL        30
+/// Wear added by an overload trip — a sudden full load dump shocks the engine and alternator.
+#define FGEN_WEAR_PER_TRIP              1
+/// Wear multiplier for a combustion engine running without ventilation (it runs hot).
+#define FGEN_WEAR_UNVENTED_MULT         1.3
+/// Deciseconds after a stop within which a restart is a warm start (half the start wear). 5 min.
+#define FGEN_WARM_START_WINDOW          3000
+/// Deciseconds after the engine stops before it's cool enough to refuel or work on. 30 s.
+#define FGEN_COOLDOWN_TIME              300
+/// Base deciseconds for a routine service, plus 1 ds per point of wear (5-15 s).
+#define FGEN_SERVICE_TIME               50
+/// Deciseconds to strip down and rebuild a seized or broken unit.
+#define FGEN_OVERHAUL_TIME              150
 /// Default starting fuel for a generator (1800 ticks ≈ 60 min — capped to each type's own
 /// max_fuel, so this only matters for types whose tank is at least that big).
 #define FGEN_DEFAULT_FUEL       1800
