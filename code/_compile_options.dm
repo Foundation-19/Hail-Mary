@@ -34,8 +34,11 @@
 #endif
 #endif
 
+// Never preload the whole .rsc while a player connects: BYOND freezes the entire server for ~12s per
+// player without a cached copy (new players, and everyone after a deploy). Files are fetched on demand
+// instead, sounds are trickled after login by send_resources(), and EXTERNAL_RSC_URLS can serve a zip.
 #ifndef PRELOAD_RSC
-#define PRELOAD_RSC 2
+#define PRELOAD_RSC 0
 #endif
 
 #ifdef LOWMEMORYMODE

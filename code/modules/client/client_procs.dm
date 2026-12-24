@@ -1102,18 +1102,18 @@ GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 	if(LAZYLEN(GLOB.every_fucking_sound_file))
 		return
 	var/list/fucking_sound_folders = list(
-		"sounds/f13npc/",
-		"sounds/f13weapons/",
-		"sounds/creatures/",
-		"sounds/voice/",
-		"sounds/ambience",
-		"sounds/f13",
-		"sounds/f13ambience",
-		"sounds/effects",
-		"sounds/f13items",
-		"sounds/f13music",
-		"sounds/weapons",
-		"sounds/block_parry",
+		"sound/f13npc/",
+		"sound/f13weapons/",
+		"sound/creatures/",
+		"sound/voice/",
+		"sound/ambience",
+		"sound/f13",
+		"sound/f13ambience",
+		"sound/effects",
+		"sound/f13items",
+		"sound/f13music",
+		"sound/weapons",
+		"sound/block_parry",
 	)
 	for(var/folder in fucking_sound_folders)
 		GLOB.every_fucking_sound_file |= pathwalk(folder)

@@ -59,6 +59,20 @@ SUBSYSTEM_DEF(profiler)
 	WRITE_FILE(json_file, current_profile_data)
 	write_cost = MC_AVERAGE(write_cost, TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer))
 
+/// BYOND can list the same proc name more than once with different numbers, so entries are summed per name
+/// before diffing; matching them one-to-one pairs up the wrong copies and blames procs that never ran.
+/datum/controller/subsystem/profiler/proc/sum_profile_by_name(profile_json)
+	var/list/totals = list()
+	for(var/list/entry as anything in json_decode(profile_json))
+		var/list/sum = totals[entry["name"]]
+		if(!sum)
+			totals[entry["name"]] = list("over" = entry["over"], "total" = entry["total"], "calls" = entry["calls"])
+			continue
+		sum["over"] += entry["over"]
+		sum["total"] += entry["total"]
+		sum["calls"] += entry["calls"]
+	return totals
+
 /datum/controller/subsystem/profiler/proc/set_hitch_baseline(profile_json)
 	last_profile_json = profile_json
 	last_profile_realtime = REALTIMEOFDAY
@@ -76,17 +90,16 @@ SUBSYSTEM_DEF(profiler)
 	var/window = "[round((REALTIMEOFDAY - last_profile_realtime) / (1 MINUTES), 0.1)] min window"
 	set_hitch_baseline(current_json)
 
-	var/list/before = list()
-	for(var/list/entry as anything in json_decode(before_json))
-		before["[entry["name"]]|[entry["type"]]"] = entry
+	var/list/before = sum_profile_by_name(before_json)
+	var/list/after = sum_profile_by_name(current_json)
 
 	var/list/overtime = list()
 	var/list/overtime_info = list()
 	var/list/callers = list()
 	var/list/caller_info = list()
-	for(var/list/entry as anything in json_decode(current_json))
-		var/list/old = before["[entry["name"]]|[entry["type"]]"]
-		var/name = entry["name"]
+	for(var/name in after)
+		var/list/entry = after[name]
+		var/list/old = before[name]
 		var/d_over = entry["over"] - (old ? old["over"] : 0)
 		var/d_total = entry["total"] - (old ? old["total"] : 0)
 		var/d_calls = entry["calls"] - (old ? old["calls"] : 0)
