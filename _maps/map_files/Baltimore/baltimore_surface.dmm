@@ -6555,12 +6555,17 @@
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
 "bXX" = (
-/obj/structure/cable{
-	icon_state = "0-2"
+/obj/machinery/light/small{
+	color = "#FF0000";
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
-/obj/machinery/f13/faction_generator/diesel,
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "bXY" = (
 /obj/machinery/conveyor/auto{
 	dir = 4
@@ -16647,10 +16652,10 @@
 /area/f13/building/center)
 "eOz" = (
 /obj/structure/cable{
-	icon_state = "1-2"
+	icon_state = "2-8"
 	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/baltimore/wasteland/citywasteland/town)
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "eOC" = (
 /obj/machinery/smartfridge/bottlerack/lootshelf/cans{
 	pixel_y = -8
@@ -16831,6 +16836,14 @@
 	sunlight_state = 1
 	},
 /area/f13/building/boat)
+"eRC" = (
+/obj/machinery/f13/faction_generator/fusion,
+/obj/structure/cable,
+/turf/open/floor/plating/rust{
+	name = "rusted Docks";
+	sunlight_state = 1
+	},
+/area/f13/baltimore/building/abandoned)
 "eRE" = (
 /obj/structure/bed/oldalt,
 /turf/open/floor/wood_common,
@@ -29943,12 +29956,14 @@
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
 "iOm" = (
-/obj/machinery/f13/faction_generator/diesel,
 /obj/structure/cable{
-	icon_state = "0-2"
+	icon_state = "4-8"
 	},
-/turf/open/floor/f13/brick/lit,
-/area/f13/baltimore/wasteland/city)
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "iOr" = (
 /obj/structure/window/fulltile,
 /turf/open/indestructible/ground/outside/dirt,
@@ -47925,11 +47940,11 @@
 /turf/open/floor/f13/brick/lit,
 /area/f13/baltimore/wasteland/city)
 "okN" = (
-/obj/structure/cable{
-	icon_state = "0-2"
-	},
 /obj/machinery/f13/junction_box/large{
 	pixel_x = -30
+	},
+/obj/structure/cable{
+	icon_state = "0-4"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/abandoned)
@@ -49112,9 +49127,6 @@
 /obj/structure/cable{
 	icon_state = "2-4"
 	},
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/abandoned)
 "oEw" = (
@@ -49698,10 +49710,13 @@
 /area/f13/baltimore/wasteland/city)
 "oMC" = (
 /obj/structure/cable{
-	icon_state = "1-2"
+	icon_state = "4-8"
 	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/baltimore/wasteland/citywasteland/town)
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "oMI" = (
 /obj/structure/barricade/wooden/strong,
 /obj/structure/barricade/wooden/strong,
@@ -167751,7 +167766,7 @@ xNZ
 hDE
 rQZ
 rQZ
-eTF
+lrJ
 oEX
 oss
 faH
@@ -168103,9 +168118,9 @@ faH
 faH
 faH
 faH
-rQZ
 oEX
-pDO
+iOm
+eRC
 faH
 avR
 dDf
@@ -168455,7 +168470,7 @@ fge
 sdg
 rQZ
 fSe
-rQZ
+oEX
 oEX
 rQZ
 faH
@@ -168807,9 +168822,9 @@ rQZ
 rQZ
 rQZ
 faH
-pvY
-oEX
-faH
+bXX
+iOm
+eRC
 faH
 avR
 dDf
@@ -169159,10 +169174,10 @@ nIW
 qYG
 rQZ
 faH
-rQZ
 oEX
+oEX
+pDO
 faH
-avR
 avR
 dDf
 eAy
@@ -169511,10 +169526,10 @@ faH
 faH
 faH
 faH
-rQZ
 oEX
+iOm
+eRC
 faH
-avR
 avR
 dDf
 eAy
@@ -169863,10 +169878,10 @@ rQZ
 rQZ
 rQZ
 bmb
-rQZ
-oEX
+eOz
+oMC
+pDO
 faH
-sJF
 avR
 pvN
 lYS
