@@ -12848,11 +12848,6 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
-"lYA" = (
-/obj/structure/bookcase/random,
-/obj/item/book/random,
-/turf/open/floor/wood_fancy/wood_fancy_light,
-/area/f13/baltimore/building/abandoned)
 "lYW" = (
 /turf/open/floor/wood_common{
 	icon_state = "fancy_light1";
@@ -76014,7 +76009,7 @@ pIA
 pIA
 xwF
 xwF
-xwF
+loq
 loq
 loq
 loq
@@ -76366,7 +76361,7 @@ pIA
 pIA
 xwF
 xwF
-xwF
+loq
 loq
 loq
 loq
