@@ -2614,6 +2614,15 @@
 	},
 /turf/open/floor/f13/rusty,
 /area/f13/baltimore/building/abandoned)
+"aMq" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "aMr" = (
 /obj/effect/decal/waste{
 	icon_state = "goo2"
@@ -3943,6 +3952,15 @@
 /turf/open/floor/f13{
 	icon_state = "floorrusty"
 	},
+/area/f13/baltimore/building/abandoned)
+"bis" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/abandoned)
 "biv" = (
 /obj/effect/overlay/gravel/edge/south,
@@ -5735,6 +5753,18 @@
 	icon_state = "wide_light-broken1"
 	},
 /area/f13/building/center)
+"bLx" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 10
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/f13{
+	icon_state = "floorrusty"
+	},
+/area/f13/baltimore/building/abandoned)
 "bLZ" = (
 /obj/structure/table/reinforced,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -6555,16 +6585,17 @@
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
 "bXX" = (
-/obj/machinery/light/small{
-	color = "#FF0000";
-	dir = 1;
-	light_color = "#FF0000";
-	name = "red light fixture"
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/f13/junction_box/large{
+	pixel_y = 30
 	},
 /obj/structure/cable{
-	icon_state = "4-8"
+	icon_state = "0-2"
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/turf/open/floor/f13{
+	icon_state = "floorrusty"
+	},
 /area/f13/baltimore/building/abandoned)
 "bXY" = (
 /obj/machinery/conveyor/auto{
@@ -9102,6 +9133,18 @@
 /obj/structure/simple_door/metal,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/building/center)
+"cJI" = (
+/obj/machinery/light/small{
+	color = "#FF0000";
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/area/f13/baltimore/building/abandoned)
 "cJK" = (
 /obj/structure/barricade/tentleathercorner{
 	dir = 4
@@ -11269,6 +11312,12 @@
 	color = "#363636"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/darkrusty,
+/area/f13/baltimore/building/abandoned)
+"doM" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/abandoned)
 "doY" = (
 /obj/item/trash/sosjerky,
@@ -16651,10 +16700,14 @@
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
 "eOz" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/dirt,
 /obj/structure/cable{
-	icon_state = "2-8"
+	icon_state = "1-2"
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/turf/open/floor/f13{
+	icon_state = "floorrusty"
+	},
 /area/f13/baltimore/building/abandoned)
 "eOC" = (
 /obj/machinery/smartfridge/bottlerack/lootshelf/cans{
@@ -16836,14 +16889,6 @@
 	sunlight_state = 1
 	},
 /area/f13/building/boat)
-"eRC" = (
-/obj/machinery/f13/faction_generator/fusion,
-/obj/structure/cable,
-/turf/open/floor/plating/rust{
-	name = "rusted Docks";
-	sunlight_state = 1
-	},
-/area/f13/baltimore/building/abandoned)
 "eRE" = (
 /obj/structure/bed/oldalt,
 /turf/open/floor/wood_common,
@@ -17852,6 +17897,13 @@
 	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
+"fgc" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/darkerrusty,
+/area/f13/baltimore/building/abandoned)
 "fge" = (
 /obj/structure/rack/shelf_metal,
 /obj/item/folder/syndicate/blue,
@@ -29957,12 +30009,16 @@
 /area/f13/outpost)
 "iOm" = (
 /obj/structure/cable{
-	icon_state = "4-8"
-	},
-/obj/structure/cable{
 	icon_state = "2-4"
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/turf/closed/indestructible/rock{
+	desc = "A pre-War wall made of solid concrete.";
+	icon = 'icons/turf/walls/f13store.dmi';
+	icon_state = "store";
+	icon_type_smooth = "store";
+	name = "Concrete wall";
+	smooth = 1
+	},
 /area/f13/baltimore/building/abandoned)
 "iOr" = (
 /obj/structure/window/fulltile,
@@ -45383,6 +45439,14 @@
 	icon_state = "floorrusty"
 	},
 /area/f13/baltimore/building/abandoned)
+"nvd" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_west_w"
+	},
+/area/f13/baltimore/building/abandoned)
 "nvu" = (
 /obj/structure/barricade/tentclothcorner,
 /turf/open/floor/plating/dirt/dirt_maryland{
@@ -49709,13 +49773,16 @@
 	},
 /area/f13/baltimore/wasteland/city)
 "oMC" = (
-/obj/structure/cable{
-	icon_state = "4-8"
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1
 	},
+/obj/effect/decal/cleanable/dirt,
 /obj/structure/cable{
-	icon_state = "1-8"
+	icon_state = "1-4"
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
+/turf/open/floor/f13{
+	icon_state = "floorrusty"
+	},
 /area/f13/baltimore/building/abandoned)
 "oMI" = (
 /obj/structure/barricade/wooden/strong,
@@ -50044,6 +50111,9 @@
 /obj/machinery/vending/caravan/fells,
 /obj/structure/cable{
 	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "2-8"
 	},
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticalleftborderleft1"
@@ -50550,6 +50620,19 @@
 /obj/effect/overlay/junk/oldpipes,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/boat)
+"pac" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/closed/indestructible/rock{
+	desc = "A pre-War supermart wall made of reinforced concrete.";
+	icon = 'icons/turf/walls/f13superstore.dmi';
+	icon_state = "supermart";
+	icon_type_smooth = "supermart";
+	name = "supermart wall";
+	smooth = 1
+	},
+/area/f13/baltimore/building/abandoned)
 "pad" = (
 /obj/structure/rack/shelf_metal{
 	dir = 4
@@ -53938,6 +54021,13 @@
 	icon_state = "redrustychess"
 	},
 /area/f13/baltimore/building/abandoned)
+"qbk" = (
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_west_w"
+	},
+/area/f13/baltimore/building/abandoned)
 "qbD" = (
 /obj/machinery/hydroponics/soil/plowed,
 /turf/open/floor/plating/dirt/dirt_maryland{
@@ -55999,6 +56089,14 @@
 /obj/machinery/door/airlock/grunge,
 /turf/open/floor/plasteel/f13/vault_floor/darkerrusty,
 /area/f13/baltimore/building)
+"qJu" = (
+/obj/machinery/f13/faction_generator/fusion,
+/obj/structure/cable,
+/turf/open/floor/plating/rust{
+	name = "rusted Docks";
+	sunlight_state = 1
+	},
+/area/f13/baltimore/building/abandoned)
 "qJy" = (
 /obj/structure/toilet{
 	dir = 8
@@ -56784,6 +56882,19 @@
 /obj/structure/lattice/catwalk,
 /turf/open/water/baltimore/deep,
 /area/f13/baltimore/wasteland/city)
+"qWl" = (
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/closed/indestructible/rock{
+	desc = "A pre-War wall made of solid concrete.";
+	icon = 'icons/turf/walls/f13store.dmi';
+	icon_state = "store";
+	icon_type_smooth = "store";
+	name = "Concrete wall";
+	smooth = 1
+	},
+/area/f13/baltimore/building/abandoned)
 "qWq" = (
 /obj/structure/chair/wood/wings{
 	dir = 8
@@ -59693,8 +59804,8 @@
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/baltimore/building/citycenter)
 "rOi" = (
-/obj/machinery/f13/faction_generator/wastelander,
 /obj/structure/cable,
+/obj/machinery/f13/faction_generator/diesel,
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticalleftborderleft1"
 	},
@@ -69321,10 +69432,13 @@
 	},
 /area/f13/building/center)
 "uDL" = (
-/obj/structure/car/rubbish4,
 /obj/structure/cable{
 	icon_state = "1-2"
 	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/obj/structure/car/rubbish4,
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticalleftborderleft1"
 	},
@@ -145929,10 +146043,10 @@ xdc
 "}
 (183,1,1) = {"
 vTe
-dpW
-dpW
-dpW
-bEh
+bXX
+eOz
+eOz
+oMC
 bir
 hXW
 lUh
@@ -146284,7 +146398,7 @@ vTe
 hXW
 pGy
 gdq
-kfY
+bLx
 hId
 qTG
 hId
@@ -146636,7 +146750,7 @@ vTe
 jRS
 oFT
 oFT
-oFT
+pac
 oFT
 oFT
 oFT
@@ -146988,7 +147102,7 @@ vTe
 pxl
 xcR
 xcR
-xcR
+fgc
 dRg
 dRg
 aOC
@@ -147340,7 +147454,7 @@ vTe
 awn
 xcR
 wvk
-xcR
+fgc
 xcR
 xcR
 xcR
@@ -147692,7 +147806,7 @@ vTe
 oFT
 bfk
 oZo
-xcR
+fgc
 pxl
 xcR
 sog
@@ -148043,8 +148157,8 @@ xdc
 vTe
 vTe
 vTe
-vTe
-vTe
+iOm
+qWl
 bWq
 xkK
 oFT
@@ -148748,8 +148862,8 @@ leD
 pZG
 pZG
 pZG
-pZG
-pZG
+nvd
+qbk
 nOd
 nOd
 gJE
@@ -168119,8 +168233,8 @@ faH
 faH
 faH
 oEX
-iOm
-eRC
+aMq
+qJu
 faH
 avR
 dDf
@@ -168822,9 +168936,9 @@ rQZ
 rQZ
 rQZ
 faH
-bXX
-iOm
-eRC
+cJI
+aMq
+qJu
 faH
 avR
 dDf
@@ -169527,8 +169641,8 @@ faH
 faH
 faH
 oEX
-iOm
-eRC
+aMq
+qJu
 faH
 avR
 dDf
@@ -169878,8 +169992,8 @@ rQZ
 rQZ
 rQZ
 bmb
-eOz
-oMC
+doM
+bis
 pDO
 faH
 avR
