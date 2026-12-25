@@ -106,9 +106,9 @@
 /area/f13/baltimore/atlantic_cross)
 "agY" = (
 /turf/open/floor/wood_common{
+	icon_state = "common-broken5";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common-broken5"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "ahc" = (
@@ -164,8 +164,8 @@
 	layer = 0.8
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "akJ" = (
@@ -190,9 +190,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "alo" = (
@@ -241,8 +241,8 @@
 "apy" = (
 /obj/effect/turf_decal/bot,
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "aqk" = (
@@ -284,12 +284,12 @@
 "arl" = (
 /obj/structure/cargocrate{
 	icon_state = "cargocrate2";
-	pixel_y = -4;
-	layer = 3.8
+	layer = 3.8;
+	pixel_y = -4
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "arn" = (
@@ -328,8 +328,8 @@
 "asZ" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2"
@@ -390,9 +390,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "ayW" = (
@@ -406,8 +406,8 @@
 /obj/structure/table,
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 16;
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 16
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -434,10 +434,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
@@ -479,16 +479,16 @@
 /area/f13/baltimore/wasteland/city)
 "aCB" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -552,13 +552,13 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "aIv" = (
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "blood1";
 	dir = 1;
+	icon_state = "blood1";
 	layer = 6
 	},
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "blood1";
-	dir = 1
+	dir = 1;
+	icon_state = "blood1"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
@@ -566,9 +566,9 @@
 /obj/structure/closet/locker/fridge,
 /obj/effect/spawner/lootdrop/f13/foodspawner,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "aJx" = (
@@ -605,9 +605,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -629,9 +629,9 @@
 "aKN" = (
 /obj/structure/chair/booth,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "aLf" = (
@@ -661,8 +661,8 @@
 	dir = 4
 	},
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "aMd" = (
@@ -679,8 +679,8 @@
 	layer = 20
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 19
 	},
 /obj/structure/railing/wood{
 	pixel_y = 8
@@ -695,10 +695,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/mayorial)
@@ -742,9 +742,9 @@
 /area/f13/baltimore/atlantic_cross)
 "aOI" = (
 /mob/living/simple_animal/hostile/handy/gutsy{
-	name = "US navy mr. gutsy";
 	color = "#4c7093";
-	health = 70
+	health = 70;
+	name = "US navy mr. gutsy"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -762,11 +762,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes/vent{
 	can_be_z_moved = 0;
@@ -833,9 +833,9 @@
 "aTh" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "aTF" = (
@@ -858,11 +858,11 @@
 	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 6;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 6
@@ -908,10 +908,10 @@
 "aVy" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
@@ -955,9 +955,9 @@
 "aYA" = (
 /obj/item/chair/stool/retro,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "aYS" = (
@@ -971,10 +971,10 @@
 /area/f13/outpost)
 "bap" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -1017,8 +1017,8 @@
 /area/f13/baltimore/wasteland/city)
 "bfj" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/abandoned)
 "bfl" = (
@@ -1028,18 +1028,18 @@
 /area/f13/building/center)
 "bfA" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/ladder,
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
 "bfD" = (
 /obj/machinery/door/unpowered/securedoor{
-	req_access_txt = "52";
-	name = "Mechanic secure door"
+	name = "Mechanic secure door";
+	req_access_txt = "52"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -1167,10 +1167,10 @@
 "blM" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/building/center)
@@ -1194,11 +1194,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -1233,6 +1233,12 @@
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/brotherhood/lab)
+"bpf" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/floor/wood_worn,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "bpv" = (
 /obj/structure/dresser,
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
@@ -1243,11 +1249,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes/vent{
 	can_be_z_moved = 0
@@ -1282,9 +1288,9 @@
 "bpM" = (
 /obj/structure/table/wood,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "bpV" = (
@@ -1427,9 +1433,9 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/remains/human,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "byT" = (
@@ -1505,10 +1511,10 @@
 /area/f13/baltimore/boatbar)
 "bBJ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "whitedirtysolid"
@@ -1619,10 +1625,10 @@
 "bJz" = (
 /obj/item/clothing/shoes/f13/diesel/alt,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/center)
@@ -1672,10 +1678,10 @@
 /obj/item/clothing/suit/armor/medium/duster/minutemen,
 /obj/item/clothing/shoes/f13/minutemen,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
@@ -1723,9 +1729,9 @@
 /area/f13/building/center)
 "bPy" = (
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "bPT" = (
@@ -1770,10 +1776,10 @@
 /area/f13/baltimore/minutemen)
 "bSt" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/reagent_dispensers/fueltank,
 /turf/open/floor/wood_mosaic{
@@ -1909,9 +1915,9 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "cbY" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light-broken5";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light-broken5"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "ccC" = (
@@ -1937,16 +1943,16 @@
 	pixel_y = 17
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/carpet/purple,
 /area/f13/building/center)
@@ -1981,10 +1987,10 @@
 /area/f13/baltimore/building/town/appartment2)
 "cem" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark{
 	icon_state = "common_dark-broken4"
@@ -1993,10 +1999,10 @@
 "cey" = (
 /obj/structure/junk/small/table,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/town/house1)
@@ -2033,13 +2039,14 @@
 /obj/structure/window/fulltile/wood,
 /obj/structure/barricade/wooden/planks,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/floor/wood_wide/wood_wide_light,
 /area/f13/baltimore/building/abandoned)
 "cfW" = (
 /obj/structure/bookcase/random,
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light{
 	icon_state = "fancy_light-broken6"
 	},
@@ -2096,28 +2103,28 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -2169,9 +2176,9 @@
 	pixel_y = -3
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "ckY" = (
@@ -2183,8 +2190,8 @@
 /area/f13/baltimore/building/abandoned)
 "cmu" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/raider_mall)
 "cmY" = (
@@ -2258,25 +2265,25 @@
 /area/f13/building/center)
 "cre" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "crP" = (
@@ -2309,9 +2316,9 @@
 /area/f13/building/center)
 "ctW" = (
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "cub" = (
@@ -2336,12 +2343,8 @@
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
 "cut" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/obj/structure/cable{
-	icon_state = "1-4"
-	},
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable,
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/wasteland/citywasteland/town)
 "cvh" = (
@@ -2371,10 +2374,10 @@
 /area/f13/building/center)
 "cvF" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
@@ -2448,22 +2451,22 @@
 /area/f13/building/center)
 "cAD" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 4
 	},
 /obj/machinery/vending/cigarette/beach{
 	layer = 20
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "cAU" = (
@@ -2483,10 +2486,10 @@
 /area/f13/baltimore/building/abandoned)
 "cBy" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -2521,9 +2524,9 @@
 	},
 /obj/item/fishingrod,
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "cDe" = (
@@ -2546,16 +2549,16 @@
 	pixel_y = 19
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -2563,8 +2566,8 @@
 /area/f13/baltimore/building/abandoned)
 "cEi" = (
 /obj/item/reagent_containers/glass/bucket/wood{
-	pixel_y = 15;
-	pixel_x = 13
+	pixel_x = 13;
+	pixel_y = 15
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -2624,9 +2627,9 @@
 	dir = 1
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 1;
 	pixel_x = 11;
-	layer = 1
+	pixel_y = 20
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -2735,10 +2738,7 @@
 /area/f13/baltimore/atlantic_cross)
 "cOy" = (
 /obj/structure/cable{
-	icon_state = "4-8"
-	},
-/obj/structure/cable{
-	icon_state = "2-4"
+	icon_state = "2-8"
 	},
 /turf/open/floor/wood_worn{
 	icon_state = "worn-broken4"
@@ -2765,11 +2765,11 @@
 /area/f13/baltimore/building/town/appartment2)
 "cQi" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -2824,9 +2824,9 @@
 "cUl" = (
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
-	pixel_y = 13;
+	dir = 4;
 	pixel_x = -7;
-	dir = 4
+	pixel_y = 13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/boat)
@@ -2869,13 +2869,13 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "cWP" = (
 /obj/structure/cargocrate{
-	layer = 3;
 	color = "#ffd300";
+	layer = 3;
 	pixel_y = 6
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "cWZ" = (
@@ -2893,8 +2893,8 @@
 "cXr" = (
 /obj/structure/dresser,
 /obj/machinery/microwave{
-	pixel_y = 16;
-	pixel_x = -1
+	pixel_x = -1;
+	pixel_y = 16
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark{
 	icon_state = "fancy_dark-broken2"
@@ -2908,10 +2908,10 @@
 /area/f13/building/center)
 "cXP" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -3084,9 +3084,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "dhx" = (
@@ -3132,10 +3132,10 @@
 /area/f13/baltimore/wasteland/city)
 "dkM" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/landmark/start/f13/f13baltimoremechanic,
 /turf/open/floor/carpet/purple,
@@ -3220,11 +3220,11 @@
 	pixel_y = 20
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 9;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -3247,9 +3247,9 @@
 "dpF" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "dqc" = (
@@ -3287,9 +3287,9 @@
 /area/f13/baltimore/wasteland/city)
 "dtq" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "dtE" = (
@@ -3315,9 +3315,9 @@
 "dvf" = (
 /obj/structure/barricade/tentleathercorner,
 /obj/structure/railing/wood/post{
+	color = "#cc3300";
 	pixel_x = 13;
-	pixel_y = 1;
-	color = "#cc3300"
+	pixel_y = 1
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
@@ -3365,8 +3365,8 @@
 "dxi" = (
 /obj/structure/window/fulltile/ruins,
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "dxl" = (
@@ -3389,9 +3389,9 @@
 /obj/structure/table/wood,
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 13;
+	layer = 20;
 	pixel_x = 16;
-	layer = 20
+	pixel_y = 13
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -3459,10 +3459,10 @@
 /area/f13/baltimore/building/abandoned)
 "dDf" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/blue/white/side{
 	dir = 4
@@ -3477,17 +3477,17 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-10";
-	pixel_y = 22;
-	pixel_x = -34
+	pixel_x = -34;
+	pixel_y = 22
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/mayorial)
 "dDF" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 13;
+	layer = 20;
 	pixel_x = 16;
-	layer = 20
+	pixel_y = 13
 	},
 /obj/structure/table/booth,
 /turf/open/floor/wood_common/wood_common_light,
@@ -3495,10 +3495,10 @@
 "dDJ" = (
 /obj/structure/rack/shelf_metal,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/item/reagent_containers/fuel_tank/upgraded,
 /obj/item/reagent_containers/fuel_tank/upgraded,
@@ -3534,12 +3534,12 @@
 	pixel_y = 19
 	},
 /obj/item/reagent_containers/glass/beaker/large{
-	pixel_y = 19;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 19
 	},
 /obj/item/reagent_containers/glass/beaker/large{
-	pixel_y = 19;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 19
 	},
 /obj/machinery/light/fo13colored/Aqua{
 	dir = 1
@@ -3572,16 +3572,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -3608,19 +3608,19 @@
 /area/f13/building/center)
 "dHH" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "dHJ" = (
@@ -3629,8 +3629,8 @@
 	dir = 6
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /obj/structure/fluff/hedge{
 	layer = 1.2
@@ -3639,8 +3639,8 @@
 	dir = 1
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -3706,9 +3706,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/effect/spawner/lootdrop/f13/alcoholspawner,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "dLb" = (
@@ -3720,8 +3720,8 @@
 	dir = 8
 	},
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/wasteland/city)
 "dLi" = (
@@ -3772,8 +3772,8 @@
 "dMF" = (
 /mob/living/simple_animal/hostile/ghoul/reaver,
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "dNJ" = (
@@ -3860,8 +3860,8 @@
 	},
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 5
 	},
 /obj/item/megaphone/command,
 /turf/open/floor/wood_wide/wood_wide_dark,
@@ -3892,6 +3892,10 @@
 	icon_state = "mosaic-broken4"
 	},
 /area/f13/building/center)
+"dUg" = (
+/obj/item/storage/money_stack,
+/turf/open/floor/wood_wide/wood_wide_dark,
+/area/f13/baltimore/atlantic_cross)
 "dUq" = (
 /obj/structure/flora/grass/jungle,
 /obj/effect/decal/cleanable/greenglow,
@@ -3936,27 +3940,27 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/item/bedsheet/blue{
 	layer = 2
 	},
 /obj/item/bedsheet/blue{
-	pixel_y = 18;
-	layer = 5
+	layer = 5;
+	pixel_y = 18
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -4000,10 +4004,10 @@
 "dYP" = (
 /obj/item/toy/plush/mammal/fox,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/carpet/green,
 /area/f13/baltimore/building/abandoned)
@@ -4029,10 +4033,10 @@
 /area/f13/building/center)
 "dZk" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/table,
 /obj/machinery/processor/chopping_block,
@@ -4054,6 +4058,7 @@
 /obj/structure/railing/tg{
 	dir = 1
 	},
+/obj/item/book/granter/trait/pilot,
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
 	},
@@ -4061,10 +4066,10 @@
 "dZN" = (
 /obj/structure/table/wood/fancy,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/carpet/black,
 /area/f13/baltimore/building/abandoned)
@@ -4088,16 +4093,16 @@
 /area/f13/baltimore/building/abandoned)
 "eas" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "eav" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/machinery/f13/junction_box/small{
@@ -4123,10 +4128,10 @@
 	dir = 4
 	},
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FF0000";
 	icon_state = "vat";
-	tank_volume = 1500;
 	name = "Gas Tank";
-	color = "#FF0000"
+	tank_volume = 1500
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1/lit,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -4165,8 +4170,8 @@
 "eew" = (
 /obj/structure/table/reinforced,
 /obj/structure/showcase/mecha/ripley{
-	pixel_y = -11;
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = -11
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustyfull"
@@ -4271,8 +4276,8 @@
 	layer = 20
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 19
 	},
 /obj/structure/railing/wood{
 	pixel_y = 8
@@ -4387,9 +4392,9 @@
 "esh" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "etf" = (
@@ -4398,16 +4403,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -4443,10 +4448,10 @@
 /area/f13/building/center)
 "etP" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
@@ -4687,18 +4692,18 @@
 	dir = 6
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /obj/structure/fluff/hedge{
 	layer = 1.2
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -4773,10 +4778,10 @@
 	pixel_y = 5
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/spawner/lootdrop/f13/blueprintMid,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -4802,24 +4807,24 @@
 	layer = 1
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "eHp" = (
 /obj/item/reagent_containers/food/drinks/bottle/sake/empty{
-	pixel_y = 11;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 11
 	},
 /obj/structure/sink/kitchen{
 	dir = 4;
 	pixel_x = -12
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark,
 /area/f13/baltimore/building/town/appartment2)
@@ -4829,11 +4834,11 @@
 	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 2;
@@ -4855,8 +4860,8 @@
 /area/f13/baltimore/minutemen)
 "eJk" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/Ocean)
 "eJr" = (
@@ -4911,9 +4916,9 @@
 "eLT" = (
 /obj/item/chair/stool/retro,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "eMs" = (
@@ -4955,10 +4960,10 @@
 /area/f13/building/center)
 "eNr" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustyfull"
@@ -4976,8 +4981,8 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2"
@@ -4988,8 +4993,8 @@
 /area/f13/building/center)
 "eNX" = (
 /obj/structure/stairs/east{
-	color = "#A47449";
 	can_be_z_moved = 0;
+	color = "#A47449";
 	name = "building stairs"
 	},
 /turf/open/floor/wood_fancy,
@@ -5015,8 +5020,8 @@
 "ePA" = (
 /obj/structure/rug/big/rug_fancy{
 	layer = 2.5;
-	pixel_y = 10;
-	pixel_x = 12
+	pixel_x = 12;
+	pixel_y = 10
 	},
 /turf/open/floor/f13{
 	color = "#818181";
@@ -5087,10 +5092,10 @@
 "eTq" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/building/center)
@@ -5107,10 +5112,10 @@
 /area/f13/building/boat)
 "eUO" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -5188,8 +5193,8 @@
 	layer = 1
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "eZu" = (
@@ -5234,9 +5239,9 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "fbn" = (
@@ -5310,10 +5315,10 @@
 "feh" = (
 /obj/item/chair,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -5332,8 +5337,8 @@
 /area/f13/baltimore/building/abandoned)
 "feN" = (
 /obj/machinery/button/door{
-	pixel_x = 24;
-	id = "Bigbill3"
+	id = "Bigbill3";
+	pixel_x = 24
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -5350,14 +5355,14 @@
 "ffR" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 24;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 24
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/rack/shelf_wood,
 /turf/open/floor/wood_common/wood_common_light,
@@ -5376,10 +5381,10 @@
 /area/f13/baltimore/brotherhood/lab)
 "fhl" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/f13{
@@ -5424,19 +5429,19 @@
 	dir = 8
 	},
 /obj/structure/bed/old{
-	pixel_y = 2;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 2
 	},
 /obj/structure/bed/old{
-	pixel_y = 13;
+	layer = 2.5;
 	pixel_x = -15;
-	layer = 2.5
+	pixel_y = 13
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common{
 	icon_state = "common-broken6"
@@ -5461,9 +5466,9 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "flT" = (
@@ -5475,10 +5480,10 @@
 /area/f13/outpost)
 "fmD" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -5547,9 +5552,9 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "fqh" = (
@@ -5623,8 +5628,8 @@
 "fvl" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -5661,9 +5666,9 @@
 /area/f13/baltimore/building/abandoned)
 "fwY" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 1;
 	pixel_x = 11;
-	layer = 1
+	pixel_y = 20
 	},
 /obj/structure/fluff/hedge,
 /obj/effect/turf_decal/stripes/white/line{
@@ -5720,10 +5725,10 @@
 "fAN" = (
 /obj/structure/wreck/trash/machinepile,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -5790,8 +5795,8 @@
 /obj/structure/falsewall/brick,
 /obj/effect/decal/cleanable/blood/drip,
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "blood2";
-	dir = 4
+	dir = 4;
+	icon_state = "blood2"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -5821,8 +5826,8 @@
 	pixel_x = 31
 	},
 /obj/item/clothing/accessory/bos/sentinel{
-	pixel_x = 31;
-	anchored = 1
+	anchored = 1;
+	pixel_x = 31
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
@@ -5858,9 +5863,9 @@
 /area/f13/building/center)
 "fHF" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -5885,8 +5890,8 @@
 "fII" = (
 /obj/structure/cargocrate,
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "fJi" = (
@@ -5912,8 +5917,8 @@
 	},
 /obj/effect/turf_decal/bot_red/left,
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "fLw" = (
@@ -5935,10 +5940,10 @@
 /area/f13/baltimore/atlantic_cross)
 "fMD" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
@@ -5978,10 +5983,10 @@
 	name = "vat of fuel"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/baltimore/building/town/appartment1)
@@ -6050,10 +6055,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/rug/big/rug_blue_shag{
 	layer = 1
@@ -6062,17 +6067,12 @@
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
 "fSt" = (
-/obj/structure/table/reinforced,
-/mob/living/simple_animal/hostile/handy/assaultron/playable/medical{
-	name = "Assaultron type Medical";
-	desc = "An Assaultron modified for the Medical field, Its deadly weaponery was simply replaced with medical gear.";
-	desc_short = "A white robot.";
-	mob_armor_description = "<span class='phobia'>AH SHIT, MY ARMOR</span>";
-	peaceful = 1
+/obj/structure/bookcase/random,
+/obj/structure/railing/tg{
+	dir = 4
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
-	icon_state = "bluerustysolid"
-	},
+/obj/item/book/random,
+/turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "fSR" = (
 /obj/structure/window/fulltile/wood/broken,
@@ -6100,8 +6100,8 @@
 "fVC" = (
 /obj/effect/overlay/junk/sink{
 	dir = 8;
-	pixel_y = 3;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = 3
 	},
 /obj/effect/decal/remains/human,
 /turf/open/floor/wood_mosaic{
@@ -6110,9 +6110,9 @@
 /area/f13/baltimore/building/abandoned)
 "fVM" = (
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/boatbar)
 "fVO" = (
@@ -6131,8 +6131,8 @@
 /obj/structure/table/wood,
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 23;
-	pixel_x = 2
+	pixel_x = 2;
+	pixel_y = 23
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -6266,6 +6266,7 @@
 /obj/effect/decal/cleanable/dirt{
 	color = "#363636"
 	},
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "gdo" = (
@@ -6300,6 +6301,10 @@
 /turf/open/floor/plasteel/f13/vault_floor/floor,
 /area/f13/baltimore/building/abandoned/hospital)
 "gfF" = (
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
 /turf/open/floor/wood_worn,
 /area/f13/baltimore/wasteland/citywasteland/town)
 "ggc" = (
@@ -6344,9 +6349,9 @@
 	dir = 8
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "gjo" = (
@@ -6360,9 +6365,9 @@
 "gjv" = (
 /obj/item/chair/wood/modern,
 /turf/open/floor/wood_common{
+	icon_state = "common_dark2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_dark2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "gjO" = (
@@ -6371,9 +6376,9 @@
 /area/f13/building/center)
 "gjS" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/machinery/f13/power_relay/wasteland,
@@ -6409,14 +6414,14 @@
 "gkY" = (
 /obj/effect/overlay/junk/sink{
 	dir = 8;
-	pixel_y = 3;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = 3
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/redchess,
 /area/f13/building/center)
@@ -6500,8 +6505,8 @@
 "gpb" = (
 /obj/structure/junk/small/bed,
 /obj/structure/junk/small/bed{
-	pixel_y = 12;
-	layer = 2.5
+	layer = 2.5;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light-broken1"
@@ -6547,8 +6552,8 @@
 /area/f13/baltimore/building/town/mayorial)
 "gvf" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/abandoned/recruitement)
 "gvi" = (
@@ -6669,13 +6674,13 @@
 /area/f13/baltimore/building/abandoned)
 "gBO" = (
 /obj/structure/displaycase{
-	pixel_y = 61;
-	layer = 20
+	layer = 20;
+	pixel_y = 61
 	},
 /obj/item/gun/flintlock{
-	pixel_y = 58;
+	anchored = 1;
 	layer = 1;
-	anchored = 1
+	pixel_y = 58
 	},
 /obj/structure/sign/poster/official/fruit_bowl{
 	pixel_x = -32
@@ -6706,10 +6711,10 @@
 	},
 /obj/effect/spawner/lootdrop/f13/armor/random,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common{
 	icon_state = "common-broken3"
@@ -6782,26 +6787,26 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "gHU" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "gHV" = (
 /obj/effect/turf_decal/vg_decals/radiation_huge,
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/abandoned/hospital)
 "gHX" = (
@@ -6827,9 +6832,9 @@
 /obj/item/clothing/under/f13/navy/officer,
 /obj/item/clothing/head/beret/sec/navyhos{
 	anchored = 1;
+	desc = "A special beret, symbol of excellence, a badge of courage, a mark of distinction.";
 	name = "Navy Beret";
-	pixel_y = 8;
-	desc = "A special beret, symbol of excellence, a badge of courage, a mark of distinction."
+	pixel_y = 8
 	},
 /obj/effect/spawner/lootdrop/f13/weapon/western,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -6837,9 +6842,9 @@
 "gKu" = (
 /obj/item/chair/stool/retro,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "gLn" = (
@@ -6902,8 +6907,8 @@
 "gND" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 10;
-	layer = 3.5
+	layer = 3.5;
+	pixel_y = 10
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
@@ -6913,8 +6918,8 @@
 	dir = 4
 	},
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/wasteland/city)
 "gNU" = (
@@ -7007,9 +7012,9 @@
 "gRw" = (
 /obj/structure/chair/stool/bar,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "gSo" = (
@@ -7026,9 +7031,9 @@
 "gTs" = (
 /obj/structure/table/wood/fancy/royalblack,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "gTH" = (
@@ -7039,10 +7044,10 @@
 /area/f13/building/boat)
 "gTI" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned)
@@ -7062,9 +7067,9 @@
 "gVD" = (
 /obj/effect/decal/remains/human,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "gVS" = (
@@ -7079,13 +7084,13 @@
 	dir = 8
 	},
 /obj/structure/bed/old{
-	pixel_y = -8;
+	layer = 2.4;
 	pixel_x = -15;
-	layer = 2.4
+	pixel_y = -8
 	},
 /obj/structure/bed/old{
-	pixel_x = -15;
-	layer = 2.3
+	layer = 2.3;
+	pixel_x = -15
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -7128,10 +7133,10 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/table,
 /turf/open/floor/wood_fancy/wood_fancy_light,
@@ -7139,10 +7144,10 @@
 "gZh" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
@@ -7166,10 +7171,10 @@
 /area/f13/baltimore/boatbar)
 "haQ" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -7181,10 +7186,10 @@
 "hbv" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
@@ -7208,10 +7213,10 @@
 "hck" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -7243,8 +7248,8 @@
 "hdb" = (
 /obj/machinery/light/floor,
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/wasteland/city)
 "hdp" = (
@@ -7260,10 +7265,10 @@
 "hdM" = (
 /obj/structure/closet/locker/oldstyle,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/item/clothing/under/rank/engineering/engineer/hazard/white,
 /obj/item/clothing/head/helmet/f13/firefighter,
@@ -7274,14 +7279,14 @@
 	dir = 4
 	},
 /obj/structure/railing/wood/post{
+	color = "#cc3300";
 	pixel_x = 13;
-	pixel_y = -8;
-	color = "#cc3300"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood/post{
+	color = "#cc3300";
 	pixel_x = 13;
-	pixel_y = 5;
-	color = "#cc3300"
+	pixel_y = 5
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
@@ -7305,9 +7310,9 @@
 /area/f13/baltimore/building/town/mayorial)
 "hfq" = (
 /obj/machinery/light/small{
-	pixel_x = -2;
 	color = "#669999";
-	dir = 8
+	dir = 8;
+	pixel_x = -2
 	},
 /obj/machinery/f13/junction_box/small{
 	pixel_x = -28
@@ -7408,8 +7413,8 @@
 "hin" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 45;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 45
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
@@ -7456,14 +7461,14 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 21;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 21
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -7517,32 +7522,32 @@
 /area/f13/building/center)
 "hot" = (
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "hoN" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 4;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "hpq" = (
@@ -7582,8 +7587,8 @@
 /area/f13/baltimore/wasteland/city)
 "hrj" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/citycaves)
 "hrE" = (
@@ -7605,10 +7610,10 @@
 "hsh" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
@@ -7619,13 +7624,13 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress4";
-	pixel_y = 6;
-	layer = 3.1
+	layer = 3.1;
+	pixel_y = 6
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress4";
-	pixel_y = 3;
-	layer = 3
+	layer = 3;
+	pixel_y = 3
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress4"
@@ -7635,13 +7640,13 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 10;
-	layer = 3.5
+	layer = 3.5;
+	pixel_y = 10
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 14;
-	layer = 3.5
+	layer = 3.5;
+	pixel_y = 14
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress1";
@@ -7690,9 +7695,9 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "huy" = (
@@ -7701,8 +7706,8 @@
 	layer = 20
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = 19
 	},
 /obj/structure/railing/wood{
 	pixel_y = 8
@@ -7787,10 +7792,10 @@
 /area/f13/building/center)
 "hxS" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid,
 /area/f13/baltimore/building/abandoned)
@@ -7824,14 +7829,14 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-22";
-	pixel_y = 24;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 24
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -7850,9 +7855,9 @@
 "hCF" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "hCZ" = (
@@ -7865,19 +7870,19 @@
 /area/f13/building/center)
 "hDg" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
 "hDI" = (
 /obj/structure/table/booth,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "hDT" = (
@@ -7902,16 +7907,16 @@
 /area/f13/building/center)
 "hEN" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/baltimore/wasteland/city/citycenter)
@@ -7955,9 +7960,9 @@
 "hHv" = (
 /obj/structure/table/wood,
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "hHX" = (
@@ -8032,8 +8037,8 @@
 	layer = 20
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 19
 	},
 /obj/structure/railing/wood{
 	pixel_y = 8
@@ -8072,10 +8077,10 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "hNT" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/building/center)
@@ -8110,9 +8115,9 @@
 "hQV" = (
 /obj/structure/chair/stool/bar,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "hSb" = (
@@ -8125,9 +8130,9 @@
 	dir = 8
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "hSY" = (
@@ -8145,8 +8150,8 @@
 "hUb" = (
 /obj/structure/table/reinforced,
 /obj/item/flashlight/lamp{
-	pixel_y = 8;
-	layer = 6
+	layer = 6;
+	pixel_y = 8
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -8155,8 +8160,8 @@
 	layer = 5
 	},
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "hVc" = (
@@ -8189,10 +8194,10 @@
 	},
 /obj/effect/decal/cleanable/oil,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -8205,16 +8210,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -8223,9 +8228,9 @@
 	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -8290,16 +8295,16 @@
 "ibL" = (
 /obj/effect/overlay/junk/curtain,
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/redchess,
 /area/f13/building/center)
 "ibX" = (
 /obj/machinery/microwave/stove,
 /obj/machinery/vending/coffee{
-	pixel_y = 23;
-	pixel_x = -32
+	pixel_x = -32;
+	pixel_y = 23
 	},
 /obj/structure/curtain{
 	color = "#811313";
@@ -8346,9 +8351,9 @@
 /obj/structure/lattice/catwalk,
 /obj/effect/turf_decal/stripes/white/line,
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -8393,10 +8398,10 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "igc" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/item/storage/backpack/explorer,
 /turf/open/floor/wood_wide/wood_wide_light,
@@ -8502,11 +8507,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -8548,9 +8553,9 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "ilU" = (
@@ -8572,31 +8577,31 @@
 "imj" = (
 /obj/structure/table/wood/fancy/royalblack,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "imw" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
 "imx" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#cc3300";
 	name = "wooden docks";
-	color = "#cc3300"
+	pixel_y = 4
 	},
 /obj/machinery/hydroponics/soil,
 /turf/open/indestructible/ground/outside/dirt,
@@ -8607,9 +8612,9 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "imU" = (
@@ -8618,10 +8623,10 @@
 /area/f13/outpost)
 "ine" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/boat)
@@ -8629,9 +8634,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/effect/spawner/lootdrop/f13/cash_random_med,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken5";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken5"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "ioG" = (
@@ -8640,11 +8645,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 1;
@@ -8652,8 +8657,8 @@
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -8662,9 +8667,9 @@
 	dir = 8
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 8;
 	pixel_x = 11;
-	layer = 8
+	pixel_y = 20
 	},
 /obj/structure/fluff/hedge{
 	layer = 3.5
@@ -8682,8 +8687,8 @@
 "ipc" = (
 /obj/structure/reagent_dispensers/barrel/four,
 /obj/structure/reagent_dispensers/barrel/three{
-	pixel_y = 15;
-	layer = 20
+	layer = 20;
+	pixel_y = 15
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -8784,10 +8789,10 @@
 "itd" = (
 /obj/structure/junk/locker,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
@@ -8839,9 +8844,6 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/boat)
 "iwr" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
 /obj/structure/barricade/wooden{
 	layer = 5
 	},
@@ -8866,8 +8868,8 @@
 /area/f13/raider_mall)
 "ixl" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/abandoned/hospital)
 "ixs" = (
@@ -8886,8 +8888,8 @@
 /obj/item/reagent_containers/glass/bowl,
 /obj/structure/sink/greyscale{
 	dir = 4;
-	pixel_y = 6;
-	pixel_x = 13
+	pixel_x = 13;
+	pixel_y = 6
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -8920,9 +8922,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -8933,9 +8935,9 @@
 "iAR" = (
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
-	termtag = "Secret";
 	dir = 1;
-	pixel_y = 5
+	pixel_y = 5;
+	termtag = "Secret"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -8982,28 +8984,28 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/item/bedsheet/blue{
 	layer = 2;
 	pixel_y = -1
 	},
 /obj/item/bedsheet/blue{
-	pixel_y = 18;
-	layer = 5
+	layer = 5;
+	pixel_y = 18
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -9019,9 +9021,9 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "iDR" = (
@@ -9039,10 +9041,10 @@
 /area/f13/outpost)
 "iEt" = (
 /obj/machinery/light/small{
-	pixel_x = -1;
 	color = "#669999";
+	dir = 8;
 	light_color = "#669999";
-	dir = 8
+	pixel_x = -1
 	},
 /obj/machinery/deepfryer,
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid,
@@ -9063,10 +9065,10 @@
 "iEO" = (
 /obj/effect/spawner/lootdrop/f13/medical/wasteland/meds,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "whitedirtysolid"
@@ -9074,16 +9076,16 @@
 /area/f13/building/center)
 "iEP" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -9167,20 +9169,20 @@
 /obj/structure/closet/cabinet/anchored,
 /obj/effect/spawner/lootdrop/healing_kits,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
 "iKC" = (
 /obj/machinery/microwave/stove,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid,
 /area/f13/baltimore/building/abandoned)
@@ -9190,11 +9192,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 1;
@@ -9202,8 +9204,8 @@
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -9212,9 +9214,9 @@
 	dir = 8
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 8;
 	pixel_x = 11;
-	layer = 8
+	pixel_y = 20
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -9276,16 +9278,16 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "iNN" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/junk/small/bed2{
 	pixel_y = 19
@@ -9308,9 +9310,9 @@
 "iOG" = (
 /obj/effect/spawner/lootdrop/maintenance,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "iPa" = (
@@ -9347,8 +9349,8 @@
 /obj/structure/table/wood,
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 5
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_mosaic{
@@ -9437,9 +9439,9 @@
 	dir = 1
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 8;
 	pixel_x = 11;
-	layer = 8
+	pixel_y = 20
 	},
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -9456,10 +9458,10 @@
 	},
 /obj/structure/table,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/mayorial)
@@ -9469,16 +9471,16 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "iVv" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/rack/shelf_wood,
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 24;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 24
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/mayorial)
@@ -9628,16 +9630,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -9669,24 +9671,24 @@
 	},
 /obj/structure/barricade/wooden,
 /obj/structure/railing/wood/post{
+	color = "#cc3300";
 	pixel_x = 13;
-	pixel_y = -8;
-	color = "#cc3300"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood/post{
+	color = "#cc3300";
 	pixel_x = 13;
-	pixel_y = 5;
-	color = "#cc3300"
+	pixel_y = 5
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
 "jhF" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/building/abandoned)
@@ -9701,9 +9703,9 @@
 /obj/item/clothing/under/f13/navy/officer,
 /obj/item/clothing/head/beret/sec/navyhos{
 	anchored = 1;
+	desc = "A special beret, symbol of excellence, a badge of courage, a mark of distinction.";
 	name = "Navy Beret";
-	pixel_y = 8;
-	desc = "A special beret, symbol of excellence, a badge of courage, a mark of distinction."
+	pixel_y = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -9733,10 +9735,10 @@
 "jjq" = (
 /obj/structure/closet/firecloset/full,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/building/center)
@@ -9770,9 +9772,9 @@
 	},
 /obj/structure/dresser,
 /obj/structure/flora/chomp/potplant0{
-	pixel_y = 17;
+	layer = 5;
 	pixel_x = 4;
-	layer = 5
+	pixel_y = 17
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -9788,11 +9790,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 1;
@@ -10008,8 +10010,8 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/baltimore/building/abandoned)
@@ -10022,10 +10024,10 @@
 /area/f13/baltimore/building/abandoned)
 "jxK" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/mayorial)
@@ -10123,9 +10125,9 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "jDa" = (
@@ -10142,10 +10144,10 @@
 "jDh" = (
 /obj/item/clothing/shoes/f13/military/patrol,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/center)
@@ -10185,20 +10187,20 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "jFJ" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/redchess,
 /area/f13/building/center)
 "jGl" = (
 /obj/structure/closet/fridge,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -10210,16 +10212,16 @@
 /area/f13/baltimore/building/abandoned)
 "jHw" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -10229,9 +10231,9 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "jHG" = (
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "jHL" = (
@@ -10256,8 +10258,8 @@
 "jJf" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/door/poddoor/shutters{
-	name = "Big Bill's Vertibird hangar shutters";
-	id = "Bigbill3"
+	id = "Bigbill3";
+	name = "Big Bill's Vertibird hangar shutters"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -10323,8 +10325,8 @@
 	pixel_y = 3
 	},
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "blood1";
-	dir = 1
+	dir = 1;
+	icon_state = "blood1"
 	},
 /turf/open/floor/carpet/red,
 /area/f13/baltimore/building/abandoned)
@@ -10364,9 +10366,9 @@
 	can_be_unanchored = 1
 	},
 /obj/machinery/microwave{
-	pixel_y = 16;
+	layer = 3;
 	pixel_x = -1;
-	layer = 3
+	pixel_y = 16
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "mosaic-broken2"
@@ -10389,10 +10391,10 @@
 /area/f13/building/center)
 "jOx" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_worn/wood_worn_dark,
 /area/f13/building/center)
@@ -10422,10 +10424,10 @@
 /area/f13/baltimore/building/town/appartment3)
 "jSN" = (
 /obj/structure/bookcase/random,
-/obj/item/book,
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "jSS" = (
@@ -10441,10 +10443,10 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "jTs" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -10458,8 +10460,8 @@
 /obj/structure/table,
 /obj/item/kirbyplants{
 	icon_state = "plant-06";
-	pixel_y = 13;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 13
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -10472,9 +10474,9 @@
 /area/f13/building/center)
 "jVA" = (
 /turf/open/floor/wood_common{
+	icon_state = "common-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common-broken6"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "jVB" = (
@@ -10492,9 +10494,9 @@
 	},
 /obj/effect/turf_decal/stripes/white/line,
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 8;
 	pixel_x = 11;
-	layer = 8
+	pixel_y = 20
 	},
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -10504,8 +10506,8 @@
 	dir = 6
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -10538,9 +10540,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "jXz" = (
@@ -10664,10 +10666,10 @@
 /obj/structure/table/reinforced,
 /obj/item/reagent_containers/glass/beaker,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -10689,11 +10691,11 @@
 	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -10702,8 +10704,8 @@
 	dir = 4
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -10734,8 +10736,8 @@
 /obj/structure/table/reinforced,
 /obj/item/organ/brain,
 /obj/item/reagent_containers/glass/beaker/jar{
-	pixel_x = -11;
-	name = "Brain jar"
+	name = "Brain jar";
+	pixel_x = -11
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -10842,9 +10844,9 @@
 /area/f13/baltimore/building/abandoned)
 "knB" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "kor" = (
@@ -10861,18 +10863,18 @@
 /area/f13/building/center)
 "kpQ" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 6;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -10881,10 +10883,10 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "kql" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -10909,8 +10911,8 @@
 "ksw" = (
 /obj/effect/decal/remains/human,
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "ksN" = (
@@ -10977,9 +10979,9 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "kwJ" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "kwL" = (
@@ -10988,16 +10990,16 @@
 	dir = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/building/citycenter)
 "kwN" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "kwO" = (
@@ -11061,10 +11063,10 @@
 /area/f13/baltimore/boatbar)
 "kyB" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark{
 	icon_state = "common_dark-broken5"
@@ -11072,10 +11074,10 @@
 /area/f13/baltimore/boatbar)
 "kyC" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/building/center)
@@ -11091,9 +11093,9 @@
 /area/f13/baltimore/building/abandoned)
 "kAB" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
-	pixel_x = 3;
-	can_be_z_moved = 0
+	pixel_x = 3
 	},
 /turf/closed/wall/mineral/concrete{
 	name = "Ship wall"
@@ -11101,15 +11103,15 @@
 /area/f13/baltimore/building/town/appartment3)
 "kAK" = (
 /obj/structure/cargocrate{
+	color = "#4b6849";
 	icon_state = "cargocrate4";
 	layer = 3;
-	pixel_y = -3;
 	pixel_x = -2;
-	color = "#4b6849"
+	pixel_y = -3
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "kBa" = (
@@ -11127,14 +11129,20 @@
 	icon_state = "fancy-broken6"
 	},
 /area/f13/baltimore/building/abandoned)
+"kBz" = (
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/f13/wood/outside,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "kBE" = (
 /obj/structure/barricade/tentclothedge{
 	dir = 8
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "kCu" = (
@@ -11192,14 +11200,14 @@
 /obj/item/storage/backpack/duffelbag/med/surgery,
 /obj/structure/bed/mattress{
 	icon_state = "mattress4";
-	pixel_y = 40;
-	layer = 3
+	layer = 3;
+	pixel_y = 40
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
@@ -11221,11 +11229,11 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "kFZ" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/railing/corner{
 	color = "#A47449";
@@ -11308,10 +11316,10 @@
 "kKP" = (
 /obj/effect/spawner/lootdrop/trash,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/building/center)
@@ -11329,8 +11337,8 @@
 /area/f13/building/center)
 "kLp" = (
 /obj/structure/cargocrate{
-	layer = 3;
-	color = "#ffd300"
+	color = "#ffd300";
+	layer = 3
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
@@ -11372,13 +11380,22 @@
 	},
 /turf/open/floor/plasteel/vault,
 /area/f13/baltimore/building/abandoned)
+"kOh" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/f13/wood/outside,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "kOi" = (
 /obj/effect/spawner/lootdrop/cigars_cases,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/blue/white/corner{
 	dir = 1
@@ -11411,8 +11428,8 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "kPw" = (
 /obj/structure/stone_tile/slab{
-	pixel_y = -4;
-	layer = 10
+	layer = 10;
+	pixel_y = -4
 	},
 /turf/closed/wall/f13/sunset/brick_small/baltimore,
 /area/f13/baltimore/building/abandoned)
@@ -11479,9 +11496,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/effect/spawner/lootdrop/f13/alcoholspawner,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "kTK" = (
@@ -11570,10 +11587,10 @@
 /area/f13/baltimore/building/abandoned)
 "kXj" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FF0000";
 	icon_state = "vat";
-	tank_volume = 1500;
 	name = "Gas Tank";
-	color = "#FF0000"
+	tank_volume = 1500
 	},
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -11614,20 +11631,20 @@
 /area/f13/baltimore/building/town/appartment2)
 "kZv" = (
 /obj/structure/bookcase/random,
-/obj/item/book,
 /obj/machinery/light{
 	dir = 8
 	},
 /obj/effect/decal/cleanable/dirt{
 	color = "#363636"
 	},
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "kZY" = (
 /turf/open/floor/wood_common{
+	icon_state = "common_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "lav" = (
@@ -11636,11 +11653,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 9;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 9
@@ -11678,8 +11695,8 @@
 /area/f13/baltimore/building/abandoned)
 "lcG" = (
 /obj/structure/sink/kitchen{
-	pixel_y = -9;
-	layer = 1
+	layer = 1;
+	pixel_y = -9
 	},
 /turf/closed/wall/f13/sunset/brick_small_dark/baltimore,
 /area/f13/building/center)
@@ -11733,9 +11750,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "lfk" = (
@@ -11813,9 +11830,9 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "lii" = (
@@ -11851,8 +11868,8 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "ljr" = (
 /obj/structure/sink/kitchen{
-	pixel_y = 15;
-	layer = 2
+	layer = 2;
+	pixel_y = 15
 	},
 /obj/structure/table,
 /turf/open/floor/wood_wide/wood_wide_light,
@@ -11865,8 +11882,8 @@
 /area/f13/baltimore/building/abandoned)
 "lkf" = (
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "lkk" = (
@@ -11874,15 +11891,15 @@
 	color = "#A47449"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/building/abandoned)
 "lkl" = (
 /obj/structure/table/rolling,
 /obj/item/reagent_containers/food/drinks/bottle/whiskey{
-	pixel_y = 13;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 13
 	},
 /obj/item/reagent_containers/food/drinks/bottle/wine{
 	pixel_y = 11
@@ -11907,16 +11924,16 @@
 /area/f13/baltimore/building/abandoned)
 "lkx" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 1;
 	pixel_x = 11;
-	layer = 1
+	pixel_y = 20
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 2;
@@ -11939,10 +11956,10 @@
 /area/f13/raider_mall)
 "lkB" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/blue/whitebluefull,
 /area/f13/outpost)
@@ -11956,8 +11973,8 @@
 	layer = 20
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = 19
 	},
 /obj/structure/railing/wood{
 	pixel_y = 8
@@ -11973,8 +11990,8 @@
 "lkS" = (
 /obj/machinery/light/small{
 	color = "#669999";
-	light_color = "#669999";
-	dir = 4
+	dir = 4;
+	light_color = "#669999"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -11987,14 +12004,14 @@
 /area/f13/building/center)
 "llP" = (
 /obj/effect/overlay/junk/oldpipes{
-	dir = 8;
-	can_be_z_moved = 0
+	can_be_z_moved = 0;
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
-	pixel_y = 5;
 	pixel_x = -5;
-	can_be_z_moved = 0
+	pixel_y = 5
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -12045,9 +12062,6 @@
 /obj/item/vehicle_part/seat,
 /obj/item/vehicle_part/seat,
 /obj/item/vehicle_part/seat,
-/obj/machinery/f13/junction_box/small{
-	pixel_y = 26
-	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustyfull"
 	},
@@ -12070,8 +12084,8 @@
 /obj/structure/closet/locker/fridge,
 /obj/item/kirbyplants{
 	icon_state = "plant-06";
-	pixel_y = 25;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 25
 	},
 /obj/item/storage/box/ration,
 /turf/open/floor/wood_wide/wood_wide_dark,
@@ -12130,19 +12144,22 @@
 /area/f13/baltimore/building/abandoned)
 "ltm" = (
 /obj/structure/cable{
-	icon_state = "1-8"
+	icon_state = "4-8"
 	},
 /obj/structure/cable{
-	icon_state = "1-2"
+	icon_state = "1-4"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
 	},
 /turf/open/floor/wood_worn,
 /area/f13/baltimore/wasteland/citywasteland/town)
 "luc" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/effect/decal/remains/human,
@@ -12220,8 +12237,8 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "lzl" = (
 /obj/machinery/light/small{
-	pixel_x = 8;
-	color = "#669999"
+	color = "#669999";
+	pixel_x = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/baltimore/boatbar)
@@ -12234,10 +12251,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustyfull"
@@ -12260,8 +12277,8 @@
 "lAA" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/building/center)
 "lBa" = (
@@ -12329,20 +12346,20 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "lDE" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/carpet/royalblack,
 /area/f13/baltimore/building/abandoned)
 "lEu" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/cable{
 	icon_state = "1-8"
@@ -12383,9 +12400,9 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "lGr" = (
@@ -12477,14 +12494,14 @@
 /area/f13/baltimore/building/town/appartment1)
 "lKb" = (
 /obj/effect/overlay/junk/oldpipes{
-	dir = 8;
-	can_be_z_moved = 0
+	can_be_z_moved = 0;
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
-	pixel_y = 5;
 	pixel_x = -5;
-	can_be_z_moved = 0
+	pixel_y = 5
 	},
 /obj/structure/lattice/catwalk,
 /turf/open/transparent/openspace,
@@ -12511,8 +12528,8 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "lKC" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/town/appartment3)
 "lLs" = (
@@ -12541,9 +12558,9 @@
 "lMt" = (
 /obj/structure/chair/right,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "lNO" = (
@@ -12644,16 +12661,16 @@
 /area/f13/baltimore/building/boat)
 "lRC" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -12777,9 +12794,9 @@
 /area/f13/baltimore/wasteland/city)
 "lVh" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/railing{
@@ -12833,14 +12850,14 @@
 /area/f13/outpost)
 "lYA" = (
 /obj/structure/bookcase/random,
-/obj/item/book/granter/trait/iron_fist,
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "lYW" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "lZr" = (
@@ -12937,17 +12954,17 @@
 "mec" = (
 /obj/structure/barricade/tentclothcorner,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "meh" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -13012,8 +13029,8 @@
 "mhs" = (
 /obj/structure/junk/small/bed2,
 /obj/structure/junk/small/bed2{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -13025,8 +13042,8 @@
 	},
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 17;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 17
 	},
 /obj/item/flashlight/lamp{
 	layer = 0.5;
@@ -13060,9 +13077,9 @@
 "miA" = (
 /obj/effect/spawner/lootdrop/lighter,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "miW" = (
@@ -13117,17 +13134,17 @@
 	pixel_x = 7
 	},
 /obj/item/flashlight/lamp{
-	pixel_y = 11;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 11
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/building/town/appartment2)
 "mlc" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FF0000";
 	icon_state = "vat";
-	tank_volume = 1500;
 	name = "Gas Tank";
-	color = "#FF0000"
+	tank_volume = 1500
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -13137,9 +13154,9 @@
 	pixel_y = -3
 	},
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "mlF" = (
@@ -13212,26 +13229,26 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/machinery/light/small{
-	pixel_x = 8;
 	color = "#669999";
+	dir = 1;
 	light_color = "#669999";
-	dir = 1
+	pixel_x = 8
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/boatbar)
@@ -13251,22 +13268,22 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -13316,18 +13333,18 @@
 	dir = 8
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "msE" = (
 /obj/structure/closet/cardboard,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/item/clothing/under/civ/british_soldier,
 /obj/item/clothing/under/civ/dressg,
@@ -13336,8 +13353,8 @@
 /area/f13/baltimore/building/town/appartment3)
 "msH" = (
 /obj/machinery/shower{
-	pixel_y = -4;
-	dir = 1
+	dir = 1;
+	pixel_y = -4
 	},
 /obj/structure/decoration/vent/rusty,
 /turf/open/floor/f13/wood,
@@ -13358,8 +13375,8 @@
 /area/f13/baltimore/building/town/mayorial)
 "mtf" = (
 /obj/structure/wreck/car/bike{
-	pixel_y = -6;
-	pixel_x = -17
+	pixel_x = -17;
+	pixel_y = -6
 	},
 /turf/open/floor/plating/f13/outside/road/baltimore{
 	icon_state = "road_center_1"
@@ -13392,15 +13409,15 @@
 "muw" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 13;
+	layer = 20;
 	pixel_x = 16;
-	layer = 20
+	pixel_y = 13
 	},
 /obj/structure/table/booth,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "mux" = (
@@ -13425,9 +13442,9 @@
 "mvk" = (
 /obj/structure/table/wood,
 /turf/open/floor/wood_common{
+	icon_state = "common_dark2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_dark2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "mvm" = (
@@ -13451,9 +13468,9 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "mxb" = (
@@ -13472,8 +13489,8 @@
 	icon_state = "4-8"
 	},
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/town/appartment3)
 "myw" = (
@@ -13515,29 +13532,29 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/effect/decal/cleanable/glass,
 /turf/open/floor/plating/rust,
 /area/f13/building/center)
 "mAG" = (
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "mAY" = (
@@ -13582,9 +13599,9 @@
 /area/f13/baltimore/building/town/minutemen)
 "mCu" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/railing{
@@ -13696,8 +13713,8 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor,
@@ -13749,16 +13766,16 @@
 /area/f13/baltimore/building/town/minutemen)
 "mLp" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /turf/open/floor/f13/wood/outside,
@@ -13802,31 +13819,36 @@
 /obj/structure/simple_door/bunker,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
+"mNI" = (
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable,
+/turf/open/floor/wood_worn,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "mNP" = (
 /obj/structure/dresser,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
 "mNR" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "mOp" = (
@@ -13861,10 +13883,10 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "mPn" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
@@ -13956,10 +13978,10 @@
 /area/f13/baltimore/building/abandoned)
 "mVt" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -14012,8 +14034,8 @@
 /area/f13/baltimore/building/abandoned)
 "mZg" = (
 /obj/structure/flora/tree/jungle{
-	pixel_y = -15;
-	pixel_x = -38
+	pixel_x = -38;
+	pixel_y = -15
 	},
 /obj/effect/overlay/junk/toilet{
 	dir = 8
@@ -14036,8 +14058,8 @@
 "mZx" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 12;
-	layer = 1
+	layer = 1;
+	pixel_y = 12
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housewood2"
@@ -14165,9 +14187,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -14177,8 +14199,8 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "nfp" = (
 /obj/structure/sink/greyscale{
-	pixel_y = 20;
-	pixel_x = 1
+	pixel_x = 1;
+	pixel_y = 20
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -14208,9 +14230,9 @@
 /obj/effect/spawner/lootdrop/low_tools,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "nja" = (
@@ -14223,9 +14245,9 @@
 /area/f13/baltimore/wasteland/city)
 "nkc" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /turf/open/floor/f13/wood/outside,
@@ -14243,17 +14265,17 @@
 	},
 /obj/structure/table/booth,
 /obj/item/reagent_containers/food/drinks/bottle/sunset{
-	pixel_y = 16;
-	pixel_x = 11
+	pixel_x = 11;
+	pixel_y = 16
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
 "nkp" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -14263,10 +14285,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
@@ -14396,16 +14418,16 @@
 /area/f13/raider_mall)
 "ntV" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "nua" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -14416,8 +14438,8 @@
 	color = "#A47449"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/building/citycenter)
 "nuf" = (
@@ -14461,10 +14483,10 @@
 /area/f13/baltimore/building/town/appartment1)
 "nuX" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/housewoodbroken2,
 /area/f13/baltimore/minutemen)
@@ -14536,17 +14558,17 @@
 /area/f13/baltimore/atlantic_cross)
 "nyj" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 1;
 	pixel_x = 11;
-	layer = 1
+	pixel_y = 20
 	},
 /obj/structure/fluff/hedge,
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -14562,8 +14584,8 @@
 "nyo" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 12;
-	layer = 1
+	layer = 1;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common-broken5"
@@ -14588,10 +14610,10 @@
 "nzt" = (
 /obj/structure/closet/cabinet/anchored,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/item/clothing/under/civ/dress2,
 /obj/item/clothing/under/civ/dress3,
@@ -14622,15 +14644,15 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "nAm" = (
 /obj/structure/flora/tree/jungle{
-	pixel_y = -15;
-	pixel_x = -38
+	pixel_x = -38;
+	pixel_y = -15
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
@@ -14714,10 +14736,10 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "nFr" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/town/house4)
@@ -14742,8 +14764,8 @@
 "nGs" = (
 /obj/structure/junk/small/bed,
 /obj/structure/junk/small/bed{
-	pixel_y = 12;
-	layer = 2.5
+	layer = 2.5;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_wide/wood_wide_light,
 /area/f13/baltimore/building/abandoned)
@@ -14752,8 +14774,8 @@
 	dir = 8
 	},
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "nGH" = (
@@ -14761,9 +14783,9 @@
 	icon_state = "housewindowvertical"
 	},
 /obj/machinery/door/poddoor/shutters{
-	name = "Hospital Ship door shutters";
 	id = 85;
-	layer = 20
+	layer = 20;
+	name = "Hospital Ship door shutters"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -14791,10 +14813,10 @@
 "nIf" = (
 /obj/structure/table/reinforced,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/dark,
 /area/f13/baltimore/building/boat)
@@ -14963,10 +14985,10 @@
 "nWA" = (
 /obj/structure/barricade/sandbags,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -15012,10 +15034,10 @@
 "nYz" = (
 /obj/structure/rack/shelf_metal,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier5,
 /turf/open/floor/plating/rust,
@@ -15072,10 +15094,10 @@
 /area/f13/building/center)
 "obH" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/baltimore/building/abandoned/recruitement)
@@ -15125,9 +15147,9 @@
 /area/f13/building/center)
 "oez" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "oeL" = (
@@ -15242,8 +15264,8 @@
 /area/f13/baltimore/minutemen)
 "ojs" = (
 /obj/machinery/door/unpowered/securedoor{
-	req_access_txt = "52";
-	name = "Mechanic secure door"
+	name = "Mechanic secure door";
+	req_access_txt = "52"
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -15353,10 +15375,10 @@
 	pixel_y = 5
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/spawner/lootdrop/f13/armor/random,
 /obj/effect/spawner/lootdrop/wmelee_legend,
@@ -15392,8 +15414,8 @@
 "oqj" = (
 /obj/structure/window/fulltile/wood,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -15469,8 +15491,8 @@
 	dir = 6
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /obj/structure/fluff/hedge{
 	layer = 1.2
@@ -15493,8 +15515,8 @@
 /area/f13/building/center)
 "ovP" = (
 /obj/structure/bed/wooden{
-	pixel_y = 16;
-	layer = 3.1
+	layer = 3.1;
+	pixel_y = 16
 	},
 /obj/structure/bed/wooden{
 	layer = 2.7
@@ -15504,28 +15526,28 @@
 	pixel_x = 32
 	},
 /obj/structure/railing/wood{
-	dir = 8;
-	layer = 3;
-	pixel_x = -1;
 	color = "#C4897D";
 	desc = "A wooden bedpost.";
-	name = "bedpost"
-	},
-/obj/structure/railing/wood{
 	dir = 8;
 	layer = 3;
-	pixel_x = -1;
-	color = "#C4897D";
-	desc = "A wooden bedpost.";
-	name = "bedpost"
+	name = "bedpost";
+	pixel_x = -1
 	},
 /obj/structure/railing/wood{
+	color = "#C4897D";
+	desc = "A wooden bedpost.";
+	dir = 8;
+	layer = 3;
+	name = "bedpost";
+	pixel_x = -1
+	},
+/obj/structure/railing/wood{
+	color = "#C4897D";
+	desc = "A wooden bedpost.";
 	dir = 4;
 	layer = 3;
-	pixel_x = 1;
-	color = "#C4897D";
-	desc = "A wooden bedpost.";
-	name = "bedpost"
+	name = "bedpost";
+	pixel_x = 1
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/town/appartment3)
@@ -15564,11 +15586,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 1;
@@ -15576,8 +15598,8 @@
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -15586,9 +15608,9 @@
 	dir = 8
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_y = 20;
+	layer = 8;
 	pixel_x = 11;
-	layer = 8
+	pixel_y = 20
 	},
 /obj/structure/fluff/hedge{
 	layer = 3.5
@@ -15598,8 +15620,8 @@
 "oxV" = (
 /obj/structure/window/fulltile/wood,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /obj/structure/barricade/wooden/planks,
 /turf/open/floor/wood_mosaic{
@@ -15625,26 +15647,26 @@
 /area/f13/baltimore/atlantic_cross)
 "ozZ" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old,
 /obj/structure/bed/old{
 	pixel_y = 15
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -15701,8 +15723,8 @@
 	pixel_y = 8
 	},
 /obj/item/pen{
-	pixel_y = 7;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 7
 	},
 /obj/item/storage/secure/safe{
 	pixel_y = 29
@@ -15735,8 +15757,8 @@
 "oEx" = (
 /obj/structure/barricade/sandbags,
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "oEU" = (
@@ -15752,8 +15774,8 @@
 	dir = 10
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -15807,8 +15829,8 @@
 	dir = 10
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /obj/structure/fluff/hedge{
 	layer = 1.2
@@ -15989,10 +16011,10 @@
 /area/f13/baltimore/building/abandoned)
 "oQh" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13{
 	color = "#818181";
@@ -16041,8 +16063,8 @@
 	color = "#A47449"
 	},
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 1
+	dir = 1;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/lab)
 "oUf" = (
@@ -16108,22 +16130,22 @@
 	pixel_y = 17
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/carpet/purple,
 /area/f13/building/center)
@@ -16216,7 +16238,6 @@
 "pbs" = (
 /obj/structure/table,
 /obj/item/healthanalyzer/advanced,
-/obj/item/reagent_containers/hypospray/magillitis,
 /obj/machinery/light{
 	light_color = "#e8eaff"
 	},
@@ -16225,14 +16246,14 @@
 "pby" = (
 /obj/structure/dresser,
 /obj/item/kirbyplants{
-	pixel_y = 22;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 22
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
@@ -16293,8 +16314,8 @@
 /area/f13/baltimore/building/abandoned)
 "pfD" = (
 /obj/structure/stone_tile/slab{
-	pixel_y = -4;
-	layer = 10
+	layer = 10;
+	pixel_y = -4
 	},
 /turf/closed/wall/rust,
 /area/f13/baltimore/boatbar)
@@ -16317,10 +16338,10 @@
 "pip" = (
 /obj/item/reagent_containers/glass/bucket/wood,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -16355,10 +16376,10 @@
 "pkW" = (
 /obj/structure/table/wood/bar,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/building/center)
@@ -16370,10 +16391,10 @@
 /area/f13/baltimore/building/abandoned)
 "plv" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/center)
@@ -16503,10 +16524,10 @@
 "puP" = (
 /obj/structure/table/reinforced,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/outpost)
@@ -16524,13 +16545,13 @@
 /obj/structure/table/booth,
 /obj/item/kirbyplants{
 	icon_state = "plant-12";
-	pixel_y = 12;
-	layer = 20
+	layer = 20;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "pvx" = (
@@ -16542,14 +16563,14 @@
 /area/f13/baltimore/atlantic_cross)
 "pwl" = (
 /obj/structure/sign/poster/official/science{
-	pixel_y = -2;
-	pixel_x = -30
+	pixel_x = -30;
+	pixel_y = -2
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/baltimore/atlantic_cross)
@@ -16583,14 +16604,14 @@
 "pyb" = (
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "pyi" = (
@@ -16627,10 +16648,10 @@
 /area/f13/baltimore/building/abandoned)
 "pyZ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -16655,10 +16676,10 @@
 	dir = 1
 	},
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FFF000";
 	icon_state = "vat";
-	tank_volume = 5000;
 	name = "Gas Tank";
-	color = "#FFF000"
+	tank_volume = 5000
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
@@ -16717,32 +16738,32 @@
 "pCJ" = (
 /obj/structure/bed/wooden,
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/structure/curtain{
 	color = "#808080"
 	},
 /obj/item/kirbyplants{
 	icon_state = "plant-21";
-	pixel_y = 31;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 31
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/stone_tile/slab{
-	pixel_y = 30;
-	layer = 10
+	layer = 10;
+	pixel_y = 30
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/town/house2)
@@ -16768,25 +16789,25 @@
 /area/f13/citycaves)
 "pDI" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "pDV" = (
@@ -16828,9 +16849,9 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "pFG" = (
@@ -16872,8 +16893,8 @@
 "pHA" = (
 /obj/structure/table/reinforced,
 /obj/machinery/button/door{
-	pixel_y = 4;
-	id = "navy1"
+	id = "navy1";
+	pixel_y = 4
 	},
 /turf/open/floor/f13{
 	color = "#818181";
@@ -16885,10 +16906,10 @@
 /obj/effect/spawner/lootdrop/f13/armor/costumes,
 /obj/effect/spawner/lootdrop/f13/armor/tier1,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -16910,8 +16931,8 @@
 /area/f13/baltimore/building/town/appartment2)
 "pIA" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "pJl" = (
@@ -16929,30 +16950,30 @@
 /area/f13/building/boat)
 "pJo" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 4;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "pJz" = (
@@ -17116,8 +17137,8 @@
 /area/f13/baltimore/building/town/mayorial)
 "pSo" = (
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "pSp" = (
@@ -17128,17 +17149,17 @@
 /area/f13/baltimore/building/abandoned)
 "pSt" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
 "pSF" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
 "pTi" = (
@@ -17270,9 +17291,9 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "qbX" = (
 /mob/living/simple_animal/hostile/handy/gutsy{
-	name = "US navy mr. gutsy";
 	color = "#4c7093";
-	health = 70
+	health = 70;
+	name = "US navy mr. gutsy"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/white,
 /area/f13/outpost)
@@ -17339,9 +17360,9 @@
 "qgc" = (
 /obj/structure/chair/left,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "qgp" = (
@@ -17369,11 +17390,11 @@
 /area/f13/building/center)
 "qig" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -17381,9 +17402,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/effect/spawner/lootdrop/f13/cash_random_med,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "qjd" = (
@@ -17403,10 +17424,10 @@
 	name = "vat of fuel"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "mosaic_dark-broken4"
@@ -17451,10 +17472,10 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/remains/human,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -17489,9 +17510,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "qqj" = (
@@ -17505,20 +17526,20 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
@@ -17535,10 +17556,10 @@
 /area/f13/baltimore/building/abandoned)
 "qrP" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
@@ -17606,9 +17627,9 @@
 "quJ" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "quR" = (
@@ -17681,9 +17702,9 @@
 "qBA" = (
 /obj/machinery/chem_master/primitive,
 /obj/structure/legion_extractor{
-	pixel_y = 18;
+	layer = 20;
 	pixel_x = 5;
-	layer = 20
+	pixel_y = 18
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/wasteland/city/citycenter)
@@ -17703,9 +17724,9 @@
 "qDS" = (
 /obj/structure/fluff/beach_umbrella,
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "qDT" = (
@@ -17726,9 +17747,9 @@
 /area/f13/baltimore/building/abandoned)
 "qEs" = (
 /mob/living/simple_animal/hostile/handy/gutsy{
-	name = "US navy mr. gutsy";
 	color = "#4c7093";
-	health = 70
+	health = 70;
+	name = "US navy mr. gutsy"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/outpost)
@@ -17740,16 +17761,16 @@
 /area/f13/baltimore/wasteland/city)
 "qFc" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old,
 /obj/structure/bed/old{
@@ -17766,10 +17787,10 @@
 /area/f13/baltimore/minutemen)
 "qFz" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13{
 	color = "#818181";
@@ -17792,8 +17813,8 @@
 "qGO" = (
 /obj/structure/table,
 /obj/item/flashlight/lamp{
-	pixel_y = 8;
-	layer = 20
+	layer = 20;
+	pixel_y = 8
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small/broken{
@@ -17820,10 +17841,10 @@
 /area/f13/baltimore/building/abandoned)
 "qKc" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/baltimore/building/town/house2)
@@ -17905,8 +17926,8 @@
 "qRe" = (
 /obj/structure/window/fulltile/wood/broken,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -17914,9 +17935,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/effect/spawner/lootdrop/f13/bomb/tier3,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "qRr" = (
@@ -17985,9 +18006,9 @@
 /area/f13/building/center)
 "qXT" = (
 /obj/item/clothing/head/caphat/formal/fedcover/medsci{
-	pixel_y = 11;
+	desc = "Thats the cap of someone that fought waves and nature.";
 	name = "Sea wolf captain's cap";
-	desc = "Thats the cap of someone that fought waves and nature."
+	pixel_y = 11
 	},
 /obj/item/melee/coyote/harpoon,
 /obj/structure/rack/shelf_wood,
@@ -18014,8 +18035,8 @@
 "qZm" = (
 /obj/structure/table/reinforced,
 /obj/item/clothing/head/caphat/formal/fedcover/black{
-	name = "The rogue wave's cap";
-	desc = "Ah, upon seeing this cap, you recall the story told by the mister handies piloting the departure ferry : The legend of a pirate that destroyed every ship he came across."
+	desc = "Ah, upon seeing this cap, you recall the story told by the mister handies piloting the departure ferry : The legend of a pirate that destroyed every ship he came across.";
+	name = "The rogue wave's cap"
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housewood4-broken"
@@ -18059,23 +18080,23 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "rbl" = (
 /obj/structure/sink/kitchen{
-	pixel_y = -9;
-	layer = 1
+	layer = 1;
+	pixel_y = -9
 	},
 /turf/closed/wall/f13/sunset/brick_small_light/baltimore,
 /area/f13/building/center)
 "rbr" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "rbC" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/abandoned/recruitement)
@@ -18088,9 +18109,9 @@
 "rch" = (
 /obj/structure/table/wood,
 /obj/machinery/computer/terminal{
-	termtag = "Secret";
 	dir = 1;
-	pixel_y = 5
+	pixel_y = 5;
+	termtag = "Secret"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -18114,10 +18135,10 @@
 	pixel_x = 11
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -18128,12 +18149,12 @@
 /obj/structure/cargocrate{
 	icon_state = "cargocrate4";
 	layer = 4;
-	pixel_y = 4;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 4
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "rdm" = (
@@ -18162,10 +18183,10 @@
 /area/f13/baltimore/building/abandoned)
 "rfd" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/building/center)
@@ -18215,10 +18236,10 @@
 /area/f13/baltimore/building/abandoned)
 "rhL" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/baltimore/building/abandoned)
@@ -18256,10 +18277,10 @@
 /area/f13/baltimore/building/abandoned)
 "rkk" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/building/center)
@@ -18305,8 +18326,8 @@
 	pixel_y = 17
 	},
 /obj/item/kirbyplants{
-	pixel_y = 23;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 23
 	},
 /obj/item/paper_bin,
 /obj/item/pen{
@@ -18323,10 +18344,10 @@
 /area/f13/building/center)
 "rlQ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "whitedirtysolid"
@@ -18406,9 +18427,9 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "rqK" = (
@@ -18445,31 +18466,31 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "rtU" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 4;
+	name = "Dock";
 	pixel_y = -16
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "ruj" = (
@@ -18492,10 +18513,10 @@
 /area/f13/baltimore/building/abandoned)
 "rux" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
@@ -18511,9 +18532,9 @@
 "rwk" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	pixel_x = 8;
 	color = "#669999";
-	light_color = "#669999"
+	light_color = "#669999";
+	pixel_x = 8
 	},
 /turf/open/floor/wood_common/wood_common_light,
 /area/f13/building/center)
@@ -18540,9 +18561,9 @@
 "ryk" = (
 /obj/effect/spawner/lootdrop/f13/attachments,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "rym" = (
@@ -18558,12 +18579,12 @@
 "rzc" = (
 /obj/structure/cargocrate{
 	icon_state = "cargocrate2";
-	pixel_y = -4;
-	layer = 4.0
+	layer = 4.0;
+	pixel_y = -4
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "rzE" = (
@@ -18752,8 +18773,8 @@
 /area/f13/building/center)
 "rJO" = (
 /obj/machinery/door/poddoor/shutters{
-	name = "Big Bill's Vertibird hangar shutters";
-	id = "Bigbill3"
+	id = "Bigbill3";
+	name = "Big Bill's Vertibird hangar shutters"
 	},
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/building/center)
@@ -18784,9 +18805,9 @@
 "rKD" = (
 /obj/machinery/vending/coffee,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "rKH" = (
@@ -18796,11 +18817,11 @@
 /area/f13/baltimore/wasteland/city)
 "rKL" = (
 /obj/structure/cargocrate{
+	color = "#4b6849";
 	icon_state = "cargocrate4";
 	layer = 3;
-	pixel_y = -3;
 	pixel_x = -2;
-	color = "#4b6849"
+	pixel_y = -3
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/wasteland/city)
@@ -18849,10 +18870,10 @@
 /area/f13/baltimore/wasteland/city/citycenter)
 "rNd" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/boatradio)
@@ -18899,10 +18920,10 @@
 "rPz" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/stairs{
 	color = "#669999";
@@ -18918,8 +18939,8 @@
 	},
 /obj/effect/turf_decal/bot_red/right,
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 8
+	dir = 8;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/vertibird)
 "rQr" = (
@@ -18991,17 +19012,17 @@
 /area/f13/building/center)
 "rVk" = (
 /turf/open/floor/wood_common{
+	icon_state = "common_dark2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_dark2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "rWN" = (
 /obj/structure/chair/bench,
 /turf/open/floor/wood_common{
+	icon_state = "common-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common-broken6"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "rWQ" = (
@@ -19031,13 +19052,13 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 5
 	},
 /obj/item/pen/fourcolor,
 /obj/item/flashlight/lamp/green{
-	pixel_y = 16;
-	pixel_x = 10
+	pixel_x = 10;
+	pixel_y = 16
 	},
 /obj/structure/rug/big/rug_fancy{
 	layer = 1
@@ -19050,11 +19071,11 @@
 /area/f13/baltimore/atlantic_cross)
 "rXG" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -19079,8 +19100,8 @@
 /area/f13/baltimore/brotherhood/lab)
 "rYC" = (
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 11
 	},
 /obj/structure/bed/wooden,
 /turf/open/floor/carpet/black,
@@ -19179,15 +19200,15 @@
 "seu" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 13;
+	layer = 20;
 	pixel_x = 16;
-	layer = 20
+	pixel_y = 13
 	},
 /obj/structure/table/booth,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "seJ" = (
@@ -19235,29 +19256,29 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
-	},
-/obj/effect/overlay/junk/oldpipes{
-	dir = 5;
-	layer = 1;
-	can_be_z_moved = 0;
+	pixel_x = -4;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 5;
 	layer = 1;
-	pixel_x = -5;
-	can_be_z_moved = 0
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
+	dir = 5;
+	layer = 1;
+	pixel_x = -5
+	},
+/obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 6;
-	pixel_y = 5;
 	pixel_x = -5;
-	can_be_z_moved = 0
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -19300,10 +19321,10 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "sim" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -19332,16 +19353,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -19359,25 +19380,25 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "skC" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "skS" = (
@@ -19399,9 +19420,9 @@
 "snh" = (
 /obj/structure/chair/right,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "sns" = (
@@ -19413,23 +19434,23 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "snC" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/junk/small/bed2,
 /obj/structure/bed/old{
@@ -19520,8 +19541,8 @@
 "stl" = (
 /obj/structure/sink/greyscale{
 	dir = 4;
-	pixel_y = 6;
-	pixel_x = 13
+	pixel_x = 13;
+	pixel_y = 6
 	},
 /turf/open/floor/wood_wide,
 /area/f13/baltimore/building/boat)
@@ -19531,8 +19552,8 @@
 	},
 /obj/machinery/light/small{
 	color = "#669999";
-	light_color = "#669999";
-	dir = 4
+	dir = 4;
+	light_color = "#669999"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustyfull"
@@ -19571,10 +19592,10 @@
 /area/f13/baltimore/wasteland/city)
 "svq" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/wood{
 	icon_state = "housewood4-broken"
@@ -19628,20 +19649,20 @@
 /area/f13/building/center)
 "szc" = (
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -19652,16 +19673,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/overlay/junk/oldpipes/vent{
 	can_be_z_moved = 0
@@ -19684,9 +19705,9 @@
 "sAA" = (
 /obj/structure/chair/left,
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "sBb" = (
@@ -19710,11 +19731,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -19782,17 +19803,17 @@
 "sFq" = (
 /obj/effect/spawner/lootdrop/low_tools,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "sFw" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/dark,
 /area/f13/baltimore/building/boat)
@@ -19811,10 +19832,10 @@
 /obj/item/reagent_containers/spray/pepper,
 /obj/item/reagent_containers/spray/pepper,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -19822,10 +19843,10 @@
 /area/f13/baltimore/building/town/minutemen)
 "sFB" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
@@ -19953,17 +19974,17 @@
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 5
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/boat)
 "sLF" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/decal/cleanable/glass,
 /turf/open/floor/wood_mosaic{
@@ -19975,8 +19996,8 @@
 	color = "#A47449"
 	},
 /obj/structure/fluff/beach_umbrella/cap{
-	pixel_y = -12;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = -12
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -19987,9 +20008,9 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/closet/cardboard,
 /obj/structure/closet/cardboard{
-	pixel_y = 16;
+	layer = 5;
 	pixel_x = 16;
-	layer = 5
+	pixel_y = 16
 	},
 /obj/effect/spawner/lootdrop/f13/medical/wasteland/meds,
 /turf/open/floor/wood_wide/wood_wide_light,
@@ -20021,17 +20042,17 @@
 /obj/structure/closet/locker/fridge,
 /obj/effect/spawner/lootdrop/f13/foodspawner,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "sOf" = (
 /obj/effect/spawner/lootdrop/f13/bomb/tier1,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "sOz" = (
@@ -20112,9 +20133,9 @@
 "sSu" = (
 /obj/structure/table/glass,
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "sSw" = (
@@ -20124,12 +20145,12 @@
 /area/f13/building/center)
 "sUr" = (
 /obj/structure/cargocrate{
-	layer = 3;
-	color = "#ffd300"
+	color = "#ffd300";
+	layer = 3
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "sUD" = (
@@ -20146,8 +20167,8 @@
 /area/f13/baltimore/building/town/house1)
 "sUP" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /obj/structure/fence/corner/wooden{
 	pixel_x = 5
@@ -20171,8 +20192,8 @@
 "sWz" = (
 /obj/structure/junk/small/bed2,
 /obj/structure/junk/small/bed2{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
@@ -20248,20 +20269,25 @@
 	name = "Power Armor Stand"
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
 "tcd" = (
-/obj/effect/decal/marking{
-	icon_state = "dottedverticalcorroded"
+/mob/living/simple_animal/hostile/handy/assaultron/playable/medical{
+	desc = "An Assaultron modified for the Medical field, Its deadly weaponery was simply replaced with medical gear.";
+	desc_short = "A white robot.";
+	mob_armor_description = "<span class='phobia'>AH SHIT, MY ARMOR</span>";
+	name = "Assaultron type Medical";
+	peaceful = 1
 	},
-/obj/structure/mecha_wreckage/vertibird,
-/turf/open/indestructible/ground/outside/roaddirt,
-/area/f13/baltimore/wasteland/city)
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
+	icon_state = "bluerustyfull"
+	},
+/area/f13/baltimore/building/abandoned)
 "tcj" = (
 /obj/structure/car/rubbish2,
 /turf/open/floor/plating/f13/outside/road/baltimore{
@@ -20274,9 +20300,9 @@
 /area/f13/baltimore/building/abandoned)
 "tcA" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "tcZ" = (
@@ -20353,8 +20379,8 @@
 /area/f13/baltimore/building/abandoned)
 "tgH" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/building/center)
 "thv" = (
@@ -20417,8 +20443,8 @@
 	pixel_x = -31
 	},
 /obj/item/clothing/accessory/bos/elder{
-	pixel_x = -32;
-	anchored = 1
+	anchored = 1;
+	pixel_x = -32
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustysolid"
@@ -20447,8 +20473,8 @@
 	layer = 4.0
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "tnd" = (
@@ -20460,11 +20486,11 @@
 /area/f13/baltimore/building/abandoned)
 "tng" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 2;
@@ -20491,9 +20517,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light-broken6";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light-broken6"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "tnt" = (
@@ -20523,8 +20549,8 @@
 /area/f13/building/center)
 "toI" = (
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "trails_1";
-	dir = 4
+	dir = 4;
+	icon_state = "trails_1"
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark{
 	icon_state = "mosaic_dark-broken6"
@@ -20536,8 +20562,8 @@
 	dir = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/building/abandoned)
 "tpd" = (
@@ -20552,17 +20578,17 @@
 	dir = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "tqd" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -20582,16 +20608,16 @@
 /area/f13/baltimore/building/abandoned)
 "tqt" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/junk/small/bed2,
 /obj/structure/junk/small/bed2{
@@ -20613,9 +20639,9 @@
 /area/f13/baltimore/building/abandoned)
 "trg" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "trP" = (
@@ -20628,16 +20654,16 @@
 /area/f13/baltimore/wasteland/city)
 "tsn" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/bookcase/manuals/engineering,
 /obj/item/kirbyplants{
 	icon_state = "plant-23";
-	pixel_y = 26;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 26
 	},
 /turf/open/floor/wood_common/wood_common_light{
 	icon_state = "common_light-broken4"
@@ -20657,10 +20683,10 @@
 "tsR" = (
 /obj/effect/spawner/lootdrop/cigars_cases,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/blue/white/side{
 	dir = 4
@@ -20668,8 +20694,8 @@
 /area/f13/baltimore/building/abandoned)
 "tsZ" = (
 /obj/structure/cargocrate{
-	layer = 3;
 	color = "#ffd300";
+	layer = 3;
 	pixel_y = 6
 	},
 /turf/closed/wall/rust,
@@ -20717,10 +20743,10 @@
 	pixel_y = 20
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/baltimore/building/abandoned)
@@ -20818,8 +20844,8 @@
 /obj/structure/flora/grass/jungle/b,
 /obj/structure/junk/small/bed2,
 /obj/structure/junk/small/bed2{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/effect/spawner/lootdrop/f13/armor/tier2,
 /turf/open/floor/wood_fancy,
@@ -20850,8 +20876,8 @@
 "tCP" = (
 /obj/structure/bed/wooden,
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/structure/curtain{
 	color = "#808080"
@@ -20891,9 +20917,9 @@
 /area/f13/baltimore/building/abandoned/hospital)
 "tEK" = (
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "tFM" = (
@@ -20908,9 +20934,9 @@
 "tGz" = (
 /obj/structure/table/reinforced,
 /obj/structure/wreck/car{
-	pixel_y = -8;
 	dir = 1;
-	name = "Time Machine"
+	name = "Time Machine";
+	pixel_y = -8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -20924,16 +20950,16 @@
 	layer = 5
 	},
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/town/appartment3)
 "tIg" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -20965,9 +20991,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "tJJ" = (
@@ -20991,9 +21017,9 @@
 	pixel_y = 10
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "tKj" = (
@@ -21008,18 +21034,18 @@
 	icon_state = "ruinswindowvertical"
 	},
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/transparent/openspace,
 /area/f13/building/center)
 "tKS" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	pixel_x = 8;
 	color = "#669999";
+	dir = 4;
 	light_color = "#669999";
-	dir = 4
+	pixel_x = 8
 	},
 /turf/open/floor/wood_common/wood_common_light{
 	icon_state = "common_light-broken6"
@@ -21028,10 +21054,10 @@
 "tLa" = (
 /obj/effect/decal/cleanable/oil,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -21047,10 +21073,10 @@
 /area/f13/baltimore/building/abandoned)
 "tLG" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -21063,17 +21089,17 @@
 	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes/vent{
-	dir = 1;
 	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	dir = 1;
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -21082,8 +21108,8 @@
 	dir = 4
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -21122,8 +21148,8 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor,
@@ -21263,8 +21289,8 @@
 /area/f13/building/center)
 "ubu" = (
 /obj/effect/decal/cleanable/blood/footprints{
-	icon_state = "trails_1";
-	dir = 4
+	dir = 4;
+	icon_state = "trails_1"
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/baltimore/wasteland/city/citycenter)
@@ -21274,14 +21300,14 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
@@ -21340,10 +21366,10 @@
 /obj/item/radio/headset/headset_town/lawman,
 /obj/item/radio/headset/headset_town/lawman/command,
 /obj/machinery/light/small{
-	dir = 4;
-	name = "tan light fixture";
-	light_color = "#FFDDCC";
 	color = "#FFDDCC";
+	dir = 4;
+	light_color = "#FFDDCC";
+	name = "tan light fixture";
 	pixel_x = 14
 	},
 /turf/open/floor/wood/f13/housewoodbroken,
@@ -21356,8 +21382,8 @@
 	color = "#F2222F"
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "uhY" = (
@@ -21396,10 +21422,10 @@
 /area/f13/building/center)
 "uiJ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/town/mayorial)
@@ -21418,9 +21444,9 @@
 /area/f13/building/center)
 "ukf" = (
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "ukg" = (
@@ -21461,10 +21487,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -21545,9 +21571,9 @@
 /area/f13/baltimore/building/abandoned)
 "urY" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "usC" = (
@@ -21572,7 +21598,13 @@
 /area/f13/baltimore/minutemen)
 "utu" = (
 /obj/structure/cable{
-	icon_state = "2-8"
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
 	},
 /turf/open/floor/wood_worn,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -21605,8 +21637,8 @@
 /obj/machinery/smartfridge/bottlerack/gardentool/primitive,
 /obj/item/kirbyplants{
 	icon_state = "plant-17";
-	pixel_y = 23;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 23
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/wasteland/city/citycenter)
@@ -21633,9 +21665,9 @@
 "uxK" = (
 /obj/effect/decal/remains/human,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "uxT" = (
@@ -21671,9 +21703,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "uAE" = (
@@ -21683,9 +21715,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -21719,31 +21751,31 @@
 "uBP" = (
 /obj/structure/barricade/tentclothedge,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "uCz" = (
 /obj/effect/decal/riverbank{
 	color = "#669999";
-	name = "Dock";
 	dir = 8;
+	name = "Dock";
 	pixel_y = -16
 	},
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "uCW" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -21752,22 +21784,22 @@
 	color = "#F58FFF"
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "uDz" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old,
 /obj/structure/bed/old{
@@ -21797,10 +21829,10 @@
 "uEw" = (
 /obj/machinery/microwave/stove,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/baltimore/building/boat)
@@ -21833,11 +21865,11 @@
 	color = "#A47449"
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -21872,9 +21904,9 @@
 /area/f13/baltimore/minutemen)
 "uHP" = (
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "uHY" = (
@@ -21892,9 +21924,9 @@
 /obj/effect/spawner/lootdrop/wrange_high,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "uIN" = (
@@ -21908,9 +21940,9 @@
 /area/f13/raider_mall)
 "uJv" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
@@ -21936,9 +21968,9 @@
 	dir = 8
 	},
 /turf/open/floor/wood_common{
+	icon_state = "common_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "uLy" = (
@@ -21948,9 +21980,9 @@
 "uLD" = (
 /obj/structure/chair/stool/bar,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "uLS" = (
@@ -22039,16 +22071,16 @@
 "uPo" = (
 /obj/structure/table/wood/crate,
 /obj/item/reagent_containers/glass/beaker{
-	pixel_y = 9;
-	pixel_x = 12
+	pixel_x = 12;
+	pixel_y = 9
 	},
 /obj/item/reagent_containers/glass/beaker/large{
-	pixel_y = 10;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 10
 	},
 /obj/item/reagent_containers/glass/beaker/large{
-	pixel_y = 8;
-	pixel_x = 8
+	pixel_x = 8;
+	pixel_y = 8
 	},
 /obj/item/reagent_containers/dropper,
 /turf/open/floor/wood/f13/old,
@@ -22072,11 +22104,11 @@
 /area/f13/baltimore/minutemen)
 "uQw" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 8;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 1
@@ -22121,8 +22153,8 @@
 /area/f13/baltimore/building/abandoned)
 "uSP" = (
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /obj/structure/fluff/hedge,
 /turf/open/floor/f13/wood/outside,
@@ -22142,19 +22174,19 @@
 /area/f13/building/center)
 "uTy" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "uTI" = (
@@ -22187,8 +22219,9 @@
 /turf/closed/wall/f13/sunset/brick_small_light/baltimore,
 /area/f13/baltimore/building/abandoned)
 "uVR" = (
+/obj/machinery/f13/faction_generator/diesel,
 /obj/structure/cable{
-	icon_state = "2-8"
+	icon_state = "0-2"
 	},
 /turf/open/floor/wood_worn{
 	icon_state = "worn-broken3"
@@ -22204,9 +22237,9 @@
 /obj/structure/table/wood,
 /obj/item/kirbyplants{
 	icon_state = "plant-12";
+	layer = 20;
 	pixel_x = 16;
-	pixel_y = 11;
-	layer = 20
+	pixel_y = 11
 	},
 /obj/item/lock_construct,
 /obj/item/key,
@@ -22269,8 +22302,8 @@
 "uZB" = (
 /obj/structure/dresser,
 /obj/item/flashlight/lamp/green{
-	pixel_y = 15;
-	pixel_x = 8
+	pixel_x = 8;
+	pixel_y = 15
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/atlantic_cross)
@@ -22296,19 +22329,19 @@
 "vaq" = (
 /obj/structure/chair/comfy/shuttle,
 /mob/living/simple_animal/hostile/securitron/sentrybot{
-	name = "US navy Admiral Faust";
+	color = "#4c7093";
 	health = 350;
-	speak_chance = 4;
+	name = "US navy Admiral Faust";
 	speak = list("This ship and its crew will stand. Prepare to die.");
-	color = "#4c7093"
+	speak_chance = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
 "vaH" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2"
@@ -22325,20 +22358,20 @@
 /area/f13/building/center)
 "vbp" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/outpost)
 "vbt" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common_light1"
@@ -22369,8 +22402,8 @@
 /obj/structure/flora/brushwoodalt,
 /obj/structure/junk/small/bed2,
 /obj/structure/junk/small/bed2{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/effect/overlay/junk/curtain,
 /turf/open/floor/wood_fancy,
@@ -22420,9 +22453,10 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/building/boat)
 "vfC" = (
-/obj/structure/mecha_wreckage/vertibird,
-/turf/open/indestructible/ground/outside/roaddirt,
-/area/f13/baltimore/wasteland/city)
+/obj/structure/table,
+/obj/item/book/granter/trait/pilot,
+/turf/open/floor/wood_wide/wood_wide_dark,
+/area/f13/baltimore/boatvertibird)
 "vfP" = (
 /obj/structure/railing/corner{
 	color = "#A47449";
@@ -22432,9 +22466,9 @@
 /area/f13/baltimore/wasteland/city)
 "vfS" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "vgl" = (
@@ -22462,8 +22496,8 @@
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 5
 	},
 /obj/item/clothing/shoes/f13/fancy,
 /obj/item/clothing/shoes/f13/fancy,
@@ -22518,9 +22552,9 @@
 "vje" = (
 /obj/structure/table/wood/fancy/royalblack,
 /turf/open/floor/wood_common{
+	icon_state = "wide_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "wide_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "vjl" = (
@@ -22531,9 +22565,9 @@
 /area/f13/baltimore/brotherhood/vertibird)
 "vjC" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/lattice/catwalk,
@@ -22542,10 +22576,10 @@
 "vkm" = (
 /obj/structure/barricade/sandbags,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
@@ -22649,8 +22683,8 @@
 /area/f13/building/center)
 "vsI" = (
 /turf/open/floor/f13{
-	icon_state = "junc";
-	dir = 1
+	dir = 1;
+	icon_state = "junc"
 	},
 /area/f13/baltimore/brotherhood/lab)
 "vtj" = (
@@ -22673,9 +22707,9 @@
 	layer = 1
 	},
 /obj/item/grown/rose{
-	pixel_y = 9;
+	anchored = 1;
 	pixel_x = 1;
-	anchored = 1
+	pixel_y = 9
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 1
@@ -22734,8 +22768,8 @@
 	layer = 6
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "vxf" = (
@@ -22795,9 +22829,9 @@
 /obj/effect/decal/cleanable/dirt,
 /mob/living/simple_animal/hostile/ghoul/glowing/strong,
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "vCj" = (
@@ -22814,10 +22848,10 @@
 "vDs" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/center)
@@ -22841,8 +22875,8 @@
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = 5
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark,
 /area/f13/baltimore/building/abandoned)
@@ -22881,9 +22915,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -22905,8 +22939,8 @@
 "vLD" = (
 /obj/effect/decal/cleanable/oil,
 /obj/structure/bed/old{
-	pixel_y = 12;
-	layer = 1
+	layer = 1;
+	pixel_y = 12
 	},
 /obj/structure/bed/old,
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
@@ -22951,9 +22985,9 @@
 "vPx" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "vPB" = (
@@ -22963,8 +22997,8 @@
 	layer = 20
 	},
 /obj/item/flashlight/lamp{
-	pixel_y = 14;
-	layer = 1
+	layer = 1;
+	pixel_y = 14
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -22984,8 +23018,8 @@
 /area/f13/baltimore/building/abandoned)
 "vQy" = (
 /obj/item/reagent_containers/glass/bucket/wood{
-	pixel_y = 15;
-	pixel_x = 13
+	pixel_x = 13;
+	pixel_y = 15
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/baltimore/building/town/appartment1)
@@ -23091,8 +23125,8 @@
 	color = "#F2222F"
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "vVP" = (
@@ -23105,6 +23139,7 @@
 /area/f13/building/center)
 "vWn" = (
 /obj/structure/bookcase/random,
+/obj/item/book/random,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
 "vWr" = (
@@ -23121,9 +23156,9 @@
 /area/f13/building/boat)
 "vWB" = (
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "vWZ" = (
@@ -23132,9 +23167,9 @@
 "vXe" = (
 /obj/structure/table/booth,
 /turf/open/floor/wood_common{
+	icon_state = "common_light-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common_light-broken4"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "vXg" = (
@@ -23143,8 +23178,8 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2"
@@ -23183,8 +23218,8 @@
 "vXZ" = (
 /obj/structure/bed/wooden,
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/structure/curtain{
 	color = "#811313"
@@ -23275,8 +23310,8 @@
 /area/f13/baltimore/atlantic_cross)
 "why" = (
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "wiq" = (
@@ -23287,8 +23322,8 @@
 "wit" = (
 /obj/structure/barricade/wooden,
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/building/center)
 "wjN" = (
@@ -23297,8 +23332,8 @@
 	},
 /obj/structure/decoration/vent/rusty,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -23310,15 +23345,15 @@
 	dir = 4
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
@@ -23336,10 +23371,10 @@
 /area/f13/baltimore/wasteland/citywasteland/town)
 "wko" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor,
 /area/f13/baltimore/building/abandoned)
@@ -23367,14 +23402,14 @@
 /area/f13/building/center)
 "wmU" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FF0000";
 	icon_state = "vat";
-	tank_volume = 1500;
 	name = "Gas Tank";
-	color = "#FF0000"
+	tank_volume = 1500
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "wns" = (
@@ -23397,17 +23432,17 @@
 "woh" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "worn_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "worn_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "wor" = (
 /obj/structure/table/reinforced,
 /obj/machinery/computer/terminal{
-	pixel_y = 13;
+	dir = 4;
 	pixel_x = -7;
-	dir = 4
+	pixel_y = 13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned)
@@ -23421,8 +23456,8 @@
 	},
 /obj/structure/table/optable,
 /obj/item/bedsheet/blanket2{
-	pixel_y = 9;
-	pixel_x = 3
+	pixel_x = 3;
+	pixel_y = 9
 	},
 /turf/open/floor/f13{
 	icon_state = "bluerustyfull"
@@ -23466,12 +23501,12 @@
 "wrd" = (
 /obj/effect/overlay/junk/sink{
 	dir = 8;
-	pixel_y = 3;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = 3
 	},
 /obj/effect/overlay/junk/mirror{
-	pixel_y = -3;
-	pixel_x = -29
+	pixel_x = -29;
+	pixel_y = -3
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned)
@@ -23510,11 +23545,11 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 2;
@@ -23624,8 +23659,8 @@
 	pixel_y = 27
 	},
 /obj/item/reagent_containers/food/drinks/bottle/brown/beer{
-	pixel_y = 23;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 23
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark{
 	icon_state = "fancy_dark-broken6"
@@ -23688,8 +23723,8 @@
 	dir = 4
 	},
 /obj/structure/railing/wood/post{
-	pixel_y = 19;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 19
 	},
 /turf/open/transparent/openspace,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -23715,8 +23750,8 @@
 "wIe" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampdowntop"
 	},
 /area/f13/baltimore/building/abandoned)
 "wIn" = (
@@ -23774,8 +23809,8 @@
 "wLO" = (
 /obj/structure/dresser,
 /obj/item/candle/infinite{
-	pixel_y = 15;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 15
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -23887,8 +23922,8 @@
 "wRz" = (
 /obj/structure/lattice/catwalk,
 /obj/machinery/door/poddoor/shutters{
-	name = "Big Bill's Vertibird hangar shutters";
-	id = "Bigbill3"
+	id = "Bigbill3";
+	name = "Big Bill's Vertibird hangar shutters"
 	},
 /turf/open/transparent/openspace,
 /area/f13/building/center)
@@ -23916,8 +23951,8 @@
 	},
 /obj/structure/table/booth,
 /obj/item/storage/backpack/duffelbag/med/surgery/primitive{
-	pixel_y = 14;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 14
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen)
@@ -23992,16 +24027,16 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 12;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
 "wYp" = (
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
@@ -24014,7 +24049,13 @@
 /area/f13/baltimore/building/town/appartment1)
 "wYG" = (
 /obj/structure/cable{
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
 	icon_state = "1-4"
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
 	},
 /turf/open/floor/wood_worn{
 	icon_state = "worn-broken6"
@@ -24023,8 +24064,8 @@
 "wYH" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/sink/kitchen{
-	pixel_y = 15;
-	layer = 2
+	layer = 2;
+	pixel_y = 15
 	},
 /obj/structure/table,
 /obj/machinery/light/small/broken{
@@ -24095,8 +24136,8 @@
 /obj/structure/closet/cardboard,
 /obj/item/kirbyplants{
 	icon_state = "plant-10";
-	pixel_y = 16;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 16
 	},
 /obj/effect/spawner/lootdrop/wmelee_middle,
 /turf/open/floor/wood_fancy,
@@ -24108,7 +24149,7 @@
 /area/f13/building/center)
 "xdF" = (
 /obj/structure/cable{
-	icon_state = "4-8"
+	icon_state = "1-4"
 	},
 /turf/open/floor/wood_worn,
 /area/f13/baltimore/wasteland/citywasteland/town)
@@ -24135,11 +24176,11 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/structure/fence/corner/wooden{
 	dir = 1;
@@ -24152,8 +24193,8 @@
 	dir = 4
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = 11;
-	layer = 8
+	layer = 8;
+	pixel_x = 11
 	},
 /obj/structure/cable{
 	icon_state = "1-2"
@@ -24178,8 +24219,8 @@
 "xgc" = (
 /obj/structure/sink/greyscale{
 	dir = 4;
-	pixel_y = 6;
-	pixel_x = 13
+	pixel_x = 13;
+	pixel_y = 6
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
@@ -24190,10 +24231,10 @@
 /area/f13/baltimore/building/abandoned)
 "xgU" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common1"
@@ -24215,9 +24256,9 @@
 /area/f13/baltimore/wasteland/city)
 "xjl" = (
 /turf/open/floor/wood_common{
+	icon_state = "common-broken4";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common-broken4"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "xjv" = (
@@ -24227,8 +24268,8 @@
 	can_be_unanchored = 1
 	},
 /obj/machinery/microwave{
-	pixel_y = 16;
-	pixel_x = -1
+	pixel_x = -1;
+	pixel_y = 16
 	},
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
 /area/f13/baltimore/building/town/appartment1)
@@ -24266,9 +24307,9 @@
 	icon_state = "housewindow"
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "xmE" = (
@@ -24400,9 +24441,9 @@
 	dir = 1
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light-broken3";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light-broken3"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "xxi" = (
@@ -24459,8 +24500,8 @@
 	color = "#F2BB2F"
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "xAd" = (
@@ -24481,20 +24522,20 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/boatbar)
@@ -24505,10 +24546,10 @@
 /area/f13/baltimore/building/abandoned)
 "xBi" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/dresser,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -24526,10 +24567,10 @@
 	pixel_y = 21
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/town/appartment3)
@@ -24540,8 +24581,8 @@
 "xEX" = (
 /obj/structure/flora/rock/jungle,
 /obj/structure/junk/small/bed2{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /obj/structure/junk/small/bed2,
 /obj/effect/spawner/lootdrop/f13/armor/tier2,
@@ -24615,9 +24656,9 @@
 "xIa" = (
 /obj/structure/chair/bench,
 /turf/open/floor/wood_common{
+	icon_state = "common2";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "common2"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "xIe" = (
@@ -24667,10 +24708,10 @@
 /area/f13/baltimore/wasteland/city)
 "xLT" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/baltimore/building/town/appartment1)
@@ -24686,20 +24727,20 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/side,
 /area/f13/building/center)
@@ -24751,15 +24792,15 @@
 "xOK" = (
 /obj/item/kirbyplants{
 	icon_state = "plant-18";
-	pixel_y = 13;
+	layer = 20;
 	pixel_x = 16;
-	layer = 20
+	pixel_y = 13
 	},
 /obj/structure/table/booth,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "xOS" = (
@@ -24768,8 +24809,8 @@
 	dir = 10
 	},
 /obj/structure/destructible/tribal_torch/lit{
-	pixel_x = -10;
-	layer = 8
+	layer = 8;
+	pixel_x = -10
 	},
 /obj/structure/fluff/hedge{
 	layer = 1.2
@@ -24847,10 +24888,10 @@
 "xTK" = (
 /obj/structure/rack/shelf_metal,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier4,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -24871,8 +24912,8 @@
 /obj/structure/window/fulltile/wood/broken,
 /obj/structure/barricade/wooden/planks,
 /obj/structure/curtain{
-	icon_state = "closed";
-	color = "#FCFFCC"
+	color = "#FCFFCC";
+	icon_state = "closed"
 	},
 /turf/open/floor/wood_mosaic{
 	icon_state = "common-broken1"
@@ -24904,9 +24945,9 @@
 /obj/effect/spawner/lootdrop/maintenance,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/Ocean)
 "xWv" = (
@@ -24922,8 +24963,8 @@
 	pixel_y = -3
 	},
 /turf/open/floor/plating/rust{
-	sunlight_state = 1;
-	name = "rusted Docks"
+	name = "rusted Docks";
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
 "xXt" = (
@@ -24951,10 +24992,10 @@
 /area/f13/building/center)
 "xYG" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/dark,
 /area/f13/baltimore/building/boat)
@@ -25004,16 +25045,16 @@
 	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 2;
 	layer = 1;
-	can_be_z_moved = 0;
-	pixel_y = 4;
-	pixel_x = -4
+	pixel_x = -4;
+	pixel_y = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	dir = 1;
-	pixel_y = 5;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 5
 	},
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -25098,9 +25139,9 @@
 	layer = 5
 	},
 /turf/open/floor/wood_common{
+	icon_state = "fancy_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "fancy_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "yeW" = (
@@ -25131,9 +25172,9 @@
 /obj/structure/table/wood/fancy/royalblack,
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/building/boat)
 "ygu" = (
@@ -25208,9 +25249,9 @@
 /area/f13/baltimore/building/town/appartment2)
 "yiK" = (
 /turf/open/floor/wood_common{
+	icon_state = "mosaic_light1";
 	name = "wooden dock";
-	sunlight_state = 1;
-	icon_state = "mosaic_light1"
+	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/citywasteland/town)
 "yje" = (
@@ -25229,9 +25270,9 @@
 	dir = 1
 	},
 /obj/effect/overlay/junk/oldpipes{
+	can_be_z_moved = 0;
 	dir = 4;
 	layer = 1;
-	can_be_z_moved = 0;
 	pixel_y = 4
 	},
 /obj/structure/cable{
@@ -37635,7 +37676,7 @@ skS
 lZB
 lZB
 lZB
-lRb
+lZB
 lRb
 lRb
 lRb
@@ -38339,7 +38380,7 @@ qev
 kFV
 kFV
 kFV
-lRb
+kFV
 lRb
 lRb
 lRb
@@ -40207,7 +40248,7 @@ jtr
 jtr
 jtr
 jtr
-jtr
+lRb
 pDt
 lmw
 lmw
@@ -45033,7 +45074,7 @@ lRb
 lRb
 lRb
 cln
-fSt
+rcq
 rcq
 fqV
 kSP
@@ -45721,9 +45762,9 @@ lRb
 cln
 lHJ
 vAp
-lYA
-xbd
-xbd
+vWn
+gcC
+gcC
 kZv
 xbd
 qjW
@@ -46092,7 +46133,7 @@ cln
 rcq
 rcq
 kES
-qsa
+tcd
 wMF
 wMF
 wMF
@@ -46425,13 +46466,13 @@ cln
 kTK
 kTK
 qdI
+gcC
+gcC
 xbd
-xbd
-xbd
-sin
+vWn
 fZo
 xbd
-xbd
+gcC
 eON
 qpd
 cln
@@ -47134,8 +47175,8 @@ hVm
 cvh
 jxu
 cvh
-hVm
-hVm
+fSt
+fSt
 aJz
 xbd
 cln
@@ -49244,9 +49285,9 @@ ezs
 vWn
 gcC
 xbd
-xbd
-xbd
-xbd
+gcC
+gcC
+gcC
 xbd
 luF
 cfW
@@ -49947,7 +49988,7 @@ cln
 rCk
 sin
 sin
-sin
+vWn
 jSN
 sin
 sin
@@ -50721,7 +50762,7 @@ eBD
 ubu
 fgL
 rKU
-pHu
+nZh
 nZh
 bVa
 nwb
@@ -51073,7 +51114,7 @@ eBD
 ubu
 mMg
 bVa
-nZh
+pHu
 nZh
 bVa
 nZh
@@ -75973,7 +76014,7 @@ pIA
 pIA
 xwF
 xwF
-loq
+xwF
 loq
 loq
 loq
@@ -76325,7 +76366,7 @@ pIA
 pIA
 xwF
 xwF
-loq
+xwF
 loq
 loq
 loq
@@ -83449,7 +83490,7 @@ hnZ
 cFY
 sWV
 iCU
-upe
+vfC
 upe
 sjT
 lIB
@@ -83526,7 +83567,7 @@ gEn
 cbC
 uVR
 wYG
-gfF
+mNI
 eKX
 vrT
 kXj
@@ -83880,8 +83921,8 @@ gfF
 utu
 cut
 iwr
-eMs
-eMs
+vmG
+kBz
 lEu
 ekt
 qbl
@@ -84229,11 +84270,11 @@ wpK
 gEn
 wLE
 dtE
-gfF
+bpf
 xdF
 oGN
 vmG
-vmG
+dYo
 qig
 ekt
 rIx
@@ -84585,7 +84626,7 @@ eMs
 ukG
 eMs
 eMs
-eMs
+kOh
 kpQ
 wtA
 cQi
@@ -89450,7 +89491,7 @@ slU
 dVS
 nyf
 ipc
-joy
+dUg
 fJP
 jer
 fJP
@@ -97067,7 +97108,7 @@ sjs
 sjs
 sjs
 sjs
-sjs
+loq
 sjs
 sjs
 vxM
@@ -139993,7 +140034,7 @@ aCx
 aCx
 aCx
 aCx
-vfC
+aCx
 aCx
 aCx
 aCx
@@ -140682,7 +140723,7 @@ lIp
 frI
 aCx
 fzl
-tcd
+fzl
 aCx
 loq
 kvQ

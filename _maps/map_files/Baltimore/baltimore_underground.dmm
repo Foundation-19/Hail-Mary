@@ -13,8 +13,8 @@
 /area/f13/ruins)
 "aaP" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatch";
-	dir = 1
+	dir = 1;
+	icon_state = "hatch"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/ruins)
@@ -137,8 +137,8 @@
 "afl" = (
 /obj/item/circuitboard/machine/hydroponics,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "afu" = (
@@ -498,10 +498,10 @@
 /area/f13/ruins)
 "asz" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/wreck/trash/four_barrels,
 /turf/open/floor/plating/rust,
@@ -546,10 +546,10 @@
 /obj/item/stock_parts/cell,
 /obj/item/stock_parts/cell,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/dorm)
@@ -648,19 +648,19 @@
 "awg" = (
 /obj/item/pickaxe/drill/diamonddrill,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
 "awm" = (
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -673,12 +673,12 @@
 "awO" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 15
 	},
 /obj/item/bedsheet/blanket{
-	pixel_y = 18;
-	layer = 3
+	layer = 3;
+	pixel_y = 18
 	},
 /obj/item/bedsheet/blanket,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -951,24 +951,24 @@
 /area/f13/tunnel/sub)
 "aGS" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/ruins)
@@ -1080,10 +1080,10 @@
 "aKh" = (
 /obj/effect/decal/cleanable/blood/gibs/down,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -1169,25 +1169,25 @@
 "aNm" = (
 /obj/structure/wreck/trash/machinepiletwo,
 /turf/open/pool{
-	icon_state = "shallow_color";
 	color = "#000000";
+	icon_state = "shallow_color";
 	name = "PETROL !";
 	sunlight_state = 1
 	},
 /area/f13/ruins)
 "aNn" = (
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampuptop"
 	},
 /area/f13/tunnel/sub)
 "aNS" = (
 /obj/structure/cargocrate{
+	color = "#4b6849";
 	icon_state = "cargocrate4";
 	layer = 3;
-	pixel_y = -3;
 	pixel_x = -2;
-	color = "#4b6849"
+	pixel_y = -3
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
@@ -1350,8 +1350,8 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /obj/machinery/light/floor,
@@ -1407,10 +1407,10 @@
 "aVg" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/ruins)
@@ -1663,10 +1663,10 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/brick,
 /area/f13/baltimore/minutemen/underground)
@@ -1970,10 +1970,10 @@
 "bmx" = (
 /obj/machinery/washing_machine,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -1994,8 +1994,8 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "bnH" = (
@@ -2085,10 +2085,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -2141,10 +2141,10 @@
 	color = "#FFFF66"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -2190,12 +2190,12 @@
 "bsX" = (
 /obj/structure/table/reinforced,
 /obj/machinery/chem_master{
-	pixel_y = 16;
-	layer = 20
+	layer = 20;
+	pixel_y = 16
 	},
 /obj/item/storage/box/beakers{
-	pixel_y = -7;
-	pixel_x = -9
+	pixel_x = -9;
+	pixel_y = -7
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned)
@@ -2229,12 +2229,12 @@
 /area/f13/vault)
 "bvm" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 10;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 10
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /obj/structure/table/rolling,
 /obj/structure/bedsheetbin{
@@ -2361,10 +2361,10 @@
 /area/f13/baltimore/building/abandoned/powered)
 "byi" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid{
 	icon_state = "darkrustysolid"
@@ -2451,8 +2451,8 @@
 /area/f13/tunnel/sub)
 "bCq" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "bCv" = (
@@ -2527,9 +2527,9 @@
 /area/f13/ruins)
 "bCW" = (
 /obj/structure/railing/handrail/end/underlayer{
-	pixel_y = -2;
 	dir = 8;
-	pixel_x = -22
+	pixel_x = -22;
+	pixel_y = -2
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -2648,14 +2648,14 @@
 /area/f13/ruins)
 "bHu" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -2748,10 +2748,10 @@
 	color = "#FFFF66"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -2780,8 +2780,8 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 6;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 6
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -2807,8 +2807,8 @@
 "bMS" = (
 /mob/living/simple_animal/hostile/supermutant/rangedmutant/varmint,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "bMZ" = (
@@ -2982,10 +2982,10 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/brick,
 /area/f13/baltimore/minutemen/underground)
@@ -3016,10 +3016,10 @@
 /area/f13/ruins)
 "bUE" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/building/powered)
@@ -3119,8 +3119,8 @@
 	color = "#FFFF66"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /mob/living/simple_animal/hostile/renegade,
@@ -3203,24 +3203,24 @@
 /area/f13/citycaves)
 "cae" = (
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -3258,23 +3258,23 @@
 /area/f13/building/powered)
 "cbr" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old{
 	layer = 2
 	},
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 3
+	layer = 3;
+	pixel_y = 15
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -3417,10 +3417,10 @@
 	color = "#c1b6a5"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -3428,10 +3428,10 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/circuit/red/off,
 /area/f13/ruins)
@@ -3444,10 +3444,10 @@
 /area/f13/tunnel/sub)
 "cgB" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -3665,8 +3665,8 @@
 "cpy" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 15
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -3692,13 +3692,11 @@
 /turf/closed/mineral/random/low_chance/underground,
 /area/f13/vault)
 "crd" = (
-/obj/structure/mecha_wreckage/vertibird{
-	anchored = 1
+/obj/structure/bed/old{
+	layer = 2
 	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
-	icon_state = "bluerustyfull"
-	},
-/area/f13/baltimore/building/abandoned)
+/turf/open/floor/wood_wide/wood_wide_dark,
+/area/f13/baltimore/building/boat)
 "crj" = (
 /obj/structure/simple_door/bunker/glass,
 /turf/open/floor/plating/rust,
@@ -3744,8 +3742,8 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
@@ -3819,8 +3817,8 @@
 /obj/structure/debris/v4,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "cuR" = (
@@ -3895,9 +3893,9 @@
 "cwS" = (
 /obj/structure/table/reinforced,
 /obj/structure/flora/tree/jungle{
-	pixel_y = 8;
+	layer = 9;
 	pixel_x = -24;
-	layer = 9
+	pixel_y = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -4003,10 +4001,10 @@
 /area/f13/baltimore/building/abandoned/powered)
 "czZ" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/water{
 	color = "#BFBBBF"
@@ -4067,10 +4065,10 @@
 "cBD" = (
 /obj/structure/ore_box,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -4187,8 +4185,8 @@
 /area/f13/tunnel/sub)
 "cHe" = (
 /obj/structure/closet/crate/large{
-	pixel_y = 17;
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 17
 	},
 /obj/structure/closet/crate/large{
 	layer = 1
@@ -4318,24 +4316,24 @@
 /area/f13/citycaves)
 "cMr" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
@@ -4350,10 +4348,10 @@
 	pixel_y = 15
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -4406,10 +4404,10 @@
 /area/f13/tunnel/sub)
 "cPn" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/elevatorshaft,
 /area/f13/ruins)
@@ -4431,12 +4429,12 @@
 "cQZ" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 15
 	},
 /obj/item/bedsheet/blanket{
-	pixel_y = 17;
-	layer = 3
+	layer = 3;
+	pixel_y = 17
 	},
 /obj/item/bedsheet/blanket,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -4484,8 +4482,8 @@
 "cSv" = (
 /obj/structure/ladder/unbreakable{
 	height = 1;
-	id = "Vault2";
-	icon_state = "ladder10"
+	icon_state = "ladder10";
+	id = "Vault2"
 	},
 /turf/open/floor/plasteel/elevatorshaft,
 /area/f13/ruins)
@@ -4535,15 +4533,15 @@
 /area/f13/ruins)
 "cUf" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/ladder/unbreakable{
 	height = 2;
-	id = "Vault3";
-	icon_state = "manhole_open"
+	icon_state = "manhole_open";
+	id = "Vault3"
 	},
 /obj/item/radio/intercom{
 	frequency = 1361;
@@ -4580,8 +4578,8 @@
 "cVN" = (
 /obj/machinery/computer/security/hos{
 	dir = 2;
-	network = list("vault");
-	name = "\improper Vault 44 camera console"
+	name = "\improper Vault 44 camera console";
+	network = list("vault")
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -4634,8 +4632,8 @@
 /area/f13/baltimore/building/abandoned)
 "cZL" = (
 /mob/living/simple_animal/cow/brahmin{
-	icon_state = "packedbrahmin";
-	dir = 8
+	dir = 8;
+	icon_state = "packedbrahmin"
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -4717,8 +4715,8 @@
 /area/f13/tunnel/sub)
 "dct" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -4773,8 +4771,8 @@
 	network = "vault"
 	},
 /obj/machinery/button/door{
-	pixel_x = -25;
-	id = "vaultshutter2"
+	id = "vaultshutter2";
+	pixel_x = -25
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -4810,10 +4808,10 @@
 "dgA" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FFF000";
 	icon_state = "vat";
-	tank_volume = 5000;
 	name = "Gas Tank";
-	color = "#FFF000"
+	tank_volume = 5000
 	},
 /turf/open/floor/plasteel/f13/vault_floor/green/greenchess/greenchess2,
 /area/f13/ruins)
@@ -4990,8 +4988,8 @@
 /area/f13/ruins)
 "dpP" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -5172,8 +5170,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "dvd" = (
@@ -5186,8 +5184,8 @@
 	name = "Experiment"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -5330,10 +5328,10 @@
 /area/f13/citycaves)
 "dAg" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/tunnel/sub)
@@ -5381,9 +5379,9 @@
 /area/f13/ruins)
 "dBQ" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "bunkercanibal";
-	height = 1
+	id = "bunkercanibal"
 	},
 /obj/structure/cable{
 	icon_state = "1-8"
@@ -5401,8 +5399,8 @@
 /obj/structure/wreck/trash/machinepiletwo,
 /obj/effect/decal/fakelattice,
 /turf/open/pool{
-	icon_state = "shallow_color";
 	color = "#000000";
+	icon_state = "shallow_color";
 	name = "PETROL !";
 	sunlight_state = 1
 	},
@@ -5449,24 +5447,24 @@
 /area/f13/citycaves)
 "dCA" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -5582,10 +5580,10 @@
 /area/f13/baltimore/vault125/casino)
 "dFC" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FFF000";
 	icon_state = "vat";
-	tank_volume = 5000;
 	name = "Gas Tank";
-	color = "#FFF000"
+	tank_volume = 5000
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/building/abandoned/recruitement)
@@ -5594,12 +5592,12 @@
 /area/f13/tunnel/sub)
 "dFX" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -5695,8 +5693,8 @@
 "dJO" = (
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 14;
-	layer = 3.5
+	layer = 3.5;
+	pixel_y = 14
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2"
@@ -5747,8 +5745,8 @@
 /area/f13/ruins)
 "dML" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
@@ -5776,10 +5774,10 @@
 "dNx" = (
 /obj/effect/decal/cleanable/blood,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -5833,8 +5831,8 @@
 "dOG" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 12;
-	layer = 1
+	layer = 1;
+	pixel_y = 12
 	},
 /obj/effect/spawner/bundle/f13/badass,
 /turf/open/floor/wood_common,
@@ -5908,8 +5906,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "dRc" = (
@@ -5953,8 +5951,8 @@
 "dSV" = (
 /obj/structure/cargocrate{
 	color = "#F2222F";
-	pixel_y = 31;
-	layer = 6
+	layer = 6;
+	pixel_y = 31
 	},
 /obj/structure/barricade/tentleatheredge{
 	dir = 1;
@@ -6158,8 +6156,8 @@
 /area/f13/ruins)
 "dXL" = (
 /obj/machinery/computer{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -6178,10 +6176,10 @@
 /area/f13/citycaves)
 "dXW" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -6465,24 +6463,24 @@
 /area/f13/tunnel/sub)
 "ehz" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes/end{
 	dir = 8;
-	pixel_y = -6;
-	pixel_x = -12
+	pixel_x = -12;
+	pixel_y = -6
 	},
 /obj/effect/overlay/junk/oldpipes/end{
 	dir = 8;
-	pixel_y = 14;
-	pixel_x = -3
+	pixel_x = -3;
+	pixel_y = 14
 	},
 /obj/effect/overlay/junk/oldpipes/manifold{
 	dir = 8;
-	pixel_y = 14;
+	layer = 2.9;
 	pixel_x = -15;
-	layer = 2.9
+	pixel_y = 14
 	},
 /obj/item/radio/intercom{
 	frequency = 1361;
@@ -6598,10 +6596,10 @@
 /obj/structure/flora/wasteplant/fever_blossom,
 /obj/effect/decal/cleanable/glass,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -6615,18 +6613,18 @@
 /area/f13/building/powered)
 "emc" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/town/appartment3)
 "emH" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
-	light_color = "#00FFFF"
+	light_color = "#00FFFF";
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -6644,8 +6642,8 @@
 /area/f13/ruins)
 "enQ" = (
 /obj/machinery/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /obj/structure/decoration/vent/rusty,
 /obj/machinery/light{
@@ -6689,8 +6687,8 @@
 /area/f13/ruins)
 "epT" = (
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /obj/structure/decoration/vent/rusty,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -6723,10 +6721,10 @@
 /area/f13/ruins)
 "err" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/closed/wall/f13/wood/house,
 /area/f13/building/powered)
@@ -6899,8 +6897,8 @@
 /area/f13/ruins)
 "evT" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -6999,8 +6997,8 @@
 /area/f13/baltimore/building/abandoned)
 "ezZ" = (
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /obj/effect/overlay/junk/curtain,
 /turf/open/floor/wood_wide,
@@ -7039,10 +7037,10 @@
 /area/f13/ruins)
 "eCl" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/rack/shelf_metal,
 /obj/item/stack/sheet/mineral/uranium/twentyfive,
@@ -7062,16 +7060,16 @@
 	color = "#FFFF66"
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "k";
 	color = "#F2222F";
+	icon_state = "k";
 	pixel_x = 2;
 	pixel_y = 13
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "e";
 	color = "#F2222F";
-	pixel_y = 11;
-	pixel_x = -8
+	icon_state = "e";
+	pixel_x = -8;
+	pixel_y = 11
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -7159,14 +7157,14 @@
 /area/f13/tcoms)
 "eFC" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -7427,10 +7425,10 @@
 	layer = 20
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -7546,18 +7544,18 @@
 /area/f13/citycaves)
 "eWB" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatch";
-	dir = 1
+	dir = 1;
+	icon_state = "hatch"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/citycaves)
 "eWF" = (
 /obj/structure/closet/cabinet/anchored,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -7684,8 +7682,8 @@
 	pixel_y = -4
 	},
 /obj/structure/reagent_dispensers/barrel/explosive{
-	pixel_y = -1;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = -1
 	},
 /obj/structure/reagent_dispensers/barrel/explosive{
 	pixel_x = -2;
@@ -7825,8 +7823,8 @@
 	},
 /obj/structure/table/reinforced,
 /obj/machinery/chem_heater{
-	pixel_x = 13;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	pixel_x = 13
 	},
 /obj/item/storage/box/beakers{
 	pixel_x = -7;
@@ -8059,10 +8057,10 @@
 /obj/structure/table/wood,
 /obj/effect/spawner/lootdrop/f13/medical/wasteland/meds/drug,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/building/powered)
@@ -8103,8 +8101,8 @@
 /area/f13/ruins)
 "fpu" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatch";
-	dir = 4
+	dir = 4;
+	icon_state = "hatch"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/ruins)
@@ -8134,10 +8132,10 @@
 /area/f13/building/powered)
 "fqZ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/rack/shelf_metal,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -8195,12 +8193,12 @@
 /area/f13/vault)
 "fsO" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 9;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 9
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /obj/machinery/camera/autoname{
 	dir = 4;
@@ -8317,10 +8315,10 @@
 /area/f13/baltimore/building/abandoned/powered)
 "fxR" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/tunnel/sub)
@@ -8420,8 +8418,8 @@
 /area/f13/baltimore/minutemen/underground)
 "fAl" = (
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/cult,
 /area/f13/building/powered)
@@ -8463,8 +8461,8 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/citycaves)
 "fDB" = (
@@ -8483,8 +8481,8 @@
 "fEn" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "fEA" = (
@@ -8587,16 +8585,16 @@
 /area/f13/tunnel/sub)
 "fHe" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -8708,25 +8706,25 @@
 /area/f13/ruins)
 "fJk" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "fJt" = (
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "f";
-	color = "#F2222F"
+	color = "#F2222F";
+	icon_state = "f"
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "u";
 	color = "#F2222F";
+	icon_state = "u";
 	pixel_x = 10
 	},
 /turf/open/floor/plating/rust,
@@ -8739,16 +8737,16 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "fJA" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/table/rolling,
 /obj/item/stack/spacecash/c1000,
@@ -8778,8 +8776,8 @@
 	max_integrity = 10000
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "fKF" = (
@@ -8823,12 +8821,12 @@
 /area/f13/ruins)
 "fMt" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes/vent{
-	pixel_y = -1;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = -1
 	},
 /obj/structure/table/rolling,
 /obj/structure/bedsheetbin/towel{
@@ -8841,13 +8839,13 @@
 "fMC" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 11;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 11
 	},
 /obj/item/bedsheet/blanket,
 /obj/item/bedsheet/blanket{
-	pixel_y = 12;
-	layer = 3
+	layer = 3;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -8872,10 +8870,10 @@
 /area/f13/baltimore/building/abandoned)
 "fNO" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/green,
 /area/f13/tunnel/sub)
@@ -9234,9 +9232,9 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
-	light_color = "#00FFFF"
+	light_color = "#00FFFF";
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -9270,8 +9268,8 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -9483,10 +9481,10 @@
 "ggq" = (
 /mob/living/simple_animal/hostile/radroach,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/machinery/camera/autoname{
 	dir = 8;
@@ -9496,8 +9494,8 @@
 /area/f13/ruins)
 "ggH" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 2
+	dir = 2;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/citycaves)
@@ -9516,8 +9514,8 @@
 /area/f13/ruins)
 "gic" = (
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -9682,10 +9680,10 @@
 /area/f13/baltimore/vault125/casino)
 "gmU" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/town/appartment3)
@@ -9721,10 +9719,10 @@
 /area/f13/ruins)
 "goN" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/tunnel/sub)
@@ -9813,8 +9811,8 @@
 /area/f13/building/powered)
 "gtp" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 8
+	dir = 8;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/baltimore/building/abandoned)
@@ -9889,10 +9887,10 @@
 /area/f13/ruins)
 "gww" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/powered)
@@ -9903,10 +9901,10 @@
 "gwT" = (
 /obj/effect/overlay/junk/curtain,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/building/powered)
@@ -9948,8 +9946,8 @@
 /area/f13/ruins)
 "gys" = (
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -10072,12 +10070,12 @@
 /area/f13/ruins)
 "gBd" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/structure/railing/handrail/rusty{
 	dir = 1;
@@ -10095,8 +10093,8 @@
 /area/f13/ruins)
 "gBx" = (
 /obj/structure/cargocrate{
-	pixel_y = 41;
-	layer = 5
+	layer = 5;
+	pixel_y = 41
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/tunnel/sub)
@@ -10131,8 +10129,8 @@
 "gCP" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/baltimore/minutemen/underground)
 "gDo" = (
@@ -10244,8 +10242,8 @@
 /area/f13/tcoms)
 "gHq" = (
 /obj/structure/fence/handrail{
-	pixel_y = -14;
-	layer = 25
+	layer = 25;
+	pixel_y = -14
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -10258,19 +10256,19 @@
 	icon_state = "gibup1"
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "gHF" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/building/abandoned/recruitement)
@@ -10298,8 +10296,8 @@
 /area/f13/ruins)
 "gJq" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -10377,24 +10375,24 @@
 /area/f13/tunnel/sub)
 "gLo" = (
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -10594,12 +10592,12 @@
 /area/f13/tunnel/sub)
 "gQY" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/structure/fence/wooden{
 	layer = 20;
@@ -10735,8 +10733,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "gXt" = (
@@ -10864,10 +10862,10 @@
 "hbd" = (
 /obj/structure/rack/shelf_metal,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/dorm)
@@ -10906,21 +10904,21 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 10;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 10
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "hbG" = (
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/vault125/casino)
 "hbR" = (
@@ -10947,10 +10945,10 @@
 /area/f13/building/powered)
 "hcn" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -10992,10 +10990,10 @@
 "hdM" = (
 /obj/structure/rack/large/shelf_rust,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -11031,10 +11029,10 @@
 	pixel_x = -32
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13{
 	icon_state = "rampdowntop"
@@ -11085,10 +11083,10 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel)
@@ -11184,10 +11182,10 @@
 /area/f13/baltimore/vault125/casino)
 "hiX" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/overlay/docks/fortedge{
 	dir = 4
@@ -11453,8 +11451,8 @@
 /area/f13/citycaves)
 "hsF" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel)
 "hsI" = (
@@ -11541,8 +11539,8 @@
 /area/f13/baltimore/building/abandoned)
 "hvE" = (
 /obj/machinery/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /obj/structure/decoration/vent/rusty,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -11569,8 +11567,8 @@
 /area/f13/ruins)
 "hwH" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -11833,13 +11831,13 @@
 /area/f13/building/powered)
 "hHb" = (
 /mob/living/simple_animal/hostile/mirelurk/hunter{
-	name = "mirelurk terminator";
+	color = "ff3800";
 	health = 260;
-	color = "ff3800"
+	name = "mirelurk terminator"
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "hHc" = (
@@ -11955,24 +11953,24 @@
 /area/f13/ruins)
 "hJQ" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -12016,8 +12014,8 @@
 	},
 /obj/effect/turf_decal/stripes/line,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/machinery/door/poddoor/shutters/preopen{
 	id = "vaultshutter1"
@@ -12297,9 +12295,9 @@
 /area/f13/ruins)
 "hRO" = (
 /obj/structure/flora/tree/jungle{
-	pixel_y = 8;
+	layer = 9;
 	pixel_x = -24;
-	layer = 9
+	pixel_y = 8
 	},
 /turf/open/floor/grass,
 /area/f13/citycaves)
@@ -12493,9 +12491,9 @@
 	name = "vines"
 	},
 /obj/structure/flora/ausbushes/ywflowers{
+	light_color = "#EBAF4C";
 	light_power = 3;
-	light_range = 2;
-	light_color = "#EBAF4C"
+	light_range = 2
 	},
 /turf/closed/indestructible/f13vaultrusted,
 /area/f13/baltimore/building/abandoned/powered)
@@ -12506,8 +12504,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "icY" = (
@@ -12530,46 +12528,46 @@
 /area/f13/vault)
 "ief" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/citycaves)
 "iel" = (
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "k";
 	color = "#F2222F";
+	icon_state = "k";
 	pixel_x = 2
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "c";
 	color = "#F2222F";
+	icon_state = "c";
 	pixel_x = -10
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "v";
 	color = "#F2222F";
+	icon_state = "v";
 	pixel_x = -11;
 	pixel_y = -15
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "a";
 	color = "#F2222F";
+	icon_state = "a";
 	pixel_y = -16
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "u";
 	color = "#F2222F";
-	pixel_y = -17;
-	pixel_x = 10
+	icon_state = "u";
+	pixel_x = 10;
+	pixel_y = -17
 	},
 /turf/open/floor/circuit/red/off,
 /area/f13/ruins)
 "ieS" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/brick,
 /area/f13/baltimore/minutemen/underground)
@@ -12619,8 +12617,8 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "iiT" = (
@@ -12632,17 +12630,17 @@
 /area/f13/building/powered)
 "ijc" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -12674,8 +12672,8 @@
 /area/f13/building/powered)
 "ijG" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/ruins)
 "ijO" = (
@@ -12797,10 +12795,10 @@
 /area/f13/vault)
 "ior" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -12886,10 +12884,10 @@
 /area/f13/citycaves)
 "irT" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/overlay/docks/fortedge{
 	dir = 8
@@ -12901,8 +12899,8 @@
 /area/f13/baltimore/minutemen/underground)
 "isb" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 6;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 6
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -12957,10 +12955,10 @@
 /area/f13/citycaves)
 "iuQ" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -13026,8 +13024,8 @@
 "iwe" = (
 /obj/effect/decal/fakelattice,
 /turf/open/pool{
-	icon_state = "shallow_color";
 	color = "#000000";
+	icon_state = "shallow_color";
 	name = "PETROL !";
 	sunlight_state = 1
 	},
@@ -13163,12 +13161,12 @@
 	color = "#c1b6a5"
 	},
 /obj/machinery/computer/security{
-	network = list("vault");
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	network = list("vault")
 	},
 /obj/item/toy/prize/mauler{
-	pixel_y = 29;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 29
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -13202,17 +13200,17 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
 "iBq" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 1
+	dir = 1;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/indestructible/f13/subway{
 	icon_state = "subwaybottom"
@@ -13227,9 +13225,9 @@
 /area/f13/tunnel)
 "iBL" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "beachbunker";
-	height = 1
+	id = "beachbunker"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned)
@@ -13241,8 +13239,8 @@
 /area/f13/vault)
 "iCi" = (
 /obj/structure/fence/handrail{
-	pixel_y = -14;
-	layer = 25
+	layer = 25;
+	pixel_y = -14
 	},
 /turf/open/floor/plasteel/f13/vault_floor/purple/whitepurplefull,
 /area/f13/vault)
@@ -13402,8 +13400,8 @@
 /area/f13/tunnel/sub)
 "iHm" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
@@ -14003,19 +14001,19 @@
 	color = "#c1b6a5"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
 "jdj" = (
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /obj/item/radio/intercom{
 	frequency = 1361;
@@ -14128,8 +14126,8 @@
 /area/f13/ruins)
 "jff" = (
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampuptop"
 	},
 /area/f13/building/powered)
 "jft" = (
@@ -14170,8 +14168,8 @@
 "jhE" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampdowntop"
 	},
 /area/f13/baltimore/vault125/casino)
 "jhK" = (
@@ -14334,10 +14332,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -14346,8 +14344,8 @@
 	color = "#FFFF66"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
@@ -14448,10 +14446,10 @@
 /area/f13/baltimore/vault125/jail)
 "jsn" = (
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/ruins)
@@ -14512,8 +14510,8 @@
 	},
 /obj/structure/debris/v4,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "jur" = (
@@ -14521,10 +14519,10 @@
 	dir = 6
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -14533,10 +14531,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -14613,9 +14611,9 @@
 /area/f13/baltimore/building/abandoned/powered)
 "jxw" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "vaultadder";
-	height = 1
+	id = "vaultadder"
 	},
 /turf/open/indestructible/ground/inside/mountain,
 /area/f13/citycaves)
@@ -14922,8 +14920,8 @@
 "jFn" = (
 /obj/effect/spawner/lootdrop/trash,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "jFE" = (
@@ -14943,10 +14941,10 @@
 	pixel_y = 21
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -15098,8 +15096,8 @@
 /area/f13/ruins)
 "jKu" = (
 /obj/machinery/button/door{
-	pixel_x = 24;
-	id = "institute"
+	id = "institute";
+	pixel_x = 24
 	},
 /turf/open/floor/plasteel/dark,
 /area/f13/ruins)
@@ -15207,24 +15205,24 @@
 /area/f13/baltimore/building/abandoned/powered)
 "jNZ" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing{
 	color = "#A47449";
@@ -15340,8 +15338,8 @@
 /area/f13/vault)
 "jQV" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 8
+	dir = 8;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/ruins)
@@ -15352,8 +15350,8 @@
 	},
 /obj/structure/ladder/unbreakable{
 	height = 1;
-	id = "Vault3";
-	icon_state = "ladder10"
+	icon_state = "ladder10";
+	id = "Vault3"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -15418,8 +15416,8 @@
 	},
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "jTy" = (
@@ -15524,10 +15522,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel)
@@ -15616,12 +15614,12 @@
 /area/f13/building/powered)
 "kbd" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/structure/railing/handrail/rusty{
 	dir = 1;
@@ -15644,12 +15642,12 @@
 /area/f13/baltimore/building/abandoned/powered)
 "kbV" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /obj/machinery/camera/autoname{
 	dir = 4;
@@ -15727,8 +15725,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "kfi" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/vault)
 "kfE" = (
@@ -15758,8 +15756,8 @@
 /area/f13/tunnel/sub)
 "kgo" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/structure/sign/directions/security{
 	dir = 4;
@@ -15918,10 +15916,10 @@
 /obj/effect/decal/cleanable/glass,
 /obj/effect/decal/cleanable/greenglow,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -15933,8 +15931,8 @@
 	},
 /obj/structure/bed/mattress{
 	icon_state = "mattress2";
-	pixel_y = 14;
-	layer = 3.5
+	layer = 3.5;
+	pixel_y = 14
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -16011,10 +16009,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid{
 	icon_state = "darkrustysolid"
@@ -16084,10 +16082,10 @@
 "klD" = (
 /obj/structure/wreck/trash/machinepiletwo,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -16151,9 +16149,9 @@
 	network = "vault"
 	},
 /obj/machinery/computer/security{
-	network = list("vault");
 	color = "#c1b6a5";
-	dir = 8
+	dir = 8;
+	network = list("vault")
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -16200,16 +16198,16 @@
 /area/f13/baltimore/building/abandoned)
 "koB" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -16218,10 +16216,10 @@
 	pixel_y = 16
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid";
@@ -16251,8 +16249,8 @@
 /area/f13/ruins)
 "kpM" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/camera/autoname{
 	dir = 5;
@@ -16279,8 +16277,8 @@
 /area/f13/ruins)
 "kqn" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -16319,10 +16317,10 @@
 /area/f13/ruins)
 "kqK" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -16342,23 +16340,23 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/elevatorshaft,
 /area/f13/ruins)
 "krh" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 11;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 11
 	},
 /obj/item/bedsheet/blanket,
 /obj/item/bedsheet/blanket{
-	pixel_y = 12;
-	layer = 3
+	layer = 3;
+	pixel_y = 12
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -16478,28 +16476,28 @@
 "kuF" = (
 /obj/effect/turf_decal/stripes/white/line,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "kuS" = (
 /obj/effect/turf_decal/stripes/white/line,
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "kvu" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "nay";
 	color = "#F2222F";
-	pixel_y = 32;
-	layer = 4
+	icon_state = "nay";
+	layer = 4;
+	pixel_y = 32
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -16620,9 +16618,9 @@
 	},
 /obj/structure/closet/crate/large,
 /obj/structure/closet/crate/large{
-	pixel_y = 15;
+	layer = 50;
 	pixel_x = -16;
-	layer = 50
+	pixel_y = 15
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
@@ -16650,8 +16648,8 @@
 	},
 /obj/structure/bed/old,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -16700,9 +16698,9 @@
 "kBu" = (
 /obj/structure/rack/shelf_metal,
 /obj/item/kirbyplants/dead{
+	layer = 10;
 	name = "Dead plant";
-	pixel_y = 23;
-	layer = 10
+	pixel_y = 23
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -16822,8 +16820,8 @@
 "kDF" = (
 /obj/machinery/autolathe,
 /obj/structure/reagent_dispensers/barrel/explosive{
-	pixel_y = -17;
-	pixel_x = -11
+	pixel_x = -11;
+	pixel_y = -17
 	},
 /obj/structure/destructible/tribal_torch/wall/lit{
 	dir = 8
@@ -16832,8 +16830,8 @@
 /area/f13/citycaves)
 "kDH" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/machinery/camera/autoname{
 	dir = 2;
@@ -16879,8 +16877,8 @@
 /area/f13/ruins)
 "kFT" = (
 /obj/effect/overlay/junk/shower{
-	layer = 5;
-	dir = 1
+	dir = 1;
+	layer = 5
 	},
 /obj/structure/decoration/vent/rusty,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -17021,10 +17019,10 @@
 /area/f13/citycaves)
 "kLd" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/overlay/junk/oldpipes,
 /mob/living/simple_animal/hostile/chinese/ranged,
@@ -17076,10 +17074,10 @@
 /area/f13/ruins)
 "kLK" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -17101,8 +17099,8 @@
 "kMJ" = (
 /obj/structure/bed/wooden,
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -17233,9 +17231,9 @@
 /area/f13/tcoms)
 "kPN" = (
 /obj/structure/railing/handrail/end/underlayer{
-	pixel_y = -2;
 	dir = 8;
-	pixel_x = -1
+	pixel_x = -1;
+	pixel_y = -2
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -17264,8 +17262,8 @@
 /area/f13/baltimore/vault125/casino)
 "kQR" = (
 /obj/structure/reagent_dispensers/barrel/dangerous{
-	pixel_y = -9;
-	pixel_x = 15
+	pixel_x = 15;
+	pixel_y = -9
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/tunnel/sub)
@@ -17321,8 +17319,8 @@
 /area/f13/ruins)
 "kSf" = (
 /obj/structure/fluff/rails{
-	icon_state = "rails-l";
-	dir = 1
+	dir = 1;
+	icon_state = "rails-l"
 	},
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/tunnel/sub)
@@ -17461,8 +17459,8 @@
 /area/f13/baltimore/vault125/jail)
 "kXE" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/structure/sign/directions/supply{
 	dir = 4;
@@ -17611,8 +17609,8 @@
 /area/f13/ruins)
 "leF" = (
 /turf/open/pool{
-	icon_state = "shallow_color";
 	color = "#000000";
+	icon_state = "shallow_color";
 	name = "PETROL !";
 	sunlight_state = 1
 	},
@@ -17657,10 +17655,10 @@
 /obj/item/locked_box/medical/medicine,
 /obj/item/locked_box/medical/medicine,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -17740,8 +17738,8 @@
 /area/f13/tunnel/sub)
 "ljG" = (
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -17818,10 +17816,10 @@
 /area/f13/ruins)
 "lmC" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -17897,14 +17895,14 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-17";
-	pixel_y = 20;
-	pixel_x = 5
+	pixel_x = 5;
+	pixel_y = 20
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -18097,9 +18095,9 @@
 /area/f13/citycaves)
 "lux" = (
 /mob/living/simple_animal/hostile/mirelurk/hunter{
-	name = "mirelurk terminator";
+	color = "ff3800";
 	health = 260;
-	color = "ff3800"
+	name = "mirelurk terminator"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -18130,14 +18128,14 @@
 /area/f13/ruins)
 "luW" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 10;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 10
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -18261,10 +18259,10 @@
 	},
 /obj/effect/overlay/docks/fortedge,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -18380,8 +18378,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "lBn" = (
@@ -18424,10 +18422,10 @@
 /area/f13/tunnel/sub)
 "lDo" = (
 /obj/structure/simple_door/metal/pullowsky{
-	name = "An ACTUAL WORKING Pulowski Preservation Shelter";
 	desc = "Holly shit, this one MIGHT WORK.";
+	explosion_block = 0;
 	max_integrity = 9999999999;
-	explosion_block = 0
+	name = "An ACTUAL WORKING Pulowski Preservation Shelter"
 	},
 /obj/effect/spawner/bundle/f13/armor/t45d,
 /turf/open/floor/engine,
@@ -18484,10 +18482,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -18559,8 +18557,8 @@
 /area/f13/ruins)
 "lKB" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -18602,10 +18600,10 @@
 /area/f13/baltimore/vault125/entry)
 "lMM" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/ruins)
@@ -18743,21 +18741,21 @@
 	pixel_y = 25
 	},
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "lQB" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 11;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 11
 	},
 /obj/item/bedsheet/blanket,
 /obj/item/bedsheet/blanket{
-	pixel_y = 12;
-	layer = 3
+	layer = 3;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/blue/whitebluefull,
 /area/f13/ruins)
@@ -18798,10 +18796,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /obj/item/paper_bin,
 /turf/open/floor/plating/rust,
@@ -18819,10 +18817,10 @@
 	dir = 9
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -18907,10 +18905,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -18955,17 +18953,17 @@
 /area/f13/ruins)
 "lWe" = (
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampuptop"
 	},
 /area/f13/citycaves)
 "lWz" = (
 /obj/structure/junk/drawer,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/powered)
@@ -18999,9 +18997,9 @@
 /area/f13/ruins)
 "lXg" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "bunkerfamily";
-	height = 1
+	id = "bunkerfamily"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -19025,10 +19023,10 @@
 /area/f13/ruins)
 "lYu" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -19129,8 +19127,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "maX" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -19180,10 +19178,10 @@
 /area/f13/citycaves)
 "mdq" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/rarewhite,
 /area/f13/vault)
@@ -19272,10 +19270,10 @@
 /area/f13/vault)
 "mhC" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/machinery/camera/autoname{
 	dir = 5;
@@ -19341,10 +19339,10 @@
 /area/f13/vault)
 "mjP" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -19403,8 +19401,8 @@
 "mlr" = (
 /obj/structure/wreck/trash/machinepile,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -19463,10 +19461,10 @@
 /area/f13/ruins)
 "moC" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 4;
 	light_color = "#00FFFF";
-	dir = 4
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel)
@@ -19489,14 +19487,14 @@
 /obj/structure/dresser,
 /obj/item/kirbyplants{
 	icon_state = "plant-02";
-	pixel_y = 23;
-	pixel_x = -5
+	pixel_x = -5;
+	pixel_y = 23
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -19574,8 +19572,8 @@
 /area/f13/citycaves)
 "msx" = (
 /obj/structure/flora/tree/jungle{
-	pixel_y = -15;
-	pixel_x = -38
+	pixel_x = -38;
+	pixel_y = -15
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -19615,8 +19613,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "mtx" = (
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/vault125/casino)
 "mtA" = (
@@ -19681,8 +19679,8 @@
 /area/f13/ruins)
 "mwi" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -19691,10 +19689,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -19702,8 +19700,8 @@
 /obj/structure/simple_door/bunker,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "mwM" = (
@@ -19743,8 +19741,8 @@
 /area/f13/ruins)
 "myq" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/item/radio/intercom{
 	frequency = 1361;
@@ -19854,10 +19852,10 @@
 "mCs" = (
 /obj/structure/wreck/trash/machinepile,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -19900,17 +19898,17 @@
 /area/f13/citycaves)
 "mES" = (
 /obj/machinery/computer{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /obj/effect/turf_decal/trimline/purple/line{
 	dir = 6
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -19983,8 +19981,8 @@
 /area/f13/baltimore/vault125/jail)
 "mGu" = (
 /obj/machinery/shower{
-	pixel_y = -4;
-	dir = 1
+	dir = 1;
+	pixel_y = -4
 	},
 /obj/structure/decoration/vent/rusty,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -20069,12 +20067,12 @@
 	pixel_y = 40
 	},
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -20125,10 +20123,10 @@
 	},
 /obj/item/storage/toolbox/mechanical,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -20139,20 +20137,20 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/wood_wide,
 /area/f13/tunnel/sub)
@@ -20190,8 +20188,8 @@
 /area/f13/ruins)
 "mMF" = (
 /obj/structure/fluff/rails{
-	icon_state = "rails-l";
-	dir = 1
+	dir = 1;
+	icon_state = "rails-l"
 	},
 /obj/structure/barricade/sandbags,
 /turf/open/indestructible/ground/inside/subway,
@@ -20217,10 +20215,10 @@
 "mNl" = (
 /obj/structure/window,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -20272,8 +20270,8 @@
 /area/f13/citycaves)
 "mPG" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -20287,10 +20285,10 @@
 "mPJ" = (
 /obj/structure/bookcase,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -20323,10 +20321,10 @@
 	pixel_x = -3
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -20383,10 +20381,10 @@
 /area/f13/tunnel/sub)
 "mTu" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/green/whitegreenfull,
 /area/f13/vault)
@@ -20400,8 +20398,8 @@
 /area/f13/ruins)
 "mTA" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 4
+	dir = 4;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/ruins)
@@ -20413,9 +20411,9 @@
 /area/f13/ruins)
 "mTI" = (
 /obj/structure/vault_door/old{
+	density = 0;
 	icon_state = "oldclosing";
-	opacity = 0;
-	density = 0
+	opacity = 0
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -20531,10 +20529,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -20613,9 +20611,9 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
-	light_color = "#00FFFF"
+	light_color = "#00FFFF";
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel)
@@ -20660,8 +20658,8 @@
 	dir = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/ruins)
 "naR" = (
@@ -20835,8 +20833,8 @@
 	network = "vault"
 	},
 /obj/machinery/computer/rdconsole/core/vault{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -20933,8 +20931,8 @@
 "njk" = (
 /obj/effect/overlay/junk/curtain,
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -21043,10 +21041,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -21056,10 +21054,10 @@
 	},
 /obj/structure/flora/ausbushes/fullgrass,
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -21113,10 +21111,10 @@
 /area/f13/ruins)
 "nni" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -21131,8 +21129,8 @@
 /area/f13/citycaves)
 "noa" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -21290,8 +21288,8 @@
 /area/f13/tunnel)
 "nrs" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 8
+	dir = 8;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/f13/sunset/brick_small/baltimore,
 /area/f13/ruins)
@@ -21302,8 +21300,8 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "nrS" = (
@@ -21331,8 +21329,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "nsp" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
 	dir = 1;
+	icon_state = "hatchbroken";
 	pixel_y = 18
 	},
 /turf/open/indestructible/ground/outside/water/running{
@@ -21409,8 +21407,8 @@
 /area/f13/baltimore/boatbar)
 "nui" = (
 /obj/item/clothing/head/caphat/formal/fedcover/sec{
-	name = "Devil of Seshuan's Cap";
-	desc = "A note is sewed inside the the hat, written in a bad english- The mission was destroy the french ship in ennemy territory-The mission evolved to kill our enemy-Our troop landed-Now, we fight.-We are red tidal wave."
+	desc = "A note is sewed inside the the hat, written in a bad english- The mission was destroy the french ship in ennemy territory-The mission evolved to kill our enemy-Our troop landed-Now, we fight.-We are red tidal wave.";
+	name = "Devil of Seshuan's Cap"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/whiteredfull,
 /area/f13/building/powered)
@@ -21497,8 +21495,8 @@
 /area/f13/tunnel/sub)
 "nxf" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 8
+	dir = 8;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/citycaves)
@@ -21740,8 +21738,8 @@
 /area/f13/ruins)
 "nGZ" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 2
+	dir = 2;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/ruins)
@@ -21802,24 +21800,24 @@
 /area/f13/wasteland/city)
 "nIQ" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /obj/structure/barricade/wooden,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -21901,10 +21899,10 @@
 /area/f13/vault)
 "nNA" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 4;
 	light_color = "#00FFFF";
-	dir = 4
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -22035,23 +22033,23 @@
 /area/f13/tunnel/sub)
 "nSt" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old{
 	layer = 2
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/item/bedsheet/brown{
 	pixel_y = 17
@@ -22144,8 +22142,8 @@
 "nUA" = (
 /obj/structure/mirelurkegg,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "nUQ" = (
@@ -22236,8 +22234,8 @@
 "nYR" = (
 /obj/structure/ladder/unbreakable{
 	height = 3;
-	id = "Vault2";
-	icon_state = "manhole_open"
+	icon_state = "manhole_open";
+	id = "Vault2"
 	},
 /turf/open/floor/plasteel/elevatorshaft,
 /area/f13/ruins)
@@ -22402,10 +22400,10 @@
 /area/f13/ruins)
 "ofa" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -22435,8 +22433,8 @@
 "ohc" = (
 /obj/structure/debris/v2,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "ohh" = (
@@ -22484,10 +22482,10 @@
 /area/f13/baltimore/building/abandoned)
 "oir" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid";
@@ -22680,10 +22678,10 @@
 /area/f13/ruins)
 "ond" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -22710,8 +22708,8 @@
 /area/f13/baltimore/vault125/dorm)
 "ood" = (
 /obj/machinery/computer{
-	dir = 1;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -22796,8 +22794,8 @@
 	dir = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/ruins)
 "opZ" = (
@@ -23078,8 +23076,8 @@
 "oxI" = (
 /obj/item/circuitboard/machine/hydroponics/automagic,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "oxM" = (
@@ -23087,8 +23085,8 @@
 	color = "#c1b6a5"
 	},
 /obj/machinery/button/electrochromatic{
-	pixel_x = 23;
-	id = "vaultinter"
+	id = "vaultinter";
+	pixel_x = 23
 	},
 /obj/machinery/computer/terminal,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -23173,8 +23171,8 @@
 /area/f13/citycaves)
 "oAA" = (
 /obj/machinery/computer{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -23238,8 +23236,8 @@
 /area/f13/ruins)
 "oCw" = (
 /obj/machinery/computer{
-	dir = 1;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 1
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -23320,10 +23318,10 @@
 /area/f13/tunnel/sub)
 "oFj" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/rack/shelf_metal,
 /obj/item/reagent_containers/jerrycan,
@@ -23392,10 +23390,10 @@
 /area/f13/baltimore/vault125/entry)
 "oIe" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid";
@@ -23422,8 +23420,8 @@
 "oIL" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "oIT" = (
@@ -23586,11 +23584,11 @@
 /area/f13/baltimore/building/boat)
 "oNF" = (
 /obj/structure/cargocrate{
+	color = "#4b6849";
 	icon_state = "cargocrate4";
 	layer = 3;
-	pixel_y = -3;
 	pixel_x = -2;
-	color = "#4b6849"
+	pixel_y = -3
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -23644,8 +23642,8 @@
 /area/f13/baltimore/building/town/appartment3)
 "oPu" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/camera/autoname{
 	dir = 5;
@@ -23674,8 +23672,8 @@
 /area/f13/ruins)
 "oQN" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/baltimore/building/abandoned)
 "oRb" = (
@@ -23870,16 +23868,16 @@
 /area/f13/citycaves)
 "oWF" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/item/bedsheet/blanket,
 /obj/item/bedsheet/blanket2{
@@ -23887,8 +23885,8 @@
 	},
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 15
 	},
 /obj/effect/spawner/lootdrop/f13/medical/vault/meds,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -23998,10 +23996,10 @@
 "pbO" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/ruins)
@@ -24016,8 +24014,8 @@
 /area/f13/ruins)
 "pcI" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/citycaves)
 "pcL" = (
@@ -24141,10 +24139,10 @@
 /area/f13/ruins)
 "pfA" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/whiteredfull,
 /area/f13/vault)
@@ -24187,28 +24185,28 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "pgs" = (
 /obj/structure/table/wood,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
 "pgA" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "pgG" = (
@@ -24308,9 +24306,9 @@
 /area/f13/ruins)
 "piE" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "chinesessub1";
-	height = 1
+	id = "chinesessub1"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/ruins)
@@ -24356,10 +24354,10 @@
 "pjX" = (
 /obj/structure/dresser,
 /obj/item/kirbyplants{
+	anchored = 1;
 	icon_state = "plant-17";
-	pixel_y = 22;
 	pixel_x = 2;
-	anchored = 1
+	pixel_y = 22
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -24533,8 +24531,8 @@
 	},
 /obj/structure/debris/v3,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "ppG" = (
@@ -24552,24 +24550,24 @@
 /area/f13/vault)
 "ppT" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /turf/open/floor/plating/rust,
 /area/f13/vault)
@@ -24682,9 +24680,9 @@
 "pup" = (
 /obj/structure/table/booth,
 /obj/item/kirbyplants/dead{
+	layer = 10;
 	name = "Dead plant";
-	pixel_y = 23;
-	layer = 10
+	pixel_y = 23
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/boat)
@@ -24696,9 +24694,8 @@
 	},
 /area/f13/baltimore/building/abandoned)
 "pve" = (
-/obj/structure/bed/old{
-	layer = 2
-	},
+/obj/structure/closet/crate/wooden,
+/obj/structure/bedsheetbin,
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/boat)
 "pvp" = (
@@ -24803,10 +24800,10 @@
 /area/f13/building/powered)
 "pyk" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/white,
 /area/f13/building/powered)
@@ -24826,10 +24823,10 @@
 /area/f13/citycaves)
 "pyL" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/tunnel/sub)
@@ -24843,8 +24840,8 @@
 "pzd" = (
 /obj/structure/bed/wooden,
 /obj/structure/bed/wooden{
-	pixel_y = 11;
-	layer = 1
+	layer = 1;
+	pixel_y = 11
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -24877,10 +24874,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /obj/item/paper_bin,
 /turf/open/floor/plating/rust,
@@ -24911,10 +24908,10 @@
 	dir = 10
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/machinery/rnd/server/vault,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -24927,14 +24924,14 @@
 /area/f13/baltimore/building/abandoned)
 "pAV" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /obj/item/radio/intercom{
 	frequency = 1361;
@@ -25123,8 +25120,8 @@
 /area/f13/ruins)
 "pKh" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/ruins)
 "pKk" = (
@@ -25386,8 +25383,8 @@
 /area/f13/ruins)
 "pTy" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatch";
-	dir = 2
+	dir = 2;
+	icon_state = "hatch"
 	},
 /turf/closed/wall/f13/sunset/brick_small_light/baltimore,
 /area/f13/ruins)
@@ -25401,10 +25398,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/circuit/green/off,
 /area/f13/ruins)
@@ -25506,8 +25503,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "pXS" = (
@@ -25525,10 +25522,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -25554,34 +25551,34 @@
 /area/f13/ruins)
 "pZs" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
@@ -25693,34 +25690,34 @@
 /area/f13/tunnel/sub)
 "qcH" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
@@ -25749,8 +25746,8 @@
 /area/f13/tunnel/sub)
 "qcT" = (
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/vault)
 "qcZ" = (
@@ -25804,10 +25801,10 @@
 /area/f13/ruins)
 "qdX" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/boat)
@@ -26114,10 +26111,10 @@
 /area/f13/vault)
 "qnY" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /obj/item/storage/trash_stack{
 	icon_state = "trash_3"
@@ -26198,8 +26195,8 @@
 	},
 /obj/effect/turf_decal/stripes/line,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/door/poddoor/shutters/preopen{
 	id = "vaultshutter1"
@@ -26208,34 +26205,34 @@
 /area/f13/ruins)
 "qqa" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/ruins)
@@ -26321,10 +26318,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -26473,10 +26470,10 @@
 	dir = 10
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -26523,9 +26520,9 @@
 /area/f13/ruins)
 "qxC" = (
 /mob/living/simple_animal/hostile/mirelurk/hunter{
-	name = "mirelurk terminator";
+	color = "ff3800";
 	health = 260;
-	color = "ff3800"
+	name = "mirelurk terminator"
 	},
 /turf/open/indestructible/ground/outside/water/running{
 	sunlight_state = 0
@@ -26603,8 +26600,8 @@
 /area/f13/citycaves)
 "qBH" = (
 /obj/machinery/button/door{
-	pixel_x = 24;
-	id = "chineses sub"
+	id = "chineses sub";
+	pixel_x = 24
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -26731,8 +26728,8 @@
 /area/f13/tunnel/sub)
 "qEH" = (
 /mob/living/simple_animal/cow/brahmin{
-	icon_state = "packedbrahmin";
-	dir = 8
+	dir = 8;
+	icon_state = "packedbrahmin"
 	},
 /turf/open/floor/plating/f13/outside/road/baltimore{
 	icon_state = "road_center_1"
@@ -26752,10 +26749,10 @@
 /area/f13/building/powered)
 "qFf" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -26775,8 +26772,8 @@
 /area/f13/baltimore/vault125/jail)
 "qFK" = (
 /turf/closed/wall/f13/ruins{
-	unbreakable = 1;
-	name = "solid ruins"
+	name = "solid ruins";
+	unbreakable = 1
 	},
 /area/f13/baltimore/building/town/appartment3)
 "qFP" = (
@@ -26894,10 +26891,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -26911,8 +26908,8 @@
 /area/f13/tunnel/sub)
 "qLz" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /mob/living/simple_animal/hostile/renegade/drifter,
 /turf/open/floor/plating/rust,
@@ -26930,25 +26927,25 @@
 	pixel_y = 15
 	},
 /obj/item/toy/figure/warden{
-	pixel_y = 13;
-	pixel_x = 6
+	pixel_x = 6;
+	pixel_y = 13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
 "qMm" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/machinery/camera/autoname{
 	dir = 2;
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -26959,10 +26956,10 @@
 /area/f13/vault)
 "qMH" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -27053,8 +27050,8 @@
 	pixel_y = 20
 	},
 /obj/item/reagent_containers/glass/bucket/wood{
-	pixel_y = 12;
-	pixel_x = 7
+	pixel_x = 7;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -27079,8 +27076,8 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
@@ -27270,8 +27267,8 @@
 "qWw" = (
 /obj/structure/table/reinforced,
 /obj/machinery/recharger{
-	pixel_y = 6;
-	pixel_x = -7
+	pixel_x = -7;
+	pixel_y = 6
 	},
 /obj/machinery/cell_charger{
 	pixel_x = 7;
@@ -27309,8 +27306,8 @@
 	dir = 1
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/citycaves)
 "qYg" = (
@@ -27386,12 +27383,12 @@
 /area/f13/citycaves)
 "rca" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -27454,19 +27451,19 @@
 /area/f13/ruins)
 "rdJ" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red/whiteredfull,
 /area/f13/vault)
 "rdM" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -27549,8 +27546,8 @@
 /obj/structure/cargocrate{
 	icon_state = "cargocrate4";
 	layer = 3;
-	pixel_y = 4;
-	pixel_x = -2
+	pixel_x = -2;
+	pixel_y = 4
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -27610,10 +27607,10 @@
 "rhW" = (
 /obj/structure/table/reinforced,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid";
@@ -27649,8 +27646,8 @@
 "rjr" = (
 /obj/structure/fence/handrail{
 	dir = 4;
-	pixel_x = -10;
-	layer = 10
+	layer = 10;
+	pixel_x = -10
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -27702,10 +27699,10 @@
 /area/f13/ruins)
 "rlr" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/closetundense/locker/oldstyle,
 /obj/item/clothing/under/f13/navy,
@@ -27858,10 +27855,10 @@
 /area/f13/building/powered)
 "rql" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FFF000";
 	icon_state = "vat";
-	tank_volume = 5000;
 	name = "Gas Tank";
-	color = "#FFF000"
+	tank_volume = 5000
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -27890,8 +27887,8 @@
 /area/f13/baltimore/minutemen/underground)
 "rrB" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /obj/structure/debris/v3,
 /turf/open/floor/circuit/red/off,
@@ -28035,10 +28032,10 @@
 /area/f13/ruins)
 "rwW" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -28066,9 +28063,9 @@
 /area/f13/vault)
 "ryn" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "bunkernorth";
-	height = 1
+	id = "bunkernorth"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/abandoned/powered)
@@ -28108,10 +28105,10 @@
 "rzk" = (
 /obj/machinery/workbench/advanced,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -28148,10 +28145,10 @@
 "rAh" = (
 /obj/effect/decal/cleanable/blood/gibs/human/limb,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -28204,10 +28201,10 @@
 	dir = 5
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -28344,10 +28341,10 @@
 /area/f13/baltimore/vault125/casino)
 "rFu" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/f13/brick,
 /area/f13/baltimore/minutemen/underground)
@@ -28412,12 +28409,12 @@
 	network = "vault"
 	},
 /obj/machinery/button/door{
-	pixel_x = 25;
-	id = "vaultshutter1"
+	id = "vaultshutter1";
+	pixel_x = 25
 	},
 /obj/machinery/button/door{
-	pixel_x = 25;
 	id = "vaultshutter3";
+	pixel_x = 25;
 	pixel_y = -8
 	},
 /turf/open/floor/plating/rust,
@@ -28479,8 +28476,8 @@
 "rIU" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampdowntop"
 	},
 /area/f13/tunnel/sub)
 "rIX" = (
@@ -28500,19 +28497,19 @@
 /area/f13/ruins)
 "rJp" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 1;
 	light_color = "#00FFFF";
-	dir = 1
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
 "rJq" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/overlay/docks/fortedge{
 	dir = 1
@@ -28707,8 +28704,8 @@
 /area/f13/ruins)
 "rQg" = (
 /turf/open/floor/f13{
-	icon_state = "rampuptop";
-	dir = 1
+	dir = 1;
+	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/vault125/entry)
 "rQj" = (
@@ -28718,8 +28715,8 @@
 	dir = 8
 	},
 /obj/machinery/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -28751,8 +28748,8 @@
 "rRr" = (
 /obj/structure/fence/handrail{
 	dir = 4;
-	pixel_x = -10;
-	layer = 5
+	layer = 5;
+	pixel_x = -10
 	},
 /obj/machinery/doorButtons/vaultButton{
 	id = "124-1"
@@ -28800,8 +28797,8 @@
 "rSK" = (
 /obj/structure/destructible/tribal_torch/lit,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "rTh" = (
@@ -28819,8 +28816,8 @@
 /area/f13/tunnel/sub)
 "rUq" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -28834,8 +28831,8 @@
 /area/f13/ruins)
 "rUM" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatchbroken";
-	dir = 2
+	dir = 2;
+	icon_state = "hatchbroken"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/baltimore/building/abandoned)
@@ -28949,8 +28946,8 @@
 "rWX" = (
 /obj/item/stack/cable_coil/green,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "rXb" = (
@@ -28999,29 +28996,29 @@
 /area/f13/ruins)
 "rYg" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
@@ -29131,10 +29128,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -29454,14 +29451,14 @@
 /area/f13/vault)
 "sqd" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -29476,20 +29473,20 @@
 /obj/item/stock_parts/cell,
 /obj/item/stock_parts/cell,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
 "sqh" = (
 /obj/structure/table/wood/poker,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -29517,8 +29514,8 @@
 /area/f13/ruins)
 "sqI" = (
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "sqQ" = (
@@ -29702,10 +29699,10 @@
 /area/f13/citycaves)
 "sxr" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -29819,8 +29816,8 @@
 "sBs" = (
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 12;
-	layer = 1
+	layer = 1;
+	pixel_y = 12
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
@@ -29912,8 +29909,8 @@
 "sEI" = (
 /obj/item/storage/box/cyber_implants,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "sFm" = (
@@ -29923,8 +29920,8 @@
 /area/f13/ruins)
 "sFu" = (
 /obj/structure/fence/handrail{
-	pixel_y = -14;
-	layer = 25
+	layer = 25;
+	pixel_y = -14
 	},
 /obj/machinery/chem_dispenser/fullupgrade,
 /turf/open/floor/plasteel/f13/vault_floor/purple/whitepurplefull,
@@ -30179,12 +30176,12 @@
 /area/f13/ruins)
 "sQO" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -30241,8 +30238,8 @@
 /area/f13/tunnel/sub)
 "sSK" = (
 /obj/structure/decoration/vent/rusty{
-	icon_state = "hatch";
-	dir = 1
+	dir = 1;
+	icon_state = "hatch"
 	},
 /turf/closed/wall/r_wall/rust,
 /area/f13/baltimore/building/abandoned)
@@ -30275,10 +30272,10 @@
 /area/f13/ruins)
 "sTj" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -30296,8 +30293,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "sTV" = (
 /obj/effect/overlay/junk/shower{
-	pixel_y = 12;
-	layer = 5
+	layer = 5;
+	pixel_y = 12
 	},
 /obj/effect/overlay/junk/curtain,
 /turf/open/floor/wood_common,
@@ -30346,8 +30343,8 @@
 	pixel_y = 15
 	},
 /obj/machinery/cell_charger{
-	pixel_y = 4;
-	pixel_x = -6
+	pixel_x = -6;
+	pixel_y = 4
 	},
 /obj/item/melee/classic_baton/telescopic,
 /obj/item/melee/classic_baton/telescopic,
@@ -30382,10 +30379,10 @@
 "sWY" = (
 /obj/machinery/microwave/stove,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -30424,23 +30421,23 @@
 /area/f13/building/powered)
 "sZq" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/old{
 	layer = 2
 	},
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 3
+	layer = 3;
+	pixel_y = 15
 	},
 /obj/item/bedsheet/brown{
 	pixel_y = 17
@@ -30524,10 +30521,10 @@
 /area/f13/ruins)
 "tbf" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/boatbar)
@@ -30550,10 +30547,10 @@
 /area/f13/baltimore/building/abandoned)
 "tcg" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -30630,8 +30627,8 @@
 	max_integrity = 10000
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "teE" = (
@@ -30704,10 +30701,10 @@
 	dir = 9
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -30734,10 +30731,10 @@
 /obj/structure/railing/handrail/blue,
 /obj/effect/turf_decal/shadow,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/circuit/green/off,
 /area/f13/ruins)
@@ -30747,10 +30744,10 @@
 	},
 /obj/item/storage/toolbox/mechanical,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -30868,10 +30865,10 @@
 /area/f13/ruins)
 "tlR" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -30897,8 +30894,8 @@
 /area/f13/ruins)
 "tnb" = (
 /obj/machinery/computer{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /obj/effect/turf_decal/trimline/purple/line{
 	dir = 4
@@ -30972,12 +30969,12 @@
 /area/f13/tunnel/sub)
 "tpn" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/effect/overlay/water{
 	color = "b4eeb4";
@@ -31012,8 +31009,8 @@
 /obj/effect/turf_decal/shadow,
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 4
+	dir = 4;
+	icon_state = "rampdowntop"
 	},
 /area/f13/ruins)
 "tpX" = (
@@ -31055,8 +31052,8 @@
 /area/f13/citycaves)
 "trK" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -31172,10 +31169,10 @@
 /area/f13/tunnel/sub)
 "tvX" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -31253,8 +31250,8 @@
 /obj/structure/table/optable,
 /obj/structure/bed/mattress{
 	icon_state = "mattress4";
-	pixel_y = 6;
-	layer = 3.1
+	layer = 3.1;
+	pixel_y = 6
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
@@ -31270,14 +31267,14 @@
 /area/f13/vault)
 "tzC" = (
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "l";
 	color = "#F2222F";
-	pixel_y = 14;
-	pixel_x = 21
+	icon_state = "l";
+	pixel_x = 21;
+	pixel_y = 14
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -31289,10 +31286,10 @@
 /area/f13/ruins)
 "tAM" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/reagent_dispensers/cooking_oil,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -31305,24 +31302,24 @@
 /area/f13/baltimore/building/abandoned)
 "tBb" = (
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/effect/turf_decal/shadow{
 	layer = 8
@@ -31370,23 +31367,23 @@
 /area/f13/baltimore/building/abandoned/powered)
 "tCA" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/machinery/computer/security{
-	network = list("vault");
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	network = list("vault")
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "tCH" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "2-4"
@@ -31413,10 +31410,10 @@
 	},
 /obj/effect/overlay/docks/fortedge,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 2;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -31435,10 +31432,10 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -31471,20 +31468,20 @@
 	layer = 2.7
 	},
 /obj/structure/bed{
-	pixel_y = 16;
-	layer = 3
+	layer = 3;
+	pixel_y = 16
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /turf/open/floor/wood_wide,
 /area/f13/citycaves)
@@ -31564,10 +31561,10 @@
 	},
 /obj/item/storage/toolbox/mechanical,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -31580,10 +31577,10 @@
 /area/f13/building/powered)
 "tHv" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/effect/turf_decal/trimline/red/line{
 	dir = 4
@@ -31639,8 +31636,8 @@
 "tJr" = (
 /turf/open/floor/f13{
 	color = "#A47449";
-	icon_state = "rampdowntop";
-	dir = 8
+	dir = 8;
+	icon_state = "rampdowntop"
 	},
 /area/f13/tunnel/sub)
 "tJH" = (
@@ -31656,14 +31653,14 @@
 "tKp" = (
 /obj/effect/turf_decal/bot_white,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -31736,12 +31733,12 @@
 /area/f13/baltimore/building/town/appartment3)
 "tNk" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/effect/overlay/water{
 	color = "b4eeb4";
@@ -31784,10 +31781,10 @@
 	on = 1
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/town/appartment3)
@@ -31806,9 +31803,9 @@
 /area/f13/tunnel/sub)
 "tQP" = (
 /obj/structure/ladder/unbreakable{
+	height = 1;
 	icon_state = "ladder10";
-	id = "highwaytunnel";
-	height = 1
+	id = "highwaytunnel"
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -31858,11 +31855,6 @@
 /obj/machinery/seed_extractor,
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
-"tSG" = (
-/obj/structure/closet/crate/wooden,
-/obj/structure/bedsheetbin,
-/turf/open/floor/wood_wide/wood_wide_dark,
-/area/f13/baltimore/building/boat)
 "tSO" = (
 /obj/effect/turf_decal/shadow{
 	layer = 8
@@ -31957,12 +31949,12 @@
 /area/f13/citycaves)
 "tVa" = (
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/effect/turf_decal/trimline/neutral/corner{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -32088,9 +32080,9 @@
 "tYm" = (
 /obj/structure/closet/crate/large,
 /obj/structure/closet/crate/large{
-	pixel_y = 14;
+	layer = 5;
 	pixel_x = 15;
-	layer = 5
+	pixel_y = 14
 	},
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier2,
 /turf/open/floor/wood_wide/wood_wide_dark,
@@ -32304,12 +32296,12 @@
 /area/f13/tunnel/sub)
 "ueX" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
-	name = "wooden docks"
+	name = "wooden docks";
+	pixel_y = 7
 	},
 /obj/effect/overlay/water{
 	color = "b4eeb4";
@@ -32349,10 +32341,10 @@
 	dir = 8
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -32399,10 +32391,10 @@
 /area/f13/building/powered)
 "uhq" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_mosaic,
 /area/f13/building/powered)
@@ -32413,28 +32405,28 @@
 "uhT" = (
 /obj/structure/rack/shelf_metal,
 /obj/item/flashlight/lantern{
-	name = "post lantern";
-	can_be_unanchored = 1;
 	anchored = 1;
-	light_on = 1
+	can_be_unanchored = 1;
+	light_on = 1;
+	name = "post lantern"
 	},
 /obj/item/flashlight/lantern{
-	name = "post lantern";
-	can_be_unanchored = 1;
 	anchored = 1;
-	light_on = 1
+	can_be_unanchored = 1;
+	light_on = 1;
+	name = "post lantern"
 	},
 /obj/item/flashlight/lantern{
-	name = "post lantern";
-	can_be_unanchored = 1;
 	anchored = 1;
-	light_on = 1
+	can_be_unanchored = 1;
+	light_on = 1;
+	name = "post lantern"
 	},
 /obj/item/flashlight/lantern{
-	name = "post lantern";
-	can_be_unanchored = 1;
 	anchored = 1;
-	light_on = 1
+	can_be_unanchored = 1;
+	light_on = 1;
+	name = "post lantern"
 	},
 /obj/effect/spawner/lootdrop/wmelee_high,
 /obj/effect/spawner/lootdrop/wmelee_low,
@@ -32547,10 +32539,10 @@
 /area/f13/citycaves)
 "umE" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy/wood_fancy_dark{
 	icon_state = "fancy_dark-broken5"
@@ -32629,10 +32621,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common,
 /area/f13/building/powered)
@@ -32787,24 +32779,24 @@
 /area/f13/baltimore/vault125/jail)
 "uta" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/ruins)
@@ -32843,20 +32835,20 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 2
+	dir = 2;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
 "uui" = (
 /obj/structure/table/wood,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_wide,
 /area/f13/building/powered)
@@ -32926,8 +32918,8 @@
 /area/f13/baltimore/building/town/appartment3)
 "uwe" = (
 /obj/structure/fence/handrail{
-	pixel_y = -14;
-	layer = 25
+	layer = 25;
+	pixel_y = -14
 	},
 /turf/open/floor/plasteel/f13/vault_floor/green/whitegreenfull,
 /area/f13/vault)
@@ -33154,8 +33146,8 @@
 /area/f13/citycaves)
 "uEI" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /obj/structure/cable{
@@ -33169,10 +33161,10 @@
 /area/f13/building/powered)
 "uFG" = (
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /obj/machinery/recharge_station,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -33290,24 +33282,24 @@
 /area/f13/baltimore/building/abandoned/powered)
 "uJr" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/effect/turf_decal/shadow{
 	layer = 8
@@ -33469,10 +33461,10 @@
 	dir = 9
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -33547,10 +33539,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_fancy,
 /area/f13/building/powered)
@@ -33593,10 +33585,10 @@
 /obj/effect/mob_spawn/human/corpse/vault/security,
 /obj/structure/chair/sofa/corp/right,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -33719,10 +33711,10 @@
 /area/f13/ruins)
 "uSv" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/town/appartment3)
@@ -33855,10 +33847,10 @@
 "uWH" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station{
+	color = "#FFF000";
 	icon_state = "vat";
-	tank_volume = 5000;
 	name = "Gas Tank";
-	color = "#FFF000"
+	tank_volume = 5000
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	color = "#c1ac99";
@@ -33927,10 +33919,10 @@
 /area/f13/ruins)
 "uYX" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid"
@@ -33938,10 +33930,10 @@
 /area/f13/vault)
 "uZD" = (
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -33966,8 +33958,8 @@
 	icon_state = "goo10"
 	},
 /turf/open/pool{
-	icon_state = "shallow_color";
 	color = "#000000";
+	icon_state = "shallow_color";
 	name = "PETROL !";
 	sunlight_state = 1
 	},
@@ -34127,10 +34119,10 @@
 "veO" = (
 /obj/structure/junk/micro,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
 	icon_state = "bluerustysolid";
@@ -34306,8 +34298,8 @@
 /area/f13/tunnel/sub)
 "vlr" = (
 /mob/living/simple_animal/hostile/abomination{
-	name = "Strong abomination";
-	health = 1750
+	health = 1750;
+	name = "Strong abomination"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -34584,8 +34576,8 @@
 /area/f13/baltimore/building/abandoned)
 "vxs" = (
 /obj/machinery/computer{
-	dir = 8;
-	color = "#c1b6a5"
+	color = "#c1b6a5";
+	dir = 8
 	},
 /obj/machinery/light/small{
 	dir = 4;
@@ -34818,24 +34810,24 @@
 /area/f13/vault)
 "vEU" = (
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = -12;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -12
 	},
 /obj/structure/railing/wood{
-	pixel_y = -8;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -8
 	},
 /obj/effect/turf_decal/shadow{
 	layer = 8
@@ -34943,8 +34935,8 @@
 /obj/structure/table/wood,
 /obj/item/kirbyplants{
 	icon_state = "plant-22";
-	pixel_y = 24;
-	pixel_x = 4
+	pixel_x = 4;
+	pixel_y = 24
 	},
 /turf/open/floor/plasteel/cult,
 /area/f13/ruins)
@@ -35007,8 +34999,8 @@
 /area/f13/ruins)
 "vKc" = (
 /obj/structure/cargocrate{
-	pixel_y = 22;
-	layer = 5
+	layer = 5;
+	pixel_y = 22
 	},
 /turf/open/indestructible/ground/outside/gravel{
 	name = "underground gravel";
@@ -35053,11 +35045,11 @@
 /area/f13/ruins)
 "vLp" = (
 /obj/structure/railing/corner{
-	icon_state = "straight";
-	pixel_x = 14;
-	name = "bedpost";
 	desc = "A metal bedpost.";
-	layer = 8
+	icon_state = "straight";
+	layer = 8;
+	name = "bedpost";
+	pixel_x = 14
 	},
 /obj/machinery/autolathe/ammo/improvised,
 /turf/open/floor/wood_wide/wood_wide_dark,
@@ -35097,9 +35089,9 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/computer/terminal{
+	color = "#c1b6a5";
 	dir = 8;
-	termtag = "Business";
-	color = "#c1b6a5"
+	termtag = "Business"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/green/greenchess/greenchess2,
 /area/f13/ruins)
@@ -35162,8 +35154,8 @@
 "vNo" = (
 /obj/structure/closet/locker/oldstyle,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /obj/item/reagent_containers/glass/beaker/waterbottle/large,
@@ -35254,8 +35246,8 @@
 	layer = 7
 	},
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/citycaves)
 "vRS" = (
@@ -35344,10 +35336,10 @@
 "vVV" = (
 /mob/living/simple_animal/hostile/eyebot,
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -35608,14 +35600,14 @@
 /area/f13/ruins)
 "wfy" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -35667,10 +35659,10 @@
 /area/f13/baltimore/building/abandoned/powered)
 "whx" = (
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/effect/decal/waste{
 	icon_state = "goo12"
@@ -35681,10 +35673,10 @@
 /area/f13/building/powered)
 "whA" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -35798,10 +35790,10 @@
 	dir = 1
 	},
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid{
 	icon_state = "darkrustysolid"
@@ -35842,10 +35834,10 @@
 /area/f13/citycaves)
 "wlu" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -35908,10 +35900,10 @@
 "wnA" = (
 /obj/structure/table/wood/fancy/red,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/dark/darksolid{
 	icon_state = "darkrustysolid"
@@ -35998,8 +35990,8 @@
 /area/f13/baltimore/building/abandoned)
 "wrX" = (
 /obj/structure/fence/handrail{
-	pixel_y = -14;
-	layer = 25
+	layer = 25;
+	pixel_y = -14
 	},
 /obj/structure/rack/large/shelf_rust{
 	dir = 8
@@ -36160,10 +36152,10 @@
 /area/f13/baltimore/vault125/jail)
 "www" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
 	icon_state = "bluerustysolid"
@@ -36216,8 +36208,8 @@
 /area/f13/ruins)
 "wxA" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /mob/living/simple_animal/hostile/chinese,
@@ -36268,10 +36260,10 @@
 "wyO" = (
 /obj/machinery/f13/faction_generator/fusion,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /obj/structure/cable{
 	icon_state = "0-4"
@@ -36497,10 +36489,10 @@
 "wEC" = (
 /obj/item/trash/f13/c_ration_2,
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -36584,8 +36576,8 @@
 /obj/structure/rack/large/shelf_rust,
 /obj/effect/spawner/lootdrop/f13/weapon/energy,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/vault)
 "wHC" = (
@@ -36599,8 +36591,8 @@
 "wHM" = (
 /obj/structure/ladder/unbreakable{
 	height = 1;
-	id = "robotden";
-	icon_state = "ladder10"
+	icon_state = "ladder10";
+	id = "robotden"
 	},
 /turf/open/floor/plasteel/elevatorshaft,
 /area/f13/ruins)
@@ -36709,10 +36701,10 @@
 	},
 /obj/effect/overlay/docks/fortedge,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 1;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/underground)
@@ -36776,14 +36768,14 @@
 /area/f13/tunnel/sub)
 "wNQ" = (
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "t";
 	color = "#F2222F";
+	icon_state = "t";
 	pixel_x = -3;
 	pixel_y = 14
 	},
 /obj/effect/overlay/painting/graffiti{
-	icon_state = "t";
 	color = "#F2222F";
+	icon_state = "t";
 	pixel_x = 16;
 	pixel_y = 14
 	},
@@ -36937,10 +36929,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/flora/chomp/potplant2,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -36966,10 +36958,10 @@
 "wUG" = (
 /obj/effect/decal/cleanable/blood,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 4;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -37004,8 +36996,8 @@
 	pixel_y = 25
 	},
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 1;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 1
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -37138,9 +37130,9 @@
 /area/f13/ruins)
 "xat" = (
 /obj/machinery/computer/security{
-	network = list("vault");
 	color = "#c1b6a5";
-	dir = 8
+	dir = 8;
+	network = list("vault")
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -37359,9 +37351,9 @@
 /area/f13/citycaves)
 "xka" = (
 /obj/structure/flora/tree/jungle{
-	pixel_y = -15;
+	layer = 9;
 	pixel_x = -38;
-	layer = 9
+	pixel_y = -15
 	},
 /turf/open/floor/grass,
 /area/f13/citycaves)
@@ -37418,10 +37410,10 @@
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#ff8000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 1
+	dir = 1;
+	light_color = "#ff8000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -37468,10 +37460,10 @@
 /area/f13/building/powered)
 "xny" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#ff8000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -37552,8 +37544,8 @@
 "xrA" = (
 /obj/structure/window/fulltile/store,
 /turf/open/indestructible/ground/outside/ruins{
-	sunlight_state = 0;
-	name = "underground ruins"
+	name = "underground ruins";
+	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
 "xrP" = (
@@ -37581,8 +37573,8 @@
 /area/f13/baltimore/building/abandoned/powered)
 "xss" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
+	light_color = "#FF0000";
 	name = "red light fixture"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/red,
@@ -37598,10 +37590,10 @@
 /area/f13/tcoms)
 "xsX" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 4
+	dir = 4;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /obj/structure/table/reinforced,
 /obj/effect/spawner/lootdrop/f13/medical/vault/meds,
@@ -37631,10 +37623,10 @@
 /obj/effect/spawner/lootdrop/f13/weapon/junk,
 /obj/structure/closet/crate/wicker,
 /obj/machinery/light/small{
+	color = "#FFDDCC";
 	dir = 8;
-	name = "tan light fixture";
 	light_color = "#FFDDCC";
-	color = "#FFDDCC"
+	name = "tan light fixture"
 	},
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/building/boat)
@@ -37892,16 +37884,16 @@
 /area/f13/baltimore/vault125/jail)
 "xFA" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/item/bedsheet/blanket,
 /obj/item/bedsheet/blanket2{
@@ -37909,8 +37901,8 @@
 	},
 /obj/structure/bed/old,
 /obj/structure/bed/old{
-	pixel_y = 15;
-	layer = 2.8
+	layer = 2.8;
+	pixel_y = 15
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -38226,10 +38218,10 @@
 /area/f13/tunnel/sub)
 "xRl" = (
 /obj/machinery/light/small{
-	name = "aqua light fixture";
 	color = "#00FFFF";
+	dir = 8;
 	light_color = "#00FFFF";
-	dir = 8
+	name = "aqua light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -38349,8 +38341,8 @@
 	color = "#c1b6a5"
 	},
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -38440,8 +38432,8 @@
 "xXi" = (
 /obj/effect/turf_decal/bot_white,
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 4;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 4
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
@@ -38508,8 +38500,8 @@
 /area/f13/ruins)
 "yag" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 5;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 5
 	},
 /obj/effect/overlay/junk/oldpipes{
 	pixel_x = 15
@@ -38534,16 +38526,16 @@
 /area/f13/ruins)
 "yaB" = (
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = 14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = 14
 	},
 /obj/structure/railing/corner{
+	desc = "A metal bedpost.";
 	icon_state = "straight";
-	pixel_x = -14;
 	name = "bedpost";
-	desc = "A metal bedpost."
+	pixel_x = -14
 	},
 /obj/structure/bed/oldalt{
 	layer = 2
@@ -38595,45 +38587,45 @@
 /area/f13/baltimore/building/abandoned)
 "yce" = (
 /obj/structure/railing/wood{
-	pixel_y = 4;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 4
 	},
 /obj/structure/railing/wood{
-	pixel_y = 7;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = 7
 	},
 /obj/structure/railing/wood{
-	pixel_y = -9;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -9
 	},
 /obj/structure/railing/wood{
-	pixel_y = -13;
+	color = "#669999";
 	name = "wooden docks";
-	color = "#669999"
+	pixel_y = -13
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/tunnel/sub)
 "ycS" = (
 /obj/effect/turf_decal/trimline/neutral/line{
-	dir = 8;
-	color = "#FFFF66"
+	color = "#FFFF66";
+	dir = 8
 	},
 /obj/effect/overlay/junk/oldpipes{
-	pixel_y = 3;
-	pixel_x = -15
+	pixel_x = -15;
+	pixel_y = 3
 	},
 /obj/machinery/camera/autoname{
 	dir = 4;
 	network = "vault"
 	},
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
@@ -38793,10 +38785,10 @@
 /area/f13/baltimore/building/abandoned/powered)
 "yjd" = (
 /obj/machinery/light/small{
-	light_color = "#FF0000";
 	color = "#FF0000";
-	name = "red light fixture";
-	dir = 8
+	dir = 8;
+	light_color = "#FF0000";
+	name = "red light fixture"
 	},
 /turf/open/floor/plating/rust,
 /area/f13/tunnel/sub)
@@ -60424,7 +60416,7 @@ cuZ
 ccj
 koY
 qsJ
-crd
+ccj
 ccj
 ccj
 tJg
@@ -88636,7 +88628,7 @@ ePc
 ePc
 ePc
 ePc
-ePc
+auQ
 ePc
 ePc
 ePc
@@ -88988,7 +88980,7 @@ ePc
 ePc
 ePc
 ePc
-ePc
+auQ
 ePc
 ePc
 ePc
@@ -89339,9 +89331,9 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+ozB
 ePc
 ePc
 ePc
@@ -89690,14 +89682,14 @@ ePc
 ePc
 ePc
 ePc
+ozB
+iBg
+waO
+iBg
+ozB
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+iuE
 ePc
 ePc
 ePc
@@ -90041,13 +90033,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+crd
+rkN
+pve
+iBg
+jbS
 ePc
 ePc
 ePc
@@ -90393,13 +90385,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+pup
+olQ
+sYx
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -90745,13 +90737,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-iuE
-ePc
+ozB
+iBg
+olQ
+qdX
+qDs
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -91097,13 +91089,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+iBg
+iBg
+ncI
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -91449,13 +91441,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+tYm
+xtG
+vzv
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -91801,13 +91793,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+oNd
+olQ
+rkN
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -92153,13 +92145,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+vLp
+qDs
+olQ
+iBg
+auQ
 ePc
 ePc
 ePc
@@ -92505,13 +92497,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+mDT
+olQ
+fyh
+iBg
 auQ
-ePc
-ePc
-ePc
 ePc
 ePc
 ePc
@@ -92857,13 +92849,13 @@ ePc
 ePc
 ePc
 ePc
-ePc
-ePc
-ePc
+ozB
+iBg
+cAz
+umE
+vlG
+iBg
 auQ
-ePc
-ePc
-ePc
 ePc
 ePc
 ePc
@@ -93210,11 +93202,11 @@ ePc
 ePc
 ePc
 ePc
-ePc
 ozB
 iBg
+iBg
+iBg
 ozB
-ePc
 ePc
 ePc
 ePc
@@ -93562,11 +93554,11 @@ ePc
 ePc
 ePc
 ePc
+ePc
 ozB
-iBg
-waO
-iBg
 ozB
+ozB
+ePc
 ePc
 ePc
 ePc
@@ -93913,13 +93905,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-pve
-rkN
-tSG
-iBg
-jbS
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -94265,13 +94257,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-pup
-olQ
-sYx
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -94617,13 +94609,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-olQ
-qdX
-qDs
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -94969,13 +94961,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-iBg
-iBg
-ncI
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -95321,13 +95313,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-tYm
-xtG
-vzv
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -95673,13 +95665,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-oNd
-olQ
-rkN
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -96025,13 +96017,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-vLp
-qDs
-olQ
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -96377,13 +96369,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-mDT
-olQ
-fyh
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -96729,13 +96721,13 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-cAz
-umE
-vlG
-iBg
-auQ
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ozB
@@ -97082,11 +97074,11 @@ ePc
 ePc
 ePc
 ePc
-ozB
-iBg
-iBg
-iBg
-ozB
+ePc
+ePc
+ePc
+ePc
+ePc
 ePc
 ePc
 ePc
@@ -97435,9 +97427,9 @@ ePc
 ePc
 ePc
 ePc
-ozB
-ozB
-ozB
+ePc
+ePc
+ePc
 ePc
 ePc
 ePc
