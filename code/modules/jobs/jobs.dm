@@ -51,7 +51,7 @@ GLOBAL_LIST_INIT(command_positions, list(
 	"Paladin Commander",
 	"Knight-Captain",
 	"Lancer Captain",
-	"Proctor", //Wasn't here before. Still technically command, I put it here - Kitsunemitsu
+	"Head Scribe", //Wasn't here before. Still technically command, I put it here - Kitsunemitsu
 
 	"NCR Captain",
 
@@ -98,7 +98,7 @@ GLOBAL_LIST_INIT(brotherhood_positions, list(
 	"Sentinel",
 	"Paladin Commander",
 	"Knight-Captain",
-	"Proctor",
+	"Head Scribe",
 	"Star Paladin",
 	"Paladin",
 	"Senior Knight",
@@ -287,15 +287,15 @@ GLOBAL_LIST_INIT(atlantic_positions, list(
 
 GLOBAL_LIST_INIT(locust_positions, list(
 	"Dockmaster of Locust Point",
-	"Port Councelor",
+	"Port Councilor",
 	"Locust Point Police Officer",
-	"Servant workers of town",
+	"Indentured Farmhand",
 	"Casablanca Barkeep",
 	"Locust Point Citizen",
 	"Pirate Radio Host",
 	"Locust Point Priest",
-	"Gas station Mechanics",
-	"Dealmaker Shopclerc",
+	"Big Bill Hell's Mechanic",
+	"Dealmaker",
 	"Airpoint Transport Pilot",
 ))
 

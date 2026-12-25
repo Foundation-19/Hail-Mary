@@ -45,8 +45,8 @@ Mayor
 	total_positions = 1
 	spawn_positions = 1
 	supervisors = "Locust Point Town"
-	description = "Long time ago, your ancestor, the first dockmaster, created the now safeheaven town you lead. You were not voted in, and other of the many descendants are also entrusted to be the leader. You have the power of making the laws."
-	enforces = "The port councelors are your stand-in replacement and works under you. Under them is the preacher. The Minutemen Major may also hold power."
+	description = "Long time ago, your ancestor, the first dockmaster, created the now safe haven town you lead. You were not voted in, and other of the many descendants are also entrusted to be the leader. You have the power of making the laws."
+	enforces = "The port councilors are your stand-in replacement and work under you. Under them is the preacher. The Minutemen Major may also hold power."
 	selection_color = "#d7b088"
 	min_required_special = list(
 		"special_c" = 4,
@@ -103,14 +103,14 @@ Mayor
 /*--------------------------------------------------------------*/
 
 /datum/job/locust_point/f13baltimorecouncil
-	title = "Port Councelor"
+	title = "Port Councilor"
 	flag = F13BALTIMORECONCELOR
 	department_flag = DEP_LOCUST
 	total_positions = 2
 	spawn_positions = 2
 	supervisors = "The Mayor"
-	description = "A mix between secretary and town agent, you are the seconds in command. You make sure everything in town runs correctly, making sure everyone gets paid. You can act as the traditional secretary or act as the Dockmaster bodyguard."
-	enforces = "You are the stand-in leaders of locust point if the Dockmaster isn't here does not exist. The council is always made of 2 councilors if available."
+	description = "A mix between secretary and town agent, you are the second in command. You make sure everything in town runs correctly, making sure everyone gets paid. You can act as the traditional secretary or act as the Dockmaster bodyguard."
+	enforces = "You are the stand-in leaders of Locust Point if the Dockmaster isn't here does not exist. The council is always made of 2 councilors if available."
 	selection_color = "#d7b088"
 	min_required_special = list(
 		"special_c" = 5,
@@ -130,7 +130,7 @@ Mayor
 	)
 
 /datum/outfit/job/locust/f13baltimorecouncil
-	name = "Port Councelor"
+	name = "Port Councilor"
 	jobtype = /datum/job/locust_point/f13baltimorecouncil
 	id = /obj/item/card/id/silver
 	ears = /obj/item/radio/headset/headset_town/mayor
@@ -174,14 +174,14 @@ Mayor
 /*--------------------------------------------------------------*/
 
 /datum/job/locust_point/f13baltimorefarmer
-	title = "Servant worker of town"
+	title = "Indentured Farmhand"
 	flag = F13BALTIMOREFARMER
 	department_flag = DEP_LOCUST
 	total_positions = -1
 	spawn_positions = -1
-	supervisors = "Dockmaster, Portcouncelor, Shopclercs, bartender, even citizens..."
-	description = "A case of... voluntary service, where you get paid next to nothing to live in a relatively safe town. You are the very lowest point in the social hierachy. Not totaly and legaly a slave, since you have some form of freedom of movement... If it ain't too far from town."
-	enforces = "You are under control of local governance, and you are expected to produce food or be used in labor task. If you try to flee away, the town can try to get you back. You have many farms in town avaiable for you to use."
+	supervisors = "Dockmaster, Port Councilor, Dealmakers, bartender, even citizens..."
+	description = "A case of... voluntary service, where you get paid next to nothing to live in a relatively safe town. You are the very lowest point in the social hierarchy. Not totally and legally a slave, since you have some form of freedom of movement... If it ain't too far from town."
+	enforces = "You are under control of local governance, and you are expected to produce food or be used in labor task. If you try to flee away, the town can try to get you back. You have many farms in town available for you to use."
 	selection_color = "#dcba97"
 
 	outfit = /datum/outfit/job/locust/f13baltimorefarmer
@@ -321,8 +321,8 @@ Mayor
 	total_positions = 2
 	spawn_positions = 2
 	supervisors = "Locust Town Laws"
-	description = "Welcome on the NCS Casablanca. This unsinkable ship was transformed to a floating bar. And you work on it. You tend the bar and restaurant on it. if you aren't a fan of the ship, you still have the Inn, south of the docks."
-	enforces = " The bar is a private business and you can decide who is welcome there. However, you are still subject to the overarching laws of Locust point.."
+	description = "Welcome on the NCS Casablanca. This unsinkable ship was transformed to a floating bar. And you work on it. You tend the bar and restaurant on it. If you aren't a fan of the ship, you still have the Inn, south of the docks."
+	enforces = "The bar is a private business and you can decide who is welcome there. However, you are still subject to the overarching laws of Locust Point."
 	selection_color = "#dcba97"
 
 	outfit = /datum/outfit/job/locust/f13baltimorebarkeep
@@ -568,8 +568,8 @@ Mayor
 	total_positions = 2
 	spawn_positions = 2
 	supervisors = "No. One. Well except the town laws."
-	description = "On board the Rusted Becket, a Ship known for being a Pirate Radio even before the great war. And you, are free to make anykind of show and papers you want."
-	enforces = "Although very independant and vocal  you are still under control of local governance - try to keep a good relationship with them but don't risk your journalist integrity to please the boss."
+	description = "On board the Rusted Becket, a Ship known for being a Pirate Radio even before the great war. And you, are free to make any kind of show and papers you want."
+	enforces = "Although very independent and vocal you are still under control of local governance - try to keep a good relationship with them but don't risk your journalist integrity to please the boss."
 	selection_color = "#dcba97"
 
 	outfit = /datum/outfit/job/locust/f13baltimoreradiohort
@@ -585,7 +585,7 @@ Mayor
 		),
 	)
 /datum/outfit/job/locust/f13baltimoreradiohort
-	name = "Independant Radio Host"
+	name = "Independent Radio Host"
 	jobtype = /datum/job/locust_point/f13baltimoreradiohort
 	id = /obj/item/card/id/dogtag/town
 	backpack = /obj/item/storage/backpack/satchel/explorer
@@ -617,7 +617,7 @@ Mayor
 	total_positions = 1
 	spawn_positions = 1
 	supervisors = "Locust Point's laws"
-	description = "Faith kept people moving. So you are an important person in town. Preaching and sermoning for what ever god or guns you believe in. But you have put your faith in a other thing : This town. Your goal is to help. Feed the poor, bless the rich, help folks arround... And fight bad guys."
+	description = "Faith kept people moving. So you are an important person in town. Preaching and sermoning for what ever god or guns you believe in. But you have put your faith in another thing : This town. Your goal is to help. Feed the poor, bless the rich, help folks around... And fight bad guys."
 
 	selection_color = "#dcba97"
 	outfit = /datum/outfit/job/locust_point/f13baltimorepreacher
@@ -669,13 +669,13 @@ Mayor
 /*--------------------------------------------------------------*/
 
 /datum/job/locust_point/f13baltimoremechanic
-	title = "Big Bills Mechanics"
+	title = "Big Bill Hell's Mechanic"
 	flag = F13BALTIMOREMECHANIC
 	department_flag = DEP_LOCUST
 	total_positions = 3
 	spawn_positions = 3
 	supervisors = "No one !"
-	description = "While you are linked to town... You aren't infact in town. You are a Big's Bill Mechanics, and have a car garage south of town. Previously a band of raider yelling insults at ... Everything related to Baltimore, you are now... A member of society, yelling insults."
+	description = "While you are linked to town... You aren't in fact in town. You are a Big Bill Hell's Mechanic, and have a car garage south of town. Previously a band of raiders yelling insults at ... Everything related to Baltimore, you are now... A member of society, yelling insults."
 	enforces = "Your shop is a private business and you are not under direct control of local governance. You have the right to yell insults tho. And sell cars."
 	selection_color = "#dcba97"
 	outfit = /datum/outfit/job/locust/f13baltimoremechanic
@@ -684,7 +684,7 @@ Mayor
 	minimal_access = list(ACCESS_MINT_VAULT)
 
 /datum/outfit/job/locust/f13baltimoremechanic
-	name = "Mechanics"
+	name = "Big Bill Hell's Mechanic"
 	jobtype = /datum/job/locust_point/f13baltimoremechanic
 	uniform = /obj/item/clothing/under/f13/mechanic
 	suit = /obj/item/clothing/suit/armor/outfit/jacket/mfp/raider
@@ -706,7 +706,7 @@ Mayor
 
 //The Trade Workers
 /datum/job/locust_point/f13baltimoreshopclerc
-	title = "Dealmaker Shopclerc"
+	title = "Dealmaker"
 	flag = F13BALTIMORESHOPCLERC
 	department_flag = DEP_LOCUST
 	total_positions = 3
@@ -817,7 +817,7 @@ Mayor
 	total_positions = 2
 	spawn_positions = 2
 	supervisors = "Locust Point's laws"
-	description = "The town vertibirds are quite old. The flew for and protected the Mary's Fleet, a fleet of ships that survived the great war, including the Casablanca until they arrived here. You, are a pilot. Either a descendant or fan of the first pilots of those crafts, or simply here for a other reason. Its used by a small company that gets paid to fly the bird arround, called Airpoint Transport."
+	description = "The town vertibirds are quite old. They flew for and protected the Mary's Fleet, a fleet of ships that survived the great war, including the Casablanca until they arrived here. You, are a pilot. Either a descendant or fan of the first pilots of those crafts, or simply here for another reason. It's used by a small company that gets paid to fly the bird around, called Airpoint Transport."
 	selection_color = "#dcba97"
 
 	outfit = /datum/outfit/job/locust/f13baltimorepilot
@@ -870,8 +870,8 @@ Mayor
 	supervisors = "The Castle Command, and the Town Dockmaster"
 	exp_type = EXP_TYPE_MINUTEMEN
 	
-	forbids = "The Minutemen forbids : Inhuman behavoir and execution of unarmed or otherwise subdued targets without authorisation."
-	enforces = "The Minutemens expects: Obeying the lawful orders of superiors. Proper treatment of prisoners. Wearing blue, no uniform was decided yet."
+	forbids = "The Minutemen forbids : Inhuman behaviour and execution of unarmed or otherwise subdued targets without authorisation."
+	enforces = "The Minutemen expect: Obeying the lawful orders of superiors. Proper treatment of prisoners. Wearing blue, no uniform was decided yet."
 	objectivesList = list("Leadership recommends the following goal for this week: Organise training for the soldiers","Leadership recommends the following goal for this week: Neutralize and capture dangerous criminals", "Leadership recommends the following goal for this week: Free slaves and establish good relations with unaligned individuals.")
 
 	outfit = /datum/outfit/job/locust/f13minutemen
@@ -925,13 +925,13 @@ Mayor
 //There is technically no uniform requirement for the minutemens
 
 /datum/outfit/loadout/minutemenlaser
-	name = "Classic Laser weaponery"
+	name = "Classic Laser weaponry"
 	backpack_contents = list(/obj/item/gun/ballistic/rifle/hobo/lasmusket = 1,
 	/obj/item/ammo_box/lasmusket = 3,
 	)
 
 /datum/outfit/loadout/minutemenballistic
-	name = "Classic Ballistic weaponery"
+	name = "Classic Ballistic weaponry"
 	backpack_contents = list(/obj/item/gun/ballistic/automatic/m1carbine/compact = 1,
 	/obj/item/ammo_box/magazine/m10mm/adv/simple = 3,
 	)
@@ -988,13 +988,13 @@ Mayor
 			/obj/item/clothing/under/f13/minutemen)
 
 /datum/outfit/loadout/minutemenballistic2
-	name = "Officer Ballistic weaponery"
+	name = "Officer Ballistic weaponry"
 	backpack_contents = list(/obj/item/gun/ballistic/automatic/m1garand = 1,
 	/obj/item/ammo_box/magazine/garand3006 = 3,
 	)
 
 /datum/outfit/loadout/minutemenlaser2
-	name = "Officer Laser weaponery"
+	name = "Officer Laser weaponry"
 	backpack_contents = list(/obj/item/gun/ballistic/rifle/hobo/plasmacaster = 1,
 	/obj/item/ammo_box/plasmamusket = 3,
 	)
@@ -1006,7 +1006,7 @@ Mayor
 	faction = FACTION_MINUTEMEN
 	total_positions = 1
 	spawn_positions = 1
-	description = "Militian needs training and for someone to guide them into battle and victory. You are that man. May it be from past battles with the minutemens, or any kind of factions, you decided to give your knowledge in a good cause."
+	description = "Militia needs training and for someone to guide them into battle and victory. You are that man. May it be from past battles with the Minutemen, or any kind of factions, you decided to give your knowledge in a good cause."
 	supervisors = "The Minutemen Major"
 	min_required_special = list(
 		"special_c" = 4,
@@ -1051,7 +1051,7 @@ Mayor
 	faction = FACTION_MINUTEMEN
 	total_positions = 1
 	spawn_positions = 1
-	description = "The highest ranking Minutemen and the flagbearer of the organisation. You organise the squad, gives, orders, plan operations."
+	description = "The highest ranking Minutemen and the flagbearer of the organisation. You organise the squad, give orders, and plan operations."
 	supervisors = "The generals"
 	min_required_special = list(
 		"special_c" = 5,
@@ -1104,7 +1104,7 @@ Mayor
 	faction = FACTION_MINUTEMEN
 	total_positions = 0
 	spawn_positions = 0
-	description = "You are in charge... From affar."
+	description = "You are in charge... From afar."
 	supervisors = "The generals"
 
 	outfit = /datum/outfit/job/locust/f13minutemen/ltcolonel

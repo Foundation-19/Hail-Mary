@@ -613,22 +613,22 @@ GLOBAL_VAR_INIT(time_last_changed_position, 0)
 		)
 
 /obj/machinery/computer/card/town/locust
-	name = "\improper Locust point town mayoral identification console"
+	name = "\improper Locust Point town mayoral identification console"
 	circuit = /obj/item/circuitboard/computer/card/town/locust
 	job_list = list(
 		"Locust Point Police Officer",
-		"Servant workers of town",
+		"Indentured Farmhand",
 		"Casablanca Barkeep",
 		"Locust Point Citizen",
 		"Pirate Radio Host",
 		"Locust Point Priest",
-		"Gas station Mechanics",
-		"Dealmaker Shopclerc",
+		"Big Bill Hell's Mechanic",
+		"Dealmaker",
 		"Airpoint Transport Pilot",
 		)
 	job_req = list(
 		"Dockmaster of Locust Point",
-		"Port Councelor",
+		"Port Councilor",
 		)
 
 /obj/machinery/computer/card/town/minutemen

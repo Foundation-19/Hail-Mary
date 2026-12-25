@@ -326,15 +326,14 @@
 	selection_color = "#df80af"
 	exp_requirements = 1600
 	exp_type = EXP_TYPE_OUTLAW
-	access = ACCESS_MERCENARY
 	min_required_special = list(
 		"special_c" = 5,
 		)
 
 	outfit = /datum/outfit/job/warlord
 
-	access = list()
-	minimal_access = list()
+	access = list(ACCESS_MERCENARY)
+	minimal_access = list(ACCESS_MERCENARY)
 	matchmaking_allowed = list(
 		/datum/matchmaking_pref/patron = list(
 			/datum/job/baltimore_outlaw/baltimoreoutlaws,
@@ -443,15 +442,14 @@
 	description = "Either a slaver, a Gunner, a Talon or even a Vault 125 vault dweller, your goal ? Distabilise the region."
 	supervisors = "Your employer, ZAX 125 the Vault 125 overseer and the Mercenary War lord."
 	selection_color = "#df80af"
-	access = ACCESS_MERCENARY
 	exp_requirements = 0
 	exp_type = EXP_TYPE_OUTLAW
 	faction = FACTION_MERCENARY
 
 	outfit = /datum/outfit/job/mercenary
 
-	access = list()
-	minimal_access = list()
+	access = list(ACCESS_MERCENARY)
+	minimal_access = list(ACCESS_MERCENARY)
 	matchmaking_allowed = list(
 		/datum/matchmaking_pref/patron = list(
 			/datum/job/baltimore_outlaw/baltimoreoutlaws,

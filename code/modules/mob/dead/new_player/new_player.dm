@@ -804,9 +804,9 @@
 			if(availability == JOB_AVAILABLE)
 				dept_dat += "<div class='job-row'>"
 				if(job in GLOB.command_positions)
-					dept_dat += "<a href='byond://?src=[REF(src)];SelectedJob=[job_datum.title]'><b>[job_datum.title]</b> ([job_datum.current_positions])</a>"
+					dept_dat += "<a href='byond://?src=[REF(src)];SelectedJob=[url_encode(job_datum.title)]'><b>[job_datum.title]</b> ([job_datum.current_positions])</a>"
 				else
-					dept_dat += "<a href='byond://?src=[REF(src)];SelectedJob=[job_datum.title]'>[job_datum.title] ([job_datum.current_positions])</a>"
+					dept_dat += "<a href='byond://?src=[REF(src)];SelectedJob=[url_encode(job_datum.title)]'>[job_datum.title] ([job_datum.current_positions])</a>"
 				dept_dat += "</div>"
 			else if(availability == JOB_UNAVAILABLE_PLAYTIME)
 				// Build progress bar HTML for each exp requirement
