@@ -174,12 +174,12 @@ Mayor
 /*--------------------------------------------------------------*/
 
 /datum/job/locust_point/f13baltimorefarmer
-	title = "Servant workers of town"
+	title = "Indentured Farmhand"
 	flag = F13BALTIMOREFARMER
 	department_flag = DEP_LOCUST
 	total_positions = -1
 	spawn_positions = -1
-	supervisors = "Dockmaster, Port Councilor, Shopclerks, bartender, even citizens..."
+	supervisors = "Dockmaster, Port Councilor, Dealmakers, bartender, even citizens..."
 	description = "A case of... voluntary service, where you get paid next to nothing to live in a relatively safe town. You are the very lowest point in the social hierarchy. Not totally and legally a slave, since you have some form of freedom of movement... If it ain't too far from town."
 	enforces = "You are under control of local governance, and you are expected to produce food or be used in labor task. If you try to flee away, the town can try to get you back. You have many farms in town available for you to use."
 	selection_color = "#dcba97"
@@ -669,13 +669,13 @@ Mayor
 /*--------------------------------------------------------------*/
 
 /datum/job/locust_point/f13baltimoremechanic
-	title = "Gas station Mechanics"
+	title = "Big Bill Hell's Mechanic"
 	flag = F13BALTIMOREMECHANIC
 	department_flag = DEP_LOCUST
 	total_positions = 3
 	spawn_positions = 3
 	supervisors = "No one !"
-	description = "While you are linked to town... You aren't in fact in town. You are a Big Bill's Mechanics, and have a car garage south of town. Previously a band of raiders yelling insults at ... Everything related to Baltimore, you are now... A member of society, yelling insults."
+	description = "While you are linked to town... You aren't in fact in town. You are a Big Bill Hell's Mechanic, and have a car garage south of town. Previously a band of raiders yelling insults at ... Everything related to Baltimore, you are now... A member of society, yelling insults."
 	enforces = "Your shop is a private business and you are not under direct control of local governance. You have the right to yell insults tho. And sell cars."
 	selection_color = "#dcba97"
 	outfit = /datum/outfit/job/locust/f13baltimoremechanic
@@ -684,7 +684,7 @@ Mayor
 	minimal_access = list(ACCESS_MINT_VAULT)
 
 /datum/outfit/job/locust/f13baltimoremechanic
-	name = "Mechanic"
+	name = "Big Bill Hell's Mechanic"
 	jobtype = /datum/job/locust_point/f13baltimoremechanic
 	uniform = /obj/item/clothing/under/f13/mechanic
 	suit = /obj/item/clothing/suit/armor/outfit/jacket/mfp/raider
@@ -706,7 +706,7 @@ Mayor
 
 //The Trade Workers
 /datum/job/locust_point/f13baltimoreshopclerc
-	title = "Dealmaker Shopclerk"
+	title = "Dealmaker"
 	flag = F13BALTIMORESHOPCLERC
 	department_flag = DEP_LOCUST
 	total_positions = 3

@@ -1116,7 +1116,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Officer"
 
 /obj/effect/landmark/start/f13/f13baltimorefarmer
-	name = "Servant workers of town"
+	name = "Indentured Farmhand"
 	icon_state = "Settler"
 
 /obj/effect/landmark/start/f13/f13baltimorebarkeep
@@ -1132,7 +1132,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Radio-Host"
 
 /obj/effect/landmark/start/f13/f13baltimoremechanic
-	name = "Gas station Mechanics"
+	name = "Big Bill Hell's Mechanic"
 	icon_state = "Scribe"
 
 /obj/effect/landmark/start/f13/f13baltimorepilot
@@ -1140,7 +1140,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Scribe"
 
 /obj/effect/landmark/start/f13/f13baltimoreshopclerc
-	name = "Dealmaker Shopclerk"
+	name = "Dealmaker"
 	icon_state = "Shopkeeper"
 
 /obj/effect/landmark/start/f13/f13baltimorepreacher

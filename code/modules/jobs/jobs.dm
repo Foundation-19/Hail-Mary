@@ -289,13 +289,13 @@ GLOBAL_LIST_INIT(locust_positions, list(
 	"Dockmaster of Locust Point",
 	"Port Councilor",
 	"Locust Point Police Officer",
-	"Servant workers of town",
+	"Indentured Farmhand",
 	"Casablanca Barkeep",
 	"Locust Point Citizen",
 	"Pirate Radio Host",
 	"Locust Point Priest",
-	"Gas station Mechanics",
-	"Dealmaker Shopclerk",
+	"Big Bill Hell's Mechanic",
+	"Dealmaker",
 	"Airpoint Transport Pilot",
 ))
 

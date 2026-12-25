@@ -617,13 +617,13 @@ GLOBAL_VAR_INIT(time_last_changed_position, 0)
 	circuit = /obj/item/circuitboard/computer/card/town/locust
 	job_list = list(
 		"Locust Point Police Officer",
-		"Servant workers of town",
+		"Indentured Farmhand",
 		"Casablanca Barkeep",
 		"Locust Point Citizen",
 		"Pirate Radio Host",
 		"Locust Point Priest",
-		"Gas station Mechanics",
-		"Dealmaker Shopclerk",
+		"Big Bill Hell's Mechanic",
+		"Dealmaker",
 		"Airpoint Transport Pilot",
 		)
 	job_req = list(

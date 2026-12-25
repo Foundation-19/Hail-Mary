@@ -1265,6 +1265,18 @@
 	icon_state = "floorrustysolid"
 	},
 /area/f13/baltimore/building/abandoned/powered)
+"aQj" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "aQl" = (
 /obj/effect/overlay/junk/telescreen{
 	pixel_y = -30
@@ -2668,6 +2680,13 @@
 	dir = 10
 	},
 /area/f13/tcoms)
+"bIP" = (
+/obj/structure/rack/shelf_metal,
+/obj/item/f13/fusion_core,
+/obj/item/f13/fusion_core,
+/obj/item/f13/fusion_core,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "bIS" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/item/f13/fusion_core/depleted,
@@ -3784,6 +3803,17 @@
 /obj/item/reagent_containers/food/drinks/bottle/brown/greenwine,
 /turf/open/floor/plasteel/cult,
 /area/f13/building/powered)
+"cub" = (
+/obj/effect/turf_decal/weather/dirt{
+	dir = 1
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "darkrustysolid"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "cuc" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/closet/cabinet,
@@ -5111,7 +5141,10 @@
 /area/f13/tcoms)
 "dtr" = (
 /obj/machinery/f13/core_fabricator,
-/turf/open/floor/engine,
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
+/turf/closed/wall/f13/tunnel,
 /area/f13/baltimore/building/abandoned/powered)
 "dtE" = (
 /turf/closed/wall/f13/supermart{
@@ -6390,6 +6423,12 @@
 /obj/structure/weightmachine/stacklifter,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/tunnel/sub)
+"efR" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "efW" = (
 /obj/effect/decal/cleanable/blood/tracks,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
@@ -6902,6 +6941,11 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
+"ewi" = (
+/obj/machinery/f13/faction_generator/fusion,
+/obj/structure/cable,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "ewn" = (
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ballistic/mid,
 /turf/open/floor/plating/rust,
@@ -8478,6 +8522,17 @@
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ballistic/mid,
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/ruins)
+"fEf" = (
+/obj/effect/turf_decal/weather/dirt{
+	dir = 1
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "darkrustysolid"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "fEn" = (
 /turf/open/floor/f13{
 	color = "#A47449";
@@ -8632,6 +8687,9 @@
 	},
 /obj/structure/cable{
 	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
 	},
 /turf/open/floor/plasteel/f13{
 	icon_state = "greenrustychess2"
@@ -10570,14 +10628,12 @@
 	},
 /area/f13/wasteland/city)
 "gQh" = (
+/obj/machinery/f13/faction_generator/fusion,
 /obj/structure/cable{
-	icon_state = "1-8"
+	icon_state = "0-2"
 	},
-/obj/structure/cable{
-	icon_state = "4-8"
-	},
-/turf/open/floor/engine,
-/area/f13/baltimore/building/abandoned/powered)
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "gQk" = (
 /obj/structure/rack/shelf_metal,
 /obj/item/pickaxe/mini,
@@ -12072,6 +12128,14 @@
 	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
+"hLA" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "greenrustychess2"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "hLE" = (
 /obj/item/kirbyplants/random,
 /turf/open/floor/f13{
@@ -12101,6 +12165,17 @@
 	icon_state = "greenrustysolid"
 	},
 /area/f13/baltimore/vault125/jail)
+"hMY" = (
+/obj/effect/overlay/docks/fortedge{
+	dir = 4
+	},
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "greenrustychess2"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "hMZ" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/chem_pile,
@@ -13728,6 +13803,10 @@
 /obj/machinery/smartfridge/drying_rack,
 /turf/open/indestructible/ground/inside/subway,
 /area/f13/tunnel/sub)
+"iTF" = (
+/obj/structure/reagent_dispensers/fueltank,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "iTL" = (
 /obj/effect/decal/cleanable/ash,
 /obj/effect/turf_decal/delivery/red,
@@ -17229,6 +17308,12 @@
 /obj/machinery/light,
 /turf/open/floor/circuit/telecomms/mainframe,
 /area/f13/tcoms)
+"kPG" = (
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "kPN" = (
 /obj/structure/railing/handrail/end/underlayer{
 	dir = 8;
@@ -18441,12 +18526,11 @@
 /turf/open/floor/plasteel/dark,
 /area/f13/ruins)
 "lEV" = (
-/obj/machinery/f13/faction_generator/atomic,
 /obj/structure/cable{
-	icon_state = "0-2"
+	icon_state = "2-8"
 	},
-/turf/open/floor/engine,
-/area/f13/baltimore/building/abandoned/powered)
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/vault125/entry)
 "lFg" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -21436,6 +21520,7 @@
 "nuC" = (
 /obj/structure/rack/shelf_metal,
 /obj/item/storage/toolbox/electrical,
+/obj/item/multitool,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
 "nuH" = (
@@ -26158,7 +26243,7 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/ruins)
 "qoz" = (
-/obj/structure/reagent_dispensers/fueltank,
+/obj/structure/reagent_dispensers/foamtank,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
 "qoA" = (
@@ -26444,6 +26529,15 @@
 /obj/machinery/door/window/westleft,
 /turf/open/floor/plasteel/showroomfloor,
 /area/f13/ruins)
+"qvv" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "qvy" = (
 /obj/machinery/door/airlock,
 /turf/open/floor/plasteel/dark,
@@ -26837,6 +26931,17 @@
 	sunlight_state = 0
 	},
 /area/f13/tunnel/sub)
+"qIl" = (
+/obj/effect/turf_decal/weather/dirt{
+	dir = 1
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "darkrustysolid"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "qIC" = (
 /mob/living/simple_animal/hostile/ghoul,
 /turf/open/indestructible/ground/outside/gravel{
@@ -29733,6 +29838,12 @@
 /obj/item/bedsheet/blanket,
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
+"syh" = (
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "syl" = (
 /obj/effect/overlay/docks/fortedge{
 	dir = 8
@@ -30808,6 +30919,15 @@
 /obj/structure/closet/crate/freezer/blood,
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
+"tiQ" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "tiZ" = (
 /obj/structure/closet/locker/oldstyle,
 /obj/item/reagent_containers/glass/beaker/waterbottle/empty,
@@ -31353,6 +31473,10 @@
 /area/f13/ruins)
 "tBU" = (
 /obj/structure/rack/shelf_metal,
+/obj/item/f13/fusion_core,
+/obj/item/f13/fusion_core,
+/obj/item/f13/fusion_core,
+/obj/item/f13/fusion_core,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
 "tCs" = (
@@ -32174,9 +32298,8 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/building/abandoned/recruitement)
 "uaw" = (
-/obj/machinery/f13/faction_generator/fusion,
 /obj/structure/cable{
-	icon_state = "0-2"
+	icon_state = "1-4"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
@@ -34221,7 +34344,12 @@
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/tunnel/sub)
 "vig" = (
-/obj/structure/reagent_dispensers/foamtank,
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
 "vij" = (
@@ -35419,7 +35547,7 @@
 /area/f13/building/powered)
 "vYR" = (
 /obj/structure/cable{
-	icon_state = "1-4"
+	icon_state = "2-4"
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/vault125/entry)
@@ -36012,6 +36140,20 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
+"wrY" = (
+/obj/effect/turf_decal/weather/dirt{
+	dir = 1
+	},
+/obj/machinery/light/dim{
+	dir = 1
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "darkrustysolid"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "wsj" = (
 /obj/structure/chair/wood{
 	dir = 4
@@ -37022,6 +37164,15 @@
 "wWd" = (
 /turf/closed/wall/vault,
 /area/f13/citycaves)
+"wWH" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/engine,
+/area/f13/baltimore/building/abandoned/powered)
 "wWX" = (
 /obj/structure/spacevine,
 /obj/structure/spacevine,
@@ -37472,6 +37623,15 @@
 /obj/machinery/autolathe/ammo,
 /turf/open/floor/plasteel/cult,
 /area/f13/building/powered)
+"xnq" = (
+/obj/machinery/door/airlock/hatch,
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/floor/plasteel/f13{
+	icon_state = "darkrustysolid"
+	},
+/area/f13/baltimore/building/abandoned/powered)
 "xny" = (
 /obj/machinery/light/small{
 	color = "#ff8000";
@@ -38672,6 +38832,11 @@
 /obj/item/chair/stool/bar,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/vault)
+"ydw" = (
+/obj/machinery/f13/faction_generator/atomic,
+/obj/structure/cable,
+/turf/closed/wall/f13/tunnel,
+/area/f13/baltimore/building/abandoned/powered)
 "ydA" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -38761,6 +38926,13 @@
 	icon_state = "floorgrime"
 	},
 /area/f13/ruins)
+"ygn" = (
+/obj/machinery/f13/faction_generator/atomic,
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
+/turf/closed/wall/f13/tunnel,
+/area/f13/baltimore/building/abandoned/powered)
 "ygp" = (
 /mob/living/simple_animal/hostile/chinese/ranged/assault,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -119175,7 +119347,7 @@ bYr
 aSU
 nuC
 tBU
-tBU
+bIP
 bYr
 bpn
 bpn
@@ -119876,10 +120048,10 @@ eSl
 (231,1,1) = {"
 eSl
 bYr
-urY
+gQh
 uaw
 vYR
-urY
+ewi
 bYr
 xmn
 ezy
@@ -120229,8 +120401,8 @@ eSl
 eSl
 bYr
 urY
-urY
-xlI
+lEV
+vig
 urY
 bYr
 bpn
@@ -120580,10 +120752,10 @@ eSl
 (233,1,1) = {"
 eSl
 bYr
-urY
-urY
-xlI
-urY
+gQh
+vtL
+aQj
+ewi
 bYr
 bpn
 bpn
@@ -121285,9 +121457,9 @@ eSl
 eSl
 bYr
 qoz
-vig
-xlI
 urY
+xlI
+iTF
 bYr
 bpn
 bpn
@@ -150861,15 +151033,15 @@ pLv
 pLv
 oML
 pMi
-czP
-buX
-wSZ
-wSZ
-wSZ
-wSZ
-wSZ
-wSZ
-wSZ
+cub
+hLA
+hMY
+hMY
+hMY
+hMY
+hMY
+hMY
+hMY
 fHB
 wSZ
 buX
@@ -151213,7 +151385,7 @@ eSl
 eSl
 oML
 pMi
-czP
+qIl
 buX
 jIk
 xAN
@@ -151565,15 +151737,15 @@ pMi
 pMi
 pMi
 pMi
-czP
+qIl
 buX
 nHB
 xAN
 xAN
-xAN
-xAN
-xAN
-xAN
+ygn
+syh
+kPG
+ydw
 hgd
 xAN
 bah
@@ -151917,14 +152089,14 @@ bLd
 bLd
 bcT
 pMi
-miQ
+wrY
 buX
 nHB
 xAN
 xAN
 pMi
-xAN
-xAN
+efR
+tiQ
 pMi
 hgd
 xAN
@@ -152266,19 +152438,19 @@ eSl
 pMi
 jwJ
 dtr
-xAN
-xAN
-oFI
-czP
+sCt
+sCt
+xnq
+fEf
 buX
 nHB
 xAN
 xAN
 xAN
 xAN
-lEV
-sCt
-gQh
+hgd
+xAN
+hgd
 xAN
 bah
 iXk
@@ -152617,7 +152789,7 @@ pLv
 eSl
 pMi
 jwJ
-xAN
+pMi
 xAN
 xAN
 oFI
@@ -152627,8 +152799,8 @@ nHB
 xAN
 xAN
 xAN
-lEV
-sCt
+xAN
+wWH
 sCt
 vGr
 xAN
@@ -152979,8 +153151,8 @@ nHB
 xAN
 xAN
 xAN
-xAN
-xAN
+kPG
+qvv
 xAN
 xAN
 xAN
@@ -153330,10 +153502,10 @@ buX
 nHB
 xAN
 xAN
-pMi
-xAN
-xAN
-pMi
+ygn
+vGr
+efR
+ydw
 xAN
 xAN
 bah
@@ -153682,10 +153854,10 @@ buX
 nHB
 xAN
 xAN
+pMi
 xAN
 xAN
-xAN
-xAN
+pMi
 xAN
 xAN
 bah
