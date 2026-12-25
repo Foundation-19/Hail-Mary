@@ -24694,8 +24694,13 @@
 	},
 /area/f13/baltimore/building/abandoned)
 "pve" = (
-/obj/structure/closet/crate/wooden,
-/obj/structure/bedsheetbin,
+/obj/structure/table/booth,
+/obj/item/kirbyplants/dead{
+	layer = 10;
+	name = "Dead plant";
+	pixel_y = 23
+	},
+/obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier2,
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/boat)
 "pvp" = (
@@ -31855,6 +31860,11 @@
 /obj/machinery/seed_extractor,
 /turf/open/floor/plating/rust,
 /area/f13/ruins)
+"tSG" = (
+/obj/structure/closet/crate/wooden,
+/obj/structure/bedsheetbin,
+/turf/open/floor/wood_wide/wood_wide_dark,
+/area/f13/baltimore/building/boat)
 "tSO" = (
 /obj/effect/turf_decal/shadow{
 	layer = 8
@@ -31984,6 +31994,10 @@
 	icon_state = "darkrustysolid"
 	},
 /area/f13/ruins)
+"tWh" = (
+/obj/structure/simple_door/metal,
+/turf/open/floor/wood_wide/wood_wide_dark,
+/area/f13/baltimore/building/boat)
 "tWk" = (
 /obj/effect/decal/fakelattice,
 /obj/effect/decal/waste{
@@ -90037,7 +90051,7 @@ ozB
 iBg
 crd
 rkN
-pve
+tSG
 iBg
 jbS
 ePc
@@ -90387,7 +90401,7 @@ ePc
 ePc
 ozB
 iBg
-pup
+pve
 olQ
 sYx
 iBg
@@ -91093,7 +91107,7 @@ ozB
 iBg
 iBg
 iBg
-ncI
+tWh
 iBg
 auQ
 ePc

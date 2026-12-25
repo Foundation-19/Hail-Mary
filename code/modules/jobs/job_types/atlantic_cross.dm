@@ -279,7 +279,7 @@ Follower Volunteer
 	faction = "Atlantic"
 	total_positions = 2
 	spawn_positions = 2
-	supervisors = "The Captain orders takes priority, but for town security, the Dockmaster and the Port Councelor."
+	supervisors = "The Captain orders takes priority, but for town security, the Dockmaster and the Port Councilor."
 	description = "You are a Atlantic Cross Marines. The elite soldiers of the fleet, that must defend town and the hospital ship, and also work for the interses of the Atlantic Cross."
 	enforces = "Based on a christan association, and remants of the navy, the Atlantic Cross tries to fight against drugs and raiders."
 	selection_color = "#FFDDFF"

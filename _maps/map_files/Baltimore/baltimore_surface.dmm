@@ -280,6 +280,15 @@
 	icon_state = "bluerustysolid"
 	},
 /area/f13/baltimore/building/abandoned)
+"aei" = (
+/obj/structure/fluff/railsnew{
+	dir = 8
+	},
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_center"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "aem" = (
 /obj/item/stack/spacecash/c1000,
 /obj/item/stack/sheet/mineral/gold,
@@ -1121,6 +1130,10 @@
 	icon_state = "road_east_w"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"asI" = (
+/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
+/turf/open/floor/plating/rust,
+/area/f13/building/center)
 "asM" = (
 /obj/structure/reagent_dispensers/fueltank/vehicle_gas_station,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
@@ -2276,6 +2289,12 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"aHD" = (
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "aHE" = (
 /obj/structure/table/wood,
 /obj/item/reagent_containers/food/condiment/soymilk,
@@ -2555,10 +2574,6 @@
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticaloutermain1"
 	},
-/area/f13/baltimore/wasteland/city/citycenter)
-"aLE" = (
-/mob/living/simple_animal/hostile/ghoul/glowing/bloated,
-/turf/open/indestructible/ground/outside/sidewalkdirt,
 /area/f13/baltimore/wasteland/city/citycenter)
 "aLF" = (
 /obj/effect/spawner/lootdrop/f13/junkspawners,
@@ -3242,6 +3257,10 @@
 	icon_state = "rampuptop"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"aXf" = (
+/mob/living/simple_animal/hostile/handy/assaultron/dominator,
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/baltimore/wasteland/city/citycenter)
 "aXn" = (
 /obj/machinery/deepfryer,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
@@ -3600,6 +3619,13 @@
 	},
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/baltimore/wasteland/city/citycenter)
+"bcQ" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/mob/living/simple_animal/hostile/handy/robobrain,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
+	icon_state = "bluerustyfull"
+	},
+/area/f13/baltimore/building/abandoned)
 "bcR" = (
 /obj/effect/overlay/shadow{
 	layer = 2
@@ -3728,6 +3754,15 @@
 	},
 /turf/open/indestructible/ground/outside/baltimore{
 	icon_state = "road_south_2"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
+"beo" = (
+/obj/effect/decal/marking{
+	icon_state = "dottedhorizontalcorroded"
+	},
+/obj/structure/wreck/trash/autoshaft,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_center"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
 "bes" = (
@@ -4091,6 +4126,11 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
+"ble" = (
+/obj/effect/turf_decal/stripes/red/line,
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
+/area/f13/baltimore/wasteland/city)
 "bli" = (
 /obj/structure/table,
 /turf/open/floor/f13/wood{
@@ -4255,6 +4295,12 @@
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/plasteel/shuttle,
 /area/f13/building/center)
+"bnu" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/open/indestructible/ground/outside/dirt,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "bnB" = (
 /obj/structure/closetundense/locker/oldstyle,
 /obj/item/stack/sheet/mineral/uranium,
@@ -4296,12 +4342,6 @@
 	icon_state = "floorrustysolid"
 	},
 /area/f13/baltimore/building/abandoned)
-"bnS" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/baltimore{
-	icon_state = "road_eastwest_y"
-	},
-/area/f13/baltimore/wasteland/city)
 "bnV" = (
 /obj/structure/barricade/wooden,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
@@ -6326,10 +6366,6 @@
 /obj/structure/simple_door/repaired,
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/building/center)
-"bUU" = (
-/mob/living/simple_animal/hostile/handy/assaultron/dominator,
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/baltimore/wasteland/city/citycenter)
 "bUV" = (
 /obj/structure/stairs/south{
 	color = "#A47449"
@@ -6519,10 +6555,10 @@
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
 "bXX" = (
-/obj/machinery/f13/faction_generator/wastelander,
 /obj/structure/cable{
 	icon_state = "0-2"
 	},
+/obj/machinery/f13/faction_generator/diesel,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/building)
 "bXY" = (
@@ -6596,6 +6632,11 @@
 	},
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/baltimore/wasteland/city)
+"bYT" = (
+/turf/open/floor/plating/dirt/dirt_maryland{
+	icon_state = "dirt_original"
+	},
+/area/f13/baltimore/minutemen/north)
 "bYU" = (
 /obj/effect/turf_decal/dirt{
 	dir = 8;
@@ -7034,12 +7075,6 @@
 	icon_state = "road_center"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
-"cfA" = (
-/obj/structure/cable{
-	icon_state = "1-4"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "cfC" = (
 /obj/effect/turf_decal/stripes/line{
 	dir = 8
@@ -8456,11 +8491,6 @@
 	},
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/baltimore/building/abandoned)
-"cyX" = (
-/turf/open/floor/plating/dirt/dirt_maryland{
-	icon_state = "dirt_original"
-	},
-/area/f13/baltimore/minutemen/underground)
 "czh" = (
 /obj/structure/flora/roadplant{
 	icon_state = "shrub_decals_2"
@@ -8832,13 +8862,6 @@
 	dir = 8
 	},
 /turf/open/floor/plasteel/f13/stone/rugged,
-/area/f13/baltimore/wasteland/city)
-"cFu" = (
-/obj/structure/lattice/catwalk{
-	layer = 30
-	},
-/mob/living/simple_animal/hostile/mirelurk/softshell,
-/turf/open/water/baltimore/deep,
 /area/f13/baltimore/wasteland/city)
 "cFD" = (
 /obj/structure/window/fulltile/house{
@@ -10528,6 +10551,12 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/wasteland/city)
+"dgm" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_eastwest_y"
+	},
+/area/f13/baltimore/wasteland/city)
 "dgs" = (
 /obj/effect/turf_decal/bot,
 /obj/structure/wreck/car/truck,
@@ -11723,6 +11752,15 @@
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ammo/tier1,
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/boat)
+"dvq" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/minutemen/underground)
 "dvu" = (
 /obj/structure/displaycase_chassis{
 	pixel_y = 14
@@ -12166,6 +12204,15 @@
 /obj/structure/simple_door/glass,
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/baltimore/building/abandoned)
+"dCM" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "dCP" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_mosaic{
@@ -12824,12 +12871,6 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/wasteland/city/citycenter)
-"dKA" = (
-/mob/living/simple_animal/hostile/ghoul/charred,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "dKC" = (
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
@@ -13050,12 +13091,6 @@
 	},
 /turf/open/indestructible/ground/outside/desert/harsh,
 /area/f13/baltimore/wasteland/city)
-"dNB" = (
-/mob/living/simple_animal/hostile/ghoul/gangrenous,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "dNF" = (
 /obj/machinery/vending/coffee,
 /turf/open/floor/carpet/green,
@@ -13102,6 +13137,12 @@
 	},
 /turf/open/indestructible/ground/outside/desert/harsh,
 /area/f13/baltimore/wasteland/city)
+"dNY" = (
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "dNZ" = (
 /obj/structure/chair/pew{
 	dir = 8
@@ -13322,10 +13363,6 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
-"dSq" = (
-/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
-/turf/open/floor/plating/rust,
-/area/f13/building/center)
 "dSx" = (
 /turf/closed/wall/f13/wood/house/broken,
 /area/f13/baltimore/building/town/house3)
@@ -14563,6 +14600,12 @@
 /obj/effect/turf_decal/stripes/asteroid/line,
 /turf/open/floor/plating/rust,
 /area/f13/outpost)
+"ekQ" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/sidewalkdirt{
+	icon_state = "horizontalbottomborderbottom2left"
+	},
+/area/f13/baltimore/wasteland/city)
 "ekX" = (
 /obj/structure/table/wood/bar,
 /obj/machinery/chem_dispenser/drinks/beer{
@@ -15316,6 +15359,10 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"ewb" = (
+/obj/structure/flora/tree_stump,
+/turf/open/indestructible/ground/outside/dirt,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "ewf" = (
 /obj/structure/chair/bench{
 	icon_state = "dropshipright"
@@ -16553,6 +16600,13 @@
 	icon_state = "housewood2"
 	},
 /area/f13/brotherhood)
+"eNN" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/gangrenous,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "eNR" = (
 /obj/structure/closet/crate/large,
 /obj/effect/spawner/lootdrop/wmelee_high,
@@ -16974,16 +17028,6 @@
 /obj/structure/barricade/tentleathercorner,
 /turf/open/floor/f13/wood/outside,
 /area/f13/baltimore/wasteland/city)
-"eUF" = (
-/obj/effect/turf_decal/dirt{
-	dir = 8
-	},
-/obj/effect/turf_decal/dirt{
-	dir = 1;
-	layer = 1
-	},
-/turf/open/floor/f13/brick/lit,
-/area/f13/baltimore/minutemen/underground)
 "eUL" = (
 /obj/structure/table,
 /turf/open/floor/wood_wide/wood_wide_dark,
@@ -18246,6 +18290,13 @@
 	},
 /turf/open/water/baltimore/deep,
 /area/f13/baltimore/wasteland/citywasteland/town)
+"fny" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/charred,
+/turf/open/floor/f13/wood{
+	icon_state = "housewood2"
+	},
+/area/f13/building/center)
 "fnL" = (
 /obj/structure/closet/crate,
 /obj/item/tank/internals/emergency_oxygen/double,
@@ -19276,10 +19327,6 @@
 	},
 /turf/open/floor/engine,
 /area/f13/outpost)
-"fBD" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
-/area/f13/baltimore/wasteland/city)
 "fBE" = (
 /obj/structure/railing/corrugated/two{
 	pixel_y = 6
@@ -19361,6 +19408,10 @@
 /obj/structure/junk/small/bed,
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/citycenter)
+"fCY" = (
+/mob/living/simple_animal/hostile/ghoul/glowing/armored,
+/turf/open/indestructible/ground/outside/sidewalkdirt,
+/area/f13/baltimore/wasteland/city/citycenter)
 "fCZ" = (
 /obj/structure/fluff/railsnew,
 /turf/open/floor/plating/dirt/dirt_maryland{
@@ -20795,15 +20846,6 @@
 	icon_state = "bluerustysolid"
 	},
 /area/f13/baltimore/building/abandoned)
-"fXn" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/obj/structure/cable{
-	icon_state = "1-8"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "fXB" = (
 /obj/structure/car/rubbish3,
 /turf/open/indestructible/ground/outside/baltimore{
@@ -22821,6 +22863,21 @@
 "gEH" = (
 /turf/open/floor/wood_mosaic,
 /area/f13/building/center)
+"gER" = (
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "gEU" = (
 /turf/open/indestructible/ground/outside/ruins{
 	icon_state = "rubbleslab"
@@ -22991,6 +23048,16 @@
 	icon_state = "road_south_w"
 	},
 /area/f13/baltimore/wasteland/city)
+"gHj" = (
+/obj/effect/turf_decal/dirt{
+	dir = 8
+	},
+/obj/effect/turf_decal/dirt{
+	dir = 1;
+	layer = 1
+	},
+/turf/open/floor/f13/brick/lit,
+/area/f13/baltimore/minutemen/underground)
 "gHn" = (
 /obj/structure/chair/sofa/right,
 /obj/machinery/light/fo13colored/Red{
@@ -23259,6 +23326,13 @@
 	icon_state = "road_crosswalk_northsouth"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"gLo" = (
+/obj/structure/lattice/catwalk{
+	layer = 30
+	},
+/mob/living/simple_animal/hostile/mirelurk/fogcrawler,
+/turf/open/indestructible/ground/outside/desert/harsh,
+/area/f13/baltimore/wasteland/city)
 "gLp" = (
 /obj/structure/flora/roadplant{
 	icon_state = "dirt_4d"
@@ -23533,6 +23607,15 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common/wood_common_dark,
 /area/f13/baltimore/building/abandoned)
+"gOT" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "gOV" = (
 /obj/structure/disposalpipe/segment{
 	dir = 1
@@ -24252,12 +24335,6 @@
 	icon_state = "common-broken6"
 	},
 /area/f13/baltimore/wasteland/city)
-"haL" = (
-/obj/structure/cable{
-	icon_state = "2-4"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "haM" = (
 /obj/structure/barricade/wooden/planks,
 /obj/structure/simple_door/metal/store{
@@ -24327,6 +24404,10 @@
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ballistic/mid,
 /turf/open/floor/plating/f13/inside,
 /area/f13/baltimore/building/abandoned/recruitement)
+"hbX" = (
+/mob/living/simple_animal/hostile/securitron,
+/turf/open/floor/plating/rust,
+/area/f13/baltimore/building/abandoned)
 "hce" = (
 /obj/effect/overlay/docks{
 	dir = 8
@@ -25656,12 +25737,6 @@
 /obj/structure/window/fulltile/ruins/broken,
 /turf/open/floor/plasteel/f13/vault_floor/yellow/whiteyellowfull,
 /area/f13/baltimore/building/abandoned)
-"hwY" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/floor/plating/dirt/dirt_maryland{
-	icon_state = "dirt_original"
-	},
-/area/f13/baltimore/wasteland/city/citycenter)
 "hxc" = (
 /obj/structure/flora/wasteplant/wild_buffalogourd,
 /turf/open/floor/plating/dirt/dirt_maryland{
@@ -25811,6 +25886,13 @@
 /obj/structure/spider/stickyweb,
 /turf/open/transparent/openspace,
 /area/f13/citycaves)
+"hyu" = (
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
+/turf/open/indestructible/ground/outside/dirt,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "hyw" = (
 /obj/machinery/light{
 	dir = 8;
@@ -27149,11 +27231,6 @@
 /obj/structure/flora/junglebush/large,
 /turf/open/floor/grass,
 /area/f13/Ocean)
-"hUQ" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
-/turf/open/floor/plasteel/f13/vault_floor/misc/rarewhite/rarecyan,
-/area/f13/building/center)
 "hUR" = (
 /obj/structure/closet/crate/miningcar,
 /turf/open/indestructible/ground/outside/sidewalkdirt,
@@ -27225,11 +27302,6 @@
 	},
 /turf/open/floor/carpet/royalblack,
 /area/f13/baltimore/boatbar)
-"hVO" = (
-/obj/effect/decal/cleanable/dirt/dust,
-/mob/living/simple_animal/hostile/handy/robobrain,
-/turf/open/transparent/glass,
-/area/f13/baltimore/building/abandoned)
 "hVR" = (
 /obj/structure/table/wood/junk,
 /turf/open/floor/plating/rust{
@@ -27246,6 +27318,11 @@
 	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
+"hVW" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/mob/living/simple_animal/hostile/handy/robobrain,
+/turf/open/transparent/glass,
+/area/f13/baltimore/building/abandoned)
 "hWb" = (
 /obj/structure/wreck/car/truck,
 /turf/open/indestructible/ground/outside/baltimore{
@@ -27520,6 +27597,10 @@
 /obj/structure/window/fulltile/ruins/broken,
 /turf/open/floor/wood_fancy/wood_fancy_light,
 /area/f13/baltimore/building/abandoned)
+"iaU" = (
+/mob/living/simple_animal/hostile/ghoul/gangrenous,
+/turf/open/indestructible/ground/outside/sidewalkdirt,
+/area/f13/baltimore/wasteland/city/citycenter)
 "iaY" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
@@ -28423,6 +28504,13 @@
 	},
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/outpost)
+"ipx" = (
+/obj/structure/lattice/catwalk{
+	layer = 30
+	},
+/mob/living/simple_animal/hostile/mirelurk/softshell,
+/turf/open/water/baltimore/deep,
+/area/f13/baltimore/wasteland/city)
 "ipy" = (
 /obj/effect/turf_decal/gravel_edge/diagonal{
 	dir = 9
@@ -28848,6 +28936,12 @@
 	icon_state = "road_south_w"
 	},
 /area/f13/baltimore/wasteland/city)
+"iwy" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/sidewalkdirt{
+	icon_state = "horizontaloutermain2"
+	},
+/area/f13/baltimore/wasteland/city)
 "iwQ" = (
 /obj/effect/decal/cleanable/blood/footprints{
 	dir = 8;
@@ -28962,6 +29056,13 @@
 	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
+"iyh" = (
+/obj/structure/flora/ausbushes/grassybush,
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/indestructible/ground/outside/desert/harsh,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "iyk" = (
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ballistic/lowmid,
 /turf/open/floor/plating/rust,
@@ -29041,10 +29142,6 @@
 	icon_state = "housewood4-broken"
 	},
 /area/f13/baltimore/building/abandoned)
-"izi" = (
-/obj/structure/flora/tree_stump,
-/turf/open/indestructible/ground/outside/dirt,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "izx" = (
 /obj/structure/table/wood/settler,
 /obj/machinery/light/small{
@@ -29592,6 +29689,15 @@
 /obj/structure/simple_door/metal,
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/building/center)
+"iKk" = (
+/obj/structure/fluff/railsnew{
+	dir = 8
+	},
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_northsouth_y_4"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "iKp" = (
 /obj/structure/fluff/railsnew{
 	dir = 8
@@ -29951,6 +30057,13 @@
 	icon_state = "mosaic_light-broken6"
 	},
 /area/f13/building/boat)
+"iPZ" = (
+/obj/structure/fluff/railsnew{
+	dir = 8
+	},
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/dirt/harsh,
+/area/f13/baltimore/wasteland/city/citycenter)
 "iQe" = (
 /obj/structure/rack/shelf_metal,
 /obj/structure/junk/small/tv,
@@ -30830,12 +30943,6 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/baltimore/wasteland/city/citycenter)
-"jfj" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/sidewalkdirt{
-	icon_state = "horizontaltopbordertop1"
-	},
-/area/f13/baltimore/wasteland/city)
 "jfl" = (
 /obj/effect/turf_decal/stripes/asteroid/corner{
 	dir = 8
@@ -33038,6 +33145,12 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city)
+"jQf" = (
+/obj/structure/wreck/trash/autoshaft,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_center"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "jQj" = (
 /obj/structure/barricade/wooden,
 /obj/structure/table/wood,
@@ -35566,12 +35679,6 @@
 	icon_state = "floorscorched1"
 	},
 /area/f13/baltimore/building/abandoned)
-"kEx" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/turf/open/indestructible/ground/outside/dirt,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "kEM" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/effect/decal/cleanable/glass,
@@ -36355,6 +36462,15 @@
 /obj/effect/decal/cleanable/greenglow,
 /turf/open/floor/plasteel/white/side,
 /area/f13/building/boat)
+"kSm" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/turf/open/floor/f13/brick/lit,
+/area/f13/baltimore/wasteland/city)
 "kSo" = (
 /obj/structure/rack/large/shelf,
 /obj/structure/junk/small/tv{
@@ -36446,6 +36562,13 @@
 	icon_state = "wide_dark-broken3"
 	},
 /area/f13/building/center)
+"kTC" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/minutemen/underground)
 "kTD" = (
 /obj/structure/table/wood,
 /obj/effect/spawner/lootdrop/f13/weapon/gun/ballistic/low,
@@ -36889,6 +37012,15 @@
 	icon_state = "road_east_w"
 	},
 /area/f13/Ocean)
+"laB" = (
+/obj/structure/cable{
+	icon_state = "1-8"
+	},
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "lbe" = (
 /obj/structure/chair/sofa/right{
 	dir = 8
@@ -37073,6 +37205,10 @@
 "ldI" = (
 /turf/closed/wall/f13/sunset/brick_small_dark/baltimore,
 /area/f13/building)
+"ldL" = (
+/mob/living/simple_animal/hostile/ghoul/glowing/armored,
+/turf/open/floor/plating/rust,
+/area/f13/building/center)
 "ldQ" = (
 /obj/structure/closet/crate/wooden,
 /obj/effect/spawner/lootdrop/cig_packs,
@@ -37699,10 +37835,6 @@
 	},
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/baltimore/wasteland/city/citycenter)
-"lns" = (
-/mob/living/simple_animal/hostile/securitron,
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/baltimore/wasteland/city/citycenter)
 "lnt" = (
 /obj/structure/closet/crate/large,
 /obj/effect/spawner/lootdrop/wmelee_high,
@@ -37841,13 +37973,6 @@
 /obj/structure/flora/wasteplant,
 /turf/open/floor/wood_fancy,
 /area/f13/building/center)
-"lph" = (
-/obj/effect/decal/cleanable/dirt/dust,
-/mob/living/simple_animal/hostile/handy/robobrain,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vault1{
-	icon_state = "bluerustyfull"
-	},
-/area/f13/baltimore/building/abandoned)
 "lpt" = (
 /turf/open/floor/plating/f13/inside,
 /area/f13/baltimore/building/abandoned)
@@ -37954,12 +38079,6 @@
 /obj/effect/spawner/lootdrop/f13/alcoholspawner,
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/building/abandoned)
-"lra" = (
-/obj/effect/decal/cleanable/dirt,
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
-/turf/open/floor/plating/rust,
-/area/f13/building/center)
 "lrf" = (
 /obj/effect/overlay/docks/fort{
 	density = 1
@@ -38477,6 +38596,13 @@
 	icon_state = "yellowrustysolid"
 	},
 /area/f13/baltimore/building/abandoned)
+"lzc" = (
+/obj/effect/decal/cleanable/oil,
+/obj/structure/wreck/trash/autoshaft,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_center"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "lzh" = (
 /obj/effect/overlay/junk/toilet{
 	dir = 8
@@ -38532,6 +38658,10 @@
 	icon_state = "carpetstar"
 	},
 /area/f13/building/boat)
+"lzP" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
+/area/f13/baltimore/wasteland/city)
 "lAb" = (
 /obj/machinery/light/small{
 	color = "#FFDDCC";
@@ -38554,13 +38684,6 @@
 	icon_state = "carpetstar"
 	},
 /area/f13/building/boat)
-"lAB" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/charred,
-/turf/open/floor/f13/wood{
-	icon_state = "housewood4-broken"
-	},
-/area/f13/building/center)
 "lAE" = (
 /obj/structure/rug/big/rug_fancy,
 /turf/open/floor/wood_mosaic/wood_mosaic_dark,
@@ -38898,10 +39021,6 @@
 	icon_state = "fancy_dark-broken5"
 	},
 /area/f13/baltimore/building/abandoned)
-"lFN" = (
-/mob/living/simple_animal/hostile/ghoul/gangrenous,
-/turf/open/indestructible/ground/outside/sidewalkdirt,
-/area/f13/baltimore/wasteland/city/citycenter)
 "lFO" = (
 /obj/structure/table/wood,
 /obj/structure/table/wood,
@@ -39391,6 +39510,12 @@
 	icon_state = "verticalleftborderleft2"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"lNx" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/floor/plating/dirt/dirt_maryland{
+	icon_state = "dirt_original"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "lNB" = (
 /obj/structure/reagent_dispensers/barrel/four,
 /turf/open/indestructible/ground/outside/baltimore{
@@ -39608,11 +39733,6 @@
 /obj/machinery/workbench,
 /turf/open/floor/wood_fancy,
 /area/f13/baltimore/building/abandoned)
-"lQe" = (
-/obj/effect/turf_decal/stripes/red/line,
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
-/area/f13/baltimore/wasteland/city)
 "lQi" = (
 /obj/effect/decal/cleanable/robot_debris,
 /obj/effect/decal/cleanable/robot_debris,
@@ -40116,6 +40236,12 @@
 "lYK" = (
 /turf/closed/indestructible/f13/matrix,
 /area/f13/baltimore/building/boat)
+"lYP" = (
+/mob/living/simple_animal/hostile/ghoul/soldier/armored,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "lYS" = (
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticalrightborderright1"
@@ -41516,6 +41642,7 @@
 "mrw" = (
 /obj/effect/decal/cleanable/dirt,
 /mob/living/simple_animal/hostile/wolf/playable/shepherd{
+	faction = list("neutral");
 	name = "Matee the shepherd";
 	peaceful = 1
 	},
@@ -42419,21 +42546,6 @@
 /obj/structure/sign/poster/official/obey,
 /turf/closed/wall/mineral/concrete,
 /area/f13/baltimore/building/town/mayorial)
-"mEz" = (
-/obj/structure/cable{
-	icon_state = "1-8"
-	},
-/obj/structure/cable{
-	icon_state = "1-4"
-	},
-/obj/structure/cable{
-	icon_state = "2-4"
-	},
-/obj/structure/cable{
-	icon_state = "2-8"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "mEE" = (
 /obj/effect/spawner/lootdrop/f13/junkspawners,
 /turf/open/floor/wood_mosaic{
@@ -43037,6 +43149,13 @@
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/wood/f13/old,
 /area/f13/baltimore/minutemen/north)
+"mNo" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/charred,
+/turf/open/floor/f13/wood{
+	icon_state = "housewood4-broken"
+	},
+/area/f13/building/center)
 "mNy" = (
 /obj/structure/chair{
 	dir = 8
@@ -43245,12 +43364,6 @@
 	},
 /turf/open/indestructible/ground/outside/baltimore{
 	icon_state = "road_east_w"
-	},
-/area/f13/baltimore/wasteland/city)
-"mRe" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/sidewalkdirt{
-	icon_state = "horizontaloutermain2"
 	},
 /area/f13/baltimore/wasteland/city)
 "mRq" = (
@@ -44316,15 +44429,6 @@
 	unbreakable = 1
 	},
 /area/f13/baltimore/building/abandoned)
-"nhZ" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/obj/structure/cable{
-	icon_state = "2-4"
-	},
-/turf/open/indestructible/ground/outside/dirt,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "nif" = (
 /obj/structure/flora/roadplant{
 	icon_state = "grass_6d"
@@ -46116,10 +46220,6 @@
 /obj/effect/mob_spawn/human/corpse/charredskeleton,
 /turf/open/floor/vault,
 /area/f13/baltimore/building/abandoned)
-"nJb" = (
-/mob/living/simple_animal/hostile/ghoul/glowing/armored,
-/turf/open/floor/plating/rust,
-/area/f13/building/center)
 "nJc" = (
 /obj/effect/spawner/lootdrop/crate_spawner,
 /turf/closed/wall/rust,
@@ -46872,10 +46972,10 @@
 /turf/open/floor/f13,
 /area/f13/baltimore/building/abandoned)
 "nWk" = (
-/obj/machinery/f13/faction_generator/wastelander,
 /obj/structure/cable{
 	icon_state = "0-2"
 	},
+/obj/machinery/f13/faction_generator/diesel,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/building)
 "nWn" = (
@@ -47119,10 +47219,10 @@
 /obj/structure/flora/roadplant{
 	icon_state = "dirt_4d"
 	},
-/obj/machinery/f13/faction_generator/wastelander,
 /obj/structure/cable{
 	icon_state = "0-2"
 	},
+/obj/machinery/f13/faction_generator/diesel,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/building)
 "nZm" = (
@@ -48462,12 +48562,6 @@
 	},
 /turf/open/floor/f13/brick/lit,
 /area/f13/baltimore/wasteland/city)
-"ovx" = (
-/obj/structure/cable{
-	icon_state = "1-4"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "ovB" = (
 /obj/structure/table/wood,
 /obj/structure/ladder{
@@ -48907,6 +49001,12 @@
 /obj/effect/decal/cleanable/cobweb,
 /turf/open/floor/plasteel/f13/vault_floor/neutral/white,
 /area/f13/outpost)
+"oDb" = (
+/obj/structure/cable{
+	icon_state = "1-4"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "oDc" = (
 /obj/structure/table/wood,
 /obj/machinery/chem_dispenser/drinks{
@@ -50883,15 +50983,6 @@
 /obj/effect/decal/remains/human,
 /turf/open/indestructible/ground/outside/desert/harsh,
 /area/f13/baltimore/wasteland/city)
-"phS" = (
-/obj/structure/cable{
-	icon_state = "1-8"
-	},
-/obj/structure/cable{
-	icon_state = "4-8"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "pig" = (
 /obj/structure/railing/corner{
 	color = "#A47449";
@@ -50947,6 +51038,12 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building/abandoned)
+"piM" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/baltimore{
+	icon_state = "road_center"
+	},
+/area/f13/baltimore/wasteland/city/citycenter)
 "piS" = (
 /obj/structure/fence/wooden,
 /obj/structure/flora/wasteplant/wild_punga,
@@ -51615,13 +51712,6 @@
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
-"ptO" = (
-/obj/structure/fluff/railsnew{
-	dir = 8
-	},
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/dirt/harsh,
-/area/f13/baltimore/wasteland/city/citycenter)
 "pud" = (
 /obj/structure/rack/large/shelf_rust{
 	dir = 8
@@ -52173,13 +52263,6 @@
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/boatvertibird)
-"pAF" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/gangrenous,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "pAL" = (
 /obj/item/chair/stool,
 /turf/open/floor/plasteel/f13/vault_floor/blue/lit,
@@ -52758,13 +52841,6 @@
 /obj/structure/window/fulltile/house,
 /turf/open/floor/plasteel/f13/vault_floor/darkrusty,
 /area/f13/baltimore/building/abandoned)
-"pKX" = (
-/obj/structure/lattice/catwalk{
-	layer = 30
-	},
-/mob/living/simple_animal/hostile/mirelurk/fogcrawler,
-/turf/open/indestructible/ground/outside/desert/harsh,
-/area/f13/baltimore/wasteland/city)
 "pKZ" = (
 /obj/structure/table/wood,
 /obj/structure/junk/small/tv{
@@ -53141,12 +53217,6 @@
 	sunlight_state = 0
 	},
 /area/f13/baltimore/building/abandoned)
-"pQg" = (
-/obj/structure/cable{
-	icon_state = "2-8"
-	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
-/area/f13/baltimore/minutemen/underground)
 "pQL" = (
 /obj/machinery/sleeper,
 /turf/open/floor/plasteel/f13/vault_floor/darkrusty,
@@ -53261,12 +53331,6 @@
 	},
 /turf/open/floor/carpet/red,
 /area/f13/baltimore/boatradio)
-"pRU" = (
-/mob/living/simple_animal/hostile/ghoul/soldier/armored,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "pRX" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/structure/table,
@@ -53615,6 +53679,11 @@
 	icon_state = "verticalleftborderleft2"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"pYl" = (
+/turf/open/floor/plating/dirt/dirt_maryland{
+	icon_state = "dirt_original"
+	},
+/area/f13/baltimore/minutemen/underground)
 "pYn" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/effect/decal/cleanable/dirt/dust,
@@ -54149,6 +54218,14 @@
 	},
 /turf/open/floor/plasteel/f13/stone/rugged,
 /area/f13/baltimore/wasteland/city)
+"qgr" = (
+/obj/structure/flora/roadplant{
+	icon_state = "dirt_9d"
+	},
+/turf/open/floor/plating/dirt/dirt_maryland{
+	icon_state = "dirt_original"
+	},
+/area/f13/baltimore/minutemen/north)
 "qgs" = (
 /turf/open/floor/wood_common{
 	icon_state = "fancy_light1";
@@ -54823,14 +54900,6 @@
 	sunlight_state = 1
 	},
 /area/f13/building/center)
-"qqN" = (
-/obj/structure/flora/roadplant{
-	icon_state = "dirt_9d"
-	},
-/turf/open/floor/plating/dirt/dirt_maryland{
-	icon_state = "dirt_original"
-	},
-/area/f13/baltimore/minutemen/north)
 "qqU" = (
 /obj/structure/closet/locker/oldstyle,
 /obj/item/clothing/under/f13/navy,
@@ -55738,6 +55807,10 @@
 /obj/effect/turf_decal/stripes/asteroid/corner,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
 /area/f13/baltimore/wasteland/citywasteland/town)
+"qGG" = (
+/mob/living/simple_animal/hostile/ghoul/glowing/bloated,
+/turf/open/indestructible/ground/outside/sidewalkdirt,
+/area/f13/baltimore/wasteland/city/citycenter)
 "qGH" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/table,
@@ -55884,12 +55957,6 @@
 /obj/effect/overlay/docks/rust,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/baltimore/building/citycenter)
-"qIG" = (
-/obj/structure/cable{
-	icon_state = "4-8"
-	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
-/area/f13/baltimore/minutemen/underground)
 "qIN" = (
 /obj/structure/junk/jukebox,
 /turf/open/floor/wood_common,
@@ -57318,6 +57385,12 @@
 /obj/structure/debris/v1,
 /turf/closed/indestructible/f13vaultrusted,
 /area/f13/baltimore/wasteland/city/citycenter)
+"rfo" = (
+/mob/living/simple_animal/hostile/ghoul/gangrenous,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "rfu" = (
 /obj/structure/flora/ausbushes/ywflowers,
 /turf/open/floor/wood_fancy,
@@ -57787,13 +57860,6 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
-"rmW" = (
-/obj/machinery/f13/faction_generator/diesel,
-/obj/structure/cable{
-	icon_state = "0-2"
-	},
-/turf/open/indestructible/ground/outside/desert/harsh,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "rmX" = (
 /obj/effect/overlay/docks/fortedge{
 	dir = 4
@@ -58465,6 +58531,13 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/wood_common,
 /area/f13/building/boat)
+"rxz" = (
+/obj/machinery/f13/faction_generator/diesel,
+/obj/structure/cable{
+	icon_state = "0-2"
+	},
+/turf/open/indestructible/ground/outside/desert/harsh,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "rxC" = (
 /obj/machinery/vending/nukacolavend,
 /obj/machinery/light{
@@ -58831,13 +58904,6 @@
 	icon_state = "floorscorched2"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
-"rCI" = (
-/obj/effect/decal/cleanable/dirt/dust,
-/obj/structure/cable{
-	icon_state = "4-8"
-	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
-/area/f13/baltimore/minutemen/underground)
 "rCJ" = (
 /obj/structure/flora/roadplant{
 	icon_state = "grass_9d"
@@ -59393,15 +59459,6 @@
 /obj/structure/table_frame,
 /turf/open/indestructible/ground/outside/ruins,
 /area/f13/baltimore/building/citycenter)
-"rKz" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/obj/structure/cable{
-	icon_state = "2-4"
-	},
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
-/area/f13/baltimore/minutemen/underground)
 "rKA" = (
 /obj/effect/turf_decal/stripes/line,
 /obj/structure/fence{
@@ -60376,12 +60433,6 @@
 /obj/structure/junk/machinery,
 /turf/open/floor/wood_common,
 /area/f13/baltimore/building)
-"saa" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/sidewalkdirt{
-	icon_state = "horizontalbottomborderbottom2left"
-	},
-/area/f13/baltimore/wasteland/city)
 "sah" = (
 /turf/open/indestructible/ground/outside/sidewalkdirt{
 	icon_state = "verticalrightborderright1"
@@ -61467,15 +61518,6 @@
 /obj/structure/chair/f13chair2,
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/baltimore/building/abandoned)
-"spB" = (
-/obj/structure/fluff/railsnew{
-	dir = 8
-	},
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/baltimore{
-	icon_state = "road_center"
-	},
-/area/f13/baltimore/wasteland/city/citycenter)
 "spF" = (
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
 /area/f13/baltimore/building/town/appartment3)
@@ -62353,6 +62395,12 @@
 	},
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/baltimore/wasteland/citywasteland/town)
+"sBC" = (
+/obj/structure/cable{
+	icon_state = "2-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/minutemen/underground)
 "sBH" = (
 /obj/machinery/light/small{
 	color = "#FF0000";
@@ -63906,6 +63954,12 @@
 /obj/machinery/smartfridge/chemistry/preloaded,
 /turf/open/floor/plasteel/f13/vault_floor/plating,
 /area/f13/baltimore/atlantic_cross)
+"tbZ" = (
+/mob/living/simple_animal/hostile/ghoul/charred,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "tce" = (
 /turf/closed/wall/f13/store/constructed,
 /area/f13/baltimore/building/citycenter)
@@ -63952,13 +64006,6 @@
 	icon_state = "road_center"
 	},
 /area/f13/baltimore/wasteland/city)
-"tcJ" = (
-/obj/structure/flora/ausbushes/grassybush,
-/obj/structure/cable{
-	icon_state = "1-8"
-	},
-/turf/open/indestructible/ground/outside/desert/harsh,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "tcV" = (
 /mob/living/simple_animal/hostile/ghoul/reaver,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -65493,10 +65540,10 @@
 /obj/structure/flora/roadplant{
 	icon_state = "shrub_decals_2"
 	},
-/obj/machinery/f13/faction_generator/wastelander,
 /obj/structure/cable{
 	icon_state = "0-2"
 	},
+/obj/machinery/f13/faction_generator/diesel,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/building)
 "tyu" = (
@@ -66615,13 +66662,6 @@
 	icon_state = "whitegreenrustychess"
 	},
 /area/f13/baltimore/building/abandoned)
-"tPl" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/soldier/armored,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "tPs" = (
 /obj/structure/railing{
 	color = "#A47449";
@@ -67490,12 +67530,6 @@
 	icon_state = "road_east_w"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
-"uby" = (
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/baltimore{
-	icon_state = "road_center"
-	},
-/area/f13/baltimore/wasteland/city/citycenter)
 "ubz" = (
 /obj/structure/table/booth,
 /turf/open/floor/carpet/royalblack,
@@ -68303,6 +68337,10 @@
 	},
 /turf/open/water/baltimore/deep,
 /area/f13/baltimore/wasteland/city)
+"unv" = (
+/mob/living/simple_animal/hostile/handy/assaultron/dominator,
+/turf/open/floor/plating/rust,
+/area/f13/baltimore/building/abandoned)
 "unA" = (
 /obj/machinery/light/small{
 	color = "#FFDDCC";
@@ -68338,6 +68376,12 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city/citycenter)
+"uoa" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust,
+/area/f13/baltimore/minutemen/underground)
 "uoe" = (
 /obj/structure/campfire/stove,
 /turf/open/floor/f13/wood,
@@ -68463,11 +68507,6 @@
 /obj/effect/spawner/lootdrop/f13/junkspawners,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/citycaves)
-"urp" = (
-/turf/open/floor/plating/dirt/dirt_maryland{
-	icon_state = "dirt_original"
-	},
-/area/f13/baltimore/minutemen/north)
 "urr" = (
 /obj/structure/flora/grass/wasteland,
 /obj/effect/turf_decal/road_end{
@@ -68646,15 +68685,6 @@
 /obj/structure/flora/tree/tall,
 /turf/open/indestructible/ground/outside/gravel,
 /area/f13/baltimore/wasteland/city)
-"utJ" = (
-/obj/structure/fluff/railsnew{
-	dir = 8
-	},
-/mob/living/simple_animal/hostile/handy/liberator,
-/turf/open/indestructible/ground/outside/baltimore{
-	icon_state = "road_northsouth_y_4"
-	},
-/area/f13/baltimore/wasteland/city/citycenter)
 "utK" = (
 /obj/item/chair/folding{
 	pixel_y = -1
@@ -68904,15 +68934,6 @@
 /obj/effect/spawner/lootdrop/tool_box,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vault1,
 /area/f13/baltimore/building/town/appartment3)
-"uxk" = (
-/obj/structure/cable{
-	icon_state = "2-8"
-	},
-/obj/structure/cable{
-	icon_state = "1-8"
-	},
-/turf/open/floor/f13/brick/lit,
-/area/f13/baltimore/wasteland/city)
 "uxm" = (
 /obj/effect/overlay/docks/fortedge,
 /obj/effect/overlay/docks/fortedge{
@@ -69127,13 +69148,6 @@
 	icon_state = "whitedirtysolid"
 	},
 /area/f13/brotherhood)
-"uBG" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
-/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
-	icon_state = "whitedirtysolid"
-	},
-/area/f13/building/center)
 "uBJ" = (
 /obj/structure/railing{
 	dir = 8
@@ -69667,12 +69681,6 @@
 	},
 /turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
-"uJh" = (
-/obj/structure/cable{
-	icon_state = "4-8"
-	},
-/turf/open/indestructible/ground/outside/gravel,
-/area/f13/building)
 "uJo" = (
 /turf/closed/wall,
 /area/f13/building/boat)
@@ -70185,6 +70193,13 @@
 "uPE" = (
 /turf/open/floor/plating/f13/inside/gravel,
 /area/f13/baltimore/wasteland/city)
+"uPG" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/soldier/armored,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "uPH" = (
 /obj/structure/sign/poster/official/science,
 /turf/closed/wall/f13/sunset/brick_small_dark/baltimore,
@@ -70997,6 +71012,15 @@
 	},
 /turf/open/indestructible/ground/outside/dirt,
 /area/f13/baltimore/wasteland/city)
+"vaB" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	icon_state = "2-4"
+	},
+/turf/open/indestructible/ground/outside/dirt,
+/area/f13/baltimore/wasteland/citywasteland/town)
 "vaK" = (
 /obj/structure/barricade/bars,
 /obj/structure/barricade/bars,
@@ -71319,13 +71343,6 @@
 /obj/structure/table/wood,
 /turf/open/floor/carpet/red,
 /area/f13/baltimore/boatradio)
-"vgk" = (
-/obj/machinery/f13/faction_generator/diesel,
-/obj/structure/cable{
-	icon_state = "0-2"
-	},
-/turf/open/indestructible/ground/outside/dirt,
-/area/f13/baltimore/wasteland/citywasteland/town)
 "vgr" = (
 /obj/effect/turf_decal/dirt{
 	dir = 8
@@ -71560,10 +71577,6 @@
 /turf/open/floor/plasteel/f13/vault_floor{
 	icon_state = "floorscorched2"
 	},
-/area/f13/baltimore/building/abandoned)
-"vkG" = (
-/mob/living/simple_animal/hostile/handy/assaultron/dominator,
-/turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
 "vkM" = (
 /obj/structure/railing{
@@ -73210,6 +73223,11 @@
 	icon_state = "mosaic_dark-broken6"
 	},
 /area/f13/baltimore/building)
+"vJo" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
+/turf/open/floor/plasteel/f13/vault_floor/misc/rarewhite/rarecyan,
+/area/f13/building/center)
 "vJp" = (
 /turf/open/floor/wood_mosaic/wood_mosaic_dark{
 	icon_state = "mosaic_dark-broken2"
@@ -73375,10 +73393,6 @@
 /turf/open/floor/plating/dirt/dirt_maryland{
 	icon_state = "dirt_original"
 	},
-/area/f13/baltimore/wasteland/city/citycenter)
-"vLl" = (
-/mob/living/simple_animal/hostile/ghoul/glowing/armored,
-/turf/open/indestructible/ground/outside/sidewalkdirt,
 /area/f13/baltimore/wasteland/city/citycenter)
 "vLm" = (
 /obj/structure/railing/tg{
@@ -73669,6 +73683,12 @@
 	},
 /turf/open/floor/f13/wood,
 /area/f13/baltimore/building/abandoned)
+"vPa" = (
+/obj/structure/cable{
+	icon_state = "4-8"
+	},
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/building)
 "vPE" = (
 /obj/effect/turf_decal/stripes/red/line,
 /obj/effect/spawner/lootdrop/f13/medical/vault/meds,
@@ -75455,6 +75475,12 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city)
+"wpC" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
+/turf/open/floor/plating/rust,
+/area/f13/building/center)
 "wpP" = (
 /obj/structure/closet/crate,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
@@ -76061,6 +76087,10 @@
 	sunlight_state = 1
 	},
 /area/f13/baltimore/wasteland/city)
+"wzx" = (
+/mob/living/simple_animal/hostile/securitron,
+/turf/open/indestructible/ground/outside/gravel,
+/area/f13/baltimore/wasteland/city/citycenter)
 "wzE" = (
 /obj/structure/wreck/bus/rusted,
 /turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust/lit,
@@ -77447,13 +77477,6 @@
 /obj/structure/junk/cabinet,
 /turf/open/floor/f13/wood,
 /area/f13/building/center)
-"wVt" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/ghoul/charred,
-/turf/open/floor/f13/wood{
-	icon_state = "housewood2"
-	},
-/area/f13/building/center)
 "wVJ" = (
 /obj/machinery/light/small{
 	dir = 8
@@ -77986,6 +78009,12 @@
 "xdZ" = (
 /turf/open/floor/engine,
 /area/f13/building/boat)
+"xec" = (
+/mob/living/simple_animal/hostile/handy/liberator,
+/turf/open/indestructible/ground/outside/sidewalkdirt{
+	icon_state = "horizontaltopbordertop1"
+	},
+/area/f13/baltimore/wasteland/city)
 "xef" = (
 /obj/structure/obstacle/barbedwire/end{
 	dir = 8
@@ -78004,10 +78033,6 @@
 /turf/open/floor/f13/wood{
 	icon_state = "housebase"
 	},
-/area/f13/baltimore/building/abandoned)
-"xes" = (
-/mob/living/simple_animal/hostile/securitron,
-/turf/open/floor/plating/rust,
 /area/f13/baltimore/building/abandoned)
 "xeP" = (
 /obj/structure/flora/roadplant{
@@ -79513,6 +79538,13 @@
 	icon_state = "dirt_original"
 	},
 /area/f13/baltimore/wasteland/city)
+"xBR" = (
+/obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/hostile/ghoul/soldier/gunner,
+/turf/open/floor/plasteel/f13/vault_floor/misc/vaultrust{
+	icon_state = "whitedirtysolid"
+	},
+/area/f13/building/center)
 "xBU" = (
 /obj/effect/overlay/docks{
 	dir = 4
@@ -80135,6 +80167,12 @@
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/floor/wood_wide/wood_wide_dark,
 /area/f13/baltimore/building/citycenter)
+"xKY" = (
+/obj/structure/cable{
+	icon_state = "1-2"
+	},
+/turf/closed/wall/f13/sunset/brick_small/baltimore,
+/area/f13/baltimore/building/town/minutemen)
 "xLb" = (
 /obj/effect/turf_decal/dirt,
 /obj/effect/turf_decal/dirt{
@@ -80174,12 +80212,6 @@
 /obj/item/storage/backpack/duffelbag/med/surgery,
 /turf/open/floor/plasteel/f13/vault_floor/floor/floorsolid,
 /area/f13/baltimore/building/abandoned/hospital)
-"xLE" = (
-/obj/structure/cable{
-	icon_state = "1-2"
-	},
-/turf/closed/wall/f13/sunset/brick_small/baltimore,
-/area/f13/baltimore/building/town/minutemen)
 "xLF" = (
 /turf/closed/indestructible/f13vaultrusted,
 /area/f13/baltimore/minutemen/north)
@@ -102275,7 +102307,7 @@ srV
 ssV
 res
 pTc
-hVO
+hVW
 swc
 swc
 kZO
@@ -104389,7 +104421,7 @@ nxB
 pXW
 wHP
 pTc
-lph
+bcQ
 pTc
 wHP
 nWr
@@ -116842,7 +116874,7 @@ drc
 drc
 drc
 drc
-vLl
+fCY
 drc
 drc
 drc
@@ -117547,7 +117579,7 @@ wEr
 drc
 drc
 drc
-aLE
+qGG
 drc
 stx
 drc
@@ -117897,8 +117929,8 @@ drc
 drc
 drc
 drc
-vLl
-lFN
+fCY
+iaU
 drc
 drc
 stx
@@ -118600,7 +118632,7 @@ drc
 drc
 drc
 drc
-lFN
+iaU
 drc
 drc
 drc
@@ -119314,7 +119346,7 @@ stx
 fMr
 jHu
 jHu
-xes
+hbX
 fMr
 uGR
 stx
@@ -119664,7 +119696,7 @@ vzs
 stx
 stx
 xfJ
-vkG
+unv
 jHu
 jHu
 fMr
@@ -120013,7 +120045,7 @@ oTo
 qYh
 qYh
 uQO
-lns
+wzx
 stx
 fMr
 mun
@@ -120352,7 +120384,7 @@ uuI
 jan
 jan
 pvz
-dNB
+rfo
 ixK
 jan
 uQO
@@ -120361,12 +120393,12 @@ tcV
 aXt
 mDr
 pRD
-wVt
+fny
 sDQ
 dQo
 uQO
 stx
-lns
+wzx
 fMr
 jHu
 jHu
@@ -120705,7 +120737,7 @@ uLk
 jan
 aXt
 llo
-dSq
+asI
 jRv
 aXt
 miF
@@ -120718,10 +120750,10 @@ hDV
 wwh
 aXt
 mGR
-bUU
+aXf
 fMr
 jHu
-xes
+hbX
 ybu
 fMr
 jwr
@@ -121061,7 +121093,7 @@ jan
 aXt
 aXt
 vMe
-tPl
+uPG
 aXt
 izF
 eWz
@@ -121765,7 +121797,7 @@ jRv
 ira
 aXt
 jRv
-nJb
+ldL
 uQO
 kPF
 cLN
@@ -122111,17 +122143,17 @@ jRv
 oHB
 aXt
 ira
-uBG
+xBR
 miF
 jRv
 sRz
 aXt
-pRU
+lYP
 jan
 uQO
 rVh
 fuE
-lAB
+mNo
 sxQ
 tYR
 aXt
@@ -122464,7 +122496,7 @@ kGV
 aXt
 dGv
 jRv
-pAF
+eNN
 miF
 cgf
 aXt
@@ -122818,13 +122850,13 @@ jRv
 kGV
 awN
 jan
-lra
+wpC
 miF
 miF
 toR
 wdc
 iYG
-wVt
+fny
 eeA
 jan
 kGV
@@ -123166,7 +123198,7 @@ jKJ
 igE
 vOc
 tLV
-dKA
+tbZ
 jRv
 jan
 jRv
@@ -123524,7 +123556,7 @@ ira
 ira
 miF
 aXt
-dSq
+asI
 jRv
 uQO
 hDV
@@ -124226,7 +124258,7 @@ dIy
 rGH
 qRu
 jAa
-hUQ
+vJo
 ovk
 tZc
 tZc
@@ -134100,7 +134132,7 @@ vJN
 tZc
 uYX
 uYX
-ptO
+iPZ
 fkG
 uYX
 uYX
@@ -134454,7 +134486,7 @@ lTJ
 uYX
 ufS
 jwr
-hwY
+lNx
 uYX
 fkG
 lKL
@@ -135156,10 +135188,10 @@ ohj
 nJw
 nJw
 nJw
-spB
+aei
 nJw
 nJw
-uby
+piM
 eSo
 nJw
 nJw
@@ -135509,7 +135541,7 @@ jwz
 jwz
 jwz
 ltg
-utJ
+iKk
 jwz
 jwz
 jwz
@@ -137400,7 +137432,7 @@ suh
 lXh
 dDf
 jtL
-bnS
+dgm
 nRf
 hfa
 jKJ
@@ -137750,9 +137782,9 @@ waC
 tGN
 suh
 lXh
-jfj
+xec
 jtL
-bnS
+dgm
 nRf
 hfa
 jKJ
@@ -138805,12 +138837,12 @@ lQl
 lQl
 xjt
 suh
-mRe
+iwy
 dDf
 jtL
 qZU
 nRf
-saa
+ekQ
 sqH
 jKJ
 dDf
@@ -142957,7 +142989,7 @@ hpE
 hpE
 xAh
 dUn
-cFu
+ipx
 avR
 uXM
 xPe
@@ -143548,7 +143580,7 @@ jxa
 rJc
 rJc
 rJc
-ovx
+dNY
 lMO
 ePo
 dKZ
@@ -143901,7 +143933,7 @@ ldI
 ldI
 nWk
 lXe
-haL
+aHD
 wwf
 cPw
 feJ
@@ -144253,7 +144285,7 @@ pUp
 ldI
 tyt
 lXe
-uJh
+vPa
 sra
 cPw
 asy
@@ -144285,11 +144317,11 @@ eTC
 eTC
 eTC
 dgh
-vgk
-nhZ
+hyu
+vaB
 emF
-kEx
-xLE
+bnu
+xKY
 kMC
 kMC
 njD
@@ -144637,9 +144669,9 @@ eTC
 fvF
 lxZ
 dgh
-rmW
+rxz
 nEP
-izi
+ewb
 rYn
 mgR
 mgR
@@ -144955,9 +144987,9 @@ xyX
 dcK
 rnA
 vfp
-cfA
-uJh
-uJh
+oDb
+vPa
+vPa
 wDm
 kXl
 ivM
@@ -144990,7 +145022,7 @@ eFR
 jVo
 dgh
 wth
-tcJ
+iyh
 vKj
 rYn
 mgR
@@ -145308,8 +145340,8 @@ swv
 kti
 ldI
 pzB
-mEz
-fXn
+gER
+dCM
 raK
 sEy
 fiD
@@ -145386,7 +145418,7 @@ nJw
 whg
 lxD
 aUJ
-nJw
+jQf
 nJw
 gGN
 uER
@@ -145659,8 +145691,8 @@ win
 win
 rej
 ldI
-hBB
-uJh
+nWk
+gOT
 hBB
 oEV
 ikR
@@ -146012,7 +146044,7 @@ udq
 udq
 ldI
 nZj
-phS
+laB
 hBB
 pGB
 pBK
@@ -146364,7 +146396,7 @@ nVL
 ahT
 ldI
 nWk
-phS
+laB
 hBB
 ldI
 kXl
@@ -147488,7 +147520,7 @@ oYX
 ugR
 kHW
 sHD
-hJJ
+lzc
 nJw
 nJw
 nJw
@@ -147530,7 +147562,7 @@ iGz
 avR
 khS
 sJF
-pKX
+gLo
 khS
 avR
 iGz
@@ -147843,7 +147875,7 @@ sHD
 qlG
 gGN
 hWb
-gGN
+beo
 iZJ
 gGN
 nJw
@@ -148555,7 +148587,7 @@ dqS
 sPb
 aUJ
 uER
-hJJ
+lzc
 nJw
 nJw
 nJw
@@ -168195,7 +168227,7 @@ mab
 mab
 vrk
 avR
-lQe
+ble
 mVO
 fGT
 ybw
@@ -168897,9 +168929,9 @@ avR
 avR
 avR
 wjK
-fBD
+lzP
 avR
-lQe
+ble
 mVO
 uCE
 iiw
@@ -169250,7 +169282,7 @@ avR
 avR
 wjK
 avR
-fBD
+lzP
 vZY
 mVO
 hep
@@ -169601,7 +169633,7 @@ avR
 avR
 avR
 avR
-fBD
+lzP
 avR
 vZY
 mVO
@@ -170658,7 +170690,7 @@ xQQ
 xQQ
 xwa
 avR
-fBD
+lzP
 vZY
 mVO
 hep
@@ -185125,7 +185157,7 @@ fXN
 fCE
 kFq
 hbB
-urp
+bYT
 uTp
 uTp
 ehy
@@ -185477,7 +185509,7 @@ iMl
 fCE
 vjO
 brb
-urp
+bYT
 eFo
 uTp
 xHe
@@ -185830,7 +185862,7 @@ brb
 ooo
 brb
 muv
-urp
+bYT
 uTp
 uTp
 uTp
@@ -186182,7 +186214,7 @@ ooo
 ooo
 kaj
 brb
-urp
+bYT
 uTp
 uTp
 sKB
@@ -186196,7 +186228,7 @@ uTp
 eDm
 xbO
 uTp
-cyX
+pYl
 eVE
 eVE
 sPa
@@ -186534,7 +186566,7 @@ ggJ
 xbw
 eRJ
 brb
-urp
+bYT
 uTp
 sKB
 dSA
@@ -186886,7 +186918,7 @@ eYJ
 rgM
 uWe
 muv
-urp
+bYT
 sKB
 dSA
 uTp
@@ -186907,7 +186939,7 @@ lPl
 cFE
 lPl
 lPl
-rKz
+dvq
 lPl
 lPl
 kPe
@@ -187259,7 +187291,7 @@ vmA
 jjk
 jjk
 jjk
-qIG
+uoa
 tIK
 gmW
 uHg
@@ -187611,7 +187643,7 @@ vmA
 sJz
 kuh
 hfO
-rCI
+kTC
 jjk
 gmW
 uHg
@@ -187963,11 +187995,11 @@ jjk
 jjk
 jjk
 vmA
-rCI
+kTC
 syC
 gmW
 uHg
-uxk
+kSm
 bBT
 feT
 pgC
@@ -188294,7 +188326,7 @@ eYJ
 rgM
 qaT
 muv
-urp
+bYT
 eDm
 klV
 uTp
@@ -188315,7 +188347,7 @@ jjk
 jjk
 vmA
 vmA
-pQg
+sBC
 lPl
 ugO
 wiu
@@ -188646,7 +188678,7 @@ ggJ
 ggJ
 ggJ
 qaT
-urp
+bYT
 uTp
 eDm
 klV
@@ -188660,7 +188692,7 @@ uTp
 uTp
 pCT
 rxv
-eUF
+gHj
 gmW
 gmW
 jjk
@@ -188998,7 +189030,7 @@ ooo
 mNl
 pMe
 brb
-qqN
+qgr
 uTp
 uTp
 eDm
@@ -189350,7 +189382,7 @@ ooo
 rBl
 brb
 muv
-urp
+bYT
 uTp
 uTp
 uTp
@@ -189701,8 +189733,8 @@ fXN
 kFq
 kFq
 brb
-urp
-urp
+bYT
+bYT
 uTp
 xHe
 uTp
@@ -190053,7 +190085,7 @@ fXN
 fXN
 fXN
 brb
-urp
+bYT
 uTp
 uTp
 sEa

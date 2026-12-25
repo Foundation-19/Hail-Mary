@@ -683,7 +683,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Elder"
 
 /obj/effect/landmark/start/f13/headscribe
-	name = "Proctor"
+	name = "Head Scribe"
 	icon_state = "Scribe"
 
 /obj/effect/landmark/start/f13/seniorscribe
@@ -1104,7 +1104,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Banker"
 
 /obj/effect/landmark/start/f13/f13baltimorecouncil
-	name = "Port Councelor"
+	name = "Port Councilor"
 	icon_state = "Lawyer"
 
 /obj/effect/landmark/start/f13/f13baltimoreconstable
@@ -1140,7 +1140,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Scribe"
 
 /obj/effect/landmark/start/f13/f13baltimoreshopclerc
-	name = "Dealmaker Shopclerc"
+	name = "Dealmaker Shopclerk"
 	icon_state = "Shopkeeper"
 
 /obj/effect/landmark/start/f13/f13baltimorepreacher
