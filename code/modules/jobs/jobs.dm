@@ -295,7 +295,7 @@ GLOBAL_LIST_INIT(locust_positions, list(
 	"Pirate Radio Host",
 	"Locust Point Priest",
 	"Big Bill Hell's Mechanic",
-	"Dealmaker",
+	"Dealmaker's Shopclerk",
 	"Airpoint Transport Pilot",
 ))
 
