@@ -623,7 +623,7 @@ GLOBAL_VAR_INIT(time_last_changed_position, 0)
 		"Pirate Radio Host",
 		"Locust Point Priest",
 		"Big Bill Hell's Mechanic",
-		"Dealmaker",
+		"Dealmaker's Shopclerk",
 		"Airpoint Transport Pilot",
 		)
 	job_req = list(

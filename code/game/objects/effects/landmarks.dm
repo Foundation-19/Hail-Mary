@@ -1140,7 +1140,7 @@ obj/effect/landmark/start/f13/ncrlogisticsofficer
 	icon_state = "Scribe"
 
 /obj/effect/landmark/start/f13/f13baltimoreshopclerc
-	name = "Dealmaker"
+	name = "Dealmaker's Shopclerk"
 	icon_state = "Shopkeeper"
 
 /obj/effect/landmark/start/f13/f13baltimorepreacher

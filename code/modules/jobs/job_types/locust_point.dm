@@ -179,7 +179,7 @@ Mayor
 	department_flag = DEP_LOCUST
 	total_positions = -1
 	spawn_positions = -1
-	supervisors = "Dockmaster, Port Councilor, Dealmakers, bartender, even citizens..."
+	supervisors = "Dockmaster, Port Councilor, Dealmaker's Shopclerks, bartender, even citizens..."
 	description = "A case of... voluntary service, where you get paid next to nothing to live in a relatively safe town. You are the very lowest point in the social hierarchy. Not totally and legally a slave, since you have some form of freedom of movement... If it ain't too far from town."
 	enforces = "You are under control of local governance, and you are expected to produce food or be used in labor task. If you try to flee away, the town can try to get you back. You have many farms in town available for you to use."
 	selection_color = "#dcba97"
@@ -706,7 +706,7 @@ Mayor
 
 //The Trade Workers
 /datum/job/locust_point/f13baltimoreshopclerc
-	title = "Dealmaker"
+	title = "Dealmaker's Shopclerk"
 	flag = F13BALTIMORESHOPCLERC
 	department_flag = DEP_LOCUST
 	total_positions = 3
