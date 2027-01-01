@@ -15,7 +15,12 @@
 		openToolTip(usr, src, params, title = capitalize(name), content = tip, special = tip_place)
 
 /obj/screen/f13/MouseExited(location, control, params)
+	unlight()
 	closeToolTip(usr)
+
+/// Takes off whatever pointing at this changed
+/obj/screen/f13/proc/unlight()
+	return
 
 /obj/screen/f13/panel
 

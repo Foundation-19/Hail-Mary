@@ -481,6 +481,8 @@
 				act(entry[1], entry[2], f13_click_params(href_list))
 		if("panel")
 			toggle_panel(text2num(href_list["panel"]))
+		if("arrived")
+			left_map()
 		if("size")
 			set_page_scale(text2num(href_list["scale"]))
 			page_resized(text2num(href_list["w"]), text2num(href_list["h"]))
@@ -501,6 +503,12 @@
 			var/url = href_list["url"]
 			if(findtext(url, "http://") == 1 || findtext(url, "https://") == 1)
 				owner << link(url)
+
+/// The mouse went from the map onto one of the pages. BYOND only notices it left something once it is back over a map.
+/datum/f13_terminal/proc/left_map()
+	closeToolTip(owner.mob)
+	for(var/obj/screen/f13/thing in owner.screen)
+		thing.unlight()
 
 /// The click params a press on the terminal page stands in for
 /proc/f13_click_params(list/href_list)

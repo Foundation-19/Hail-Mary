@@ -1,7 +1,5 @@
 // Fallout 13 HUD v13 positions, generated from LAYOUT.txt (native 960x502).
-// Comment out F13_HUD_V13 to get the old HUD back.
-#define F13_HUD_V13
-
+// F13_HUD_V13 is in code/__DEFINES/f13_hud.dm
 #ifdef F13_HUD_V13
 // The parts of the window a player can close. Saved in preferences, so don't renumber them.
 #define F13_PANEL_GEAR (1<<0)

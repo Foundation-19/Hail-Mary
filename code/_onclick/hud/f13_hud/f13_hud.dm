@@ -444,34 +444,17 @@
 		rad_state = "rad_exposed"
 	f13_set_vital("radiation", rad_state, "[round(H.radiation, 1)] rads")
 
-	var/temp_state = "temp_ok"
-	if(H.bodytemperature <= 120)
-		temp_state = "temp_freezing_3"
-	else if(H.bodytemperature <= 200)
-		temp_state = "temp_freezing_2"
-	else if(H.bodytemperature < BODYTEMP_COLD_DAMAGE_LIMIT)
-		temp_state = "temp_freezing"
-	else if(H.bodytemperature < BODYTEMP_NORMAL - 10)
-		temp_state = "temp_cold"
-	else if(H.bodytemperature > BODYTEMP_NORMAL + 512)
-		temp_state = "temp_burning_3"
-	else if(H.bodytemperature > BODYTEMP_NORMAL + 128)
-		temp_state = "temp_burning_2"
-	else if(H.bodytemperature > BODYTEMP_HEAT_DAMAGE_LIMIT)
-		temp_state = "temp_burning"
-	else if(H.bodytemperature > BODYTEMP_NORMAL + 10)
-		temp_state = "temp_hot"
-	f13_set_vital("temperature", temp_state)
+	f13_set_vital("temperature", f13_temperature_state(H))
 
-	var/hunger_state = "hunger_starving"
-	if(H.nutrition >= NUTRITION_LEVEL_FULL)
+	// Hunger has warnings of its own, which count food still being digested.
+	var/hunger_state = (H.nutrition >= NUTRITION_LEVEL_WELL_FED) ? "hunger_full" : "hunger_fed"
+	var/obj/screen/alert/hunger = H.alerts["nutrition"]
+	if(istype(hunger, /obj/screen/alert/fat))
 		hunger_state = "hunger_fat"
-	else if(H.nutrition >= NUTRITION_LEVEL_WELL_FED)
-		hunger_state = "hunger_full"
-	else if(H.nutrition >= NUTRITION_LEVEL_HUNGRY)
-		hunger_state = "hunger_fed"
-	else if(H.nutrition >= NUTRITION_LEVEL_STARVING)
+	else if(istype(hunger, /obj/screen/alert/hungry))
 		hunger_state = "hunger_hungry"
+	else if(istype(hunger, /obj/screen/alert/starving))
+		hunger_state = "hunger_starving"
 	f13_set_vital("hunger", hunger_state)
 
 	// the game's own tier, so the icon agrees with its thirst alerts
@@ -488,6 +471,45 @@
 		value.set_value(stats[i])
 
 	f13_zone_label.set_text(uppertext(replacetext(H.zone_selected, "_", " ")))
+
+/// The vitals stand in for these warnings, so they aren't drawn over the map as well.
+/datum/hud/human/f13_shows(category)
+	return category in list("nutrition", "thirst", "temp", "tempfeel")
+
+/// Whichever is worse: the body's own temperature, or what the weather is doing to it. The weather barely moves the former.
+/datum/hud/human/proc/f13_temperature_state(mob/living/carbon/human/H)
+	var/static/list/hot_states = list("temp_hot", "temp_burning", "temp_burning_2", "temp_burning_3")
+	var/static/list/cold_states = list("temp_cold", "temp_freezing", "temp_freezing_2", "temp_freezing_3")
+	var/level = 0
+	if(H.bodytemperature <= 120)
+		level = -4
+	else if(H.bodytemperature <= 200)
+		level = -3
+	else if(H.bodytemperature < BODYTEMP_COLD_DAMAGE_LIMIT)
+		level = -2
+	else if(H.bodytemperature < BODYTEMP_NORMAL - 10)
+		level = -1
+	else if(H.bodytemperature > BODYTEMP_NORMAL + 512)
+		level = 4
+	else if(H.bodytemperature > BODYTEMP_NORMAL + 128)
+		level = 3
+	else if(H.bodytemperature > BODYTEMP_HEAT_DAMAGE_LIMIT)
+		level = 2
+	else if(H.bodytemperature > BODYTEMP_NORMAL + 10)
+		level = 1
+
+	var/warned = 0
+	var/obj/screen/alert/harm = H.alerts["temp"]
+	var/obj/screen/alert/discomfort = H.alerts["tempfeel"]
+	if(harm)
+		warned = (1 + clamp(harm.severity, 1, 3)) * (istype(harm, /obj/screen/alert/hot) ? 1 : -1)
+	else if(discomfort)
+		warned = istype(discomfort, /obj/screen/alert/sweat) ? 1 : -1
+	if(abs(warned) >= abs(level))
+		level = warned
+	if(!level)
+		return "temp_ok"
+	return level > 0 ? hot_states[level] : cold_states[-level]
 
 /// * reading - the exact number, for the vitals that have one worth telling
 /datum/hud/human/proc/f13_set_vital(key, state, reading)
@@ -511,9 +533,9 @@
 		"temp_cold" = "cold",
 		"temp_ok" = "comfortable",
 		"temp_hot" = "warm",
-		"temp_burning" = "burning",
-		"temp_burning_2" = "severely burning",
-		"temp_burning_3" = "incinerating",
+		"temp_burning" = "too hot",
+		"temp_burning_2" = "overheating",
+		"temp_burning_3" = "burning up",
 		"hunger_fat" = "overfed",
 		"hunger_full" = "well fed",
 		"hunger_fed" = "fed",

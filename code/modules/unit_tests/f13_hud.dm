@@ -46,6 +46,28 @@
 	TEST_ASSERT_EQUAL(arm_row[2], "MISSING", "Severed arm isn't reported")
 	qdel(arm)
 
+	// The vitals replace these warnings, so they have to say the same thing. Weather warns long before the body's temperature shows it.
+	var/obj/screen/f13/vital/temperature = hud.f13_vitals["temperature"]
+	var/obj/screen/f13/vital/hunger = hud.f13_vitals["hunger"]
+	for(var/exposure in list(CLIMATE_TIER_MILD, CLIMATE_TIER_MODERATE, CLIMATE_TIER_SEVERE))
+		for(var/side in list(1, -1))
+			H.climate_exposure = exposure * side
+			H.bodytemperature = BODYTEMP_NORMAL + H.climate_exposure * CLIMATE_BODYTEMP_PER_EXPOSURE
+			H.apply_climate_effects()
+			hud.f13_refresh(H)
+			var/list/expected = (side > 0) ? list("temp_hot", "temp_burning", "temp_burning_2") : list("temp_cold", "temp_freezing", "temp_freezing_2")
+			TEST_ASSERT_EQUAL(temperature.icon_state, expected[1 + (exposure >= CLIMATE_TIER_MODERATE) + (exposure >= CLIMATE_TIER_SEVERE)], "The temperature icon plays down exposure of [exposure * side]")
+	H.climate_exposure = 0
+	H.bodytemperature = BODYTEMP_NORMAL
+	H.apply_climate_effects()
+	H.throw_alert("nutrition", /obj/screen/alert/starving)
+	hud.f13_refresh(H)
+	TEST_ASSERT_EQUAL(temperature.icon_state, "temp_ok", "The temperature icon didn't go back to normal")
+	TEST_ASSERT_EQUAL(hunger.icon_state, "hunger_starving", "The hunger icon doesn't agree with its warning")
+	for(var/category in H.alerts)
+		TEST_ASSERT(hud.f13_shows(category), "The \"[category]\" warning is drawn as well as its vital")
+	TEST_ASSERT(!hud.f13_shows("buckled"), "A warning the vitals don't show was hidden")
+
 	H.radiation = RAD_MOB_VOMIT + 1
 	H.nutrition = 0
 	H.bodytemperature = 100

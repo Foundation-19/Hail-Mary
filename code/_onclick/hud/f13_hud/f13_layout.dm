@@ -173,6 +173,10 @@
 	if(map_width)
 		return f13_say_place(map_left, map_width, window_height, getviewsize(owner.view), can_trim(), page_scale)
 
+/// Whether this HUD already shows what a warning in this category would say
+/datum/hud/proc/f13_shows(category)
+	return FALSE
+
 /datum/hud/proc/f13_inset(loc)
 	var/list/trim = mymob?.client?.f13_terminal?.trim
 	return trim ? f13_inset_loc(loc, trim[1], trim[2]) : loc
@@ -491,8 +495,7 @@
 	icon_state = "[replacetext(icon_state, "_on", "")]_on"
 	alpha = 255
 
-/obj/screen/f13/grip/MouseExited(location, control, params)
-	..()
+/obj/screen/f13/grip/unlight()
 	icon_state = replacetext(icon_state, "_on", "")
 	alpha = (icon == plate_icon) ? 255 : initial(alpha)
 

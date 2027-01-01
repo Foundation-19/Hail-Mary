@@ -232,6 +232,7 @@
 		server("do", "key=" + encodeURIComponent(target.getAttribute("data-key")) + ";button=" + event.button
 			+ (event.shiftKey ? ";shift=1" : "") + (event.ctrlKey ? ";ctrl=1" : "") + (event.altKey ? ";alt=1" : ""));
 	});
+	root.addEventListener("mouseenter", function() { server("arrived", ""); });
 	document.addEventListener("contextmenu", function(event) { event.preventDefault(); });
 	function focusMap() {
 		setTimeout(function() { go("byond://winset?id=mapwindow.map&focus=true"); }, 100);

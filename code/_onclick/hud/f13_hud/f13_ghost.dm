@@ -66,8 +66,7 @@
 	..()
 	icon_state = "combat_on"
 
-/obj/screen/f13/button/ghost/MouseExited(location, control, params)
-	..()
+/obj/screen/f13/button/ghost/unlight()
 	icon_state = initial(icon_state)
 
 /obj/screen/f13/button/ghost/Click()

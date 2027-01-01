@@ -41,6 +41,7 @@
 	.msg { padding-left: 1em; text-indent: -1em; white-space: pre-line; border-radius: 2px; }
 	.msg table, .msg div, .msg p, .msg center { text-indent: 0; white-space: normal; }
 	.msg img { vertical-align: middle; max-width: 100%; }
+	.msg img.late { visibility: hidden; }
 	.msg h1, .msg h2, .msg h3, .msg h4, .msg h5, .msg h6 { display: inline; font-size: 1.12em; margin: 0; }
 	.msg hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 	#log .msg { color: var(--fg); } /* what a line is filed under is also a colour in the game's own style */
@@ -303,7 +304,20 @@
 		if(stick)
 			toBottom();
 	});
-	log.addEventListener("load", settle, true); // pictures push the newest line down as they arrive
+	log.addEventListener("load", function(event) {
+		event.target.classList.remove("late");
+		settle(); // pictures push the newest line down as they arrive
+	}, true);
+	// A line can get here before the file of a picture in it does, so that is asked for again, less often each time
+	log.addEventListener("error", function(event) {
+		var picture = event.target, tries = picture.tries = (picture.tries || 0) + 1;
+		if(picture.tagName !== "IMG" || tries > 12)
+			return;
+		picture.classList.add("late");
+		setTimeout(function() {
+			picture.src = picture.src.split("#")[0] + "#" + tries;
+		}, Math.min(100 * tries, 1000));
+	}, true);
 	more.addEventListener("click", toBottom);
 
 	// ---------------------------------------------------------------- channels, search and settings
@@ -556,6 +570,8 @@
 		else if(/^https?:/i.test(href))
 			server("link", { url: href });
 	});
+
+	document.documentElement.addEventListener("mouseenter", function() { server("arrived"); });
 
 	apply(true);
 	typer.aim("say");
