@@ -11,6 +11,9 @@
 #define F13_PANEL_CHAT (1<<4)
 #define F13_PANEL_ALL (F13_PANEL_GEAR | F13_PANEL_VITALS | F13_PANEL_SIDE | F13_PANEL_TERMINAL | F13_PANEL_CHAT)
 
+/// Height of the line to type in that opens over the map, in its page's own pixels
+#define F13_SAY_HEIGHT 38
+
 // Item positions on the gear panel, which is a map control of its own (see f13_loc). Every equip proc already uses these
 // macros, so worn items follow the grid.
 #undef ui_ears

@@ -283,6 +283,7 @@
 #include "code\_onclick\hud\hud.dm"
 #include "code\_onclick\hud\human.dm"
 #include "code\_onclick\hud\f13_hud\f13_condition.dm"
+#include "code\_onclick\hud\f13_hud\f13_ghost.dm"
 #include "code\_onclick\hud\f13_hud\f13_hud.dm"
 #include "code\_onclick\hud\f13_hud\f13_layout.dm"
 #include "code\_onclick\hud\f13_hud\f13_screen_objects.dm"

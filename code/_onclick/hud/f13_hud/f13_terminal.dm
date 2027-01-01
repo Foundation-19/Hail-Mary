@@ -67,6 +67,9 @@
 	/// key -> list(action, arg) for everything clickable on the terminal
 	var/list/keys = list()
 	var/terminal_ready = FALSE
+	var/say_ready = FALSE
+	/// The channel and text to open the line to type in with once its page has loaded
+	var/list/say_waiting
 	var/last_state
 	/// Whether the chat page was last told it is put away
 	var/last_shut
@@ -319,28 +322,18 @@
 		. += list(list("msay", "MSAY"))
 	. += list(list("cmd", "CMD")) // runs what is typed as a command, which the page does by itself
 
-/// Starts the player typing in the chat bar. Any name that isn't a channel keeps the one they used last.
+/// Opens the line to type in over the map. Any name that isn't a channel keeps the one they used last.
 /// * text - something to start from
 /datum/f13_terminal/proc/type_in(channel, text = "")
-	if(!is_side_open() || !owner.f13_chat_ready) // there is no bar to type in
-		ask(channel)
+	var/list/place = say_place()
+	if(!say_ready || !place) // still loading, so it opens once that is done
+		say_waiting = list(channel, text)
 		return
 	owner.ForceAllKeysUp() // the page gets the key-up events from here on
-	winset(owner, "outputwindow.f13_page", "focus=true")
-	owner << output(list2params(list(channel, text)), "outputwindow.f13_page:f13type")
-
-/// Asks for a message in a window of its own
-/datum/f13_terminal/proc/ask(channel)
-	var/mob/M = owner.mob
-	switch(channel)
-		if("me")
-			M.me_typing_indicator()
-		if("whisper", "looc", "ooc", "asay", "dsay", "msay")
-			var/text = input(M, null, uppertext(channel)) as text|null
-			if(text && owner)
-				say_in(channel, text)
-		else
-			M.say_typing_indicator()
+	last_say_place = list2params(place)
+	var/height = round(F13_SAY_HEIGHT * page_scale, 1)
+	winset(owner, "mapwindow.f13_say", "pos=[place[1]],[place[2] - height];size=[place[3]]x[height];is-visible=true;focus=true")
+	owner << output(list2params(list(channel, text) + place), "mapwindow.f13_say:f13type")
 
 /// Sends something the player typed. The verbs do their own cleaning and check who may use them.
 /datum/f13_terminal/proc/say_in(channel, text)
@@ -368,9 +361,13 @@
 			if(owner.holder || owner.is_mentor())
 				owner.cmd_mentor_say(text)
 
-/// Runs a verb by name. One that wants an argument makes BYOND put it in the input, so it carries on in the chat bar from there.
+/// Runs a verb by name. One that wants an argument makes BYOND put it in the input, so the player goes on typing from there.
 /datum/f13_terminal/proc/run_verb(name)
 	set waitfor = FALSE
+	for(var/list/channel as anything in type_channels())
+		if(channel[1] == lowertext(name)) // some of these would open a window to type in
+			type_in(channel[1])
+			return
 	winset(owner, null, "outputwindow.input.text=\"\";command=[replacetext(name, " ", "-")]")
 	var/started = winget(owner, "outputwindow.input", "text")
 	if(!owner || !started)
@@ -460,6 +457,12 @@
 		return
 	switch(href_list["f13"])
 		if("ready")
+			if(href_list["page"] == "say")
+				say_ready = TRUE
+				if(say_waiting && map_width)
+					type_in(say_waiting[1], say_waiting[2])
+				say_waiting = null
+				return
 			if(href_list["page"] == "chat")
 				owner.f13_chat_ready = TRUE
 				last_shut = null
@@ -493,7 +496,7 @@
 			else
 				owner.mob?.clear_typing_indicator()
 		if("settings")
-			owner.prefs?.set_f13_chat_settings(href_list["json"]) // the chat's page tells the terminal's itself
+			owner.prefs?.set_f13_chat_settings(href_list["json"]) // the chat's page tells the others itself
 		if("link")
 			var/url = href_list["url"]
 			if(findtext(url, "http://") == 1 || findtext(url, "https://") == 1)

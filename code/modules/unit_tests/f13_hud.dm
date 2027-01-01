@@ -20,9 +20,10 @@
 		TEST_ASSERT(vital.name, "The [key] reading has no name to show in chat")
 	for(var/obj/screen/f13/grip/grip as anything in list(new /obj/screen/f13/grip/gear, new /obj/screen/f13/grip/vitals, new /obj/screen/f13/grip/side))
 		for(var/closed in list(FALSE, TRUE))
-			grip.show_state(closed)
-			TEST_ASSERT(grip.icon_state in icon_states(grip.icon), "[grip.type] has no art for \"[grip.icon_state]\"")
-			TEST_ASSERT("[grip.icon_state]_on" in icon_states(grip.icon), "[grip.type] has no lit art for \"[grip.icon_state]\"")
+			for(var/art in list(grip.icon, grip.plate_icon))
+				grip.show_state(closed, art == grip.plate_icon)
+				TEST_ASSERT(grip.icon_state in icon_states(art), "[grip.type] has no art for \"[grip.icon_state]\" in [art]")
+				TEST_ASSERT("[grip.icon_state]_on" in icon_states(art), "[grip.type] has no lit art for \"[grip.icon_state]\" in [art]")
 		qdel(grip)
 
 	// Old widgets that now have a home in the columns must not be drawn twice.
@@ -68,6 +69,14 @@
 	TEST_ASSERT_EQUAL(f13_clean_chat_settings("{\"phosphor\":\"a</script>\"}"), "\[]", "A colour that isn't a name was kept")
 	TEST_ASSERT(isnull(f13_clean_chat_settings("not json")), "Chat settings that aren't an object were kept")
 
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	var/datum/hud/ghost/ghost_hud = new(ghost)
+	check_states(ghost_hud)
+	for(var/obj/screen/S in ghost_hud.static_inventory)
+		TEST_ASSERT(istype(S, /obj/screen/f13), "[S.type] is left over on the ghost's HUD")
+		TEST_ASSERT(f13_inset_loc(S.screen_loc, 0, 32) != S.screen_loc, "[S.type] \"[S.name]\" doesn't move clear of what is trimmed")
+	qdel(ghost_hud)
+
 	hud.hud_version = HUD_STYLE_REDUCED
 	hud.f13_arrange()
 	check_states(hud)
@@ -77,6 +86,11 @@
 		TEST_ASSERT(S in hud.infodisplay, "[S.type] \"[S.name]\" isn't part of the reduced HUD")
 	for(var/obj/screen/old in list(hud.action_intent, hud.healths, hud.healthdoll, hud.staminas))
 		TEST_ASSERT_EQUAL(old.invisibility, INVISIBILITY_ABSTRACT, "[old.type] is drawn as well as what replaced it")
+	// The rail only goes on top of the dock where they would overlap
+	for(var/columns in list(9, 11, 11.5, 12, 15, 25))
+		var/list/rail = splittext(f13_rail_loc(0, 0, columns, TRUE), ",")
+		var/beside = columns * 16 - 70 >= 113 // from the middle of the map: the rail's left side, and the dock's right
+		TEST_ASSERT_EQUAL(rail[2] == "SOUTH+0:5", beside, "The rail is in the wrong place on a map [columns] wide")
 	hud.hud_version = HUD_STYLE_STANDARD
 	hud.f13_arrange()
 	TEST_ASSERT(findtext(hud.zone_select.screen_loc, "f13_vitals") == 1, "Targeting didn't go back to the vitals panel")
@@ -130,12 +144,23 @@
 	TEST_ASSERT_EQUAL(f13_inset_loc("SOUTH: 6, CENTER+2:24", 0, 30), "SOUTH+1:4,CENTER+2:24", "Something at the bottom moved wrong")
 	TEST_ASSERT_EQUAL(f13_inset_loc("f13_gear:2:5,10:3", 16, 8), "f13_gear:2:5,10:3", "Something on a side panel moved with the map's trimming")
 
+	// The line to type in stays on the map and off the character, whatever shape the map is and however Windows scales things.
+	for(var/width in list(300, 586, 978, 1600))
+		for(var/height in list(400, 978, 1340))
+			for(var/scale in list(1, 1.5, 2))
+				for(var/covers in list(FALSE, TRUE))
+					var/list/place = f13_say_place(245, width, height, list(15, 15), covers, scale)
+					var/where = "[width]x[height] at scale [scale]"
+					TEST_ASSERT(place[1] >= 245 && place[1] + place[3] <= 245 + width, "The line to type in sticks out of the map at [where]")
+					TEST_ASSERT(place[2] >= F13_SAY_HEIGHT * scale - 1, "The line to type in goes off the top at [where]")
+					TEST_ASSERT(place[2] < height / 2 - (covers ? max(width, height) : min(width, height)) / 30 || height < 600, "The line to type in covers the character at [where]")
+
 	TEST_ASSERT(f13_terminal_height(978, F13_PANEL_CHAT, 0.3) > 978 * 0.8, "Putting the chat away didn't give the terminal its room")
 	TEST_ASSERT(f13_terminal_height(978, F13_PANEL_TERMINAL, 0.3) < 978 * 0.1, "Putting the terminal away left it open")
 	TEST_ASSERT_EQUAL(f13_shape_view("31x31", 1.27), "31x25", "A zoomed view wasn't cut to the shape of the map")
 	TEST_ASSERT_EQUAL(f13_shape_view("21x21", 0.6), "15x21", "A zoomed view wasn't cut to a tall map, or went below the normal view")
 
-/datum/unit_test/f13_hud/proc/check_states(datum/hud/human/hud)
+/datum/unit_test/f13_hud/proc/check_states(datum/hud/hud)
 	for(var/obj/screen/S in (hud.static_inventory + hud.toggleable_inventory + hud.infodisplay))
 		if(!istype(S, /obj/screen/f13) && !istype(S, /obj/screen/inventory) && !istype(S, /obj/screen/zone_sel/f13) && !istype(S, /obj/screen/action_bar))
 			continue

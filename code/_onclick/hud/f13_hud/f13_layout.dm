@@ -25,6 +25,11 @@
 #define F13_DIVIDER_AFTER 1
 /// How far off a reported size can be before it means the player dragged a divider
 #define F13_DRAG_TOLERANCE 8
+/// The usual width of the line to type in that opens over the map, and the gap it leaves at the sides
+#define F13_SAY_WIDTH 440
+#define F13_SAY_MARGIN 8
+/// How far that is above the middle of the character, in tiles
+#define F13_SAY_ABOVE 1.1
 
 /// The most columns of tiles a player is shown, however wide their window is
 /datum/config_entry/number/f13_max_view_width
@@ -58,6 +63,11 @@
 	/// The last settings sent for the panes and for the maps, so nothing is sent twice
 	var/last_panes
 	var/last_maps
+	/// Where the map starts and how wide it is, in pixels of the window
+	var/map_left = 0
+	var/map_width = 0
+	/// Where the line to type in last went
+	var/last_say_place
 	/// Pixels of the view, as it is drawn on tiles, that don't fit the map: on its left and right, and on its top and bottom
 	var/list/trim = list(0, 0)
 	var/list/obj/screen/f13/grip/grips
@@ -145,6 +155,24 @@
 		places[i] = "[edge][tiles < 0 ? "" : "+"][tiles]:[pixels - tiles * 32]"
 	return places.Join(",")
 
+/**
+ * Where the line to type in goes: just over the character, who is always in the middle of the map. Returns its left side, its
+ * bottom, as it grows upward, and its width, all in pixels of the window.
+ *
+ * * covers - whether the view fills the map and is trimmed, instead of fitting inside it
+ * * scale - pixels of the screen to one of the page's
+ */
+/proc/f13_say_place(left, width, height, list/view, covers, scale = 1)
+	var/tile = covers ? max(width / view[1], height / view[2]) : min(width / view[1], height / view[2])
+	var/wide = min(round(F13_SAY_WIDTH * scale), max(width - 2 * F13_SAY_MARGIN, 1))
+	var/bottom = max(round(height / 2 - tile * F13_SAY_ABOVE), round(F13_SAY_HEIGHT * scale))
+	return list(round(left + (width - wide) / 2), bottom, wide)
+
+/// Where that is for this player now, or null before the window is laid out
+/datum/f13_terminal/proc/say_place()
+	if(map_width)
+		return f13_say_place(map_left, map_width, window_height, getviewsize(owner.view), can_trim(), page_scale)
+
 /datum/hud/proc/f13_inset(loc)
 	var/list/trim = mymob?.client?.f13_terminal?.trim
 	return trim ? f13_inset_loc(loc, trim[1], trim[2]) : loc
@@ -154,17 +182,6 @@
 	var/list/size = getviewsize(mymob?.client?.view || world.view)
 	var/list/trim = mymob?.client?.f13_terminal?.trim || list(0, 0)
 	return list(size[1] - trim[1] * 2 / world.icon_size, size[2] - trim[2] * 2 / world.icon_size)
-
-/datum/hud/ghost
-	/// Where each button goes when nothing is trimmed
-	var/list/f13_homes
-
-/datum/hud/ghost/proc/f13_arrange()
-	LAZYINITLIST(f13_homes)
-	for(var/obj/screen/S as anything in static_inventory)
-		if(!f13_homes[S])
-			f13_homes[S] = S.screen_loc
-		S.screen_loc = f13_inset(f13_homes[S])
 
 /// Whether what is at the edges of the map moves with the trimming. Other mobs' HUDs don't, so those get the whole view between bars.
 /datum/f13_terminal/proc/can_trim()
@@ -202,14 +219,19 @@
 	var/list/size = getviewsize(view)
 	return "[size[1]]x[size[2]]" == base_view
 
-/// The HUD with the side panels on it, if the player is looking through one
-/datum/f13_terminal/proc/get_panel_hud()
+/// The human HUD the player is looking through, if it is one
+/datum/f13_terminal/proc/get_human_hud()
 	var/mob/M = owner.mob
 	if(isobserver(M))
 		var/mob/dead/observer/ghost = M
 		M = ghost.observetarget
 	var/datum/hud/human/hud = M?.hud_used
-	return (istype(hud) && hud.hud_version == HUD_STYLE_STANDARD) ? hud : null
+	return istype(hud) ? hud : null
+
+/// The same, if it has the side panels on it
+/datum/f13_terminal/proc/get_panel_hud()
+	var/datum/hud/human/hud = get_human_hud()
+	return (hud?.hud_version == HUD_STYLE_STANDARD) ? hud : null
 
 /// The title screen keeps the chat whatever the player chose, as its picture only suits a square map
 /datum/f13_terminal/proc/is_side_open()
@@ -229,6 +251,8 @@
 		side ? window_width * (side_share || F13_SIDE_SHARE) : 0,
 		CONFIG_GET(number/f13_max_view_width), isnewplayer(owner.mob) ? F13_VIEW_HEIGHT : null, !!side_share)
 	map_aspect = layout["map"] / window_height
+	map_left = layout["gear"]
+	map_width = layout["map"]
 	side_width = layout["side"]
 	terminal_height = f13_terminal_height(window_height, hidden, terminal_share, page_scale)
 
@@ -261,6 +285,12 @@
 		find_trim(TRUE) // what is on the map can depend on how wide that is
 	else
 		find_trim(istype(owner.mob?.hud_used, /datum/hud/ghost)) // as its HUD doesn't place itself when it is made
+	if(!say_ready)
+		return
+	var/say_place = list2params(say_place())
+	if(say_place != last_say_place) // it may be open
+		last_say_place = say_place
+		owner << output(say_place, "mapwindow.f13_say:f13place")
 
 /// How much of the chat column the terminal gets. Putting one of the two away gives the other its room.
 /proc/f13_terminal_height(height, hidden, share, scale = 1)
@@ -373,16 +403,25 @@
 		return
 	if(!grips)
 		grips = list(new /obj/screen/f13/grip/gear, new /obj/screen/f13/grip/vitals, new /obj/screen/f13/grip/side)
-	var/has_panels = !!get_panel_hud()
+	var/datum/hud/human/hud = get_human_hud()
+	var/has_panels = (hud?.hud_version == HUD_STYLE_STANDARD)
+	var/plates = (hud && hud.hud_version != HUD_STYLE_NOHUD) ? hud.f13_hidden() : NONE
 	for(var/obj/screen/f13/grip/grip as anything in grips)
 		if(grip.panel == F13_PANEL_SIDE ? !isnewplayer(owner.mob) : has_panels)
-			grip.screen_loc = f13_inset_loc(initial(grip.screen_loc), trim[1], trim[2])
+			if(plates & grip.plate)
+				grip.icon = grip.plate_icon
+				grip.alpha = 255
+				grip.screen_loc = hud.f13_plate_loc(grip.plate, grip.plate_x, grip.plate_y)
+			else
+				grip.icon = initial(grip.icon)
+				grip.alpha = initial(grip.alpha)
+				grip.screen_loc = f13_inset_loc(initial(grip.screen_loc), trim[1], trim[2])
 			owner.screen |= grip
-			grip.show_state(hidden & grip.panel)
+			grip.show_state(hidden & grip.panel, plates & grip.plate)
 		else
 			owner.screen -= grip
 
-/// A tab at the edge of the map that slides the panel next to it away, or back
+/// A tab that slides a panel away, or back. It is at the edge of the map, or joined to the plate that stands in for a closed panel.
 /obj/screen/f13/grip
 	icon = 'icons/UI/f13_hud/f13_hud_grip.dmi'
 	layer = HUD_LAYER + 0.5
@@ -395,22 +434,38 @@
 	var/glyph
 	/// Which way the panel slides away
 	var/away = "right"
+	/// The panel whose plate it goes on while that is closed, and its place there
+	var/plate
+	var/plate_icon = 'icons/UI/f13_hud/f13_hud_grip_flat.dmi'
+	var/plate_x = 0
+	var/plate_y = 195
 
 /obj/screen/f13/grip/gear
 	panel = F13_PANEL_GEAR
 	panel_name = "gear"
 	glyph = "gear"
 	away = "left"
+	plate = F13_PANEL_GEAR
+	plate_icon = 'icons/UI/f13_hud/f13_hud_grip_cap.dmi'
+	plate_x = -14
+	plate_y = 0
 	screen_loc = "WEST,CENTER:-2"
 
 /obj/screen/f13/grip/gear/get_tip()
 	return "Equipment, actions and sprint"
 
-// The two on the right are a pair, in the middle of the edge like the one on the left. Alerts are above them and the rail below.
+/// On the end of the dock it points outward, as the other way would look like putting the dock away
+/obj/screen/f13/grip/gear/show_state(closed, on_plate = FALSE)
+	..()
+	if(on_plate)
+		icon_state = "gear_[closed ? "left" : "right"]"
+
+// The two on the right are a pair, in the middle of the edge like the one on the left, or side by side on the rail
 /obj/screen/f13/grip/vitals
 	panel = F13_PANEL_VITALS
 	panel_name = "vitals"
 	glyph = "vitals"
+	plate = F13_PANEL_VITALS
 	screen_loc = "EAST:20,CENTER:16"
 
 /obj/screen/f13/grip/vitals/get_tip()
@@ -420,12 +475,14 @@
 	panel = F13_PANEL_SIDE
 	panel_name = "chat and terminal"
 	glyph = "side"
+	plate = F13_PANEL_VITALS
+	plate_x = 33
 	screen_loc = "EAST:20,CENTER-1:12"
 
 /obj/screen/f13/grip/side/get_tip()
 	return "Everything to the right of the map"
 
-/obj/screen/f13/grip/proc/show_state(closed)
+/obj/screen/f13/grip/proc/show_state(closed, on_plate = FALSE)
 	name = "[closed ? "show" : "hide"] [panel_name]"
 	icon_state = "[glyph]_[closed ? (away == "left" ? "right" : "left") : away]"
 
@@ -437,7 +494,7 @@
 /obj/screen/f13/grip/MouseExited(location, control, params)
 	..()
 	icon_state = replacetext(icon_state, "_on", "")
-	alpha = initial(alpha)
+	alpha = (icon == plate_icon) ? 255 : initial(alpha)
 
 /obj/screen/f13/grip/Click()
 	closeToolTip(usr) // the tab moves out from under the mouse
@@ -458,6 +515,8 @@
 	recall()
 	C.f13_chat_ready = FALSE
 	terminal_ready = FALSE
+	say_ready = FALSE
+	last_say_place = null
 	last_panes = null
 	last_maps = null
 	C << browse_rsc('icons/UI/f13_hud/f13_hud_crt.dmi', "f13_crt.png")
@@ -482,13 +541,16 @@
 		C.set_fullscreen(TRUE)
 
 	var/look = file2text('html/f13_look.js')
+	var/bar = file2text('html/f13_bar.js')
+	var/channels = json_encode(type_channels())
 	var/settings = C.prefs?.f13_chat_settings || "{}"
 	var/page = replacetext(file2text('html/f13_chat.html'), "{{REF}}", REF(src))
 	page = replacetext(page, "{{STYLE}}", C.script)
 	page = replacetext(page, "{{LOOK}}", look)
+	page = replacetext(page, "{{BAR}}", bar)
 	page = replacetext(page, "{{SETTINGS}}", settings)
 	page = replacetext(page, "{{STAFF}}", C.holder ? "true" : "false")
-	page = replacetext(page, "{{CHANNELS}}", json_encode(type_channels()))
+	page = replacetext(page, "{{CHANNELS}}", channels)
 	page = replacetext(page, "{{CHAT}}", "[F13_PANEL_CHAT]")
 	page = replacetext(page, "{{SHUT}}", (hidden & F13_PANEL_CHAT) ? "true" : "false")
 	C << browse(page, "window=outputwindow.f13_page")
@@ -496,6 +558,13 @@
 	page = replacetext(page, "{{LOOK}}", look)
 	page = replacetext(page, "{{SETTINGS}}", settings)
 	C << browse(page, "window=f13_termwindow.f13_terminal")
+	page = replacetext(file2text('html/f13_say.html'), "{{REF}}", REF(src))
+	page = replacetext(page, "{{LOOK}}", look)
+	page = replacetext(page, "{{BAR}}", bar)
+	page = replacetext(page, "{{SETTINGS}}", settings)
+	page = replacetext(page, "{{CHANNELS}}", channels)
+	page = replacetext(page, "{{HEIGHT}}", "[F13_SAY_HEIGHT]")
+	C << browse(page, "window=mapwindow.f13_say")
 
 	window_resized(winget(C, "mainwindow.split", "size"))
 
@@ -511,5 +580,8 @@
 #undef F13_DIVIDER_BEFORE
 #undef F13_DIVIDER_AFTER
 #undef F13_DRAG_TOLERANCE
+#undef F13_SAY_WIDTH
+#undef F13_SAY_MARGIN
+#undef F13_SAY_ABOVE
 
 #endif

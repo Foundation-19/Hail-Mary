@@ -31,11 +31,10 @@
 /proc/f13_dock_loc(x, y)
 	return f13_map_loc("CENTER", x - 97, y + 5) // 226 wide, centred
 
-/// The rail stands at the right edge under the grips. A map too small for that has it beside them, and above the dock if that is in the way.
-/// * size - how many columns and rows of tiles can be seen
-/proc/f13_rail_loc(x, y, list/size, docked = FALSE)
-	var/raised = docked && size[1] < 12.5
-	return f13_map_loc("EAST", x - ((raised || size[2] < 14) ? 50 : 38), y + (raised ? 69 : 5)) // 68 wide
+/// The rail stands at the right edge, on top of the dock if the map is too narrow to have them side by side
+/// * columns - how many of those can be seen
+/proc/f13_rail_loc(x, y, columns, docked = FALSE)
+	return f13_map_loc("EAST", x - 38, y + ((docked && columns < 11.5) ? 67 : 5)) // 68 wide
 
 /proc/f13_ui_hand_position(i)
 	return (i % 2) ? F13_GEAR(5, 259) : F13_GEAR(77, 259)
@@ -103,6 +102,10 @@
 		return F13_PANEL_GEAR | F13_PANEL_VITALS
 	return mymob?.client?.f13_terminal?.hidden
 
+/// A place on the plate that stands in for a closed panel
+/datum/hud/human/proc/f13_plate_loc(panel, x, y)
+	return f13_inset((panel == F13_PANEL_GEAR) ? f13_dock_loc(x, y) : f13_rail_loc(x, y, f13_shown()[1], f13_hidden() & F13_PANEL_GEAR))
+
 /// Puts everything a closed panel would take away on the map, and back once it opens
 /datum/hud/human/proc/f13_arrange()
 	var/hidden = f13_hidden()
@@ -116,7 +119,7 @@
 	for(var/obj/screen/S as anything in f13_places)
 		var/list/place = f13_places[S]
 		if(hidden & place[1])
-			S.screen_loc = f13_inset((place[1] == F13_PANEL_GEAR) ? f13_dock_loc(place[3], place[4]) : f13_rail_loc(place[3], place[4], f13_shown(), hidden & F13_PANEL_GEAR))
+			S.screen_loc = f13_plate_loc(place[1], place[3], place[4])
 			S.invisibility = 0
 		else if(place[2])
 			S.screen_loc = place[2]
@@ -129,7 +132,7 @@
 	var/obj/screen/face = mood?.screen_obj
 	if(!face)
 		return
-	face.screen_loc = (hidden & F13_PANEL_VITALS) ? f13_inset(f13_rail_loc(24, 61, f13_shown(), hidden & F13_PANEL_GEAR)) : F13_VITALS(10, 331)
+	face.screen_loc = (hidden & F13_PANEL_VITALS) ? f13_plate_loc(F13_PANEL_VITALS, 24, 61) : F13_VITALS(10, 331)
 	face.transform = matrix(1, 0, 0, 0, 0.625, 0) // squash to the 20px well
 	face.alpha = 1
 

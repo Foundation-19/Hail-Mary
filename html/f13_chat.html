@@ -138,6 +138,7 @@
 </div></div>
 <script>
 {{LOOK}}
+{{BAR}}
 (function() {
 	var REF = "{{REF}}", STAFF = {{STAFF}}, CHANNELS = {{CHANNELS}}, CHAT = {{CHAT}}, MAX_LINES = 1000, STACK_WITHIN = 5;
 	var root = document.documentElement;
@@ -152,29 +153,7 @@
 	decoder.innerHTML = settings.words;
 	settings.words = decoder.value;
 
-	function go(href) { location.href = href; }
-	// a navigation that hasn't left yet is lost to the next one, so they take turns
-	var waiting = [];
-	function later(href) {
-		waiting.push(href);
-		if(waiting.length === 1)
-			setTimeout(next, 0);
-	}
-	function next() {
-		go(waiting[0]);
-		setTimeout(function() {
-			waiting.shift();
-			if(waiting.length)
-				next();
-		}, 40);
-	}
-	function command(text) { later("byond://winset?command=" + encodeURIComponent(text)); }
-	function server(action, args) {
-		var href = "byond://?src=" + REF + ";f13=" + action;
-		for(var name in args)
-			href += ";" + name + "=" + encodeURIComponent(args[name]);
-		later(href);
-	}
+	var link = F13Link(REF), later = link.later, command = link.command, server = link.server;
 	function make(tag, parent, text, click) {
 		var made = document.createElement(tag);
 		if(text)
@@ -454,15 +433,17 @@
 		eachLine(mark);
 		apply();
 	});
-	// Straight to the terminal's page, as going through the game leaves it behind. A slider sends the newest every so often.
+	// Straight to the other pages, as going through the game leaves them behind. A slider sends the newest every so often.
 	var dyed, dyeing;
 	function dye() {
 		dyeing = 0;
-		var sent = JSON.stringify({ phosphor: settings.phosphor, hue: settings.hue, ink: settings.ink, shade: settings.shade, lines: settings.lines });
+		var sent = JSON.stringify({ phosphor: settings.phosphor, hue: settings.hue, ink: settings.ink, shade: settings.shade, lines: settings.lines, font: settings.font });
 		if(sent === dyed)
 			return;
 		dyed = sent;
-		command(".output f13_termwindow.f13_terminal:f13look \"" + encodeURIComponent(sent) + "\"");
+		["f13_termwindow.f13_terminal", "mapwindow.f13_say"].forEach(function(page) {
+			command(".output " + page + ":f13look \"" + encodeURIComponent(sent) + "\"");
+		});
 	}
 	var worn, relighting;
 	function apply(quiet) {
@@ -470,7 +451,7 @@
 		look = F13.wear(settings);
 		if(worn !== String(look.glass)) {
 			worn = String(look.glass);
-			paint();
+			typer.paint();
 			clearTimeout(relighting);
 			relighting = setTimeout(relightAll, 80);
 		}
@@ -506,179 +487,27 @@
 	});
 
 	// ---------------------------------------------------------------- the chat bar
-	var COLORS = { say: "#e9e4d2", whisper: "#9fb4bd", me: "#e2b85c", looc: "#6fc7c1", ooc: "#7fa8ea", asay: "#f0806c", dsay: "#c79be6", msay: "#8fd07a", cmd: "#d6c9a4" };
-	var HINTS = { say: "Say something", whisper: "Whisper", me: "Describe what you do", looc: "Talk out of character, nearby", ooc: "Talk out of character", asay: "Talk to admins", dsay: "Talk to the dead", msay: "Talk to mentors", cmd: "Type a command" };
-	var SHORTHAND = { w: "whisper", e: "me", emote: "me", l: "looc", o: "ooc" };
-	var PIECE = 1500; // an address can only be so long, so long texts go in parts
-	var type = $("type"), entry = $("entry"), count = $("count"), tag = $("tag"), menu = $("to");
-	var target, keys = {}, history = [], recalled = -1, draft = "", indicating = false;
-
-	CHANNELS.forEach(function(channel) {
-		var button = keys[channel[0]] = make("button", menu, "", function() {
-			aim(channel[0]);
-			unfold(false);
-			type.focus();
-		});
-		button.label = make("b", button, channel[1]).textContent;
-		make("span", button, HINTS[channel[0]]);
-	});
-	function unfold(open) {
-		menu.classList.toggle("open", open);
-		tag.classList.toggle("on", open);
-		menu.style.maxHeight = entry.offsetTop - 4 + "px";
-	}
-	function paint() {
-		for(var name in keys)
-			keys[name].style.setProperty("--to", F13.css(F13.readable(F13.parse(COLORS[name]), look.well, F13.SMALL)));
-		if(target)
-			entry.style.setProperty("--to", keys[target].style.getPropertyValue("--to"));
-	}
-	function aim(name) {
-		if(!keys[name] || name === target)
-			return;
-		if(target)
-			keys[target].classList.remove("on");
-		target = name;
-		keys[name].classList.add("on");
-		tag.textContent = keys[name].label;
-		paint();
-		type.placeholder = HINTS[name];
-		indicate();
-	}
-	function turn(by) {
-		var names = Object.keys(keys);
-		aim(names[(names.indexOf(target) + by + names.length) % names.length]);
-	}
-	// others see that the character is about to speak
-	function indicate() {
-		var now = document.activeElement === type && !!type.value.trim() && (target === "say" || target === "me");
-		if(now === indicating)
-			return;
-		indicating = now;
-		server("typing", now ? { on: 1 } : {});
-	}
-	function fit() {
-		type.style.height = "26px";
-		type.style.height = Math.min(108, type.scrollHeight) + "px";
-		var length = type.value.length;
-		count.textContent = length > 200 ? length : "";
-		count.classList.toggle("full", length >= type.maxLength);
-		settle();
-	}
-	function put(text) {
-		type.value = text;
-		type.setSelectionRange(text.length, text.length);
-		fit();
-		indicate();
-	}
-	function post(stay) {
-		var text = type.value.replace(/\s*\n\s*/g, " ").trim();
-		if(text) {
-			if(history[0] !== text)
-				history.unshift(text);
-			history.length = Math.min(history.length, 50);
-			if(target === "cmd")
-				command(text);
-			else {
-				indicating = false; // speaking clears it
-				var parts = [""], room = PIECE;
-				Array.from(text).forEach(function(letter) {
-					var size = encodeURIComponent(letter).length;
-					if(size > room) {
-						parts.push("");
-						room = PIECE;
-					}
-					parts[parts.length - 1] += letter;
-					room -= size;
-				});
-				parts.forEach(function(part, index) {
-					server("type", index < parts.length - 1 ? { channel: target, text: part, more: 1 } : { channel: target, text: part });
-				});
-			}
-			toBottom();
-		}
-		recalled = -1;
-		unfold(false);
-		put("");
-		if(!stay) {
-			type.blur();
+	var typer = F13Bar({
+		channels: CHANNELS, link: link,
+		well: function() { return look.well; },
+		fitted: settle,
+		unfolded: function() { $("to").style.maxHeight = $("entry").offsetTop - 4 + "px"; },
+		sent: function(text, stay) {
+			if(text)
+				toBottom();
+			if(stay)
+				return;
+			$("type").blur();
 			focusMap();
 		}
-	}
-	function recall(by) {
-		var wanted = recalled + by;
-		if(wanted < -1 || wanted >= history.length)
-			return;
-		if(recalled < 0)
-			draft = type.value;
-		recalled = wanted;
-		put(wanted < 0 ? draft : history[wanted]);
-	}
-	// called by the game with a channel, and something to start from
-	window.f13type = function(name, text) {
-		var verb = /^(say|whisper|me|looc|ooc|asay|dsay|msay) ?"?$/i.exec(text || "");
-		if(verb) {
-			name = verb[1].toLowerCase();
-			text = "";
-		}
-		aim(name);
-		window.focus();
-		type.focus();
-		if(text)
-			put(text);
-	};
-	type.addEventListener("input", function() {
-		var slash = /^\/(\w+)\s/.exec(type.value);
-		if(slash) {
-			var name = SHORTHAND[slash[1].toLowerCase()] || slash[1].toLowerCase();
-			if(keys[name]) {
-				aim(name);
-				type.value = type.value.slice(slash[0].length);
-			}
-		}
-		recalled = -1;
-		fit();
-		indicate();
 	});
-	type.addEventListener("focus", indicate);
-	type.addEventListener("blur", indicate);
-	type.addEventListener("keydown", function(event) {
-		if(event.isComposing)
-			return;
-		var key = event.key, open = menu.classList.contains("open");
-		if(open && (key === "Enter" || key === "Escape"))
-			unfold(false);
-		else if(open && (key === "ArrowUp" || key === "ArrowDown"))
-			turn(key === "ArrowUp" ? -1 : 1);
-		else if(key === "Enter")
-			post(event.shiftKey);
-		else if(key === "Tab")
-			turn(event.shiftKey ? -1 : 1);
-		else if(key === "ArrowUp" && (recalled >= 0 || !type.value))
-			recall(1);
-		else if(key === "ArrowDown" && recalled >= 0)
-			recall(-1);
-		else
-			return;
-		event.preventDefault();
-		event.stopPropagation();
-	});
-	tag.addEventListener("click", function() {
-		unfold(!menu.classList.contains("open"));
-		type.focus();
-	});
-	document.addEventListener("mousedown", function(event) {
-		if(tag.contains(event.target) || menu.contains(event.target))
-			event.preventDefault(); // stay in the bar
-		else
-			unfold(false);
-	});
-	$("post").addEventListener("click", function() { post(); });
+	window.f13type = typer.start; // called by the game with a channel, and something to start from
+	$("post").addEventListener("click", function() { typer.post(); });
 
 	// ---------------------------------------------------------------- fit and focus
 	function measure() {
 		root.style.setProperty("--size", Math.max(12, Math.min(18, innerWidth * .0285)) + settings.size + "px");
-		fit();
+		typer.fit();
 		trim();
 	}
 	window.addEventListener("resize", measure);
@@ -715,11 +544,11 @@
 			focusMap();
 	});
 	document.addEventListener("click", function(event) {
-		var link = event.target.closest("a");
-		if(!link)
+		var anchor = event.target.closest("a");
+		if(!anchor)
 			return;
 		event.preventDefault();
-		var href = link.getAttribute("href") || "";
+		var href = anchor.getAttribute("href") || "";
 		if(href.charAt(0) === "?")
 			later("byond://" + href);
 		else if(href.indexOf("byond:") === 0)
@@ -729,7 +558,7 @@
 	});
 
 	apply(true);
-	aim("say");
+	typer.aim("say");
 	choose("all");
 	window.f13shut({{SHUT}});
 	server("ready", { page: "chat" });
