@@ -497,7 +497,7 @@
 
 	if(hud_version != HUD_STYLE_NOHUD)
 		for(var/obj/item/I in H.held_items)
-			I.screen_loc = ui_hand_position(H.get_held_index_of_item(I))
+			I.screen_loc = H.get_hand_screen_loc(H.get_held_index_of_item(I))
 			screenmob.client.screen += I
 	else
 		for(var/obj/item/I in H.held_items)

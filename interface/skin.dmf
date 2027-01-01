@@ -119,7 +119,7 @@ window "infowindow"
 		size = 640x480
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = #050c05
+		background-color = #362f22
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 		statusbar = false
@@ -131,8 +131,8 @@ window "infowindow"
 		size = 160x20
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = #030a03
-		text-color = #4cff4c
+		background-color = #3a3326
+		text-color = #e6dcc0
 		font-family = "Courier New"
 		font-size = 9
 		text = "Set OOC Status"
@@ -143,10 +143,10 @@ window "infowindow"
 			size = 640x445
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #050c05
+		background-color = #362f22
 		saved-params = "splitter"
-		left = "statwindow"
-		right = "outputwindow"
+		left = "outputwindow"
+		right = "statwindow"
 		is-vert = false
 	elem "tgwiki"
 		type = BUTTON
@@ -154,8 +154,8 @@ window "infowindow"
 		size = 100x20
 		anchor1 = 34,0
 		anchor2 = 50,0
-		background-color = #030a03
-		text-color = #4cff4c
+		background-color = #3a3326
+		text-color = #e6dcc0
 		font-family = "Courier New"
 		font-size = 9
 		text = "Wiki"
@@ -166,8 +166,8 @@ window "infowindow"
 		size = 100x20
 		anchor1 = 50,0
 		anchor2 = 66,0
-		background-color = #030a03
-		text-color = #4cff4c
+		background-color = #3a3326
+		text-color = #e6dcc0
 		font-family = "Courier New"
 		font-size = 9
 		text = "Changelog"
@@ -178,8 +178,8 @@ window "infowindow"
 		size = 100x20
 		anchor1 = 66,0
 		anchor2 = 81,0
-		background-color = #030a03
-		text-color = #4cff4c
+		background-color = #3a3326
+		text-color = #e6dcc0
 		font-family = "Courier New"
 		font-size = 9
 		text = "Github"
@@ -190,8 +190,8 @@ window "infowindow"
 		size = 100x20
 		anchor1 = 81,0
 		anchor2 = 97,0
-		background-color = #030a03
-		text-color = #4cff4c
+		background-color = #3a3326
+		text-color = #e6dcc0
 		font-family = "Courier New"
 		font-size = 9
 		text = "Discord/Rules"

@@ -94,6 +94,19 @@ module.exports = (env = {}, argv) => {
             },
           ],
         },
+        {
+          // Lets styles use the game's own .dmi art, which is a PNG.
+          test: /\.dmi$/,
+          use: [
+            {
+              loader: require.resolve('url-loader'),
+              options: {
+                esModule: false,
+                mimetype: 'image/png',
+              },
+            },
+          ],
+        },
       ],
     },
     optimization: {

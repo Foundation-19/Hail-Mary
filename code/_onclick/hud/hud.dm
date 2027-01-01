@@ -135,6 +135,10 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	return ..()
 
 
+/// Where a held item and its hand slot sit on screen. HUDs with their own layout override this.
+/mob/proc/get_hand_screen_loc(i)
+	return ui_hand_position(i)
+
 /mob/proc/create_mob_hud()
 	if(!client || hud_used)
 		return
@@ -213,6 +217,9 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	reorganize_alerts()
 	screenmob.reload_fullscreen()
 	update_parallax_pref(screenmob)
+	// The HUD can change how wide the map is drawn. Fitting waits on the client, so don't block.
+	if(screenmob.client.prefs?.auto_fit_viewport)
+		INVOKE_ASYNC(screenmob.client, /client/verb/fit_viewport)
 
 	// ensure observers get an accurate and up-to-date view
 	if (!viewmob)
@@ -291,7 +298,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 		hand_box.name = mymob.get_held_index_name(i)
 		hand_box.icon = ui_style
 		hand_box.icon_state = "hand_[mymob.held_index_to_dir(i)]"
-		hand_box.screen_loc = ui_hand_position(i)
+		hand_box.screen_loc = mymob.get_hand_screen_loc(i)
 		hand_box.held_index = i
 		hand_slots["[i]"] = hand_box
 		hand_box.hud = src
@@ -307,6 +314,10 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 
 	if(ismob(mymob) && mymob.hud_used == src)
 		show_hud(hud_version)
+
+/// The map view in tiles, including any border this HUD adds around it.
+/datum/hud/proc/get_shown_view_size(list/view_size)
+	return view_size
 
 /datum/hud/proc/update_locked_slots()
 	return

@@ -679,9 +679,67 @@
 	}
 
 	/* ── Grid-item active / click flash ─────────────────────────── */
-	.fallout .grid-item:active .grid-item-text {
-		color: #4cff4c !important;
-		text-shadow: 0 0 10px rgba(76, 255, 76, 0.9);
+	/* ── Terminal cabinet: metal frame, plate tabs, screen well ── */
+	/* The {{...}} urls are filled in by /client/proc/show_statbrowser() */
+	body.fallout {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		background-color: #362f22;
+	}
+
+	#f13-frame {
+		display: none;
+	}
+
+	.fallout #f13-frame {
+		display: block;
+		position: fixed;
+		top: 0; left: 0; right: 0; bottom: 0;
+		border: 6px solid transparent;
+		border-image: url('{{f13_terminal.png}}') 6 stretch;
+		pointer-events: none;
+		z-index: 9997;
+	}
+
+	.fallout #menu {
+		top: 0;
+		left: 0;
+		background: #362f22;
+		border-bottom: none;
+		box-shadow: none;
+		padding: 7px 8px 2px;
+	}
+
+	.fallout .button {
+		background: none;
+		border: 4px solid transparent;
+		border-image: url('{{f13_tab.png}}') 4 fill stretch;
+		color: #b9b29c;
+		padding: 0 5px;
+		min-height: 20px;
+	}
+
+	.fallout .button:hover {
+		background: none;
+		border-color: transparent;
+		color: #fff2c8;
+	}
+
+	.fallout .button.active {
+		background: none;
+		border-color: transparent;
+		border-image: url('{{f13_tab_on.png}}') 4 fill stretch;
+		color: #fff2c8;
+		text-shadow: 0 1px 0 #14120b;
+		animation: none;
+	}
+
+	.fallout #f13-well {
+		flex: 1;
+		margin: 0 8px 8px;
+		border: 6px solid transparent;
+		border-image: url('{{f13_terminal_well.png}}') 6 fill stretch;
 	}
 </style>
 </head>
@@ -689,6 +747,8 @@
 <ul id="menu" class="button-container"></ul>
 <div id="under_menu"></div>
 <div id="crt-overlay"></div>
+<div id="f13-frame"></div>
+<div id="f13-well">
 <div id="robco-header"><span id="robco-corp">ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</span><span id="robco-cursor">_</span></div>
 <div id="boot-seq">
 	<div>&gt;&gt;ROBCO INDUSTRIES UNIFIED OPERATING SYSTEM v7.1.0.0</div>
@@ -698,6 +758,7 @@
 	<div>&gt;&gt;HARVARD DATALINKS READY</div>
 </div>
 <div id="statcontent"></div>
+</div>
 <script>
 // Polyfills and compatibility ------------------------------------------------
 var decoder = decodeURIComponent || unescape;

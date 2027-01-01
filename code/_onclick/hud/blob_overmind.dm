@@ -156,12 +156,12 @@
 	static_inventory += using
 
 	using = new /obj/screen/blob/Blobbernaut()
-	using.screen_loc = ui_belt
+	using.screen_loc = ui_mob_belt
 	using.hud = src
 	static_inventory += using
 
 	using = new /obj/screen/blob/ResourceBlob()
-	using.screen_loc = ui_back
+	using.screen_loc = ui_mob_back
 	using.hud = src
 	static_inventory += using
 
@@ -176,11 +176,11 @@
 	static_inventory += using
 
 	using = new /obj/screen/blob/ReadaptStrain()
-	using.screen_loc = ui_storage1
+	using.screen_loc = ui_mob_storage1
 	using.hud = src
 	static_inventory += using
 
 	using = new /obj/screen/blob/RelocateCore()
-	using.screen_loc = ui_storage2
+	using.screen_loc = ui_mob_storage2
 	using.hud = src
 	static_inventory += using

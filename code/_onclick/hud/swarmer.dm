@@ -83,12 +83,12 @@
 	static_inventory += using
 
 	using = new /obj/screen/swarmer/RepairSelf()
-	using.screen_loc = ui_storage1
+	using.screen_loc = ui_mob_storage1
 	using.hud = src
 	static_inventory += using
 
 	using = new /obj/screen/swarmer/ToggleLight()
-	using.screen_loc = ui_back
+	using.screen_loc = ui_mob_back
 	using.hud = src
 	static_inventory += using
 

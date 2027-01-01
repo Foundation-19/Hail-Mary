@@ -5,6 +5,16 @@
 
 /client/var/datum/tgui_panel/tgui_panel
 
+/// Sends the stat panel page, with the urls of its frame art filled in.
+/client/proc/show_statbrowser()
+	var/datum/asset/simple/f13_statpanel/art = get_asset_datum(/datum/asset/simple/f13_statpanel)
+	art.send(src)
+	var/page = file2text('html/statbrowser.html')
+	var/list/urls = art.get_url_mappings()
+	for(var/asset_name in urls)
+		page = replacetext(page, "{{[asset_name]}}", urls[asset_name])
+	src << browse(page, "window=statbrowser")
+
 /client/proc/load_statbrowser()
 	// Clear the subsystem's cached images for this client
 	if(mob?.listed_turf)
@@ -20,7 +30,7 @@
 	sleep(3)
 	
 	// Reload the statbrowser fresh
-	src << browse(file('html/statbrowser.html'), "window=statbrowser")
+	show_statbrowser()
 	
 	// Wait for HTML to load, then reinitialize everything
 	spawn(15)

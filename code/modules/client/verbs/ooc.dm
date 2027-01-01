@@ -265,7 +265,9 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	set desc = "Fit the width of the map window to match the viewport"
 
 	// Fetch aspect ratio
-	var/view_size = getviewsize(view)
+	var/list/view_size = getviewsize(view)
+	if(mob?.hud_used)
+		view_size = mob.hud_used.get_shown_view_size(view_size)
 	var/aspect_ratio = view_size[1] / view_size[2]
 
 	// Calculate desired pixel width using window size and aspect ratio
