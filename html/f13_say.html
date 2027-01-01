@@ -20,7 +20,8 @@
 	#tag { min-width: 74px; padding: 0 8px; }
 	#tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: 1px; background: var(--to); box-shadow: 0 0 5px var(--to); }
 	#close { width: 28px; font-size: 13px; letter-spacing: 0; }
-	#tag:hover, #tag.on, #close:hover { background-position: 100% 0; color: #fff0c4; }
+	#tag:hover, #close:hover { filter: brightness(1.35); }
+	#tag.on, #tag:active, #close:active { background-position: 100% 0; color: #fff0c4; filter: none; }
 	#well { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; margin: 0 3px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line), inset 0 0 9px var(--edge); }
 	#well:focus-within { box-shadow: inset 0 0 0 1px var(--to), inset 0 0 9px var(--edge); }
 	.lines #well::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px); }
