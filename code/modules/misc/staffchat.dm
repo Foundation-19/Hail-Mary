@@ -161,14 +161,13 @@ GLOBAL_PROTECT(staff)
 	set category = "Preferences"
 	set name = "Toggle Fullscreen"
 
-	src.is_fullscreen = !src.is_fullscreen
+	set_fullscreen(!is_fullscreen)
+#ifdef F13_HUD_V13
+	f13_terminal?.remember()
+#endif
 
-	if(src.is_fullscreen)
-		winset(src, "mainwindow", "is-maximized=false;can-resize=false;titlebar=false;menu=menu")
-		winset(src, "mainwindow.mainvsplit", "pos=0x0")
-	else
-		winset(src, "mainwindow", "is-maximized=false;can-resize=true;titlebar=true;menu=menu")
-		winset(src, "mainwindow.mainvsplit", "pos=3x0")
-	winset(src, "mainwindow", "is-maximized=true")
+/client/proc/set_fullscreen(on)
+	is_fullscreen = on
+	winset(src, "mainwindow", "is-fullscreen=[on ? "true" : "false"]")
 
 // writing this here for testing reasons pls ignore

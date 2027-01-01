@@ -54,10 +54,14 @@
 		winset(src, "[name]-[REF(key)]", "parent=[name];name=[key];command=[command]")
 
 /client/proc/set_hotkeys_preference(datum/preferences/prefs_override = prefs)
+#ifdef F13_HUD_V13
+	winset(src, null, "map.focus=true mainwindow.macro=[prefs_override.hotkeys ? SKIN_MACROSET_HOTKEYS : SKIN_MACROSET_CLASSIC_HOTKEYS]")
+#else
 	if(prefs_override.hotkeys)
 		winset(src, null, "map.focus=true input.background-color=[COLOR_INPUT_DISABLED] mainwindow.macro=[SKIN_MACROSET_HOTKEYS]")
 	else
 		winset(src, null, "input.focus=true input.background-color=[COLOR_INPUT_ENABLED] mainwindow.macro=[SKIN_MACROSET_CLASSIC_INPUT]")
+#endif
 
 /client/proc/ensure_keys_set(datum/preferences/prefs_override = prefs)
 	if(SSinput.initialized)

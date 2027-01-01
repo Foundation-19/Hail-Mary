@@ -217,6 +217,9 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	reorganize_alerts()
 	screenmob.reload_fullscreen()
 	update_parallax_pref(screenmob)
+#ifdef F13_HUD_V13
+	screenmob.client.f13_terminal?.layout() // the screen was just emptied, and the panels come and go with the HUD
+#endif
 	// The HUD can change how wide the map is drawn. Fitting waits on the client, so don't block.
 	if(screenmob.client.prefs?.auto_fit_viewport)
 		INVOKE_ASYNC(screenmob.client, /client/verb/fit_viewport)

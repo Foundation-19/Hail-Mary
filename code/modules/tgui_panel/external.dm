@@ -16,6 +16,13 @@
 	src << browse(page, "window=statbrowser")
 
 /client/proc/load_statbrowser()
+#ifdef F13_HUD_V13
+	if(mob)
+		mob.listed_turf = null
+	if(!f13_terminal)
+		f13_terminal = new(src)
+	f13_terminal.setup_window()
+#else
 	// Clear the subsystem's cached images for this client
 	if(mob?.listed_turf)
 		mob.listed_turf = null
@@ -43,6 +50,7 @@
 		// Set theme to fallout (RobCo terminal aesthetic)
 		src << output("fallout", "statbrowser:set_theme")
 		INVOKE_ASYNC(src, PROC_REF(force_map_redraw))
+#endif
 
 /**
  * tgui panel / chat troubleshooting verb
@@ -50,7 +58,9 @@
 /client/verb/fix_tgui_panel()
 	set name = "Fix chat"
 	set category = "OOC"
+#ifndef F13_HUD_V13
 	var/action
+#endif
 	log_tgui(src, "Started fixing.", context = "verb/fix_tgui_panel")
 
 	nuke_chat()
@@ -58,12 +68,14 @@
 	// Also fix statpanel at the same time
 	load_statbrowser()
 
+#ifndef F13_HUD_V13
 	// Failed to fix, using tgalert as fallback
 	action = tgalert(src, "Did that work?", "", "Yes", "No, switch to old ui")
 	if (action == "No, switch to old ui")
 		winset(src, "output", "is-disabled=0;is-visible=1")
 		winset(src, "browseroutput", "is-disabled=1;is-visible=0")
 		log_tgui(src, "Failed to fix.", context = "verb/fix_tgui_panel")
+#endif
 
 /client/verb/fix_statpanel()
 	set name = "Fix Statpanel"

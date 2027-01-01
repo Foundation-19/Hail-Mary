@@ -2,29 +2,52 @@
 // targeting stay on the existing screen objects, so their click logic is unchanged.
 #ifdef F13_HUD_V13
 
-/// Rewrites a "WEST:-118,NORTH:-470" style position as whole tiles plus 0-31 pixels, optionally nudged.
-/// BYOND ignores pixel offsets when it sizes the area around the map, so large offsets get clipped.
-/proc/f13_loc(loc, dx = 0, dy = 0)
-	var/list/parts = splittext(loc, ",")
-	for(var/i in 1 to 2)
-		var/colon = findtext(parts[i], ":")
-		var/anchor = copytext(parts[i], 1, colon)
-		var/name = copytext(anchor, 1, findtext(anchor, "NORTH") ? 6 : 5)
-		var/pixels = text2num(copytext(anchor, length(name) + 1)) * 32 + text2num(copytext(parts[i], colon + 1)) + (i == 1 ? dx : dy)
-		var/tiles = round(pixels / 32)
-		parts[i] = "[name][tiles < 0 ? "" : "+"][tiles]:[pixels - tiles * 32]"
-	return parts.Join(",")
+/// The vitals are redrawn once in this many ticks of the HUD
+#define F13_VITALS_INTERVAL 3
+
+/// A place on a side panel, in pixels from the bottom left of its art. The panels are map controls of their own, beside the game.
+#define F13_GEAR(X, Y) f13_loc("f13_gear", X + 5, Y + 5)
+#define F13_VITALS(X, Y) f13_loc("f13_vitals", X + 2, Y + 5)
+
+/// BYOND sizes a map from the tile part of a screen_loc, so the offset is always written as whole tiles plus 0-31 pixels
+/proc/f13_loc(panel, x, y)
+	return "[panel]:[round(x / 32) + 1]:[x % 32],[round(y / 32) + 1]:[y % 32]"
+
+/// Moves a position made by f13_loc
+/proc/f13_nudge(loc, dx, dy)
+	var/static/regex/parts = regex(@"^(\w+):(\d+):(\d+),(\d+):(\d+)$")
+	if(!parts.Find(loc))
+		return loc
+	return f13_loc(parts.group[1], (text2num(parts.group[2]) - 1) * 32 + text2num(parts.group[3]) + dx, (text2num(parts.group[4]) - 1) * 32 + text2num(parts.group[5]) + dy)
+
+// Without a side panel, its controls sit on a smaller plate over the map: the dock at the bottom for the gear panel's, and the
+// rail on the right for the vitals'. These are places on those plates.
+
+/// A place on the map, in pixels from the left of `column` and from the bottom
+/proc/f13_map_loc(column, x, y)
+	var/tiles = round(x / 32)
+	return "[column][tiles < 0 ? "" : "+"][tiles]:[x - tiles * 32],SOUTH+[round(y / 32)]:[y % 32]"
+
+/proc/f13_dock_loc(x, y)
+	return f13_map_loc("CENTER", x - 97, y + 5) // 226 wide, centred
+
+/// The rail stands at the right edge under the grips. A map too small for that has it beside them, and above the dock if that is in the way.
+/// * size - how many columns and rows of tiles can be seen
+/proc/f13_rail_loc(x, y, list/size, docked = FALSE)
+	var/raised = docked && size[1] < 12.5
+	return f13_map_loc("EAST", x - ((raised || size[2] < 14) ? 50 : 38), y + (raised ? 69 : 5)) // 68 wide
 
 /proc/f13_ui_hand_position(i)
-	var/row = round((i - 1) / 2)
-	if(!row)
-		return (i % 2) ? "WEST-4:15,NORTH-7:13" : "WEST-2:23,NORTH-7:13"
-	return "CENTER+[(i % 2) ? -1 : 0]:16,SOUTH+[row]:5" // extra hands sit over the map
+	return (i % 2) ? F13_GEAR(5, 259) : F13_GEAR(77, 259)
 
 /mob/living/carbon/human/get_hand_screen_loc(i)
-	// The reduced (F12) view has no columns, so hands go back to the bottom of the map.
-	if(hud_used?.hud_version == HUD_STYLE_REDUCED)
+	var/datum/hud/human/hud = hud_used
+	if(!istype(hud))
 		return ..()
+	if(i > 2) // extra hands sit over the map, above the dock
+		return hud.f13_inset("CENTER+[(i % 2) ? -1 : 0]:16,SOUTH+[round((i - 1) / 2) + 1]:5")
+	if(hud.f13_hidden() & F13_PANEL_GEAR)
+		return hud.f13_inset(f13_dock_loc((i % 2) ? 60 : 132, 4))
 	return f13_ui_hand_position(i)
 
 /datum/hud/human
@@ -32,11 +55,17 @@
 	var/list/f13_vitals
 	var/list/f13_special_values
 	var/obj/screen/f13/sprint_gauge/f13_sprint_gauge
-	var/obj/screen/f13/tube/f13_hp_tube
-	var/obj/screen/f13/tube/f13_rd_tube
-	var/obj/screen/f13/readout/box/f13_hp_box
-	var/obj/screen/f13/readout/box/f13_rd_box
+	/// Stamina and its buffer, each as a tube on the vitals panel, a number under that, and a bar on the rail
+	var/obj/screen/f13/tube/stamina/f13_stamina
+	var/obj/screen/f13/tube/stamina/f13_stamina_buffer
+	var/obj/screen/f13/readout/box/f13_stamina_box
+	var/obj/screen/f13/readout/box/f13_buffer_box
+	var/obj/screen/f13/tube/stamina/bar/f13_stamina_bar
+	var/obj/screen/f13/tube/stamina/bar/f13_buffer_bar
+	/// What goes on the map when its panel is closed: object -> list(panel, place on the panel if it has one, x, y)
+	var/list/f13_places
 	var/obj/screen/f13/readout/zone/f13_zone_label
+	var/f13_ticks = 0
 
 /datum/hud/human/New(mob/living/carbon/human/owner)
 	..()
@@ -49,10 +78,13 @@
 	f13_vitals = null
 	f13_special_values = null
 	f13_sprint_gauge = null
-	f13_hp_tube = null
-	f13_rd_tube = null
-	f13_hp_box = null
-	f13_rd_box = null
+	f13_stamina = null
+	f13_stamina_buffer = null
+	f13_stamina_box = null
+	f13_buffer_box = null
+	f13_stamina_bar = null
+	f13_buffer_bar = null
+	f13_places = null
 	f13_zone_label = null
 	return ..()
 
@@ -62,23 +94,55 @@
 
 /datum/hud/human/show_hud(version = 0, mob/viewmob)
 	. = ..()
-	if(!.)
-		return
+	if(.)
+		f13_arrange()
+
+/// Which side panels are not on screen. The reduced (F12) views put all of them away.
+/datum/hud/human/proc/f13_hidden()
+	if(hud_version != HUD_STYLE_STANDARD)
+		return F13_PANEL_GEAR | F13_PANEL_VITALS
+	return mymob?.client?.f13_terminal?.hidden
+
+/// Puts everything a closed panel would take away on the map, and back once it opens
+/datum/hud/human/proc/f13_arrange()
+	var/hidden = f13_hidden()
 	for(var/key in hand_slots)
 		var/obj/screen/inventory/hand/H = hand_slots[key]
 		H.screen_loc = mymob.get_hand_screen_loc(H.held_index)
-	// Reduced view keeps the old intent switcher, standard view uses the F13 buttons.
-	action_intent?.invisibility = (hud_version == HUD_STYLE_REDUCED) ? 0 : INVISIBILITY_ABSTRACT
+	if(hud_version != HUD_STYLE_NOHUD)
+		for(var/obj/item/I in mymob.held_items)
+			I.screen_loc = mymob.get_hand_screen_loc(mymob.get_held_index_of_item(I))
 
-// The side columns widen the map by four tiles on the left and two on the right, plus one row below.
-/datum/hud/human/get_shown_view_size(list/view_size)
-	if(hud_version != HUD_STYLE_STANDARD)
-		return view_size
-	return list(view_size[1] + 6, view_size[2] + 1)
+	for(var/obj/screen/S as anything in f13_places)
+		var/list/place = f13_places[S]
+		if(hidden & place[1])
+			S.screen_loc = f13_inset((place[1] == F13_PANEL_GEAR) ? f13_dock_loc(place[3], place[4]) : f13_rail_loc(place[3], place[4], f13_shown(), hidden & F13_PANEL_GEAR))
+			S.invisibility = 0
+		else if(place[2])
+			S.screen_loc = place[2]
+		else
+			S.invisibility = INVISIBILITY_ABSTRACT
+	f13_place_mood(mymob.GetComponent(/datum/component/mood), hidden)
+
+/// The old mood icon lies unseen over the mood well to take clicks. The component can be added after the HUD.
+/datum/hud/human/proc/f13_place_mood(datum/component/mood/mood, hidden)
+	var/obj/screen/face = mood?.screen_obj
+	if(!face)
+		return
+	face.screen_loc = (hidden & F13_PANEL_VITALS) ? f13_inset(f13_rail_loc(24, 61, f13_shown(), hidden & F13_PANEL_GEAR)) : F13_VITALS(10, 331)
+	face.transform = matrix(1, 0, 0, 0, 0.625, 0) // squash to the 20px well
+	face.alpha = 1
+
+/// Gives something a place on the dock or rail, for when `panel` is closed. Kept with the readouts, as the reduced HUD shows those.
+/datum/hud/human/proc/f13_place(obj/screen/S, panel, x, y, only_there = FALSE)
+	f13_places[S] = list(panel, only_there ? null : S.screen_loc, x, y)
+	static_inventory -= S
+	infodisplay += S
+	return S
 
 /datum/hud/human/proc/f13_add(obj/screen/S, loc)
 	S.hud = src
-	S.screen_loc = f13_loc(loc)
+	S.screen_loc = loc
 	static_inventory += S
 	return S
 
@@ -93,15 +157,23 @@
 		P.maptext = f13_text(text)
 	return f13_add(P, loc)
 
-/datum/hud/human/proc/f13_tube(prefix, loc)
-	var/obj/screen/f13/tube/T = f13_add(new /obj/screen/f13/tube, loc)
-	T.liquid = f13_panel('icons/UI/f13_hud/f13_hud_tubes.dmi', "[prefix]_liquid", loc, 0)
-	T.surface = f13_panel('icons/UI/f13_hud/f13_hud_tubes.dmi', "[prefix]_surface", loc, 0)
+/datum/hud/human/proc/f13_tube(tube_type, prefix, loc)
+	var/obj/screen/f13/tube/T = f13_add(new tube_type, loc)
+	T.liquid = f13_panel(T.icon, "[prefix]_liquid", loc, 0)
 	T.liquid.layer = T.layer + 0.01
-	T.surface.layer = T.layer + 0.02
+	if(T.has_surface)
+		T.surface = f13_panel(T.icon, "[prefix]_surface", loc, 0)
+		T.surface.layer = T.layer + 0.02
 	for(var/obj/screen/part in list(T.liquid, T.surface))
 		part.appearance_flags |= PIXEL_SCALE
 		part.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	return T
+
+/// A tube that is only on the dock or rail
+/datum/hud/human/proc/f13_bar(tube_type, prefix, panel, x, y)
+	var/obj/screen/f13/tube/T = f13_tube(tube_type, prefix, null)
+	f13_place(T, panel, x, y, TRUE)
+	f13_place(T.liquid, panel, x, y, TRUE)
 	return T
 
 /datum/hud/human/proc/f13_button(button_type, id, label, glyph, loc)
@@ -109,11 +181,6 @@
 	B.setup(id, label, glyph)
 	f13_buttons[id] = B
 	return f13_add(B, loc)
-
-/datum/hud/human/proc/f13_arrow(state, loc)
-	var/obj/screen/f13/panel/P = f13_panel('icons/UI/f13_hud/f13_hud_button_icons.dmi', state, loc, -0.1)
-	P.transform = matrix() * 0.4
-	P.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
 /datum/hud/human/proc/f13_special_cell(letter, loc)
 	var/obj/screen/f13/panel/P = f13_panel('icons/UI/f13_hud/f13_hud_special.dmi', "special_cell", loc, -0.2)
@@ -133,10 +200,11 @@
 	f13_buttons = list()
 	f13_vitals = list()
 	f13_special_values = list()
+	f13_places = list()
 
 	// Replace the old buttons. They stay alive (other code holds references) but are not drawn.
 	for(var/obj/screen/S in (static_inventory + hotkeybuttons + infodisplay))
-		if(istype(S, /obj/screen/act_intent) || istype(S, /obj/screen/mov_intent) || istype(S, /obj/screen/sprintbutton) || istype(S, /obj/screen/sprint_buffer) || istype(S, /obj/screen/wield) || istype(S, /obj/screen/drop) || istype(S, /obj/screen/throw_catch) || istype(S, /obj/screen/pull) || istype(S, /obj/screen/rest) || istype(S, /obj/screen/resist) || istype(S, /obj/screen/swap_hand) || istype(S, /obj/screen/human/toggle) || istype(S, /obj/screen/human/equip) || istype(S, /obj/screen/healths) || istype(S, /obj/screen/healthdoll))
+		if(istype(S, /obj/screen/act_intent) || istype(S, /obj/screen/mov_intent) || istype(S, /obj/screen/sprintbutton) || istype(S, /obj/screen/sprint_buffer) || istype(S, /obj/screen/wield) || istype(S, /obj/screen/drop) || istype(S, /obj/screen/throw_catch) || istype(S, /obj/screen/pull) || istype(S, /obj/screen/rest) || istype(S, /obj/screen/resist) || istype(S, /obj/screen/swap_hand) || istype(S, /obj/screen/human/toggle) || istype(S, /obj/screen/human/equip) || istype(S, /obj/screen/healths) || istype(S, /obj/screen/healthdoll) || istype(S, /obj/screen/language_menu) || istype(S, /obj/screen/area_creator) || istype(S, /obj/screen/staminas) || istype(S, /obj/screen/staminabuffer))
 			S.invisibility = INVISIBILITY_ABSTRACT
 
 	// The whole equipment grid is always visible now.
@@ -153,7 +221,7 @@
 		inv.icon_state = "slot"
 		inv.icon_empty = "slot"
 		// screen_loc is for the 34x30 frame; the ui_* macros are for the item on top of it
-		inv.screen_loc = f13_loc(inv.screen_loc, -1, 1)
+		inv.screen_loc = f13_nudge(inv.screen_loc, -1, 1)
 		var/image/glyph = image('icons/UI/f13_hud/f13_hud_slot_icons.dmi', icon_state = state)
 		glyph.pixel_x = 1
 		inv.add_overlay(glyph)
@@ -163,94 +231,132 @@
 	static_inventory -= zone_select
 	qdel(zone_select)
 	zone_select = new /obj/screen/zone_sel/f13
-	f13_add(zone_select, "EAST:41,NORTH:-181")
+	f13_add(zone_select, F13_VITALS(9, 289))
 
-	f13_panel('icons/UI/f13_hud/f13_hud_column_left.dmi', "left", "WEST:-118,NORTH:-470", -0.5)
-	f13_panel('icons/UI/f13_hud/f13_hud_column_vitals.dmi', "vitals", "EAST:32,NORTH:-470", -0.5)
-	f13_panel('icons/UI/f13_hud/f13_hud_header.dmi', "mask", "WEST:-114,NORTH:-24", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_actions_header.dmi', "actions_header", "WEST:-113,NORTH:-224", -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_column_left.dmi', "left", F13_GEAR(0, 0), -0.5)
+	f13_panel('icons/UI/f13_hud/f13_hud_column_vitals.dmi', "vitals", F13_VITALS(0, 0), -0.5)
+	f13_panel('icons/UI/f13_hud/f13_hud_header.dmi', "mask", F13_GEAR(4, 446), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_actions_header.dmi', "actions_header", F13_GEAR(5, 246), -0.3)
 	f13_sprint_gauge = new
 	f13_sprint_gauge.layer = HUD_LAYER - 0.3
-	f13_add(f13_sprint_gauge, "WEST:-114,NORTH:-375")
+	f13_add(f13_sprint_gauge, F13_GEAR(4, 95))
 	// Needle canvas is 64x64 with the pivot at its centre.
-	var/obj/screen/f13/panel/needle = f13_panel('icons/UI/f13_hud/f13_hud_needle.dmi', "needle", "WEST:-92,NORTH:-404", -0.29)
+	var/obj/screen/f13/panel/needle = f13_panel('icons/UI/f13_hud/f13_hud_needle.dmi', "needle", F13_GEAR(26, 66), -0.29)
 	needle.appearance_flags |= PIXEL_SCALE
 	needle.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	f13_sprint_gauge.needle = needle
 	// Drawn over the needle to hide its base.
-	var/obj/screen/f13/panel/cover = f13_panel('icons/UI/f13_hud/f13_hud_gauge.dmi', "cover", "WEST:-114,NORTH:-375", -0.28)
+	var/obj/screen/f13/panel/cover = f13_panel('icons/UI/f13_hud/f13_hud_gauge.dmi', "cover", F13_GEAR(4, 95), -0.28)
 	cover.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	f13_panel('icons/UI/f13_hud/f13_hud_plaque.dmi', "plaque", "WEST:-113,NORTH:-467", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_rad.dmi', "rad_header", "EAST:40,NORTH:-5", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-28", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-49", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-70", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-91", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-112", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", "EAST:42,NORTH:-133", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_target_well.dmi', "target_well", "EAST:37,NORTH:-192", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_tube_housing.dmi', "tube_housing", "EAST:37,NORTH:-432", -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_vitals_bottom.dmi', "vitals_bottom", "EAST:34,NORTH:-470", -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_plaque.dmi', "plaque", F13_GEAR(5, 3), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_rad.dmi', "rad_header", F13_VITALS(8, 465), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 442), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 421), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 400), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 379), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 358), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vital_well.dmi', "vital_well", F13_VITALS(10, 337), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_target_well.dmi', "target_well", F13_VITALS(5, 278), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_tube_housing.dmi', "tube_housing", F13_VITALS(5, 38), -0.3)
+	f13_panel('icons/UI/f13_hud/f13_hud_vitals_bottom.dmi', "vitals_bottom", F13_VITALS(2, 0), -0.3)
 
-	f13_panel(null, null, "WEST:-113,NORTH:-224", -0.1, "ACTIONS 1/2", 108, 10)
-	f13_arrow("page_prev", "WEST:-122,NORTH:-235")
-	f13_arrow("page_next", "WEST:-32,NORTH:-235")
-	f13_panel(null, null, "WEST:-113,NORTH:-467", -0.1, "WAR NEVER CHANGES", 108, 14)
+	f13_panel(null, null, F13_GEAR(5, 246), -0.1, "ACTIONS", 108, 10)
+	f13_panel(null, null, F13_GEAR(5, 3), -0.1, "WAR NEVER CHANGES", 108, 14)
 
-	f13_add(new /obj/screen/f13/swap, "WEST:-77,NORTH:-211")
-	f13_button(/obj/screen/f13/button/action, "drop", "DROP", "act_drop", "WEST:-113,NORTH:-240")
-	f13_button(/obj/screen/f13/button/action, "throw", "THROW", "act_throw", "WEST:-58,NORTH:-240")
-	f13_button(/obj/screen/f13/button/action, "pull", "PULL", "pull", "WEST:-113,NORTH:-255")
-	f13_button(/obj/screen/f13/button/action, "rest", "REST", "rest", "WEST:-58,NORTH:-255")
-	f13_button(/obj/screen/f13/button/action, "craft", "CRAFT", "craft", "WEST:-113,NORTH:-270")
-	f13_button(/obj/screen/f13/button/action, "resist", "RESIST", "resist", "WEST:-58,NORTH:-270")
-	f13_button(/obj/screen/f13/button/action, "kick", "KICK", "act_kick", "WEST:-113,NORTH:-285")
-	f13_button(/obj/screen/f13/button/action, "steal", "STEAL", "act_steal", "WEST:-58,NORTH:-285")
-	f13_button(/obj/screen/f13/button/action, "jump", "JUMP", "act_jump", "WEST:-113,NORTH:-300")
-	f13_button(/obj/screen/f13/button/action, "bite", "BITE", "act_bite", "WEST:-58,NORTH:-300")
-	f13_button(/obj/screen/f13/button/action, "hide", "HIDE", "act_hide", "WEST:-113,NORTH:-315")
-	f13_button(/obj/screen/f13/button/action, "stop", "STOP", "act_stop", "WEST:-58,NORTH:-315")
-	f13_button(/obj/screen/f13/button/action, "fixdir", "FIX DIR", "act_fixdir", "WEST:-113,NORTH:-330")
-	f13_button(/obj/screen/f13/button/action, "2hand", "2 HAND", "act_2hand", "WEST:-58,NORTH:-330")
-	f13_button(/obj/screen/f13/button/intent, "help", "HELP", null, "WEST:-113,NORTH:-390")
-	f13_button(/obj/screen/f13/button/intent, "disarm", "DISARM", null, "WEST:-58,NORTH:-390")
-	f13_button(/obj/screen/f13/button/intent, "grab", "GRAB", null, "WEST:-113,NORTH:-404")
-	f13_button(/obj/screen/f13/button/intent, "harm", "HARM", null, "WEST:-58,NORTH:-404")
-	f13_button(/obj/screen/f13/button/stance, "combat", "COMBAT", "combat_off", "WEST:-113,NORTH:-421")
-	f13_button(/obj/screen/f13/button/stance, "defend", "DEFEND", "act_defend", "WEST:-58,NORTH:-421")
-	f13_button(/obj/screen/f13/button/stance, "sprint", "SPRINT", "act_sprint", "WEST:-113,NORTH:-435")
-	f13_button(/obj/screen/f13/button/stance, "walk", "WALK", "walking", "WEST:-58,NORTH:-435")
-	f13_button(/obj/screen/f13/button/stance, "style", "STYLE", "act_style", "WEST:-113,NORTH:-449")
-	f13_button(/obj/screen/f13/button/stance, "dodge", "DODGE", "act_dodge", "WEST:-58,NORTH:-449")
+	var/obj/screen/swap = f13_add(new /obj/screen/f13/swap, F13_GEAR(41, 259))
+	f13_button(/obj/screen/f13/button/action, "drop", "DROP", "act_drop", F13_GEAR(5, 230))
+	f13_button(/obj/screen/f13/button/action, "throw", "THROW", "act_throw", F13_GEAR(60, 230))
+	f13_button(/obj/screen/f13/button/action, "pull", "PULL", "pull", F13_GEAR(5, 215))
+	f13_button(/obj/screen/f13/button/action, "rest", "REST", "rest", F13_GEAR(60, 215))
+	f13_button(/obj/screen/f13/button/action, "craft", "CRAFT", "craft", F13_GEAR(5, 200))
+	f13_button(/obj/screen/f13/button/action, "resist", "RESIST", "resist", F13_GEAR(60, 200))
+	f13_button(/obj/screen/f13/button/action, "hide", "HIDE", "act_hide", F13_GEAR(5, 185))
+	f13_button(/obj/screen/f13/button/action, "2hand", "2 HAND", "act_2hand", F13_GEAR(60, 185))
+	f13_button(/obj/screen/f13/button/action, "equip", "EQUIP", "act_steal", F13_GEAR(5, 170))
+	f13_button(/obj/screen/f13/button/action, "lookup", "LOOK UP", "act_jump", F13_GEAR(60, 170))
+	f13_button(/obj/screen/f13/button/action, "parry", "PARRY", "act_style", F13_GEAR(5, 155))
+	f13_button(/obj/screen/f13/button/action, "internals", "AIR", "act_stop", F13_GEAR(60, 155))
+	f13_button(/obj/screen/f13/button/action, "language", "LANG", "act_bite", F13_GEAR(5, 140))
+	f13_button(/obj/screen/f13/button/action, "area", "AREA", "act_fixdir", F13_GEAR(60, 140))
+	f13_button(/obj/screen/f13/button/intent, "help", "HELP", null, F13_GEAR(5, 80))
+	f13_button(/obj/screen/f13/button/intent, "disarm", "DISARM", null, F13_GEAR(60, 80))
+	f13_button(/obj/screen/f13/button/intent, "grab", "GRAB", null, F13_GEAR(5, 66))
+	f13_button(/obj/screen/f13/button/intent, "harm", "HARM", null, F13_GEAR(60, 66))
+	f13_button(/obj/screen/f13/button/stance, "combat", "COMBAT", "combat_off", F13_GEAR(5, 49))
+	f13_button(/obj/screen/f13/button/stance, "defend", "DEFEND", "act_defend", F13_GEAR(60, 49))
+	f13_button(/obj/screen/f13/button/stance, "sprint", "SPRINT", "act_sprint", F13_GEAR(5, 35))
+	f13_button(/obj/screen/f13/button/stance, "walk", "WALK", "walking", F13_GEAR(60, 35))
+	f13_button(/obj/screen/f13/button/window, "compact", "COMPACT", null, F13_GEAR(5, 21))
+	f13_button(/obj/screen/f13/button/window, "fullscreen", "FULLSCREEN", null, F13_GEAR(60, 21))
 
-	f13_vitals["health"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-34")
-	f13_vitals["hunger"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-97")
-	f13_vitals["radiation"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-55")
-	f13_vitals["thirst"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-118")
-	f13_vitals["mood"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-139")
-	f13_vitals["temperature"] = f13_add(new /obj/screen/f13/vital, "EAST:46,NORTH:-76")
-	f13_special_cell("S", "EAST:35,NORTH:-210")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-210")
-	f13_special_cell("P", "EAST:35,NORTH:-226")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-226")
-	f13_special_cell("E", "EAST:35,NORTH:-242")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-242")
-	f13_special_cell("C", "EAST:35,NORTH:-258")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-258")
-	f13_special_cell("I", "EAST:35,NORTH:-274")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-274")
-	f13_special_cell("A", "EAST:35,NORTH:-290")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-290")
-	f13_special_cell("L", "EAST:35,NORTH:-306")
-	f13_special_values += f13_add(new /obj/screen/f13/readout/special, "EAST:35,NORTH:-306")
+	// Cooldown bars sit on the control they gate: actions under SWAP, resisting on RESIST.
+	static_inventory -= clickdelay
+	qdel(clickdelay)
+	clickdelay = new /obj/screen/action_bar/clickdelay/f13
+	f13_add(clickdelay, F13_GEAR(42, 261))
+	static_inventory -= resistdelay
+	qdel(resistdelay)
+	resistdelay = new /obj/screen/action_bar/resistdelay/f13
+	f13_add(resistdelay, F13_GEAR(70, 200))
 
-	f13_hp_tube = f13_tube("hp", "EAST:40,NORTH:-428")
-	f13_rd_tube = f13_tube("rd", "EAST:62,NORTH:-428")
-	f13_hp_box = f13_add(new /obj/screen/f13/readout/box, "EAST:39,NORTH:-458")
-	f13_rd_box = f13_add(new /obj/screen/f13/readout/box, "EAST:62,NORTH:-458")
-	f13_panel(null, null, "EAST:39,NORTH:-446", -0.1, "HP", 22, 10)
-	f13_panel(null, null, "EAST:62,NORTH:-446", -0.1, "RD", 22, 10)
-	f13_zone_label = f13_add(new /obj/screen/f13/readout/zone, "EAST:38,NORTH:-191")
+	f13_vitals["health"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 436))
+	f13_vitals["hunger"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 373))
+	f13_vitals["radiation"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 415))
+	f13_vitals["thirst"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 352))
+	f13_vitals["mood"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 331))
+	f13_vitals["temperature"] = f13_add(new /obj/screen/f13/vital, F13_VITALS(14, 394))
+	for(var/key in f13_vitals)
+		var/obj/screen/f13/vital/V = f13_vitals[key]
+		V.name = key
+	f13_special_cell("S", F13_VITALS(3, 260))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 260))
+	f13_special_cell("P", F13_VITALS(3, 244))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 244))
+	f13_special_cell("E", F13_VITALS(3, 228))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 228))
+	f13_special_cell("C", F13_VITALS(3, 212))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 212))
+	f13_special_cell("I", F13_VITALS(3, 196))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 196))
+	f13_special_cell("A", F13_VITALS(3, 180))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 180))
+	f13_special_cell("L", F13_VITALS(3, 164))
+	f13_special_values += f13_add(new /obj/screen/f13/readout/special, F13_VITALS(3, 164))
+
+	f13_stamina = f13_tube(/obj/screen/f13/tube/stamina, "stam", F13_VITALS(8, 42))
+	f13_stamina_buffer = f13_tube(/obj/screen/f13/tube/stamina, "buf", F13_VITALS(30, 42))
+	f13_stamina_box = f13_add(new /obj/screen/f13/readout/box, F13_VITALS(7, 12))
+	f13_buffer_box = f13_add(new /obj/screen/f13/readout/box, F13_VITALS(30, 12))
+	f13_panel('icons/UI/f13_hud/f13_hud_numbox.dmi', "label_stam", F13_VITALS(7, 25), -0.1)
+	f13_panel('icons/UI/f13_hud/f13_hud_numbox.dmi', "label_buf", F13_VITALS(30, 25), -0.1)
+	f13_zone_label = f13_add(new /obj/screen/f13/readout/zone, F13_VITALS(6, 279))
+
+	// The dock and rail: the plates, the bars that are only on them, and where the controls of each panel go.
+	f13_place(f13_panel('icons/UI/f13_hud/f13_hud_dock.dmi', "dock", null, -0.5), F13_PANEL_GEAR, 0, 0, TRUE)
+	f13_place(f13_panel('icons/UI/f13_hud/f13_hud_rail.dmi', "rail", null, -0.5), F13_PANEL_VITALS, 0, 0, TRUE)
+	f13_sprint_gauge.strip = f13_bar(/obj/screen/f13/tube/sprint, "sprint", F13_PANEL_GEAR, 4, 53)
+	f13_stamina_bar = f13_bar(/obj/screen/f13/tube/stamina/bar, "stam", F13_PANEL_VITALS, 4, 67)
+	f13_buffer_bar = f13_bar(/obj/screen/f13/tube/stamina/bar, "buf", F13_PANEL_VITALS, 14, 67)
+	for(var/obj/screen/tube in list(f13_stamina_buffer, f13_buffer_bar))
+		tube.name = "stamina buffer"
+
+	f13_place(swap, F13_PANEL_GEAR, 96, 5)
+	f13_place(clickdelay, F13_PANEL_GEAR, 97, 7)
+	f13_place(f13_buttons["help"], F13_PANEL_GEAR, 4, 39)
+	f13_place(f13_buttons["disarm"], F13_PANEL_GEAR, 59, 39)
+	f13_place(f13_buttons["grab"], F13_PANEL_GEAR, 114, 39)
+	f13_place(f13_buttons["harm"], F13_PANEL_GEAR, 169, 39)
+	f13_place(f13_buttons["combat"], F13_PANEL_GEAR, 4, 22)
+	f13_place(f13_buttons["defend"], F13_PANEL_GEAR, 4, 6)
+	f13_place(f13_buttons["sprint"], F13_PANEL_GEAR, 169, 22)
+	f13_place(f13_buttons["walk"], F13_PANEL_GEAR, 169, 6)
+	var/row = 166
+	for(var/key in list("health", "radiation", "temperature", "hunger", "thirst", "mood"))
+		f13_place(f13_vitals[key], F13_PANEL_VITALS, 28, row)
+		row -= 21
+	f13_place(zone_select, F13_PANEL_VITALS, 13, 16)
+	f13_place(f13_zone_label, F13_PANEL_VITALS, 10, 6)
+	f13_arrange()
 	zone_select.update_icon()
 
 /proc/f13_text(text, color = "#d6d2c8")
@@ -260,25 +366,51 @@
 	var/mob/living/carbon/human/H = mymob
 	if(!istype(H))
 		return PROCESS_KILL
-	if(H.client)
-		f13_refresh(H)
+	if(!H.client)
+		return
+	if(hud_version == HUD_STYLE_NOHUD)
+		return
+	f13_refresh_controls(H, f13_hidden() & F13_PANEL_GEAR)
+	if(!(f13_ticks++ % F13_VITALS_INTERVAL)) // only the controls need to keep up with the player
+		f13_hide_strays()
+		f13_refresh_vitals(H)
 
-/// Brings the buttons, vitals and meters up to date with the mob.
+/// Brings everything up to date with the mob.
 /datum/hud/human/proc/f13_refresh(mob/living/carbon/human/H)
+	f13_refresh_controls(H)
+	f13_hide_strays()
+	f13_refresh_vitals(H)
+
+/// * docked - the gear panel is closed, so only the buttons on the dock can be seen
+/datum/hud/human/proc/f13_refresh_controls(mob/living/carbon/human/H, docked = FALSE)
 	for(var/id in f13_buttons)
 		var/obj/screen/f13/button/B = f13_buttons[id]
-		B.refresh(H)
+		if(!docked || f13_places[B])
+			B.refresh(H)
+	f13_sprint_gauge.update_to_mob(H)
+	f13_show_stamina(1 - H.getStaminaLoss() / max(1, STAMINA_CRIT * H.get_special_endurance_stamina_mod()), f13_stamina, f13_stamina_bar, f13_stamina_box)
+	var/has_buffer = staminabuffer && H.stambuffer > 0 // can be disabled in config
+	f13_show_stamina(has_buffer ? 1 - H.bufferedstam / H.stambuffer : null, f13_stamina_buffer, f13_buffer_bar, f13_buffer_box)
 
+/datum/hud/human/proc/f13_show_stamina(fraction, obj/screen/f13/tube/stamina/tube, obj/screen/f13/tube/stamina/bar, obj/screen/f13/readout/box/box)
+	var/percent = isnull(fraction) ? "OFF" : round(clamp(fraction, 0, 1) * 100, 1)
+	if(tube.percent == percent)
+		return
+	for(var/obj/screen/f13/tube/stamina/T as anything in list(tube, bar))
+		T.percent = percent
+		T.set_fill(fraction)
+	box.set_text(isnull(fraction) ? "OFF" : "[percent]%", (isnum(percent) && percent <= 25) ? "#ff6a4d" : "#d6d2c8")
+
+/datum/hud/human/proc/f13_hide_strays()
 	// Added by components after the HUD is built.
 	for(var/obj/screen/combattoggle/toggle in static_inventory)
 		toggle.invisibility = INVISIBILITY_ABSTRACT
 	for(var/obj/screen/craft/old_craft in static_inventory)
 		old_craft.invisibility = INVISIBILITY_ABSTRACT
+
+/datum/hud/human/proc/f13_refresh_vitals(mob/living/carbon/human/H)
 	var/datum/component/mood/mood = H.GetComponent(/datum/component/mood)
-	if(mood?.screen_obj) // keep click-for-mood, parked invisibly over the eye well
-		mood.screen_obj.screen_loc = f13_loc("EAST:42,NORTH:-139")
-		mood.screen_obj.transform = matrix(1, 0, 0, 0, 0.625, 0) // squash to the 20px well
-		mood.screen_obj.alpha = 1
+	f13_place_mood(mood, f13_hidden())
 
 	var/health_state = "health_crit"
 	var/health_fraction = H.health / max(1, H.maxHealth)
@@ -294,7 +426,7 @@
 		health_state = "health_hurt"
 	else if(health_fraction > 0.25)
 		health_state = "health_bad"
-	f13_set_vital("health", health_state)
+	f13_set_vital("health", health_state, "[round(H.health, 1)] / [round(H.maxHealth, 1)]")
 
 	var/rad_state = "rad_clean"
 	if(H.radiation > RAD_MOB_VOMIT)
@@ -307,7 +439,7 @@
 		rad_state = "rad_sick"
 	else if(H.radiation >= 50)
 		rad_state = "rad_exposed"
-	f13_set_vital("radiation", rad_state)
+	f13_set_vital("radiation", rad_state, "[round(H.radiation, 1)] rads")
 
 	var/temp_state = "temp_ok"
 	if(H.bodytemperature <= 120)
@@ -352,15 +484,10 @@
 		var/obj/screen/f13/readout/special/value = f13_special_values[i]
 		value.set_value(stats[i])
 
-	f13_sprint_gauge.update_to_mob(H)
-
-	f13_hp_tube.set_fill(H.health / max(1, H.maxHealth))
-	f13_rd_tube.set_fill(H.radiation / 1000)
-	f13_hp_box.set_text(round(H.health))
-	f13_rd_box.set_text(round(H.radiation))
 	f13_zone_label.set_text(uppertext(replacetext(H.zone_selected, "_", " ")))
 
-/datum/hud/human/proc/f13_set_vital(key, state)
+/// * reading - the exact number, for the vitals that have one worth telling
+/datum/hud/human/proc/f13_set_vital(key, state, reading)
 	var/static/list/labels = list(
 		"health_good" = "healthy",
 		"health_hurt" = "hurt",
@@ -405,7 +532,14 @@
 		"mood_1" = "despairing",
 		"mood_insane" = "insane")
 	var/obj/screen/f13/vital/V = f13_vitals[key]
+	V.reading = reading
+	if(V.icon_state == state)
+		return
 	V.icon_state = state
-	V.name = "[key]: [labels[state]]"
+	V.condition = labels[state]
+
+#undef F13_GEAR
+#undef F13_VITALS
+#undef F13_VITALS_INTERVAL
 
 #endif

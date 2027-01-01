@@ -8,6 +8,11 @@ SUBSYSTEM_DEF(statpanels)
 	var/encoded_global_data
 	var/mc_data_encoded
 	var/list/cached_images = list()
+#ifdef F13_HUD_V13
+	/// The same data as above, unencoded, for the F13 terminal
+	var/list/f13_global = list()
+	var/list/mc_data_list
+#endif
 
 /datum/controller/subsystem/statpanels/fire(resumed = FALSE)
 	if (!resumed)
@@ -29,12 +34,21 @@ SUBSYSTEM_DEF(statpanels)
 		encoded_global_data = url_encode(json_encode(global_data))
 		src.currentrun = GLOB.clients.Copy()
 		mc_data_encoded = null
+#ifdef F13_HUD_V13
+		listclearnulls(global_data)
+		f13_global = global_data
+		mc_data_list = null
+#endif
 	var/list/currentrun = src.currentrun
 	while(length(currentrun))
 		var/client/target = currentrun[length(currentrun)]
 		currentrun.len--
 		if(!target)
 			continue
+#ifdef F13_HUD_V13
+		// the F13 terminal draws all of this natively
+		target.f13_terminal?.update()
+#else
 		// Send map/server data to ALL clients (cheap operation)
 		// Only send expensive per-mob data when viewing Status tab
 		var/ping_str = url_encode("Ping: [round(target.lastping, 1)]ms (Average: [round(target.avgping, 1)]ms)")
@@ -161,6 +175,7 @@ SUBSYSTEM_DEF(statpanels)
 					if(!target.last_turf_items_encoded || target.last_turf_items_encoded != turfitems)
 						target.last_turf_items_encoded = turfitems
 						target << output("[turfitems];", "statbrowser:update_listedturf")
+#endif
 		if(MC_TICK_CHECK)
 			return
 
@@ -182,6 +197,9 @@ SUBSYSTEM_DEF(statpanels)
 		mc_data[++mc_data.len] = list("\[[sub_system.state_letter()]][sub_system.name]", sub_system.stat_entry(), "\ref[sub_system]")
 	mc_data[++mc_data.len] = list("Camera Net", "Cameras: [GLOB.cameranet.cameras.len] | Chunks: [GLOB.cameranet.chunks.len]", "\ref[GLOB.cameranet]")
 	mc_data_encoded = url_encode(json_encode(mc_data))
+#ifdef F13_HUD_V13
+	mc_data_list = mc_data
+#endif
 
 /datum/controller/subsystem/statpanels/proc/remove_from_cache(atom/source)
 	SIGNAL_HANDLER

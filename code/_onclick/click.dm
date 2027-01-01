@@ -301,6 +301,9 @@
 	if(T && (isturf(loc) || isturf(src)) && user.TurfAdjacent(T))
 		user.listed_turf = T
 		user.client << output("[url_encode(json_encode(T.name))];", "statbrowser:create_listedturf")
+#ifdef F13_HUD_V13
+		user.client?.f13_terminal?.show("TILE")
+#endif
 
 /// Use this instead of [/mob/proc/AltClickOn] where you only want turf content listing without additional atom alt-click interaction
 /atom/proc/AltClickNoInteract(mob/user, atom/A)
@@ -308,6 +311,9 @@
 	if(T && user.TurfAdjacent(T))
 		user.listed_turf = T
 		user.client << output("[url_encode(json_encode(T.name))];", "statbrowser:create_listedturf")
+#ifdef F13_HUD_V13
+		user.client?.f13_terminal?.show("TILE")
+#endif
 
 /mob/proc/TurfAdjacent(turf/T)
 	return T.Adjacent(src)

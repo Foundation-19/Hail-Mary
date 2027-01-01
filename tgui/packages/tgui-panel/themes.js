@@ -27,6 +27,9 @@ let setClientThemeTimer = null;
  *
  * There's no way round it. We're essentially changing the skin by hand.
  * It's painful but it works, and is the way Lummox suggested.
+ *
+ * The window frame, its divider and the chat input are left out on purpose:
+ * f13_layout.dm colors those to match the HUD.
  */
 export const setClientTheme = name => {
   // Transmit once for fast updates and again in a little while in case we won
@@ -40,16 +43,10 @@ export const setClientTheme = name => {
   if (name === 'light') {
     return Byond.winset({
       // Main windows
-      'infowindow.background-color': 'none',
-      'infowindow.text-color': '#000000',
       'info.background-color': 'none',
       'info.text-color': '#000000',
       'browseroutput.background-color': 'none',
       'browseroutput.text-color': '#000000',
-      'outputwindow.background-color': 'none',
-      'outputwindow.text-color': '#000000',
-      'mainwindow.background-color': 'none',
-      'split.background-color': 'none',
       // Status and verb tabs
       'output.background-color': 'none',
       'output.text-color': '#000000',
@@ -78,16 +75,10 @@ export const setClientTheme = name => {
   if (name === 'fallout') {
     Byond.winset({
       // Main windows
-      'infowindow.background-color': COLOR_FALLOUT_BG,
-      'infowindow.text-color': COLOR_FALLOUT_TEXT,
       'info.background-color': COLOR_FALLOUT_BG,
       'info.text-color': COLOR_FALLOUT_TEXT,
       'browseroutput.background-color': COLOR_FALLOUT_BG,
       'browseroutput.text-color': COLOR_FALLOUT_TEXT,
-      'outputwindow.background-color': COLOR_FALLOUT_BG,
-      'outputwindow.text-color': COLOR_FALLOUT_TEXT,
-      'mainwindow.background-color': COLOR_FALLOUT_BG,
-      'split.background-color': COLOR_FALLOUT_BG,
       // Status and verb tabs
       'output.background-color': COLOR_FALLOUT_BG_DARKER,
       'output.text-color': COLOR_FALLOUT_TEXT,
@@ -111,11 +102,6 @@ export const setClientTheme = name => {
       'github.text-color': COLOR_FALLOUT_PHOSPHOR,
       'discord.background-color': COLOR_FALLOUT_BG_DARKER,
       'discord.text-color': COLOR_FALLOUT_PHOSPHOR,
-      // Chat input box
-      'input.background-color': COLOR_FALLOUT_BG_DARKER,
-      'input.text-color': COLOR_FALLOUT_TEXT,
-      'input.font-family': '"Courier New"',
-      'input.font-size': 12,
       // Ensure saybutton is NOT flat so background-color applies
       'saybutton.is-flat': false,
     });
@@ -123,16 +109,10 @@ export const setClientTheme = name => {
   if (name === 'dark') {
     Byond.winset({
       // Main windows
-      'infowindow.background-color': COLOR_DARK_BG,
-      'infowindow.text-color': COLOR_DARK_TEXT,
       'info.background-color': COLOR_DARK_BG,
       'info.text-color': COLOR_DARK_TEXT,
       'browseroutput.background-color': COLOR_DARK_BG,
       'browseroutput.text-color': COLOR_DARK_TEXT,
-      'outputwindow.background-color': COLOR_DARK_BG,
-      'outputwindow.text-color': COLOR_DARK_TEXT,
-      'mainwindow.background-color': COLOR_DARK_BG,
-      'split.background-color': COLOR_DARK_BG,
       // Status and verb tabs
       'output.background-color': COLOR_DARK_BG_DARKER,
       'output.text-color': COLOR_DARK_TEXT,

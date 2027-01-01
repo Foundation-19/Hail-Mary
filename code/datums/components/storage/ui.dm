@@ -298,6 +298,13 @@
 			M.active_storage.ui_hide(M)
 		M.active_storage = src
 	LAZYOR(is_using, M)
+#ifdef F13_HUD_V13
+	var/datum/hud/human/hud = M.hud_used
+	screen_start_y = initial(screen_start_y) + ((istype(hud) && (hud.f13_hidden() & F13_PANEL_GEAR)) ? 1 : 0) // above the dock
+	var/list/trim = M.client.f13_terminal?.trim
+	if(trim)
+		screen_start_y += CEILING(trim[2] / world.icon_size, 1) // and above what the map trims
+#endif
 	if(!M.client?.prefs?.no_tetris_storage && volumetric_ui())
 		//new volumetric ui bay-style
 		M.client.screen |= orient2hud_volumetric(M, maxallowedscreensize)

@@ -172,6 +172,13 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["parallax"]			>> parallax
 	S["ambientocclusion"]	>> ambientocclusion
 	S["auto_fit_viewport"]	>> auto_fit_viewport
+#ifdef F13_HUD_V13
+	S["f13_hidden"]			>> f13_hidden
+	S["f13_side_share"]		>> f13_side_share
+	S["f13_terminal_share"]	>> f13_terminal_share
+	S["f13_fullscreen"]		>> f13_fullscreen
+	S["f13_chat_settings"]	>> f13_chat_settings
+#endif
 	S["hud_toggle_flash"]	>> hud_toggle_flash
 	S["hud_toggle_color"]	>> hud_toggle_color
 	S["menuoptions"]		>> menuoptions
@@ -228,6 +235,13 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	parallax		= sanitize_integer(parallax, PARALLAX_INSANE, PARALLAX_DISABLE, null)
 	ambientocclusion	= sanitize_integer(ambientocclusion, 0, 1, initial(ambientocclusion))
 	auto_fit_viewport	= sanitize_integer(auto_fit_viewport, 0, 1, initial(auto_fit_viewport))
+#ifdef F13_HUD_V13
+	f13_hidden			= sanitize_integer(f13_hidden, 0, F13_PANEL_ALL, 0)
+	f13_side_share		= isnum(f13_side_share) ? clamp(f13_side_share, 0.1, 0.8) : null
+	f13_terminal_share	= isnum(f13_terminal_share) ? clamp(f13_terminal_share, 0.1, 0.9) : null
+	f13_fullscreen		= sanitize_integer(f13_fullscreen, FALSE, TRUE, FALSE)
+	f13_chat_settings	= f13_clean_chat_settings(f13_chat_settings)
+#endif
 	hud_toggle_flash = sanitize_integer(hud_toggle_flash, 0, 1, initial(hud_toggle_flash))
 	hud_toggle_color = sanitize_hexcolor(hud_toggle_color, 6, 1, initial(hud_toggle_color))
 	ghost_form		= sanitize_inlist(ghost_form, GLOB.ghost_forms, initial(ghost_form))
@@ -354,6 +368,13 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["parallax"], parallax)
 	WRITE_FILE(S["ambientocclusion"], ambientocclusion)
 	WRITE_FILE(S["auto_fit_viewport"], auto_fit_viewport)
+#ifdef F13_HUD_V13
+	WRITE_FILE(S["f13_hidden"], f13_hidden)
+	WRITE_FILE(S["f13_side_share"], f13_side_share)
+	WRITE_FILE(S["f13_terminal_share"], f13_terminal_share)
+	WRITE_FILE(S["f13_fullscreen"], f13_fullscreen)
+	WRITE_FILE(S["f13_chat_settings"], f13_chat_settings)
+#endif
 	WRITE_FILE(S["hud_toggle_flash"], hud_toggle_flash)
 	WRITE_FILE(S["hud_toggle_color"], hud_toggle_color)
 	WRITE_FILE(S["menuoptions"], menuoptions)

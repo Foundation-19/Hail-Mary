@@ -434,66 +434,6 @@
 		text-shadow: 0 0 5px rgba(76, 255, 76, 0.4);
 	}
 
-	/* ROBCO terminal header */
-	#robco-header {
-		display: none;
-	}
-
-	.fallout #robco-header {
-		display: block;
-		background: #030a03;
-		padding: 3px 10px 3px;
-		border-bottom: 1px solid rgba(76, 255, 76, 0.2);
-		font-family: 'Courier New', Courier, monospace;
-		font-size: 9px;
-		color: rgba(76, 255, 76, 0.5);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		text-shadow: 0 0 4px rgba(76, 255, 76, 0.3);
-		z-index: 99;
-		position: relative;
-		animation: header-fadein 0.3s ease-in both;
-	}
-
-	#robco-corp {
-		display: inline-block;
-		overflow: hidden;
-		white-space: nowrap;
-		vertical-align: bottom;
-		max-width: 0;
-	}
-
-	.fallout #robco-corp {
-		animation: typewriter-robco 1.5s steps(40, end) 0.15s both;
-	}
-
-	#robco-cursor {
-		display: none;
-	}
-
-	.fallout #robco-cursor {
-		display: inline-block;
-		color: #4cff4c;
-		text-shadow: 0 0 5px rgba(76, 255, 76, 0.8);
-		margin-left: 2px;
-		animation: blink-caret 1.1s step-end infinite;
-	}
-
-	@keyframes blink-caret {
-		0%, 100% { opacity: 1; }
-		50%       { opacity: 0; }
-	}
-
-	@keyframes typewriter-robco {
-		from { max-width: 0; }
-		to   { max-width: 100%; }
-	}
-
-	@keyframes header-fadein {
-		from { opacity: 0; }
-		to   { opacity: 1; }
-	}
-
 	/* Terminal status lines */
 	.fallout .term-section-hdr {
 		color: #4cff4c;
@@ -524,6 +464,63 @@
 		border-top: 1px solid rgba(76, 255, 76, 0.1);
 		margin: 4px 0;
 	}
+
+	/* CONDITION / LIMBS / EFFECTS panels */
+	#f13-condition {
+		display: none;
+	}
+
+	.fallout #f13-condition {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 6px;
+		margin-bottom: 8px;
+	}
+
+	.fallout .f13-card {
+		flex: 1 1 200px;
+		border: 1px solid rgba(76, 255, 76, 0.2);
+		background: rgba(76, 255, 76, 0.03);
+		padding: 0 6px 3px;
+	}
+
+	.fallout .f13-card .term-section-hdr {
+		cursor: pointer;
+	}
+
+	.fallout .f13-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		line-height: 1.7;
+	}
+
+	.fallout .f13-row span {
+		flex: 1;
+	}
+
+	.fallout .f13-row .f13-bar {
+		flex: 0 0 40%;
+		height: 7px;
+		background: rgba(76, 255, 76, 0.1);
+	}
+
+	/* fixed width so the bars line up whatever the value says */
+	.fallout .f13-row b {
+		min-width: 64px;
+		text-align: right;
+	}
+
+	.fallout .f13-bar i {
+		display: block;
+		height: 100%;
+		background: currentColor;
+	}
+
+	.fallout .f13-lv0 { color: #6dff8d; }
+	.fallout .f13-lv1 { color: #e5b94c; }
+	.fallout .f13-lv2 { color: #ff6a4d; }
 
 	/* Verb grid → terminal block list */
 	.fallout .grid-container {
@@ -635,33 +632,6 @@
 		background: #030a03;
 	}
 
-	/* ── Boot sequence ─────────────────────────────────────────── */
-	#boot-seq {
-		display: none;
-	}
-
-	.fallout #boot-seq {
-		display: block;
-		font-family: 'Courier New', Courier, monospace;
-		font-size: 0.72em;
-		color: rgba(76, 255, 76, 0.55);
-		padding: 2px 10px 4px;
-		line-height: 1.55;
-		letter-spacing: 0.03em;
-		overflow: hidden;
-		animation: boot-appear 0.4s ease-out 0.3s both, boot-vanish 0.35s ease-in 3.6s forwards;
-	}
-
-	@keyframes boot-appear {
-		from { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; }
-		to   { opacity: 1; max-height: 90px; padding-top: 2px; padding-bottom: 4px; }
-	}
-
-	@keyframes boot-vanish {
-		from { opacity: 1; max-height: 90px; padding-top: 2px; padding-bottom: 4px; }
-		to   { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; }
-	}
-
 	/* ── Status entry severity classes ─────────────────────────── */
 	.fallout .term-entry-danger {
 		color: #ff5c5c !important;
@@ -702,61 +672,207 @@
 		z-index: 9997;
 	}
 
-	.fallout #menu {
-		top: 0;
-		left: 0;
-		background: #362f22;
-		border-bottom: none;
-		box-shadow: none;
-		padding: 7px 8px 2px;
-	}
-
-	.fallout .button {
-		background: none;
-		border: 4px solid transparent;
-		border-image: url('{{f13_tab.png}}') 4 fill stretch;
-		color: #b9b29c;
-		padding: 0 5px;
-		min-height: 20px;
-	}
-
-	.fallout .button:hover {
-		background: none;
-		border-color: transparent;
-		color: #fff2c8;
-	}
-
-	.fallout .button.active {
-		background: none;
-		border-color: transparent;
-		border-image: url('{{f13_tab_on.png}}') 4 fill stretch;
-		color: #fff2c8;
-		text-shadow: 0 1px 0 #14120b;
-		animation: none;
-	}
-
 	.fallout #f13-well {
 		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overflow-x: hidden;
 		margin: 0 8px 8px;
 		border: 6px solid transparent;
 		border-image: url('{{f13_terminal_well.png}}') 6 fill stretch;
 	}
+
+	/* the well scrolls, so the tabs stay put */
+	html.fallout,
+	body.fallout {
+		height: 100vh;
+		overflow: hidden;
+	}
+
+	body.fallout,
+	.fallout #statcontent,
+	.fallout .grid-item-text,
+	.fallout .link {
+		font-family: Arial, sans-serif;
+		color: #86c98c;
+	}
+
+	/* One row of plate tabs; the verb categories of the open one sit below it */
+	#f13-tabs {
+		display: none;
+	}
+
+	.fallout #f13-tabs {
+		display: flex;
+		gap: 2px;
+		padding: 8px 8px 3px;
+	}
+
+	.fallout #f13-tabs button {
+		flex: 1 1 0;
+		min-width: 0;
+		min-height: 24px;
+		padding: 0;
+		overflow: hidden;
+		background: none;
+		border: 4px solid transparent;
+		border-image: url('{{f13_tab.png}}') 4 fill stretch;
+		color: #b9b29c;
+		font: bold 11px Arial, sans-serif;
+		cursor: pointer;
+	}
+
+	.fallout #f13-tabs button:hover {
+		color: #fff0c4;
+	}
+
+	.fallout #f13-tabs button.on {
+		border-image: url('{{f13_tab_on.png}}') 4 fill stretch;
+		color: #fff0c4;
+	}
+
+	.fallout #f13-tabs button.empty {
+		opacity: 0.45;
+		cursor: default;
+	}
+
+	.fallout #under_menu,
+	.fallout #menu[data-single],
+	.fallout .button[data-off] {
+		display: none;
+	}
+
+	.fallout #menu {
+		position: static;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 12px;
+		padding: 0 12px 2px;
+		background: none;
+		border: none;
+		box-shadow: none;
+	}
+
+	.fallout #menu .button,
+	.fallout #menu .button:hover,
+	.fallout #menu .button.active {
+		min-width: 0;
+		margin: 0;
+		padding: 2px 0;
+		background: none;
+		border: none;
+		border-bottom: 1px solid transparent;
+		color: #b9b29c;
+		font: 11px Arial, sans-serif;
+		letter-spacing: 0.1em;
+		text-shadow: none;
+		animation: none;
+	}
+
+	.fallout #menu .button:hover {
+		color: #fff0c4;
+	}
+
+	.fallout #menu .button.active {
+		color: #fff0c4;
+		border-bottom-color: #8a7338;
+	}
+
+	.fallout .grid-container {
+		display: grid !important;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4px;
+		margin: 0;
+	}
+
+	.fallout .grid-item-text {
+		display: block;
+		margin: 0;
+		padding: 0;
+	}
+
+	.fallout .grid-item {
+		padding: 3px 7px !important;
+		border: 1px solid #27452f;
+	}
+
+	.fallout .grid-item::before {
+		content: none;
+	}
+
+	.fallout .grid-item:hover {
+		border-color: #86c98c;
+		text-decoration: none;
+	}
+
+	.fallout #statcontent > .term-section-hdr {
+		font-family: Arial, sans-serif;
+		font-size: 12px;
+		letter-spacing: 0.16em;
+		color: #679a72;
+		text-shadow: none;
+		border-bottom-color: #27452f;
+	}
+
+	.fallout .f13-card,
+	.fallout #f13-round {
+		border: none;
+		border-top: 1px solid #27452f;
+		background: none;
+		padding: 0;
+	}
+
+	.fallout .f13-card .term-section-hdr,
+	.fallout #f13-round {
+		cursor: pointer;
+		font-family: Arial, sans-serif;
+		font-size: 12px;
+		letter-spacing: 0.16em;
+		color: #86c98c;
+		text-shadow: none;
+		padding: 6px 2px;
+		margin: 0;
+		border-bottom: none;
+	}
+
+	.fallout #f13-round {
+		border-top: 1px solid #27452f;
+	}
+
+	.fallout .f13-card .f13-row {
+		padding: 1px 2px 1px 6px;
+		border-bottom: 1px dotted #27452f;
+		color: #679a72;
+	}
+
+	.fallout .f13-row .f13-bar {
+		flex: 0 0 56px;
+		height: 11px;
+		background: rgba(134, 201, 140, 0.12);
+	}
+
+	.fallout .f13-bar i {
+		background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 9px);
+	}
+
+	.fallout .f13-row b {
+		min-width: 76px;
+		font-weight: normal;
+		white-space: nowrap;
+	}
+
+	.fallout .f13-lv0 { color: #86c98c; }
+	.fallout .f13-lv1 { color: #e59a55; }
+	.fallout .f13-lv2 { color: #e8705c; }
 </style>
 </head>
 <body class="fallout">
+<div id="f13-tabs"></div>
 <ul id="menu" class="button-container"></ul>
 <div id="under_menu"></div>
 <div id="crt-overlay"></div>
 <div id="f13-frame"></div>
 <div id="f13-well">
-<div id="robco-header"><span id="robco-corp">ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL</span><span id="robco-cursor">_</span></div>
-<div id="boot-seq">
-	<div>&gt;&gt;ROBCO INDUSTRIES UNIFIED OPERATING SYSTEM v7.1.0.0</div>
-	<div>&gt;&gt;COPYRIGHT 2075-2077 ROBCO INDUSTRIES</div>
-	<div>&gt;&gt;READING ROM..................OK</div>
-	<div>&gt;&gt;INITIALIZING STATION INTERFACE LAYER...OK</div>
-	<div>&gt;&gt;HARVARD DATALINKS READY</div>
-</div>
 <div id="statcontent"></div>
 </div>
 <script>
@@ -1470,8 +1586,11 @@ function draw_status() {
 		statcontentdiv[textContentKey] = '';
 		if(isFallout) {
 			var hdr = document.createElement('div');
-			hdr.className = 'term-section-hdr';
-			hdr[textContentKey] = '[ SYSTEM STATUS ]';
+			hdr.id = 'f13-round';
+			hdr.onclick = function() {
+				f13_closed_cards.ROUND = !f13_closed_cards.ROUND;
+				draw_round();
+			};
 			document.getElementById('statcontent').appendChild(hdr);
 		}
 		lines = document.createElement("div");
@@ -1502,6 +1621,97 @@ function draw_status() {
 	{
 		send_byond_command("Fix-Stat-Panel");
 	}
+	draw_condition();
+}
+
+var f13_condition = null;
+var f13_closed_cards = {ROUND: true};
+function update_condition(raw) {
+	f13_condition = raw ? JSON.parse(raw) : null;
+	if(current_tab == "Status")
+		draw_condition();
+}
+
+function f13_card(title, rows) {
+	var card = document.createElement("div");
+	card.className = "f13-card";
+	var header = document.createElement("div");
+	header.className = "term-section-hdr";
+	header[textContentKey] = (f13_closed_cards[title] ? "\u25B8 " : "\u25BE ") + title;
+	header.onclick = function() {
+		f13_closed_cards[title] = !f13_closed_cards[title];
+		draw_condition();
+	};
+	card.appendChild(header);
+	if(!f13_closed_cards[title])
+		for(var i = 0; i < rows.length; i++)
+			card.appendChild(rows[i]);
+	return card;
+}
+
+// text goes in as textContent: effect names come from the game
+function f13_row(label, value, level, percent) {
+	var row = document.createElement("div");
+	row.className = "f13-row";
+	var name = document.createElement("span");
+	name[textContentKey] = label;
+	row.appendChild(name);
+	if(percent !== undefined) {
+		var bar = document.createElement("div");
+		bar.className = "f13-bar f13-lv" + level;
+		var fill = document.createElement("i");
+		fill.style.width = percent + "%";
+		bar.appendChild(fill);
+		row.appendChild(bar);
+	}
+	var shown = document.createElement("b");
+	shown.className = "f13-lv" + level;
+	shown[textContentKey] = value ? ["\u25CF ", "\u25B2 ", "\u2716 "][level] + value : "";
+	row.appendChild(shown);
+	return row;
+}
+
+// The system status lines sit in a ROUND card, closed unless there is nothing else to show
+function draw_round() {
+	var lines = document.getElementById("status-lines");
+	var header = document.getElementById("f13-round");
+	if(!lines || !header)
+		return;
+	var open = !f13_condition || !f13_closed_cards.ROUND;
+	header[textContentKey] = (open ? "\u25BE " : "\u25B8 ") + "ROUND";
+	lines.style.display = open ? "" : "none";
+}
+
+function draw_condition() {
+	var box = document.getElementById("f13-condition");
+	draw_round();
+	if(!f13_condition) {
+		if(box)
+			box.parentNode.removeChild(box);
+		return;
+	}
+	if(!box) {
+		box = document.createElement("div");
+		box.id = "f13-condition";
+		var content = document.getElementById("statcontent");
+		content.insertBefore(box, content.firstChild);
+	}
+	// only rebuild on change, so headers don't get replaced mid-click
+	var signature = JSON.stringify([f13_condition, f13_closed_cards]);
+	if(box.getAttribute("data-signature") == signature)
+		return;
+	box.setAttribute("data-signature", signature);
+	box[textContentKey] = "";
+	box.appendChild(f13_card("CONDITION", f13_condition.bars.map(function(bar) {
+		return f13_row(bar[0], bar[2], bar[3], bar[1]);
+	})));
+	box.appendChild(f13_card("LIMBS", f13_condition.limbs.map(function(limb) {
+		return f13_row(limb[0], limb[1], limb[2]);
+	})));
+	if(f13_condition.effects.length)
+		box.appendChild(f13_card("EFFECTS", f13_condition.effects.map(function(effect) {
+			return f13_row(effect, "", 1);
+		})));
 }
 
 function draw_mc() {
@@ -2244,6 +2454,84 @@ function restoreFocus() {
 
 document[addEventListenerKey]("mouseup", restoreFocus);
 document[addEventListenerKey]("keyup", restoreFocus);
+
+// The mockup's eight plate tabs. Each one groups the server's verb categories, which
+// stay as buttons in #menu and are listed below the open tab. Anything unlisted is ACT.
+var f13_groups = ["STAT", "DATA", "ACT", "TILE", "PRTY", "CHAR", "ADMN", "SET"];
+var f13_group_by_tab = {
+	"Status": "STAT",
+	"Server": "DATA", "OOC": "DATA", "Interview": "DATA",
+	"Party": "PRTY",
+	"Profile": "CHAR", "Faction": "CHAR", "Tribe": "CHAR", "Gang": "CHAR",
+	"Admin": "ADMN", "Events": "ADMN", "Fun": "ADMN", "Game": "ADMN", "Admin - Events": "ADMN",
+	"Debug": "ADMN", "Mapping": "ADMN", "Mentor": "ADMN", "Event": "ADMN",
+	"MC": "ADMN", "Tickets": "ADMN", "SDQL2": "ADMN", "Debug Stat Panel": "ADMN",
+	"Preferences": "SET"
+};
+var f13_last_in_group = {};
+var f13_tab_bar = document.getElementById("f13-tabs");
+
+function f13_group(tab) {
+	if(tab == turfname)
+		return "TILE";
+	return f13_group_by_tab.hasOwnProperty(tab) ? f13_group_by_tab[tab] : "ACT";
+}
+
+function f13_tabs_in(group) {
+	return Array.prototype.slice.call(menu.children).filter(function(button) {
+		return f13_group(button.id) == group;
+	}).sort(function(a, b) {
+		return a.style.order - b.style.order;
+	});
+}
+
+function f13_open_group(group) {
+	var tab = f13_last_in_group[group];
+	if(!tab || !document.getElementById(tab) || f13_group(tab) != group) {
+		var buttons = f13_tabs_in(group);
+		if(!buttons.length)
+			return;
+		tab = buttons[0].id;
+	}
+	tab_change(tab);
+}
+
+function f13_sync_tabs() {
+	var open = current_tab ? f13_group(current_tab) : "STAT";
+	if(document.getElementById(current_tab))
+		f13_last_in_group[open] = current_tab;
+	var shown = 0;
+	for(var i = 0; i < menu.children.length; i++) {
+		var button = menu.children[i];
+		if(f13_group(button.id) == open) {
+			button.removeAttribute("data-off");
+			shown++;
+		} else {
+			button.setAttribute("data-off", "");
+		}
+	}
+	if(shown > 1)
+		menu.removeAttribute("data-single");
+	else
+		menu.setAttribute("data-single", "");
+	for(var g = 0; g < f13_tab_bar.children.length; g++) {
+		var plate = f13_tab_bar.children[g];
+		var empty = !f13_tabs_in(f13_groups[g]).length;
+		plate.className = f13_groups[g] == open ? "on" : (empty ? "empty" : "");
+	}
+}
+
+f13_groups.forEach(function(group) {
+	var plate = document.createElement("button");
+	plate[textContentKey] = group;
+	plate.onclick = function() {
+		f13_open_group(group);
+		this.blur();
+	};
+	f13_tab_bar.appendChild(plate);
+});
+// tabs are added, removed and activated from many places, so follow the DOM
+new MutationObserver(f13_sync_tabs).observe(menu, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
 
 if(!current_tab) {
 	addPermanentTab("Status");

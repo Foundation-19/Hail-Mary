@@ -75,7 +75,10 @@
 		if(!actualview || actualview.len < 2)
 			return  // Skip if view size calculation fails
 		view = client_view
-		transform = matrix(actualview[1]/FULLSCREEN_OVERLAY_RESOLUTION_X, 0, 0, 0, actualview[2]/FULLSCREEN_OVERLAY_RESOLUTION_Y, 0)
+		// an even view sits half a tile off centre, so cover one tile more to leave no strip
+		var/width = actualview[1] + !(actualview[1] % 2)
+		var/height = actualview[2] + !(actualview[2] % 2)
+		transform = matrix(width/FULLSCREEN_OVERLAY_RESOLUTION_X, 0, 0, 0, height/FULLSCREEN_OVERLAY_RESOLUTION_Y, 0)
 
 /obj/screen/fullscreen/proc/should_show_to(mob/mymob)
 	if(!show_when_dead && mymob.stat == DEAD)

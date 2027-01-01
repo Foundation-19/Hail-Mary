@@ -264,6 +264,10 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	set category = "OOC"
 	set desc = "Fit the width of the map window to match the viewport"
 
+#ifdef F13_HUD_V13
+	// the F13 window is fitted as it changes, so this only puts right anything knocked out of place
+	f13_terminal?.layout()
+#else
 	// Fetch aspect ratio
 	var/list/view_size = getviewsize(view)
 	if(mob?.hud_used)
@@ -318,6 +322,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 		pct = clamp(pct + delta, FIT_VIEWPORT_MIN_SPLIT, FIT_VIEWPORT_MAX_SPLIT)
 		winset(src, "mainwindow.split", "splitter=[pct]")
+#endif
 
 /// Briefly opens and closes a tiny BYOND window. Some clients stop repainting the map control after
 /// browser controls (chat/statpanel) are swapped, and opening any other BYOND window makes them repaint it.

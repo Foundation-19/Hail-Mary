@@ -16,6 +16,7 @@ SUBSYSTEM_DEF(sounds)
 
 /datum/controller/subsystem/sounds/Initialize()
 	setup_available_channels()
+	populate_every_fucking_sound_file()
 	return ..()
 
 /datum/controller/subsystem/sounds/proc/setup_available_channels()

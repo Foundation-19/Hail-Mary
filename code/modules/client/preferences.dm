@@ -161,6 +161,15 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 	var/ambientocclusion = TRUE
 	var/auto_fit_viewport = TRUE
+#ifdef F13_HUD_V13
+	/// The side panels put away (F13_PANEL_ flags), and the share of the window the chat and terminal were dragged to
+	var/f13_hidden = 0
+	var/f13_side_share
+	var/f13_terminal_share
+	var/f13_fullscreen = FALSE
+	/// How the chat looks, as the json its page keeps
+	var/f13_chat_settings
+#endif
 
 	var/uplink_spawn_loc = UPLINK_PDA
 

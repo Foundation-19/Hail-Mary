@@ -51,7 +51,9 @@
 	window.send_asset(get_asset_datum(/datum/asset/spritesheet/chat))
 	// Other setup
 	request_telemetry()
+#ifndef F13_HUD_V13 // F13 uses the native chat pane, tgchat only stays loaded for music and telemetry
 	addtimer(CALLBACK(src, PROC_REF(on_initialize_timed_out)), 15 SECONDS)
+#endif
 
 /**
  * private

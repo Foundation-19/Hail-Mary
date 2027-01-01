@@ -31,3 +31,13 @@
 /datum/keybinding/client/minimal_hud/down(client/user)
 	user.mob.button_pressed_F12()
 	return TRUE
+
+/datum/keybinding/client/fullscreen
+	hotkey_keys = list("F11")
+	name = "fullscreen"
+	full_name = "Toggle Fullscreen"
+	description = "Fill the whole screen, or go back to a window."
+
+/datum/keybinding/client/fullscreen/down(client/user)
+	user.toggle_fullscreenwindow()
+	return TRUE

@@ -125,8 +125,13 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 /obj/screen/click_catcher/IsAutoclickable()
 	. = 1
 
+/// Whether a mouse event happened on the game's own map. Places on any other can't be aimed at.
+/proc/is_game_map(control)
+	return !control || control == "mapwindow.map"
+
 /client/MouseMove(object,location,control,params)
-	mouseParams = params
+	if(is_game_map(control))
+		mouseParams = params
 	mouseLocation = location
 	mouseObject = object
 	mouseControlObject = control
@@ -146,7 +151,8 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 		else
 			middragtime = 0
 			middragatom = null
-	mouseParams = params
+	if(is_game_map(over_control))
+		mouseParams = params
 	mouseLocation = over_location
 	mouseObject = over_object
 	mouseControlObject = over_control

@@ -706,6 +706,9 @@ so as to remain in compliance with the most up-to-date laws."
 				. = ui_alert5 // Right now there's 5 slots
 			else
 				. = ""
+#ifdef F13_HUD_V13
+		. = f13_inset(.)
+#endif
 		alert.screen_loc = .
 		mymob.client.screen |= alert
 	return 1

@@ -3,6 +3,10 @@
 
 /// Whether this client has the normal view of the server, not one that something has zoomed or dimmed
 /client/proc/has_default_view()
+#ifdef F13_HUD_V13
+	if(f13_terminal)
+		return f13_terminal.is_base_view(view)
+#endif
 	return view == CONFIG_GET(string/default_view) || (prefs && !prefs.widescreenpref && view == "15x15")
 
 /// Whether this client is looking through the wider view of a vehicle it is driving
@@ -40,6 +44,7 @@
 			var/list/size = getviewsize(viewer.view)
 			look_view = "[size[1] + 2 * VEHICLE_LOOK_AHEAD_TILES]x[size[2] + 2 * VEHICLE_LOOK_AHEAD_TILES]"
 			viewer.change_view(look_view)
+			look_view = viewer.view // it may have been cut to the shape of their map
 		if(look_view)
 			var/list/offset = get_look_ahead_offset()
 			if(viewer.pixel_x != offset[1] || viewer.pixel_y != offset[2])

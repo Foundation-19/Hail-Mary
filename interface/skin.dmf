@@ -1,52 +1,6 @@
 macro "default"
 
 
-menu "menu"
-	elem 
-		name = "&File"
-		command = ""
-		saved-params = "is-checked"
-	elem 
-		name = "&Quick screenshot\tF2"
-		command = ".screenshot auto"
-		category = "&File"
-		saved-params = "is-checked"
-	elem 
-		name = "&Save screenshot as...\tShift+F2"
-		command = ".screenshot"
-		category = "&File"
-		saved-params = "is-checked"
-	elem 
-		name = ""
-		command = ""
-		category = "&File"
-		saved-params = "is-checked"
-	elem "reconnectbutton"
-		name = "&Reconnect"
-		command = ".reconnect"
-		category = "&File"
-		saved-params = "is-checked"
-	elem 
-		name = "&Quit\tAlt-F4"
-		command = ".quit"
-		category = "&File"
-		saved-params = "is-checked"
-	elem 
-		name = "&Help"
-		command = ""
-		saved-params = "is-checked"
-	elem 
-		name = "&Admin Help\tF1"
-		command = "adminhelp"
-		category = "&Help"
-		saved-params = "is-checked"
-	elem 
-		name = "&Hotkeys"
-		command = "hotkeys-help"
-		category = "&Help"
-		saved-params = "is-checked"
-
-
 window "mainwindow"
 	elem "mainwindow"
 		type = MAIN
@@ -55,19 +9,19 @@ window "mainwindow"
 		anchor1 = -1,-1
 		anchor2 = -1,-1
 		is-default = true
-		background-color = #050c05
+		background-color = #1b1712
 		saved-params = "pos;size;is-minimized;is-maximized"
 		title = "The Long Crossing"
+		statusbar = false
 		icon = 'icons\\deathclawlogo.png'
 		macro = "default"
-		menu = "menu"
 	elem "split"
 		type = CHILD
-		pos = 3,0
-		size = 637x440
+		pos = 0,0
+		size = 640x440
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #050c05
+		background-color = #1b1712
 		saved-params = "splitter"
 		left = "mapwindow"
 		right = "infowindow"
@@ -96,7 +50,7 @@ window "mapwindow"
 		size = 1024x1024
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = #050c05
+		background-color = #1b1712
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 	elem "map"
@@ -111,6 +65,70 @@ window "mapwindow"
 		is-default = true
 		saved-params = "zoom;letterbox;zoom-mode"
 		style = ".center { text-align: center; } .maptext { font-family: 'Small Fonts'; font-size: 7px; -dm-text-outline: 1px black; color: white; line-height: 1.1; } .command_headset { font-weight: bold;\tfont-size: 8px; } .small { font-size: 6px; } .big { font-size: 8px; } .reallybig { font-size: 8px; } .extremelybig { font-size: 8px; } .greentext { color: #00FF00; font-size: 7px; } .redtext { color: #FF0000; font-size: 7px; } .clown { color: #FF69Bf; font-size: 7px;  font-weight: bold; } .his_grace { color: #15D512; } .hypnophrase { color: #0d0d0d; font-weight: bold; } .yell { font-weight: bold; } .italics { font-size: 6px; }"
+	elem "f13_gear"
+		type = MAP
+		pos = 0,0
+		size = 256x1024
+		anchor1 = 0,0
+		anchor2 = 0,100
+		background-color = #1b1712
+		is-visible = false
+		saved-params = ""
+		letterbox = false
+		style = ".center { text-align: center; } .maptext { font-family: 'Small Fonts'; font-size: 7px; -dm-text-outline: 1px black; color: white; line-height: 1.1; } .command_headset { font-weight: bold;\tfont-size: 8px; } .small { font-size: 6px; } .big { font-size: 8px; } .reallybig { font-size: 8px; } .extremelybig { font-size: 8px; } .greentext { color: #00FF00; font-size: 7px; } .redtext { color: #FF0000; font-size: 7px; } .clown { color: #FF69Bf; font-size: 7px;  font-weight: bold; } .his_grace { color: #15D512; } .hypnophrase { color: #0d0d0d; font-weight: bold; } .yell { font-weight: bold; } .italics { font-size: 6px; }"
+	elem "f13_vitals"
+		type = MAP
+		pos = 896,0
+		size = 128x1024
+		anchor1 = 100,0
+		anchor2 = 100,100
+		background-color = #1b1712
+		is-visible = false
+		saved-params = ""
+		letterbox = false
+		style = ".center { text-align: center; } .maptext { font-family: 'Small Fonts'; font-size: 7px; -dm-text-outline: 1px black; color: white; line-height: 1.1; } .command_headset { font-weight: bold;\tfont-size: 8px; } .small { font-size: 6px; } .big { font-size: 8px; } .reallybig { font-size: 8px; } .extremelybig { font-size: 8px; } .greentext { color: #00FF00; font-size: 7px; } .redtext { color: #FF0000; font-size: 7px; } .clown { color: #FF69Bf; font-size: 7px;  font-weight: bold; } .his_grace { color: #15D512; } .hypnophrase { color: #0d0d0d; font-weight: bold; } .yell { font-weight: bold; } .italics { font-size: 6px; }"
+
+window "f13side"
+	elem "f13side"
+		type = MAIN
+		pos = 0,0
+		size = 480x720
+		anchor1 = -1,-1
+		anchor2 = -1,-1
+		background-color = #29231c
+		is-pane = true
+		statusbar = false
+	elem "f13_stack"
+		type = CHILD
+		pos = 0,0
+		size = 480x720
+		anchor1 = 0,0
+		anchor2 = 100,100
+		background-color = #1b1712
+		saved-params = ""
+		left = ""
+		right = ""
+		is-vert = false
+		splitter = 62
+
+window "f13_termwindow"
+	elem "f13_termwindow"
+		type = MAIN
+		pos = 0,0
+		size = 480x270
+		anchor1 = -1,-1
+		anchor2 = -1,-1
+		background-color = #362f22
+		is-pane = true
+		statusbar = false
+	elem "f13_terminal"
+		type = BROWSER
+		pos = 0,0
+		size = 480x270
+		anchor1 = 0,0
+		anchor2 = 100,100
+		background-color = #29231c
+		saved-params = ""
 
 window "infowindow"
 	elem "infowindow"
@@ -207,19 +225,28 @@ window "outputwindow"
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 		statusbar = false
-		background-color = #050c05
+		background-color = #1b1712
+	elem "f13_page"
+		type = BROWSER
+		pos = 0,0
+		size = 640x480
+		anchor1 = 0,0
+		anchor2 = 100,100
+		background-color = #29231c
+		is-visible = false
+		saved-params = ""
 	elem "input"
 		type = INPUT
 		pos = 2,460
 		size = 595x20
 		anchor1 = 0,100
 		anchor2 = 100,100
-		background-color = #030a03
+		background-color = #14110d
 		text-color = #a0d0a0
 		font-family = "Courier New"
 		font-size = 12
 		is-default = true
-		border-color = #1a4a1a
+		border-color = #1b1712
 		saved-params = "command"
 	elem "saybutton"
 		type = BUTTON
@@ -230,7 +257,7 @@ window "outputwindow"
 		saved-params = "is-checked"
 		text = "Chat"
 		command = ".winset \"saybutton.is-checked=true ? input.command=\"!say \\\"\" : input.command=\""
-		background-color = #030a03
+		background-color = #14110d
 		text-color = #4cff4c
 		font-family = "Courier New"
 		font-size = 12
@@ -241,7 +268,7 @@ window "outputwindow"
 		size = 640x456
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #050c05
+		background-color = #1b1712
 		is-visible = false
 		is-disabled = true
 		saved-params = ""
@@ -251,7 +278,7 @@ window "outputwindow"
 		size = 640x456
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #050c05
+		background-color = #1b1712
 		text-color = #a0d0a0
 		is-default = true
 		saved-params = ""
@@ -263,7 +290,7 @@ window "popupwindow"
 		size = 549x549
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = #050c05
+		background-color = #1b1712
 		is-visible = false
 		saved-params = "pos;size;is-minimized;is-maximized"
 		statusbar = false
@@ -276,7 +303,7 @@ window "preferences_window"
 		size = 1280x1001
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = #050c05
+		background-color = #1b1712
 		is-visible = false
 		saved-params = "pos;size;is-minimized;is-maximized"
 		statusbar = false
@@ -297,7 +324,7 @@ window "preferences_window"
 		size = 830x837
 		anchor1 = 0,0
 		anchor2 = 75,100
-		background-color = #050c05
+		background-color = #1b1712
 		saved-params = ""
 	elem "character_preview_map"
 		type = MAP
@@ -318,14 +345,14 @@ window "statwindow"
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 		statusbar = false
-		background-color = #050c05
+		background-color = #1b1712
 	elem "statbrowser"
 		type = BROWSER
 		pos = 0,0
 		size = 1121x827
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #050c05
+		background-color = #1b1712
 		is-visible = false
 		saved-params = ""
 

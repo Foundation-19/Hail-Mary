@@ -2,6 +2,20 @@
 #ifdef F13_HUD_V13
 
 /obj/screen/f13
+	/// Where its tip goes, see updateCallback in tooltip.html
+	var/tip_place = "none"
+
+/// What to tell a player who points at this, if anything
+/obj/screen/f13/proc/get_tip()
+	return
+
+/obj/screen/f13/MouseEntered(location, control, params)
+	var/tip = get_tip()
+	if(tip && !QDELETED(src))
+		openToolTip(usr, src, params, title = capitalize(name), content = tip, special = tip_place)
+
+/obj/screen/f13/MouseExited(location, control, params)
+	closeToolTip(usr)
 
 /obj/screen/f13/panel
 
@@ -25,6 +39,7 @@
 	var/button_id
 	var/text_height = 13
 
+// `glyph` is a state in f13_hud_button_icons.dmi
 /obj/screen/f13/button/proc/setup(id, label, glyph)
 	button_id = id
 	name = lowertext(label)
@@ -52,15 +67,48 @@
 	return TRUE
 
 /obj/screen/f13/button/proc/press(mob/living/carbon/human/H)
-	to_chat(H, span_warning("[uppertext(name)] isn't hooked up yet."))
+	return
 
 // --- ACTIONS grid ---
 /obj/screen/f13/button/action
 	icon = 'icons/UI/f13_hud/f13_hud_actions.dmi'
 	icon_state = "action"
 	text_height = 14
+	/// One-shot actions have no state to show, so they stay lit briefly after a press.
+	var/flash_until = 0
+
+/obj/screen/f13/button/action/proc/is_active(mob/living/carbon/human/H)
+	switch(button_id)
+		if("throw")
+			return H.in_throw_mode
+		if("pull")
+			return !!H.pulling
+		if("rest")
+			return H.resting
+		if("hide")
+			return H.sneaking
+		if("2hand")
+			var/obj/item/held = H.get_active_held_item()
+			return held?.wielded
+		if("parry")
+			return !!H.parrying
+		if("internals")
+			return !!H.internal
+		if("lookup")
+			return H.client && H.client.eye != H && !ismecha(H.client.eye)
+	return FALSE
+
+/obj/screen/f13/button/action/refresh(mob/living/carbon/human/H)
+	var/on = is_active(H) || world.time < flash_until
+	var/new_state = on ? "combat_on" : "action"
+	if(icon_state == new_state)
+		return
+	icon = on ? 'icons/UI/f13_hud/f13_hud_controls.dmi' : 'icons/UI/f13_hud/f13_hud_actions.dmi'
+	icon_state = new_state
 
 /obj/screen/f13/button/action/press(mob/living/carbon/human/H)
+	if(button_id in list("drop", "craft", "resist", "equip", "language", "area"))
+		flash_until = world.time + 4
 	switch(button_id)
 		if("drop")
 			if(H.stat == CONSCIOUS)
@@ -80,8 +128,20 @@
 			H.toggle_sneak_mode()
 		if("2hand")
 			H.do_wield()
-		else
-			return ..()
+		if("equip")
+			H.quick_equip()
+		if("lookup")
+			H.lookup()
+		if("parry")
+			H.keybind_parry()
+		if("internals")
+			hud.internals?.Click()
+		if("language")
+			var/datum/language_holder/languages = H.get_language_holder()
+			languages.open_language_menu(H)
+		if("area")
+			var/obj/screen/area_creator/creator = locate() in hud.static_inventory
+			creator?.Click()
 
 // --- HELP / DISARM / GRAB / HARM ---
 /obj/screen/f13/button/intent
@@ -94,7 +154,7 @@
 /obj/screen/f13/button/intent/refresh(mob/living/carbon/human/H)
 	icon_state = (H.a_intent == button_id) ? "intent_on" : "intent"
 
-// --- COMBAT / DEFEND / SPRINT / WALK / STYLE / DODGE ---
+// --- COMBAT / DEFEND / SPRINT / WALK ---
 /obj/screen/f13/button/stance
 	icon = 'icons/UI/f13_hud/f13_hud_controls.dmi'
 	icon_state = "combat"
@@ -109,8 +169,6 @@
 			H.default_toggle_sprint()
 		if("walk")
 			H.toggle_move_intent(H)
-		else
-			return ..()
 
 /obj/screen/f13/button/stance/refresh(mob/living/carbon/human/H)
 	var/on = FALSE
@@ -125,6 +183,24 @@
 			on = (H.m_intent == MOVE_INTENT_WALK)
 	icon_state = on ? "combat_on" : "combat"
 
+// --- COMPACT / FULLSCREEN: how the window is shown ---
+/obj/screen/f13/button/window
+	icon = 'icons/UI/f13_hud/f13_hud_controls.dmi'
+	icon_state = "combat"
+
+/obj/screen/f13/button/window/get_tip()
+	return (button_id == "compact") ? "Put both side panels away. The tabs at the edges of the map bring them back." : "Fill the whole screen, or go back to a window. F11 does the same."
+
+/obj/screen/f13/button/window/press(mob/living/carbon/human/H)
+	switch(button_id)
+		if("compact")
+			H.client?.f13_terminal?.toggle_panel(F13_PANEL_GEAR | F13_PANEL_VITALS, TRUE)
+		if("fullscreen")
+			H.client?.toggle_fullscreenwindow()
+
+/obj/screen/f13/button/window/refresh(mob/living/carbon/human/H)
+	icon_state = (button_id == "fullscreen" && H.client?.is_fullscreen) ? "combat_on" : "combat"
+
 // --- Sprint gauge (replaces the sprint buffer bar) ---
 // The needle is one sprite, rotated in code. Full buffer = left, empty = right (red).
 #define F13_NEEDLE_SWING 60 // degrees either side of straight up
@@ -135,6 +211,8 @@
 	icon_state = "face"
 	mouse_over_pointer = MOUSE_HAND_POINTER
 	var/obj/screen/f13/panel/needle
+	/// The same reading on the dock
+	var/obj/screen/f13/tube/sprint/strip
 	var/last_angle
 
 /obj/screen/f13/sprint_gauge/proc/update_to_mob(mob/living/L)
@@ -143,6 +221,7 @@
 		// Add the regen not yet applied, so the needle moves smoothly between Life() ticks.
 		var/buffer = L.sprint_buffer + L.sprint_buffer_regen_ds * (world.time - L.sprint_buffer_regen_last)
 		fraction = clamp(buffer / L.sprint_buffer_max, 0, 1)
+	strip?.set_fill(fraction)
 	var/angle = round((1 - 2 * fraction) * F13_NEEDLE_SWING, 1)
 	if(angle == last_angle)
 		return
@@ -156,40 +235,115 @@
 	to_chat(L, span_notice("Your sprint buffer's maximum capacity is [L.sprint_buffer_max]. It is currently at [L.sprint_buffer], regenerating at [L.sprint_buffer_regen_ds * 10] per second. Sprinting while this is empty will cost [L.sprint_stamina_cost] stamina per tile."))
 	return TRUE
 
+// --- Cooldown bars: only drawn while something is actually cooling down ---
+/obj/screen/action_bar/clickdelay/f13
+	alpha = 0
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
+/obj/screen/action_bar/clickdelay/f13/Initialize()
+	. = ..()
+	transform = null
+
+/obj/screen/action_bar/clickdelay/f13/update_to_mob(mob/living/L)
+	. = ..()
+	alpha = . ? 255 : 0
+
+/obj/screen/action_bar/resistdelay/f13
+	alpha = 0
+	layer = HUD_LAYER + 0.1
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	appearance_flags = PIXEL_SCALE
+
+/obj/screen/action_bar/resistdelay/f13/Initialize()
+	. = ..()
+	// stretch the 24x7 bar into a thin strip along the button's bottom edge
+	transform = matrix(2, 0, 0, 0, 0.4, -9)
+
+/obj/screen/action_bar/resistdelay/f13/update_to_mob(mob/living/L)
+	. = ..()
+	alpha = . ? 255 : 0
+
 // --- Vitals ---
 /obj/screen/f13/vital
 	icon = 'icons/UI/f13_hud/f13_hud_vital_icons.dmi'
+	mouse_over_pointer = MOUSE_HAND_POINTER
+	var/condition
+	var/reading
 
+/obj/screen/f13/vital/get_tip()
+	return reading ? "<b>[reading]</b><br>[capitalize(condition)]" : capitalize(condition)
+
+/obj/screen/f13/vital/Click()
+	if(hud && usr == hud.mymob)
+		to_chat(usr, span_notice("[capitalize(name)]: [reading ? "[reading], " : ""][condition]."))
+	return TRUE
+
+// The liquid is one full column that gets squashed from its base; its surface line slides on top.
 /obj/screen/f13/tube
 	icon = 'icons/UI/f13_hud/f13_hud_tubes.dmi'
 	icon_state = "tube_glass"
-
-// The liquid is one full column that gets squashed from the bottom; its surface line slides on top.
-#define F13_LIQUID_HEIGHT 80 // pixels of liquid when full
-#define F13_LIQUID_SQUASH_OFFSET 38 // column's bottom edge, in pixels below the icon's centre
-
-/obj/screen/f13/tube
+	mouse_over_pointer = MOUSE_HAND_POINTER
+	var/has_surface = TRUE
+	/// Pixels of liquid when full
+	var/liquid_length = 80
+	/// How far the liquid's base is from the centre of the icon
+	var/base_offset = 38
+	/// Fills from the left instead of from the bottom
+	var/level_bar = FALSE
 	var/obj/screen/f13/panel/liquid
 	var/obj/screen/f13/panel/surface
 	var/last_level
 
 /obj/screen/f13/tube/proc/set_fill(fraction)
-	var/level = round(clamp(fraction, 0, 1) * F13_LIQUID_HEIGHT, 1)
+	var/level = round(clamp(fraction, 0, 1) * liquid_length, 1)
 	if(level == last_level)
 		return
 	last_level = level
-	var/filled = level / F13_LIQUID_HEIGHT
-	var/matrix/column = matrix()
-	column.Scale(1, filled)
-	column.Translate(0, -F13_LIQUID_SQUASH_OFFSET * (1 - filled))
-	animate(liquid, transform = column, alpha = level ? 255 : 0, time = 3)
-	animate(surface, transform = matrix(1, 0, 0, 0, 1, level - F13_LIQUID_HEIGHT), alpha = level ? 255 : 0, time = 3)
+	var/filled = level / liquid_length
+	var/shift = -base_offset * (1 - filled)
+	animate(liquid, transform = level_bar ? matrix(filled, 0, shift, 0, 1, 0) : matrix(1, 0, 0, 0, filled, shift), alpha = level ? 255 : 0, time = 3)
+	if(surface)
+		animate(surface, transform = matrix(1, 0, 0, 0, 1, level - liquid_length), alpha = level ? 255 : 0, time = 3)
+
+// Stamina left, and how much of the buffer that takes losses first
+/obj/screen/f13/tube/stamina
+	name = "stamina"
+	/// What it shows, or "OFF"
+	var/percent
+
+/obj/screen/f13/tube/stamina/get_tip()
+	return isnum(percent) ? "<b>[percent]%</b>" : "Off"
+
+/obj/screen/f13/tube/stamina/Click()
+	if(hud && usr == hud.mymob)
+		hud.staminas?.Click() // the old icon's detailed readout
+	return TRUE
+
+/obj/screen/f13/tube/stamina/bar
+	icon = 'icons/UI/f13_hud/f13_hud_bars.dmi'
+	icon_state = "bar_well"
+	has_surface = FALSE
+	liquid_length = 123
+	base_offset = 61.5
+
+/obj/screen/f13/tube/sprint
+	name = "sprint buffer"
+	icon = 'icons/UI/f13_hud/f13_hud_sprint_strip.dmi'
+	icon_state = "bar_well"
+	has_surface = FALSE
+	liquid_length = 216
+	base_offset = 108
+	level_bar = TRUE
+
+/obj/screen/f13/tube/sprint/Click()
+	var/datum/hud/human/owner = hud
+	return owner?.f13_sprint_gauge?.Click()
 
 /obj/screen/f13/readout
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/obj/screen/f13/readout/proc/set_text(value)
-	var/new_text = f13_text(value)
+/obj/screen/f13/readout/proc/set_text(value, color = "#d6d2c8")
+	var/new_text = f13_text(value, color)
 	if(maptext != new_text)
 		maptext = new_text
 

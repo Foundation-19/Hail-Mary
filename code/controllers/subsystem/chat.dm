@@ -20,11 +20,19 @@ SUBSYSTEM_DEF(chat)
 		if(client)
 			if(payload["prefCheck"] && CHECK_PREFS(client, payload["prefCheck"]))
 				continue // we dont want to see it
+#ifdef F13_HUD_V13
+			// everything said this tick goes to the chat page in one piece
+			var/list/lines = list()
+			for(var/message in payload)
+				lines += message_to_html(message)
+			client.f13_chat(lines)
+#else
 			// Send to tgchat
 			client.tgui_panel?.window.send_message("chat/message", payload)
 			// Send to old chat
 			for(var/message in payload)
 				SEND_TEXT(client, message_to_html(message))
+#endif
 		if(MC_TICK_CHECK)
 			return
 

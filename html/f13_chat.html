@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+{{STYLE}}
+<style>
+	:root { --size: 15px; } /* the colours come from f13_look.js */
+	html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1712; }
+	body { font: 12px/1.2 Arial, Helvetica, sans-serif; color: var(--fg); user-select: none; cursor: default; }
+	button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+
+	/* the monitor: corners stay crisp, edges and glass stretch to whatever size the pane is */
+	#crt {
+		position: absolute; left: 0; right: 0; top: 0; bottom: 0; box-sizing: border-box;
+		border-style: solid; border-width: 14px 14px 16px;
+		border-image: url(f13_crt.png) 14 14 18 14 fill stretch;
+	}
+	#glass { position: absolute; left: 2px; right: 2px; top: 1px; bottom: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; }
+	#tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: var(--glass); }
+
+	#bar { position: relative; flex: none; display: flex; align-items: center; margin: 5px 12px 0; border-bottom: 1px solid var(--line); }
+	#bar button { position: relative; padding: 4px 8px 5px; font-size: 11px; font-weight: bold; letter-spacing: .6px; color: var(--dim); white-space: nowrap; }
+	#bar button:hover { color: var(--fg); }
+	#bar button.on { color: var(--fg); box-shadow: inset 0 -2px 0 var(--lit); }
+	#bar button.new::after { content: ''; position: absolute; top: 3px; right: 2px; width: 5px; height: 5px; border-radius: 3px; background: var(--lit); }
+	/* too many filters for the width scroll sideways, as the tools beside them have to stay in reach */
+	#filters { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+	#filters::-webkit-scrollbar { display: none; }
+	#filters.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+	@media (max-width: 460px) { #bar button { padding-left: 5px; padding-right: 5px; font-size: 10px; letter-spacing: 0; } }
+	#bar svg { display: block; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+	#log {
+		position: relative; flex: 1; min-height: 0; overflow-y: scroll; overflow-x: hidden; margin: 0 4px 0 0; padding: 6px 6px 8px 14px;
+		font-size: var(--size); line-height: 1.42; word-wrap: break-word; user-select: text; cursor: text;
+		text-shadow: 0 0 4px var(--glow); scrollbar-width: thin; scrollbar-color: var(--dim) transparent;
+	}
+	.terminal #log { font-family: Consolas, "Courier New", monospace; }
+	#log a { color: var(--lit); text-decoration: none; border-bottom: 1px dotted; }
+	#log a:hover { color: var(--bright); }
+	.msg { padding-left: 1em; text-indent: -1em; white-space: pre-line; border-radius: 2px; }
+	.msg table, .msg div, .msg p, .msg center { text-indent: 0; white-space: normal; }
+	.msg img { vertical-align: middle; max-width: 100%; }
+	.msg h1, .msg h2, .msg h3, .msg h4, .msg h5, .msg h6 { display: inline; font-size: 1.12em; margin: 0; }
+	.msg hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+	#log .msg { color: var(--fg); } /* what a line is filed under is also a colour in the game's own style */
+	.msg.wanted { background: var(--mark); box-shadow: -4px 0 0 var(--lit); }
+	.time { color: var(--dim); font-size: .8em; margin-right: 6px; }
+	#log:not(.times) .time { display: none; }
+	.stacked { display: inline-block; text-indent: 0; margin-left: 6px; padding: 0 5px; border-radius: 7px; font-size: .75em; font-weight: bold; color: var(--on-dim); background: var(--dim); text-shadow: none; }
+	#log.ic .msg:not(.ic), #log.radio .msg:not(.radio), #log.ooc .msg:not(.ooc), #log.combat .msg:not(.combat),
+	#log.world .msg:not(.world), #log.staff .msg:not(.staff), .msg.lost { display: none; }
+
+	#scan {
+		position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none;
+		background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, var(--edge));
+	}
+	:root:not(.lines) #scan { background: radial-gradient(ellipse at center, transparent 62%, var(--edge)); }
+
+	#more {
+		display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: 44px; z-index: 2;
+		padding: 3px 12px; border-radius: 10px; font-size: 11px; font-weight: bold; color: var(--on-lit); background: var(--lit);
+	}
+	/* the chat bar: which channel it goes to, then what is being said. --to is the colour of that channel. */
+	#entry { position: relative; flex: none; display: flex; align-items: flex-end; margin: 0 8px 7px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; --to: var(--fg); }
+	#entry:focus-within { border-color: var(--to); box-shadow: 0 0 7px -2px var(--to); }
+	#tag { flex: none; min-width: 58px; height: 26px; padding: 0 8px; font-weight: bold; font-size: 11px; letter-spacing: .6px; color: var(--to); border-right: 1px solid var(--line); }
+	#tag::after { content: '\25b4'; margin-left: 6px; font-size: 12px; line-height: 1; }
+	#tag:hover, #tag.on, #post:hover { background: var(--veil-2); }
+	#type {
+		flex: 1; min-width: 0; height: 26px; max-height: 108px; box-sizing: border-box; padding: 4px 8px; resize: none; overflow-y: auto; scrollbar-width: thin;
+		font: 14px/18px Arial, Helvetica, sans-serif; color: var(--bright); caret-color: var(--to); background: none; border: 0; outline: none; user-select: text;
+	}
+	.terminal #type { font-family: Consolas, "Courier New", monospace; }
+	#type::placeholder { color: var(--dim); }
+	#count { flex: none; padding: 0 4px; font-size: 10px; line-height: 26px; color: var(--dim); }
+	#count.full { color: var(--bad); }
+	#post { flex: none; width: 30px; height: 26px; color: var(--to); font-size: 14px; }
+
+	/* the channels, which slide up out of the bar */
+	#to {
+		display: none; position: absolute; left: -1px; bottom: 100%; z-index: 3; box-sizing: border-box; width: 310px; max-width: calc(100% + 2px); margin-bottom: 3px; padding: 3px 0;
+		overflow-y: auto; scrollbar-width: thin; background: var(--well); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 -3px 12px rgba(0, 0, 0, .45);
+	}
+	#to.open { display: block; animation: rise .13s ease-out; }
+	@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+	#to button { display: flex; align-items: baseline; box-sizing: border-box; width: 100%; padding: 4px 10px; text-align: left; white-space: nowrap; overflow: hidden; }
+	#to button:hover { background: var(--veil-2); }
+	#to button.on { background: var(--veil); box-shadow: inset 3px 0 0 var(--to); }
+	#to b { flex: 0 0 76px; font-size: 11px; letter-spacing: .6px; color: var(--to); }
+	#to span { font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+	/* put away: the newest line and the chat bar stay */
+	.shut .sheet, .shut #more { display: none; }
+	.shut #to { width: auto; right: -1px; padding: 0; }
+	.shut #to.open { display: flex; flex-wrap: wrap; }
+	.shut #to button { width: 20%; padding: 3px 7px; }
+	.shut #to b { flex: 1; letter-spacing: 0; font-size: 10px; }
+	.shut #to span { display: none; }
+	.shut #log { overflow: hidden; padding-top: 2px; padding-bottom: 4px; }
+
+	.sheet { display: none; flex: none; position: relative; margin: 0 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+	.sheet.open { display: block; max-height: 75%; overflow-y: auto; }
+	.sheet div { display: flex; align-items: baseline; padding: 1px 0; }
+	.sheet .wrap { flex-wrap: wrap; flex: 1; min-width: 0; padding: 0; }
+	.sheet .wrap button { margin: 2px 4px 2px 0; }
+	.sheet label { flex: 0 0 84px; color: var(--dim); font-weight: bold; font-size: 11px; letter-spacing: .5px; }
+	.sheet button { border: 1px solid var(--line); padding: 2px 9px; margin-right: 4px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+	.sheet button:hover { background: var(--veil-2); }
+	.sheet button.on { background: var(--dim); color: var(--on-dim); border-color: var(--dim); }
+	.sheet .look { border-width: 2px; }
+	.sheet .look:hover { filter: brightness(1.2); }
+	.sheet .look.on { box-shadow: 0 0 0 2px var(--lit); }
+	#custom { display: none; }
+	#custom.open { display: block; }
+	#custom input { flex: 0 1 260px; height: 14px; padding: 0; margin: 2px 0; border: 0; border-radius: 7px; appearance: none; -webkit-appearance: none; }
+	#custom input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 18px; border-radius: 3px; background: #f4ecd8; border: 1px solid #000; cursor: pointer; }
+	.sheet input { flex: 1; min-width: 0; font: 12px Arial, sans-serif; color: var(--fg); background: var(--well); border: 1px solid var(--line); padding: 3px 6px; outline: none; }
+	.sheet input:focus { border-color: var(--lit); }
+</style>
+</head>
+<body>
+<div id="crt"><div id="glass">
+	<div id="tint"></div>
+	<div id="bar"></div>
+	<div id="find" class="sheet"><div><input id="search" placeholder="Find in chat" spellcheck="false"></div></div>
+	<div id="settings" class="sheet"></div>
+	<div id="menu" class="sheet"></div>
+	<div id="log"></div>
+	<div id="entry">
+		<div id="to"></div>
+		<button id="tag" title="Choose where this goes (Tab for the next one)"></button>
+		<textarea id="type" rows="1" maxlength="4000" spellcheck="true"></textarea>
+		<span id="count"></span>
+		<button id="post" title="Send (Enter)">&#9166;</button>
+	</div>
+	<div id="scan"></div>
+	<button id="more"></button>
+</div></div>
+<script>
+{{LOOK}}
+(function() {
+	var REF = "{{REF}}", STAFF = {{STAFF}}, CHANNELS = {{CHANNELS}}, CHAT = {{CHAT}}, MAX_LINES = 1000, STACK_WITHIN = 5;
+	var root = document.documentElement;
+	var $ = function(id) { return document.getElementById(id); };
+	var log = $("log"), more = $("more"), bar = $("bar"), search = $("search");
+	var stick = true, missed = 0, channel = "all", tabs = {};
+	var settings = { size: 0, font: "clean", phosphor: "green", hue: 210, ink: 45, shade: 15, lines: true, times: false, stack: true, words: "" };
+	var saved = {{SETTINGS}};
+	for(var key in saved)
+		settings[key] = saved[key];
+	var decoder = document.createElement("textarea");
+	decoder.innerHTML = settings.words;
+	settings.words = decoder.value;
+
+	function go(href) { location.href = href; }
+	// a navigation that hasn't left yet is lost to the next one, so they take turns
+	var waiting = [];
+	function later(href) {
+		waiting.push(href);
+		if(waiting.length === 1)
+			setTimeout(next, 0);
+	}
+	function next() {
+		go(waiting[0]);
+		setTimeout(function() {
+			waiting.shift();
+			if(waiting.length)
+				next();
+		}, 40);
+	}
+	function command(text) { later("byond://winset?command=" + encodeURIComponent(text)); }
+	function server(action, args) {
+		var href = "byond://?src=" + REF + ";f13=" + action;
+		for(var name in args)
+			href += ";" + name + "=" + encodeURIComponent(args[name]);
+		later(href);
+	}
+	function make(tag, parent, text, click) {
+		var made = document.createElement(tag);
+		if(text)
+			made.textContent = text;
+		if(click)
+			made.addEventListener("click", click);
+		parent.appendChild(made);
+		return made;
+	}
+	function eachLine(what) { [].forEach.call(log.childNodes, what); }
+
+	// ---------------------------------------------------------------- what a line is about
+	// The game marks lines with classes rather than a type, so they are sorted by those. The first match wins.
+	var KINDS = [
+		["staff", ".admin_channel, .adminsay, .mod_channel, .log_message, .adminlog, .adminhelp, .admin, .adminnotice, .adminobserverooc"],
+		["ooc", ".ooc, .looc, .filter_looc, .oocplain, .adminooc, .deadsay, .ghostalert, .pm"],
+		["radio", ".radio, .deptradio, .comradio, .syndradio, .centcomradio, .aiprivradio, .secradio, .engradio, .medradio, .sciradio, .suppradio, .servradio, .binarysay, .newscaster, .minorannounce, .vaultradio, .ncrradio, .bosradio, .enclaveradio, .denradio, .legionradio, .rangerradio, .khansradio, .townradio"],
+		["ic", ".say, .emote, .subtle, .whisper, .hear"],
+		["combat", ".danger, .userdanger, .attack, .disarm, .critical"]];
+	function kindOf(line) {
+		if(/^(ADMIN|DEBUG|ATTACK)( LOG)?:/.test(line.textContent))
+			return "staff";
+		for(var i = 0; i < KINDS.length; i++)
+			if(line.querySelector(KINDS[i][1]))
+				return KINDS[i][0];
+		return "world";
+	}
+
+	// ---------------------------------------------------------------- colour
+	// Most of the game's text was coloured for a white page. Anything that doesn't read on the glass, or on the card it is on, is
+	// made lighter or darker until it does, keeping its hue.
+	var look, lifted = {};
+	function lift(color, back) {
+		var key = color + back;
+		if(lifted[key] !== undefined)
+			return lifted[key];
+		var c = F13.parse(color), better = F13.readable(c, back);
+		return lifted[key] = better === c ? "" : back === look.glass && F13.isGrey(c) ? "var(--fg)" : F13.css(better);
+	}
+	function misread(parent, back, fixes) {
+		[].forEach.call(parent.children, function(child) {
+			if(child.className === "time" || child.className === "stacked")
+				return;
+			var style = getComputedStyle(child), own = F13.parse(style.backgroundColor), behind = own[3] > .5 ? own : back;
+			var better = (child.tagName !== "A" || behind !== look.glass) && lift(style.color, behind);
+			if(better)
+				fixes.push([child, better]);
+			misread(child, behind, fixes);
+		});
+		return fixes;
+	}
+	function relight(lines) {
+		// all the reading before any of the writing, as going back and forth is slow
+		var fixes = [];
+		lines.forEach(function(line) { misread(line, look.glass, fixes); });
+		fixes.forEach(function(fix) {
+			var style = fix[0].style;
+			fix[0].was = [style.getPropertyValue("color"), style.getPropertyPriority("color")];
+			style.setProperty("color", fix[1], "important");
+		});
+	}
+	function relightAll() {
+		lifted = {};
+		[].forEach.call(log.querySelectorAll("*"), function(element) {
+			if(element.was)
+				element.style.setProperty("color", element.was[0], element.was[1]);
+			element.was = null;
+		});
+		relight([].slice.call(log.children));
+	}
+
+	// ---------------------------------------------------------------- lines
+	var EDGES = /^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/gi, GAPS = /(<br\s*\/?>|\n)(\s*(<br\s*\/?>|\n))+/gi;
+	function stamp() {
+		var now = new Date();
+		return ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+	}
+	function mark(line) {
+		var text = line.textContent.toLowerCase();
+		line.classList.toggle("wanted", settings.words.toLowerCase().split(",").some(function(word) {
+			return word.trim() && text.indexOf(word.trim()) >= 0;
+		}));
+		line.classList.toggle("lost", !!search.value && text.indexOf(search.value.toLowerCase()) < 0);
+	}
+	function stack(html) {
+		for(var old = log.lastChild, back = 0; old && back < STACK_WITHIN; old = old.previousSibling, back++) {
+			if(old.source !== html || Date.now() - old.when > 15000)
+				continue;
+			old.count = (old.count || 1) + 1;
+			old.when = Date.now();
+			if(!old.badge) {
+				old.badge = make("span", old, " ");
+				old.badge.className = "stacked";
+			}
+			old.badge.textContent = "\u00d7" + old.count;
+			return true;
+		}
+	}
+	function add(html) {
+		html = html.replace(GAPS, "$1").replace(EDGES, "");
+		if(!html || settings.stack && stack(html))
+			return;
+		var line = document.createElement("div");
+		line.innerHTML = html;
+		line.source = html;
+		line.when = Date.now();
+		var kind = kindOf(line);
+		line.className = "msg " + kind;
+		var time = document.createElement("span");
+		time.className = "time";
+		time.textContent = stamp();
+		log.appendChild(line);
+		relight([line]);
+		line.insertBefore(time, line.firstChild);
+		mark(line);
+		if(channel !== "all" && channel !== kind) {
+			if(tabs[kind])
+				tabs[kind].classList.add("new");
+		}
+		else if(!stick)
+			missed++;
+	}
+	function toBottom() {
+		log.scrollTop = log.scrollHeight;
+		stick = true;
+		missed = 0;
+		more.style.display = "none";
+	}
+	function settle() {
+		if(stick)
+			toBottom();
+		else if(missed) {
+			more.textContent = "\u25bc " + missed + " new";
+			more.style.display = "block";
+		}
+	}
+	// called by the game with a list of lines
+	window.f13chat = function(json) {
+		JSON.parse(json).forEach(add);
+		while(log.childNodes.length > MAX_LINES)
+			log.removeChild(log.firstChild);
+		settle();
+	};
+
+	log.addEventListener("scroll", function() {
+		stick = log.scrollHeight - log.scrollTop - log.clientHeight < 12;
+		if(stick)
+			toBottom();
+	});
+	log.addEventListener("load", settle, true); // pictures push the newest line down as they arrive
+	more.addEventListener("click", toBottom);
+
+	// ---------------------------------------------------------------- channels, search and settings
+	var filters = make("div", bar);
+	filters.id = "filters";
+	[["all", "ALL"], ["ic", "LOCAL"], ["radio", "RADIO"], ["ooc", "OOC"], ["combat", "COMBAT"], ["world", "WORLD"]].concat(STAFF ? [["staff", "STAFF"]] : []).forEach(function(entry) {
+		tabs[entry[0]] = make("button", filters, entry[1], function() { choose(entry[0]); });
+	});
+	function choose(name) {
+		channel = name;
+		for(var key in tabs) {
+			tabs[key].classList.toggle("on", key === name);
+			if(key === name || name === "all")
+				tabs[key].classList.remove("new");
+		}
+		log.className = (name === "all" ? "" : name) + (settings.times ? " times" : "");
+		toBottom();
+	}
+	function trim() { filters.classList.toggle("cut", filters.scrollWidth - filters.clientWidth - filters.scrollLeft > 2); }
+	filters.addEventListener("scroll", trim);
+	filters.addEventListener("wheel", function(event) {
+		filters.scrollLeft += event.deltaY / 2;
+		event.preventDefault();
+	}, { passive: false });
+	function icon(path, title, click) {
+		var button = make("button", bar, "", click);
+		button.title = title;
+		button.innerHTML = '<svg viewBox="0 0 16 16">' + path + "</svg>";
+		return button;
+	}
+	var openers = {
+		find: icon('<circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4.5 4.5"/>', "Find in chat", function() { sheet("find"); }),
+		settings: icon('<path d="M1 4h7M12 4h3M1 12h3M8 12h7"/><circle cx="10" cy="4" r="2"/><circle cx="6" cy="12" r="2"/>', "Chat settings", function() { sheet("settings"); }),
+		menu: icon('<path d="M2 4h12M2 8h12M2 12h12"/>', "Window and game menu", function() { sheet("menu"); })
+	};
+	var fold = icon("", "", function() { server("panel", { panel: CHAT }); });
+	window.f13shut = function(state) {
+		var shut = +state > 0;
+		root.classList.toggle("shut", shut);
+		fold.title = shut ? "Open the chat" : "Put the chat away, and give the terminal its room";
+		fold.innerHTML = '<svg viewBox="0 0 16 16"><path d="' + (shut ? "M3 6l5 5 5-5" : "M3 10l5-5 5 5") + '"/></svg>';
+		toBottom();
+	};
+	function sheet(name) {
+		if(root.classList.contains("shut"))
+			server("panel", { panel: CHAT });
+		var open = $(name).classList.toggle("open");
+		openers[name].classList.toggle("on", open);
+		if(name === "find") {
+			if(open)
+				search.focus();
+			else {
+				search.value = "";
+				eachLine(mark);
+			}
+		}
+		settle();
+	}
+	search.addEventListener("input", function() {
+		eachLine(mark);
+		settle();
+	});
+
+	var panel = $("settings"), saving;
+	function row(label, parent) {
+		var made = make("div", parent || panel);
+		make("label", made, label);
+		made = make("div", made);
+		made.className = "wrap";
+		return made;
+	}
+	function choice(parent, name, value, text) {
+		var button = make("button", parent, text, function() {
+			settings[name] = value === undefined ? !settings[name] : value;
+			apply();
+		});
+		button.shown = function() { return value === undefined ? settings[name] : settings[name] === value; };
+		return button;
+	}
+	var text = row("TEXT");
+	make("button", text, "A\u2212", function() { settings.size = Math.max(-4, settings.size - 1); apply(); });
+	make("button", text, "A+", function() { settings.size = Math.min(8, settings.size + 1); apply(); });
+	choice(text, "font", "clean", "CLEAN");
+	choice(text, "font", "terminal", "TERMINAL");
+	choice(text, "lines", undefined, "SCANLINES");
+	var looks = row("COLOUR"), custom = make("div", panel);
+	custom.id = "custom";
+	// each is shown in its own colours
+	function swatch(name, label, colors) {
+		var button = choice(looks, "phosphor", name, label);
+		button.className = "look";
+		button.style.background = F13.css(colors[0]);
+		button.style.color = button.style.borderColor = F13.css(colors[1]);
+		return button;
+	}
+	for(var name in F13.LOOKS)
+		swatch(name, F13.LOOKS[name][0], F13.LOOKS[name].slice(1).map(F13.parse));
+	var own = swatch("custom", "CUSTOM", F13.colors({}));
+	[["hue", "SCREEN", 359], ["shade", "SHADE", 100], ["ink", "TEXT", 359]].forEach(function(entry) {
+		var slider = make("input", row(entry[1], custom));
+		slider.type = "range";
+		slider.max = entry[2];
+		slider.value = settings[entry[0]];
+		slider.style.background = entry[0] === "shade" ? "linear-gradient(90deg, #000, #555 49%, #ccc 51%, #fff)" : "linear-gradient(90deg, #e55, #dd5, #5d5, #5dd, #55e, #d5d, #e55)";
+		slider.addEventListener("input", function() {
+			settings[entry[0]] = +slider.value;
+			apply();
+		});
+		slider.addEventListener("change", function() { slider.blur(); focusMap(); });
+	});
+	var lines = row("LINES");
+	choice(lines, "times", undefined, "TIMES");
+	choice(lines, "stack", undefined, "STACK REPEATS");
+	make("button", lines, "COPY ALL", function() {
+		var selection = getSelection();
+		selection.selectAllChildren(log);
+		document.execCommand("copy");
+		selection.removeAllRanges();
+	});
+	make("button", lines, "CLEAR", function() { log.textContent = ""; toBottom(); });
+	var wanted = make("input", row("HIGHLIGHT"));
+	wanted.placeholder = "words, separated by commas";
+	wanted.spellcheck = false;
+	wanted.value = settings.words;
+	wanted.addEventListener("input", function() {
+		settings.words = wanted.value.slice(0, 150);
+		eachLine(mark);
+		apply();
+	});
+	// Straight to the terminal's page, as going through the game leaves it behind. A slider sends the newest every so often.
+	var dyed, dyeing;
+	function dye() {
+		dyeing = 0;
+		var sent = JSON.stringify({ phosphor: settings.phosphor, hue: settings.hue, ink: settings.ink, shade: settings.shade, lines: settings.lines });
+		if(sent === dyed)
+			return;
+		dyed = sent;
+		command(".output f13_termwindow.f13_terminal:f13look \"" + encodeURIComponent(sent) + "\"");
+	}
+	var worn, relighting;
+	function apply(quiet) {
+		root.classList.toggle("terminal", settings.font === "terminal");
+		look = F13.wear(settings);
+		if(worn !== String(look.glass)) {
+			worn = String(look.glass);
+			paint();
+			clearTimeout(relighting);
+			relighting = setTimeout(relightAll, 80);
+		}
+		custom.classList.toggle("open", settings.phosphor === "custom");
+		var mine = F13.colors({ phosphor: "custom", hue: settings.hue, ink: settings.ink, shade: settings.shade });
+		own.style.background = F13.css(mine[0]);
+		own.style.color = own.style.borderColor = F13.css(mine[1]);
+		log.classList.toggle("times", !!settings.times);
+		[].forEach.call(panel.querySelectorAll("button"), function(button) {
+			if(button.shown)
+				button.classList.toggle("on", !!button.shown());
+		});
+		measure();
+		if(quiet)
+			return;
+		dyeing = dyeing || setTimeout(dye, 60);
+		clearTimeout(saving);
+		saving = setTimeout(function() { server("settings", { json: JSON.stringify(settings) }); }, 250);
+	}
+
+	// ---------------------------------------------------------------- menu
+	[["WINDOW", [["FULLSCREEN", "Toggle-Fullscreen"], ["FIT WINDOW", "Fit-Viewport"]]],
+		["PICTURE", [["SCREENSHOT", ".screenshot auto"], ["SAVE AS", ".screenshot"]]],
+		["HELP", [["ADMIN HELP", "adminhelp"], ["KEYS AND SETTINGS", "Game-Preferences"]]],
+		["GAME", [["RECONNECT", ".reconnect"], ["QUIT", ".quit"]]]].forEach(function(line) {
+		var made = row(line[0], $("menu"));
+		line[1].forEach(function(entry) {
+			make("button", made, entry[0], function() {
+				sheet("menu");
+				command(entry[1]);
+			});
+		});
+	});
+
+	// ---------------------------------------------------------------- the chat bar
+	var COLORS = { say: "#e9e4d2", whisper: "#9fb4bd", me: "#e2b85c", looc: "#6fc7c1", ooc: "#7fa8ea", asay: "#f0806c", dsay: "#c79be6", msay: "#8fd07a", cmd: "#d6c9a4" };
+	var HINTS = { say: "Say something", whisper: "Whisper", me: "Describe what you do", looc: "Talk out of character, nearby", ooc: "Talk out of character", asay: "Talk to admins", dsay: "Talk to the dead", msay: "Talk to mentors", cmd: "Type a command" };
+	var SHORTHAND = { w: "whisper", e: "me", emote: "me", l: "looc", o: "ooc" };
+	var PIECE = 1500; // an address can only be so long, so long texts go in parts
+	var type = $("type"), entry = $("entry"), count = $("count"), tag = $("tag"), menu = $("to");
+	var target, keys = {}, history = [], recalled = -1, draft = "", indicating = false;
+
+	CHANNELS.forEach(function(channel) {
+		var button = keys[channel[0]] = make("button", menu, "", function() {
+			aim(channel[0]);
+			unfold(false);
+			type.focus();
+		});
+		button.label = make("b", button, channel[1]).textContent;
+		make("span", button, HINTS[channel[0]]);
+	});
+	function unfold(open) {
+		menu.classList.toggle("open", open);
+		tag.classList.toggle("on", open);
+		menu.style.maxHeight = entry.offsetTop - 4 + "px";
+	}
+	function paint() {
+		for(var name in keys)
+			keys[name].style.setProperty("--to", F13.css(F13.readable(F13.parse(COLORS[name]), look.well, F13.SMALL)));
+		if(target)
+			entry.style.setProperty("--to", keys[target].style.getPropertyValue("--to"));
+	}
+	function aim(name) {
+		if(!keys[name] || name === target)
+			return;
+		if(target)
+			keys[target].classList.remove("on");
+		target = name;
+		keys[name].classList.add("on");
+		tag.textContent = keys[name].label;
+		paint();
+		type.placeholder = HINTS[name];
+		indicate();
+	}
+	function turn(by) {
+		var names = Object.keys(keys);
+		aim(names[(names.indexOf(target) + by + names.length) % names.length]);
+	}
+	// others see that the character is about to speak
+	function indicate() {
+		var now = document.activeElement === type && !!type.value.trim() && (target === "say" || target === "me");
+		if(now === indicating)
+			return;
+		indicating = now;
+		server("typing", now ? { on: 1 } : {});
+	}
+	function fit() {
+		type.style.height = "26px";
+		type.style.height = Math.min(108, type.scrollHeight) + "px";
+		var length = type.value.length;
+		count.textContent = length > 200 ? length : "";
+		count.classList.toggle("full", length >= type.maxLength);
+		settle();
+	}
+	function put(text) {
+		type.value = text;
+		type.setSelectionRange(text.length, text.length);
+		fit();
+		indicate();
+	}
+	function post(stay) {
+		var text = type.value.replace(/\s*\n\s*/g, " ").trim();
+		if(text) {
+			if(history[0] !== text)
+				history.unshift(text);
+			history.length = Math.min(history.length, 50);
+			if(target === "cmd")
+				command(text);
+			else {
+				indicating = false; // speaking clears it
+				var parts = [""], room = PIECE;
+				Array.from(text).forEach(function(letter) {
+					var size = encodeURIComponent(letter).length;
+					if(size > room) {
+						parts.push("");
+						room = PIECE;
+					}
+					parts[parts.length - 1] += letter;
+					room -= size;
+				});
+				parts.forEach(function(part, index) {
+					server("type", index < parts.length - 1 ? { channel: target, text: part, more: 1 } : { channel: target, text: part });
+				});
+			}
+			toBottom();
+		}
+		recalled = -1;
+		unfold(false);
+		put("");
+		if(!stay) {
+			type.blur();
+			focusMap();
+		}
+	}
+	function recall(by) {
+		var wanted = recalled + by;
+		if(wanted < -1 || wanted >= history.length)
+			return;
+		if(recalled < 0)
+			draft = type.value;
+		recalled = wanted;
+		put(wanted < 0 ? draft : history[wanted]);
+	}
+	// called by the game with a channel, and something to start from
+	window.f13type = function(name, text) {
+		var verb = /^(say|whisper|me|looc|ooc|asay|dsay|msay) ?"?$/i.exec(text || "");
+		if(verb) {
+			name = verb[1].toLowerCase();
+			text = "";
+		}
+		aim(name);
+		window.focus();
+		type.focus();
+		if(text)
+			put(text);
+	};
+	type.addEventListener("input", function() {
+		var slash = /^\/(\w+)\s/.exec(type.value);
+		if(slash) {
+			var name = SHORTHAND[slash[1].toLowerCase()] || slash[1].toLowerCase();
+			if(keys[name]) {
+				aim(name);
+				type.value = type.value.slice(slash[0].length);
+			}
+		}
+		recalled = -1;
+		fit();
+		indicate();
+	});
+	type.addEventListener("focus", indicate);
+	type.addEventListener("blur", indicate);
+	type.addEventListener("keydown", function(event) {
+		if(event.isComposing)
+			return;
+		var key = event.key, open = menu.classList.contains("open");
+		if(open && (key === "Enter" || key === "Escape"))
+			unfold(false);
+		else if(open && (key === "ArrowUp" || key === "ArrowDown"))
+			turn(key === "ArrowUp" ? -1 : 1);
+		else if(key === "Enter")
+			post(event.shiftKey);
+		else if(key === "Tab")
+			turn(event.shiftKey ? -1 : 1);
+		else if(key === "ArrowUp" && (recalled >= 0 || !type.value))
+			recall(1);
+		else if(key === "ArrowDown" && recalled >= 0)
+			recall(-1);
+		else
+			return;
+		event.preventDefault();
+		event.stopPropagation();
+	});
+	tag.addEventListener("click", function() {
+		unfold(!menu.classList.contains("open"));
+		type.focus();
+	});
+	document.addEventListener("mousedown", function(event) {
+		if(tag.contains(event.target) || menu.contains(event.target))
+			event.preventDefault(); // stay in the bar
+		else
+			unfold(false);
+	});
+	$("post").addEventListener("click", function() { post(); });
+
+	// ---------------------------------------------------------------- fit and focus
+	function measure() {
+		root.style.setProperty("--size", Math.max(12, Math.min(18, innerWidth * .0285)) + settings.size + "px");
+		fit();
+		trim();
+	}
+	window.addEventListener("resize", measure);
+
+	function typing() {
+		return document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+	}
+	// keys should go on driving the character unless something is being typed or copied here
+	function focusMap() {
+		setTimeout(function() {
+			if(!typing() && !String(getSelection()))
+				later("byond://winset?id=mapwindow.map&focus=true");
+		}, 100);
+	}
+	document.addEventListener("mouseup", focusMap);
+	document.addEventListener("keydown", function(event) {
+		if(event.key === "F11") {
+			event.preventDefault();
+			command("Toggle-Fullscreen");
+		}
+		else if(event.ctrlKey && event.key.toLowerCase() === "f") {
+			event.preventDefault();
+			if(!$("find").classList.contains("open"))
+				sheet("find");
+			search.focus();
+		}
+		else if(typing()) {
+			if(event.key !== "Escape" && event.key !== "Enter")
+				return;
+			document.activeElement.blur();
+			focusMap();
+		}
+		else if(!event.ctrlKey && !event.metaKey)
+			focusMap();
+	});
+	document.addEventListener("click", function(event) {
+		var link = event.target.closest("a");
+		if(!link)
+			return;
+		event.preventDefault();
+		var href = link.getAttribute("href") || "";
+		if(href.charAt(0) === "?")
+			later("byond://" + href);
+		else if(href.indexOf("byond:") === 0)
+			later(href);
+		else if(/^https?:/i.test(href))
+			server("link", { url: href });
+	});
+
+	apply(true);
+	aim("say");
+	choose("all");
+	window.f13shut({{SHUT}});
+	server("ready", { page: "chat" });
+})();
+</script>
+</body>
+</html>
