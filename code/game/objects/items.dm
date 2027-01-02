@@ -673,6 +673,10 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 /obj/item/proc/add_hud_actions(mob/user)
 	if(!hud_actions || !user.client)
 		return
+#ifdef F13_HUD_V13
+	if(user.hud_used?.f13_has_controls(src))
+		return
+#endif
 
 	update_hud_actions()
 

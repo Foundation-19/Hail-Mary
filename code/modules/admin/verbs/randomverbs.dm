@@ -4,7 +4,7 @@
 	if(!check_rights(R_ADMIN))
 		return
 
-	var/confirm = alert(src, "Make [M] drop everything?", "Message", "Yes", "No")
+	var/confirm = f13_alert(src, "Make [M] drop everything?", "Message", "Yes", "No")
 	if(confirm != "Yes")
 		return
 
@@ -31,7 +31,7 @@
 		return
 
 	message_admins("[key_name_admin(src)] has started answering [ADMIN_LOOKUPFLW(M)]'s prayer.")
-	var/msg = input("Message:", text("Subtle PM to [M.key]")) as text|null
+	var/msg = f13_ask_text(usr, "Subtle PM to [M.key]", null, "", F13_MAX_WRITTEN)
 
 	if (!msg)
 		message_admins("[key_name_admin(src)] decided not to answer [ADMIN_LOOKUPFLW(M)]'s prayer")
@@ -69,12 +69,12 @@
 		return
 
 	if (!sender)
-		sender = input("Who is the message from?", "Sender") as null|anything in list(RADIO_CHANNEL_COMMAND, RADIO_CHANNEL_NCR, RADIO_CHANNEL_BOS, RADIO_CHANNEL_ENCLAVE)
+		sender = f13_ask_list(usr, "Who is the message from?", "Sender", list(RADIO_CHANNEL_COMMAND, RADIO_CHANNEL_NCR, RADIO_CHANNEL_BOS, RADIO_CHANNEL_ENCLAVE))
 		if(!sender)
 			return
 
 	message_admins("[key_name_admin(src)] has started answering [key_name_admin(H)]'s [sender] request.")
-	var/input = input("Please enter a message to reply to [key_name(H)] via their headset.","Outgoing message from [sender]", "") as text|null
+	var/input = f13_ask_text(usr, "Please enter a message to reply to [key_name(H)] via their headset.", "Outgoing message from [sender]", "", F13_MAX_WRITTEN)
 	if(!input)
 		message_admins("[key_name_admin(src)] decided not to answer [key_name_admin(H)]'s [sender] request.")
 		return
@@ -106,7 +106,7 @@
 		if(operation == "set")
 			prompt = "Please enter the new reputation value:"
 
-		msg = input("Message:", prompt) as num|null
+		msg = f13_ask_number(usr, prompt)
 
 		if (!msg)
 			return
@@ -142,7 +142,7 @@
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_world_narrate() without admin perms.")
 		return
 
-	var/msg = input("Message:", text("Enter the text you wish to appear to everyone:")) as text|null
+	var/msg = f13_ask_text(usr, "Enter the text you wish to appear to everyone:", null, "", F13_MAX_WRITTEN)
 
 	if (!msg)
 		return
@@ -161,12 +161,12 @@
 		return
 
 	if(!M)
-		M = input("Direct narrate to whom?", "Active Players") as null|anything in GLOB.player_list
+		M = f13_ask_list(usr, "Direct narrate to whom?", "Active Players", GLOB.player_list)
 
 	if(!M)
 		return
 
-	var/msg = input("Message:", text("Enter the text you wish to appear to your target:")) as text|null
+	var/msg = f13_ask_text(usr, "Enter the text you wish to appear to your target:", null, "", F13_MAX_WRITTEN)
 
 	if( !msg )
 		return
@@ -188,10 +188,10 @@
 		return
 	if(!A)
 		return
-	var/range = input("Range:", "Narrate to mobs within how many tiles:", 50) as num|null
+	var/range = f13_ask_number(usr, "Narrate to mobs within how many tiles:", null, 50)
 	if(!range)
 		return
-	var/msg = input("Message:", text("Enter the text you wish to appear to everyone within view:")) as text|null
+	var/msg = f13_ask_text(usr, "Enter the text you wish to appear to everyone within view:", null, "", F13_MAX_WRITTEN)
 	if (!msg)
 		return
 	for(var/mob/M in view(range,A))
@@ -310,13 +310,13 @@
 				continue	//we have a live body we are tied to
 			candidates += M.ckey
 		if(candidates.len)
-			ckey = input("Pick the player you want to respawn as a xeno.", "Suitable Candidates") as null|anything in candidates
+			ckey = f13_ask_list(usr, "Pick the player you want to respawn as a xeno.", "Suitable Candidates", candidates)
 		else
 			to_chat(usr, span_danger("Error: create_xeno(): no suitable candidates."))
 	if(!istext(ckey))
 		return 0
 
-	var/alien_caste = input(usr, "Please choose which caste to spawn.","Pick a caste",null) as null|anything in list("Queen","Praetorian","Hunter","Sentinel","Drone","Larva")
+	var/alien_caste = f13_ask_list(usr, "Please choose which caste to spawn.", "Pick a caste", list("Queen","Praetorian","Hunter","Sentinel","Drone","Larva"))
 	var/obj/effect/landmark/spawn_here = GLOB.xeno_spawn.len ? pick(GLOB.xeno_spawn) : null
 	var/mob/living/carbon/alien/new_xeno
 	switch(alien_caste)
@@ -357,7 +357,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use respawn_character() without admin perms.")
 		return
 
-	var/input = ckey(input(src, "Please specify which key will be respawned.", "Key", ""))
+	var/input = ckey(f13_ask_text(src, "Please specify which key will be respawned.", "Key", "", 60) || "")
 	if(!input)
 		return
 
@@ -374,7 +374,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(G_found.mind && !G_found.mind.active)	//mind isn't currently in use by someone/something
 		//Check if they were an alien
 		if(G_found.mind.assigned_role == ROLE_ALIEN)
-			if(alert("This character appears to have been an alien. Would you like to respawn them as such?",,"Yes","No")=="Yes")
+			if(f13_alert("This character appears to have been an alien. Would you like to respawn them as such?",,"Yes","No")=="Yes")
 				var/turf/T
 				if(GLOB.xeno_spawn.len)
 					T = pick(GLOB.xeno_spawn)
@@ -409,7 +409,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 		//check if they were a monkey
 		else if(findtext(G_found.real_name,"monkey"))
-			if(alert("This character appears to have been a monkey. Would you like to respawn them as such?",,"Yes","No")=="Yes")
+			if(f13_alert("This character appears to have been a monkey. Would you like to respawn them as such?",,"Yes","No")=="Yes")
 				var/mob/living/carbon/monkey/new_monkey = new
 				SSjob.SendToLateJoin(new_monkey)
 				G_found.mind.transfer_to(new_monkey)	//be careful when doing stuff like this! I've already checked the mind isn't in use
@@ -503,10 +503,10 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(!issilicon(new_character))//If they are not a cyborg/AI.
 		if(!record_found&&new_character.mind.assigned_role!=new_character.mind.special_role)//If there are no records for them. If they have a record, this info is already in there. MODE people are not announced anyway.
 			//Power to the user!
-			if(alert(new_character,"Warning: No data core entry detected. Would you like to announce the arrival of this character by adding them to various databases, such as medical records?",,"No","Yes")=="Yes")
+			if(f13_alert(new_character,"Warning: No data core entry detected. Would you like to announce the arrival of this character by adding them to various databases, such as medical records?",,"No","Yes")=="Yes")
 				GLOB.data_core.manifest_inject(new_character)
 
-			if(alert(new_character,"Would you like an active AI to announce this character?",,"No","Yes")=="Yes")
+			if(f13_alert(new_character,"Would you like an active AI to announce this character?",,"No","Yes")=="Yes")
 				AnnounceArrival(new_character, new_character.mind.assigned_role)
 
 	var/msg = span_adminnotice("[admin] has respawned [player_key] as [new_character.real_name].")
@@ -527,14 +527,14 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_add_freeform_ai_law() without admin perms.")
 		return
 
-	var/input = input(usr, "Please enter anything you want the AI to do. Anything. Serious.", "What?", "") as text|null
+	var/input = f13_ask_text(usr, "Please enter anything you want the AI to do. Anything. Serious.", "What?", "", F13_MAX_WRITTEN)
 	if(!input)
 		return
 
 	log_admin("Admin [key_name(usr)] has added a new AI law - [input]")
 	message_admins("Admin [key_name_admin(usr)] has added a new AI law - [input]")
 
-	var/show_log = alert(src, "Show ion message?", "Message", "Yes", "No")
+	var/show_log = f13_alert(src, "Show ion message?", "Message", "Yes", "No")
 	var/announce_ion_laws = (show_log == "Yes" ? 1 : -1)
 
 	var/datum/round_event/ion_storm/add_law_only/ion = new()
@@ -555,7 +555,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(!mob)
 		return
 	if(!istype(M))
-		alert("Cannot revive a ghost")
+		f13_alert("Cannot revive a ghost")
 		return
 	M.revive(full_heal = 1, admin_revive = 1)
 
@@ -574,11 +574,11 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_create_centcom_report() without admin perms.")
 		return
 
-	var/input = input(usr, "Enter a Command Report. Ensure it makes sense IC.", "What?", "") as message|null
+	var/input = f13_ask_text(usr, "Enter a Command Report. Ensure it makes sense IC.", "What?", "", F13_MAX_WRITTEN, TRUE)
 	if(!input)
 		return
 
-	var/confirm = alert(src, "Do you want to announce the contents of the report to the crew?", "Announce", "Yes", "No", "Cancel")
+	var/confirm = f13_alert(src, "Do you want to announce the contents of the report to the crew?", "Announce", "Yes", "No", "Cancel")
 	var/announce_command_report = TRUE
 	switch(confirm)
 		if("Yes")
@@ -602,13 +602,13 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_make_priority_announcement() without admin perms.")
 		return
 
-	var/input = input(usr, "Enter a priority announcement. Ensure it makes sense IC.", "What?", "") as message|null
+	var/input = f13_ask_text(usr, "Enter a priority announcement. Ensure it makes sense IC.", "What?", "", F13_MAX_WRITTEN, TRUE)
 	if(!input)
 		return
 
-	var/title = input(src, "What should the title be?", "What?","") as text|null
+	var/title = f13_ask_text(src, "What should the title be?", "What?", "", F13_MAX_WRITTEN)
 
-	var/special_name = input(src, "Who is making the announcement?", "Who?", "") as text|null
+	var/special_name = f13_ask_text(src, "Who is making the announcement?", "Who?", "", F13_MAX_WRITTEN)
 	priority_announce(input, title, sender_override = special_name)
 
 	log_admin("[key_name(src)] has sent a priority announcement: [input]")
@@ -624,7 +624,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_change_command_name() without admin perms.")
 		return
 
-	var/input = input(usr, "Please input a new name for the commanding authority.", "What?", "") as text|null
+	var/input = f13_ask_text(usr, "Please input a new name for the commanding authority.", "What?", "", F13_MAX_WRITTEN)
 	if(!input)
 		return
 	change_command_name(input)
@@ -660,25 +660,25 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_explosion() without admin perms.")
 		return
 
-	var/devastation = input("Range of total devastation. -1 to none", text("Input"))  as num|null
+	var/devastation = f13_ask_number(usr, "Range of total devastation. -1 to none")
 	if(devastation == null)
 		return
-	var/heavy = input("Range of heavy impact. -1 to none", text("Input"))  as num|null
+	var/heavy = f13_ask_number(usr, "Range of heavy impact. -1 to none")
 	if(heavy == null)
 		return
-	var/light = input("Range of light impact. -1 to none", text("Input"))  as num|null
+	var/light = f13_ask_number(usr, "Range of light impact. -1 to none")
 	if(light == null)
 		return
-	var/flash = input("Range of flash. -1 to none", text("Input"))  as num|null
+	var/flash = f13_ask_number(usr, "Range of flash. -1 to none")
 	if(flash == null)
 		return
-	var/flames = input("Range of flames. -1 to none", text("Input"))  as num|null
+	var/flames = f13_ask_number(usr, "Range of flames. -1 to none")
 	if(flames == null)
 		return
 
 	if ((devastation != -1) || (heavy != -1) || (light != -1) || (flash != -1) || (flames != -1))
 		if ((devastation > 20) || (heavy > 20) || (light > 20) || (flames > 20))
-			if (alert(src, "Are you sure you want to do this? It will laaag.", "Confirmation", "Yes", "No") == "No")
+			if (f13_alert(src, "Are you sure you want to do this? It will laaag.", "Confirmation", "Yes", "No") == "No")
 				return
 
 		explosion(O, devastation, heavy, light, flash, null, null, flames, credit_to = isliving(mob) ? mob : null)
@@ -698,7 +698,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_emp() without admin perms.")
 		return
 
-	var/range = input("Range.", text("Input"))  as num|null
+	var/range = f13_ask_number(usr, "Range.")
 	if(!range)
 		return
 	log_admin("[key_name(usr)] created an EM Pulse - log below") //because we'll just log the empulse itself
@@ -716,7 +716,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use cmd_admin_gib() without admin perms.")
 		return
 
-	var/confirm = alert(src, "Drop a brain?", "Confirm", "Yes", "No","Cancel")
+	var/confirm = f13_alert(src, "Drop a brain?", "Confirm", "Yes", "No","Cancel")
 	if(confirm == "Cancel")
 		return
 	//Due to the delay here its easy for something to have happened to the mob
@@ -739,7 +739,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	set name = "Gibself"
 	set category = "Admin.Fun"
 
-	var/confirm = alert(src, "You sure?", "Confirm", "Yes", "No")
+	var/confirm = f13_alert(src, "You sure?", "Confirm", "Yes", "No")
 	if(confirm == "Yes")
 		log_admin("[key_name(usr)] used gibself.")
 		message_admins(span_adminnotice("[key_name_admin(usr)] used gibself."))
@@ -760,8 +760,11 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	set name = "Change View Range"
 	set desc = "switches between 1x and custom views"
 
-	if(view == CONFIG_GET(string/default_view))
-		change_view(input("Select view range:", "FUCK YE", 7) in list(1,2,3,4,5,6,7,8,9,10,11,12,13,14,128))
+	if(has_default_view())
+		var/range = f13_ask_list(usr, "Select view range:", null, list(1,2,3,4,5,6,7,8,9,10,11,12,13,14,128), 7)
+		if(!range)
+			return
+		change_view(range)
 	else
 		change_view(CONFIG_GET(string/default_view))
 
@@ -781,7 +784,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use admin_call_shuttle() without admin perms.")
 		return
 
-	var/confirm = alert(src, "You sure?", "Confirm", "Yes", "No")
+	var/confirm = f13_alert(src, "You sure?", "Confirm", "Yes", "No")
 	if(confirm != "Yes")
 		return
 
@@ -796,7 +799,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	set name = "Cancel Train"
 	if(!check_rights(0))
 		return
-	if(alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
+	if(f13_alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
 		return
 
 	if(EMERGENCY_AT_LEAST_DOCKED)
@@ -820,7 +823,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(SSshuttle.emergency.mode == SHUTTLE_DISABLED)
 		to_chat(usr, span_warning("Error, shuttle is already disabled."))
 		return
-	if(alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
+	if(f13_alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
 		return
 	message_admins(span_adminnotice("[key_name_admin(usr)] disabled the shuttle."))
 	SSshuttle.lastMode = SSshuttle.emergency.mode
@@ -842,7 +845,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(SSshuttle.emergency.mode != SHUTTLE_DISABLED)
 		to_chat(usr, span_warning("Error, shuttle not disabled."))
 		return
-	if(alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
+	if(f13_alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
 		return
 	message_admins(span_adminnotice("[key_name_admin(usr)] enabled the emergency shuttle."))
 	SSshuttle.adminEmergencyNoRecall = FALSE
@@ -872,7 +875,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		return
 
 
-	var/notifyplayers = alert(src, "Do you want to notify the players?", "Options", "Yes", "No", "Cancel")
+	var/notifyplayers = f13_alert(src, "Do you want to notify the players?", "Options", "Yes", "No", "Cancel")
 	if(notifyplayers == "Cancel")
 		return
 
@@ -913,7 +916,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use admin_change_sec_level() without admin perms.")
 		return
 
-	var/level = input("Select security level to change to","Set Security Level") as null|anything in list("green","blue","amber","red","delta")
+	var/level = f13_ask_list(usr, "Select security level to change to", "Set Security Level", list("green","blue","amber","red","delta"))
 	if(level)
 		set_security_level(level)
 
@@ -929,7 +932,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		return
 
 	if(!N.timing)
-		var/newtime = input(usr, "Set activation timer.", "Activate Nuke", "[N.timer_set]") as num|null
+		var/newtime = f13_ask_number(usr, "Set activation timer.", "Activate Nuke", "[N.timer_set]")
 		if(!newtime)
 			return
 		N.timer_set = newtime
@@ -985,13 +988,13 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(!holder)
 		return
 
-	var/weather_type = input("Choose a weather", "Weather")  as null|anything in subtypesof(/datum/weather)
+	var/weather_type = f13_ask_list(usr, "Choose a weather", "Weather", subtypesof(/datum/weather))
 	if(!weather_type)
 		return
 
 	var/turf/epicenter
 	var/turf/here = get_turf(mob)
-	if(here && alert("Form it over where you are standing?", "Weather", "Yes", "Random") == "Yes")
+	if(here && f13_alert("Form it over where you are standing?", "Weather", "Yes", "Random") == "Yes")
 		epicenter = here
 
 	SSweather.run_weather(weather_type, null, epicenter)
@@ -1011,7 +1014,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use mass_zombie_infection() without admin perms.")
 		return
 
-	var/confirm = alert(src, "Please confirm you want to add latent zombie organs in all humans?", "Confirm Zombies", "Yes", "No")
+	var/confirm = f13_alert(src, "Please confirm you want to add latent zombie organs in all humans?", "Confirm Zombies", "Yes", "No")
 	if(confirm != "Yes")
 		return
 
@@ -1031,7 +1034,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use mass_zombie_cure() without admin perms.")
 		return
 
-	var/confirm = alert(src, "Please confirm you want to cure all zombies?", "Confirm Zombie Cure", "Yes", "No")
+	var/confirm = f13_alert(src, "Please confirm you want to cure all zombies?", "Confirm Zombie Cure", "Yes", "No")
 	if(confirm != "Yes")
 		return
 
@@ -1052,7 +1055,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use polymorph_all() without admin perms.")
 		return
 
-	var/confirm = alert(src, "Please confirm you want polymorph all mobs?", "Confirm Polymorph", "Yes", "No")
+	var/confirm = f13_alert(src, "Please confirm you want polymorph all mobs?", "Confirm Polymorph", "Yes", "No")
 	if(confirm != "Yes")
 		return
 
@@ -1088,7 +1091,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use show_tip() without admin perms.")
 		return
 
-	var/input = input(usr, "Please specify your tip that you want to send to the players.", "Tip", "") as message|null
+	var/input = f13_ask_text(usr, "Please specify your tip that you want to send to the players.", "Tip", "", F13_MAX_WRITTEN, TRUE)
 	if(!input)
 		return
 
@@ -1122,7 +1125,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	for(var/datum/station_goal/S in SSticker.mode.station_goals)
 		dat += "[S.name] - <a href='?src=[REF(S)];[HrefToken()];announce=1'>Announce</a> | <a href='?src=[REF(S)];[HrefToken()];remove=1'>Remove</a><br>"
 	dat += "<br><a href='?src=[REF(src)];[HrefToken()];add_station_goal=1'>Add New Goal</a>"
-	usr << browse(dat, "window=goals;size=400x400")
+	f13_browse(usr, "goals", "Goals", dat, "size=400x400")
 
 
 /client/proc/toggle_hub()
@@ -1218,7 +1221,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	ADMIN_PUNISHMENT_BLEED,
 	ADMIN_PUNISHMENT_SCARIFY)
 
-	var/punishment = input("Choose a punishment", "DIVINE SMITING") as null|anything in punishment_list
+	var/punishment = f13_ask_list(usr, "Choose a punishment", "DIVINE SMITING", punishment_list)
 
 	if(QDELETED(target) || !punishment)
 		return
@@ -1245,7 +1248,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 			var/turf/endT = spaceDebrisFinishLoc(startside, T.z)
 			new /obj/effect/immovablerod(startT, endT,target)
 		if(ADMIN_PUNISHMENT_SUPPLYPOD_QUICK)
-			var/target_path = input(usr,"Enter typepath of an atom you'd like to send with the pod (type \"empty\" to send an empty pod):" ,"Typepath","/obj/item/reagent_containers/food/snacks/grown/harebell") as null|text
+			var/target_path = f13_ask_text(usr, "Enter typepath of an atom you'd like to send with the pod (type \"empty\" to send an empty pod):", "Typepath", "/obj/item/reagent_containers/food/snacks/grown/harebell", F13_MAX_WRITTEN)
 			var/obj/structure/closet/supplypod/centcompod/pod = new()
 			pod.damage = 40
 			pod.explosionSize = list(0,0,0,2)
@@ -1257,7 +1260,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 				if(!ispath(delivery))
 					delivery = pick_closest_path(target_path)
 					if(!delivery)
-						alert("ERROR: Incorrect / improper path given.")
+						f13_alert("ERROR: Incorrect / improper path given.")
 				new delivery(pod)
 			new /obj/effect/abstract/DPtarget(get_turf(target), pod)
 		if(ADMIN_PUNISHMENT_SUPPLYPOD)
@@ -1284,13 +1287,13 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		if(ADMIN_PUNISHMENT_CUSTOM_PIE)
 			var/obj/item/reagent_containers/food/snacks/pie/cream/nostun/A = new()
 			if(!A.reagents)
-				var/amount = input(usr, "Specify the reagent size of [A]", "Set Reagent Size", 50) as num|null
+				var/amount = f13_ask_number(usr, "Specify the reagent size of [A]", "Set Reagent Size", 50)
 				if(amount)
 					A.create_reagents(amount)
 			if(A.reagents)
 				var/chosen_id = choose_reagent_id(usr)
 				if(chosen_id)
-					var/amount = input(usr, "Choose the amount to add.", "Choose the amount.", A.reagents.maximum_volume) as num|null
+					var/amount = f13_ask_number(usr, "Choose the amount to add.", "Choose the amount.", A.reagents.maximum_volume)
 					if(amount)
 						A.reagents.add_reagent(chosen_id, amount)
 						A.splat(target)
@@ -1326,7 +1329,9 @@ Traitors and the like can also be revived with the previous role mostly intact.
 				return
 
 			var/list/how_fucked_is_this_dude = list("A little", "A lot", "So fucking much", "FUCK THIS DUDE")
-			var/hatred = input("How much do you hate this guy?") in how_fucked_is_this_dude
+			var/hatred = f13_ask_list(usr, "How much do you hate this guy?", null, how_fucked_is_this_dude)
+			if(!hatred)
+				return
 			var/repetitions
 			var/shots_per_limb_per_rep = 2
 			var/damage
@@ -1421,7 +1426,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use trigger_centcom_recall() without admin perms.")
 		return
 	var/message = pick(GLOB.admiral_messages)
-	message = input("Enter the emergency recall announcement message.", "Recall Message", message) as text|null
+	message = f13_ask_text(usr, "Enter the emergency recall announcement message.", "Recall Message", message, F13_MAX_WRITTEN)
 
 	if(!message)
 		return
@@ -1447,7 +1452,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	for(var/client/C in GLOB.clients)
 		msg += "<LI> - [key_name_admin(C)]: <A href='?_src_=holder;[HrefToken()];getplaytimewindow=[REF(C.mob)]'>" + C.get_exp_living() + "</a></LI>"
 	msg += "</UL></BODY></HTML>"
-	src << browse(msg.Join(), "window=Player_playtime_check")
+	f13_browse(src, "Player_playtime_check", "Playtimes", msg.Join())
 
 /datum/admins/proc/cmd_show_exp_panel(client/C)
 	if(!check_rights(R_ADMIN))
@@ -1577,7 +1582,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 	body += "<hr><a href='[ref];toggleexempt=[REF(C)]'>Toggle Global Exempt status</a>"
 	body += "</body></html>"
-	usr << browse(body.Join(), "window=playerplaytime[C.ckey];size=580x650")
+	f13_browse(usr, "playerplaytime[C.ckey]", "Playtime of [C.key]", body.Join(), "size=580x650")
 
 /datum/admins/proc/toggle_exempt_status(client/C)
 	if(!check_rights(R_ADMIN))
@@ -1608,7 +1613,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(!D)
 		return
 
-	var/add_or_remove = input("Remove/Add?", "Trait Remove/Add") as null|anything in list("Add","Remove")
+	var/add_or_remove = f13_ask_list(usr, "Remove/Add?", "Trait Remove/Add", list("Add","Remove"))
 	if(!add_or_remove)
 		return
 	var/list/availible_traits = list()
@@ -1625,7 +1630,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 				var/name = GLOB.trait_name_map[trait] || trait
 				availible_traits[name] = trait
 
-	var/chosen_trait = input("Select trait to modify", "Trait") as null|anything in sortList(availible_traits)
+	var/chosen_trait = f13_ask_list(usr, "Select trait to modify", "Trait", sortList(availible_traits))
 	if(!chosen_trait)
 		return
 	chosen_trait = availible_traits[chosen_trait]
@@ -1635,14 +1640,14 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		if("Add") //Not doing source choosing here intentionally to make this bit faster to use, you can always vv it.
 			ADD_TRAIT(D,chosen_trait,source)
 		if("Remove")
-			var/specific = input("All or specific source ?", "Trait Remove/Add") as null|anything in list("All","Specific")
+			var/specific = f13_ask_list(usr, "All or specific source ?", "Trait Remove/Add", list("All","Specific"))
 			if(!specific)
 				return
 			switch(specific)
 				if("All")
 					source = null
 				if("Specific")
-					source = input("Source to be removed","Trait Remove/Add") as null|anything in sortList(D.status_traits[chosen_trait])
+					source = f13_ask_list(usr, "Source to be removed", "Trait Remove/Add", sortList(D.status_traits[chosen_trait]))
 					if(!source)
 						return
 			REMOVE_TRAIT(D,chosen_trait,source)

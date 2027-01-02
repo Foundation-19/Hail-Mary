@@ -351,11 +351,14 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	else
 		var/response
 		if(istype(src, /mob/living/simple_animal))
-			response = alert(src, "Are you -sure- you want to ghost?\n(You are a simplemob. You'll be locked out from returning to a simplemob for [DisplayTimeText(penalty)].)","Are you sure you want to ghost?","Ghost","Stay in body")
+			response = f13_confirm(src, "Are you -sure- you want to ghost?\n(You are a simplemob. You'll be locked out from returning to a simplemob for [DisplayTimeText(penalty)].)","Are you sure you want to ghost?","Ghost","Stay in body")
 		else
-			response = alert(src, "Are you -sure- you want to ghost?\n(You are alive. If you ghost whilst alive you won't be able to re-enter this round [penalty ? "or play ghost roles [penalty == CANT_REENTER_ROUND ? "until the round is over" : "for the next [DisplayTimeText(penalty)]"]" : ""]! You can't change your mind so choose wisely!!)","Are you sure you want to ghost?","Ghost","Stay in body")
-		if(response != "Ghost")
+			response = f13_confirm(src, "Are you -sure- you want to ghost?\n(You are alive. If you ghost whilst alive you won't be able to re-enter this round [penalty ? "or play ghost roles [penalty == CANT_REENTER_ROUND ? "until the round is over" : "for the next [DisplayTimeText(penalty)]"]" : ""]! You can't change your mind so choose wisely!!)","Are you sure you want to ghost?","Ghost","Stay in body")
+		if(!response)
 			return	//didn't want to ghost after-all
+		if(stat == DEAD) // they died while they thought about it
+			ghostize(1)
+			return
 		if(istype(loc, /obj/machinery/cryopod))
 			var/obj/machinery/cryopod/C = loc
 			C.despawn_occupant()
@@ -389,8 +392,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	if(sig_flags & COMPONENT_FREE_GHOSTING)
 		ghostize(1)
 	else
-		var/response = alert(src, "Are you -sure- you want to ghost?\n(You are alive. If you ghost whilst alive you won't be able to re-enter this round [penalty ? "or play ghost roles [penalty == CANT_REENTER_ROUND ? "until the round is over" : "for the next [DisplayTimeText(penalty)]"]" : ""]! You can't change your mind so choose wisely!!)","Are you sure you want to ghost?","Ghost","Stay in body")
-		if(response != "Ghost")
+		var/response = f13_confirm(src, "Are you -sure- you want to ghost?\n(You are alive. If you ghost whilst alive you won't be able to re-enter this round [penalty ? "or play ghost roles [penalty == CANT_REENTER_ROUND ? "until the round is over" : "for the next [DisplayTimeText(penalty)]"]" : ""]! You can't change your mind so choose wisely!!)","Are you sure you want to ghost?","Ghost","Stay in body")
+		if(!response)
 			return
 		ghostize(0, penalize = TRUE)
 
@@ -469,8 +472,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		to_chat(usr, span_warning("You're already stuck out of your body!"))
 		return FALSE
 
-	var/response = alert(src, "Are you sure you want to prevent (almost) all means of resuscitation? This cannot be undone. ","Are you sure you want to stay dead?","Yes","No")
-	if(response != "Yes")
+	if(!f13_confirm(src, "Are you sure you want to prevent (almost) all means of resuscitation? This cannot be undone.", "Stay dead?"))
 		return
 
 	can_reenter_corpse = FALSE
@@ -503,30 +505,23 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set category = "Ghost"
 	set name = "Teleport"
 	set desc= "Teleport to a location"
-	if(!isobserver(usr))
-		to_chat(usr, "Not when you're not dead!")
+	if(f13_open(src, "find_it", "places"))
 		return
-	var/list/filtered = list()
-	for(var/V in GLOB.sortedAreas)
-		var/area/A = V
-		if(!A)
-			continue
+	var/list/places = list()
+	for(var/area/A as anything in GLOB.sortedAreas)
 		if(!A.hidden)
-			filtered += A
-	var/area/thearea  = input("Area to jump to", "BOOYEA") as null|anything in filtered
+			places += A
+	jump_to_area(f13_ask_list(src, "Area to jump to", "Teleport", places))
 
-	if(!thearea)
+/// Goes to a random spot in an area
+/mob/dead/observer/proc/jump_to_area(area/A)
+	if(!A)
 		return
-
-	var/list/L = list()
-	for(var/turf/T in get_area_turfs(thearea.type))
-		L+=T
-
-	if(!L || !L.len)
-		to_chat(usr, "No area available.")
+	var/list/spots = get_area_turfs(A.type)
+	if(!length(spots))
+		to_chat(src, "No area available.")
 		return
-
-	usr.abstract_move(pick(L))
+	abstract_move(pick(spots))
 	update_parallax_contents()
 
 /mob/dead/observer/proc/view_gas()
@@ -542,6 +537,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set name = "Orbit" // "Haunt"
 	set desc = "Follow and orbit a mob."
 
+	if(f13_open(src, "find_it"))
+		return
 	if(!orbit_menu)
 		orbit_menu = new(src)
 
@@ -602,27 +599,22 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set name = "Jump to Mob"
 	set desc = "Teleport to a mob"
 
-	if(isobserver(usr)) //Make sure they're an observer!
+	if(f13_open(src, "find_it", "jump"))
+		return
+	var/list/mobs = getpois(mobs_only = TRUE)
+	var/picked = f13_ask_list(src, "Who do you want to go to?", "Jump to mob", mobs)
+	if(picked)
+		jump_to(mobs[picked])
 
-
-		var/list/dest = list() //List of possible destinations (mobs)
-		var/target = null	   //Chosen target.
-
-		dest += getpois(mobs_only=1) //Fill list, prompt user with list
-		target = input("Please, select a player!", "Jump to Mob", null, null) as null|anything in dest
-
-		if (!target)//Make sure we actually have a target
-			return
-		else
-			var/mob/M = dest[target] //Destination mob
-			var/mob/A = src			 //Source mob
-			var/turf/T = get_turf(M) //Turf of the destination mob
-
-			if(T && isturf(T))	//Make sure the turf exists, then move the source to that destination.
-				A.abstract_move(T)
-				A.update_parallax_contents()
-			else
-				to_chat(A, "This mob is not located in the game world.")
+/mob/dead/observer/proc/jump_to(atom/target)
+	if(!target)
+		return
+	var/turf/T = get_turf(target)
+	if(!T)
+		to_chat(src, "This mob is not located in the game world.")
+		return
+	abstract_move(T)
+	update_parallax_contents()
 
 /mob/dead/observer/verb/change_view_range()
 	set category = "Ghost"
@@ -630,15 +622,12 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set desc = "Change your view range."
 
 	var/max_view = client.prefs.unlock_content ? GHOST_MAX_VIEW_RANGE_MEMBER : GHOST_MAX_VIEW_RANGE_DEFAULT
-	if(client.view == CONFIG_GET(string/default_view))
-		var/list/views = list()
-		for(var/i in 7 to max_view)
-			views |= i
-		var/new_view = input("Choose your new view", "Modify view range", 7) as null|anything in views
-		if(new_view)
-			client.change_view(clamp(new_view, 7, max_view))
-	else
+	if(!client.has_default_view())
 		client.change_view(CONFIG_GET(string/default_view))
+		return
+	var/new_view = f13_ask_number(src, "How many tiles do you want to see each way? From 7 to [max_view].", "View range", 7)
+	if(new_view)
+		client?.change_view(clamp(round(new_view), 7, max_view))
 
 /mob/dead/observer/verb/add_view_range(input as num)
 	set name = "Add View Range"
@@ -759,9 +748,9 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		if(!(L in GLOB.player_list) && !L.mind)
 			possessible += L
 
-	var/mob/living/target = input("Your new life begins today!", "Possess Mob", null, null) as null|anything in possessible
+	var/mob/living/target = f13_ask_list(src, "Your new life begins today!", "Possess", possessible)
 
-	if(!target)
+	if(QDELETED(target))
 		return 0
 
 	if(ismegafauna(target))
@@ -769,7 +758,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		return 0
 
 	if(can_reenter_corpse && mind && mind.current)
-		if(alert(src, "Your soul is still tied to your former life as [mind.current.name], if you go forward there is no going back to that life. Are you sure you wish to continue?", "Move On", "Yes", "No") == "No")
+		if(!f13_confirm(src, "Your soul is still tied to your former life as [mind.current.name], if you go forward there is no going back to that life. Are you sure you wish to continue?", "Move on") || QDELETED(target))
 			return 0
 	if(target.key)
 		to_chat(src, span_warning("Someone has taken this body while you were choosing!"))
@@ -928,28 +917,28 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set name = "Observe"
 	set category = "OOC"
 
-	var/list/creatures = getpois()
-
-	reset_perspective(null)
-
-	var/eye_name = null
-
-	eye_name = input("Please, select a player!", "Observe", null, null) as null|anything in creatures
-
-	if (!eye_name)
+	if(f13_open(src, "find_it", "watch"))
 		return
+	var/list/creatures = getpois()
+	var/picked = f13_ask_list(src, "Who do you want to watch?", "Observe", creatures)
+	if(picked)
+		watch_mob(creatures[picked])
 
-	var/mob/mob_eye = creatures[eye_name]
-	//Istype so we filter out points of interest that are not mobs
-	if(client && mob_eye && istype(mob_eye))
-		client.eye = mob_eye
-		if(mob_eye.hud_used)
-			client.screen = list()
-			LAZYINITLIST(mob_eye.observers)
-			mob_eye.observers |= src
-			mob_eye.hud_used.show_hud(mob_eye.hud_used.hud_version, src)
-			observetarget = mob_eye
-			HandlePlanes()
+/// Sees what a mob sees, its HUD included
+/mob/dead/observer/proc/watch_mob(mob/target)
+	if(!client)
+		return
+	reset_perspective(null)
+	if(!istype(target)) // some points of interest aren't
+		return
+	client.eye = target
+	if(target.hud_used)
+		client.screen = list()
+		LAZYINITLIST(target.observers)
+		target.observers |= src
+		target.hud_used.show_hud(target.hud_used.hud_version, src)
+		observetarget = target
+		HandlePlanes()
 
 
 /mob/dead/observer/verb/register_pai_candidate()
@@ -1017,6 +1006,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	set name = "Spawners Menu"
 	set desc = "See all currently available spawners"
 	set category = "Ghost"
+	if(f13_open(src, "spawners"))
+		return
 	if(!spawners_menu)
 		spawners_menu = new(src)
 

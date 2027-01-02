@@ -591,7 +591,7 @@
 		to_chat(src, span_notice("You are already sleeping."))
 		return
 	else
-		if(alert(src, "You sure you want to sleep for a while?", "Sleep", "Yes", "No") == "Yes")
+		if(f13_confirm(src, "You sure you want to sleep for a while?", "Sleep"))
 			SetSleeping(400) //Short nap
 
 /mob/proc/get_contents()
@@ -1500,7 +1500,7 @@
 	to_chat(src, span_notice("You offer \a [gift] to [target] ."))
 
 	START_INTERACTING_WITH(src, target)
-	var/target_answer = alert(target, "[src] wants to give you \a [gift]. Will you accept it?", "An offer you can't refuse", "Accept", "Visibly reject", "Quietly ignore")
+	var/target_answer = f13_ask_list(target, "[src] wants to give you \a [gift]. Will you accept it?", "Offer", list("Accept", "Visibly reject", "Quietly ignore"))
 	STOP_INTERACTING_WITH(src, target)
 
 	if(QDELING(src) || QDELETED(target) || QDELETED(gift) || incapacitated() || target.incapacitated() || !target.can_hold_items())

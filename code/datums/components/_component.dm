@@ -231,14 +231,14 @@
 		signal_procs -= target
 
 
+/// Deletes every component of a type, or of its subtypes, that this has
 /datum/proc/RemoveComponentByType(path)
-	for (var/datum/component/dc in datum_components)
-		if (istype(dc, path))
-			var/datum/old_parent = dc.parent
-			dc.PreTransfer()
-			dc._RemoveFromParent()
-			dc.parent = null
-			SEND_SIGNAL(old_parent, COMSIG_COMPONENT_REMOVING, dc)
+	var/found = datum_components?[path] // by type: one component, or a list of them
+	if(!islist(found))
+		qdel(found)
+		return
+	for(var/component in found)
+		qdel(component)
 
 
 /**

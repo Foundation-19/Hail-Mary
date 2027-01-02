@@ -35,6 +35,9 @@ SUBSYSTEM_DEF(assets)
 			get_asset_datum(type)
 
 	transport.Initialize(cache)
+#ifdef F13_HUD_V13
+	f13_gallery() // takes a moment, and is only sent to those who open it
+#endif
 
 	if(current_rev)
 		var/list/hash_map = list()

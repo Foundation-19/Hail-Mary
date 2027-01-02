@@ -85,6 +85,11 @@ SUBSYSTEM_DEF(input)
 	"Escape" = "\".winset \\\"input.text=\\\"\\\"\\\"\"",
 	"Back" = "\".winset \\\"input.text=\\\"\\\"\\\"\"",
 	)
+#ifdef F13_HUD_V13
+	// the chat bar is part of a page, which takes every key while it has the focus
+	macroset_classic_hotkey["Tab"] = "\"F13-Type last\""
+	macroset_hotkey["Tab"] = "\"F13-Type last\""
+#endif
 
 // Badmins just wanna have fun ♪
 /datum/controller/subsystem/input/proc/refresh_client_macro_sets()

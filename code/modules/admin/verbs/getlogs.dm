@@ -22,9 +22,9 @@
 		return
 
 	message_admins("[key_name_admin(src)] accessed file: [path]")
-	switch(alert("View (in game), Open (in your system's text editor), or Download?", path, "View", "Open", "Download"))
+	switch(f13_alert("View (in game), Open (in your system's text editor), or Download?", path, "View", "Open", "Download"))
 		if ("View")
-			src << browse("<pre style='word-wrap: break-word;'>[html_encode(file2text(file(path)))]</pre>", list2params(list("window" = "viewfile.[path]")))
+			f13_browse(src, "viewfile.[path]", path, "<pre style='white-space: pre-wrap; word-wrap: break-word;'>[html_encode(file2text(file(path)))]</pre>")
 		if ("Open")
 			src << run(file(path))
 		if ("Download")

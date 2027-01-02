@@ -4,7 +4,7 @@
 
 	var/datum/map_template/template
 
-	var/map = input(src, "Choose a Map Template to place at your CURRENT LOCATION","Place Map Template") as null|anything in SSmapping.map_templates
+	var/map = f13_ask_list(src, "Choose a Map Template to place at your CURRENT LOCATION", "Place Map Template", SSmapping.map_templates)
 	if(!map)
 		return
 	template = SSmapping.map_templates[map]
@@ -19,10 +19,10 @@
 		item.plane = ABOVE_LIGHTING_PLANE
 		preview += item
 	var/list/orientations = list("South" = SOUTH, "North" = NORTH, "East" = EAST, "West" = WEST)
-	var/choice = input(src, "Which orientation? Maps are normally facing SOUTH.", "Template Orientation", "South") as null|anything in orientations
+	var/choice = f13_ask_list(src, "Which orientation? Maps are normally facing SOUTH.", "Template Orientation", orientations, "South")
 	var/orientation = orientations[choice]
 	images += preview
-	if(alert(src,"Confirm location.","Template Confirm","Yes","No") == "Yes")
+	if(f13_alert(src,"Confirm location.","Template Confirm","Yes","No") == "Yes")
 		if(template.load(T, centered = TRUE, orientation = orientation))
 			message_admins(span_adminnotice("[key_name_admin(src)] has placed a map template ([template.name]) at [ADMIN_COORDJMP(T)]"))
 		else
@@ -35,13 +35,13 @@
 
 	var/datum/map_template/template
 
-	var/map = input(src, "Choose a Map Template to place","Place Map Template") as null|anything in SSmapping.map_templates
+	var/map = f13_ask_list(src, "Choose a Map Template to place", "Place Map Template", SSmapping.map_templates)
 	if(!map)
 		return
 	template = SSmapping.map_templates[map]
 
 	//var/turf/T = get_turf(mob)
-	var/turf/T = input(src, "Choose a dungeon to reload","Available dungeons") as null|anything in GLOB.dungeon_marks
+	var/turf/T = f13_ask_list(src, "Choose a dungeon to reload", "Available dungeons", GLOB.dungeon_marks)
 
 	if(!T)
 		return
@@ -54,7 +54,7 @@
 	//var/list/orientations = list("South" = SOUTH, "North" = NORTH, "East" = EAST, "West" = WEST)
 	//var/choice = input(src, "Which orientation? Maps are normally facing SOUTH.", "Template Orientation", "South") as null|anything in orientations
 	//images += preview
-	if(alert(src,"Confirm.","Confirm","Yes","No") == "Yes")
+	if(f13_alert(src,"Confirm.","Confirm","Yes","No") == "Yes")
 		if(template.load(T, centered = TRUE, orientation = SOUTH, annihilate = TRUE))
 			message_admins(span_adminnotice("[key_name_admin(src)] has placed a map template ([template.name]) at [ADMIN_COORDJMP(T)]"))
 		else
@@ -65,14 +65,14 @@
 	set category = "Debug"
 	set name = "Map Template - Upload"
 
-	var/map = input(src, "Choose a Map Template to upload to template storage","Upload Map Template") as null|file
+	var/map = f13_ask_file(src, "file", "Which map template?", "Map template", "_maps/")
 	if(!map)
 		return
 	if(copytext("[map]", -4) != ".dmm")//4 == length(".dmm")
 		to_chat(src, span_warning("Filename must end in '.dmm': [map]"))
 		return
 	var/datum/map_template/M
-	switch(alert(src, "What kind of map is this?", "Map type", "Normal", "Shuttle", "Cancel"))
+	switch(f13_alert(src, "What kind of map is this?", "Map type", "Normal", "Shuttle", "Cancel"))
 		if("Normal")
 			M = new /datum/map_template(map, "[map]", TRUE)
 		if("Shuttle")
@@ -90,11 +90,11 @@
 		report_link = " - <a href='?src=[REF(report)];[HrefToken(TRUE)];show=1'>validation report</a>"
 		to_chat(src, "<span class='warning'>Map template '[map]' <a href='?src=[REF(report)];[HrefToken()];show=1'>failed validation</a>.</span>")
 		if(report.loadable)
-			var/response = alert(src, "The map failed validation, would you like to load it anyways?", "Map Errors", "Cancel", "Upload Anyways")
+			var/response = f13_alert(src, "The map failed validation, would you like to load it anyways?", "Map Errors", "Cancel", "Upload Anyways")
 			if(response != "Upload Anyways")
 				return
 		else
-			alert(src, "The map failed validation and cannot be loaded.", "Map Errors", "Oh Darn")
+			f13_alert(src, "The map failed validation and cannot be loaded.", "Map Errors", "Oh Darn")
 			return
 
 	SSmapping.map_templates[M.id] = M

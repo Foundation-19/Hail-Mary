@@ -9,9 +9,10 @@
 		return
 
 	if (!istype(borgo, /mob/living/silicon/robot))
-		borgo = input("Select a borg", "Select a borg", null, null) as null|anything in sortNames(GLOB.silicon_mobs)
+		borgo = f13_ask_list(usr, "Select a borg", "Select a borg", sortNames(GLOB.silicon_mobs))
 	if (!istype(borgo, /mob/living/silicon/robot))
 		to_chat(usr, span_warning("Borg is required for borgpanel"), confidential = TRUE)
+		return
 
 	var/datum/borgpanel/borgpanel = new(usr, borgo)
 
@@ -42,6 +43,8 @@
 	return GLOB.admin_state
 
 /datum/borgpanel/ui_interact(mob/user, datum/tgui/ui)
+	if(!ui && f13_show_panel(user, "borg", src))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "BorgPanel")
@@ -91,7 +94,7 @@
 		return
 	switch (action)
 		if ("set_charge")
-			var/newcharge = input("New charge (0-[borg.cell.maxcharge]):", borg.name, borg.cell.charge) as num|null
+			var/newcharge = f13_ask_number(usr, "New charge (0-[borg.cell.maxcharge]):", borg.name, borg.cell.charge)
 			if (newcharge)
 				borg.cell.charge = clamp(newcharge, 0, borg.cell.maxcharge)
 				message_admins("[key_name_admin(user)] set the charge of [ADMIN_LOOKUPFLW(borg)] to [borg.cell.charge].")

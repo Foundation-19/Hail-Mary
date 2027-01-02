@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	/* the line to type in that goes over the map. BYOND can't make a page see-through, so its control is always just as big as #frame. */
+	html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1712; }
+	body { font: 12px/1.2 Arial, Helvetica, sans-serif; color: var(--fg); user-select: none; cursor: default; }
+	button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+	#frame {
+		position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: {{HEIGHT}}px; padding: 1px;
+		border: 5px solid #3b3026; border-image: url(f13_frame.png) 6 fill stretch;
+	}
+
+	#entry { display: flex; align-items: flex-end; --to: var(--fg); }
+	#tag, #close {
+		flex: none; height: 26px; font-weight: bold; font-size: 11px; letter-spacing: .6px; color: #e4d3a2; text-shadow: 1px 1px #000;
+		image-rendering: pixelated; background: url(f13_tabs.png) 0 0 / 200% 100%;
+	}
+	#tag { min-width: 74px; padding: 0 8px; }
+	#tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: 1px; background: var(--to); box-shadow: 0 0 5px var(--to); }
+	#close { width: 28px; font-size: 13px; letter-spacing: 0; }
+	#tag:hover, #close:hover { filter: brightness(1.35); }
+	#tag.on, #tag:active, #close:active { background-position: 100% 0; color: #fff0c4; filter: none; }
+	#well { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; margin: 0 3px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line), inset 0 0 9px var(--edge); }
+	#well:focus-within { box-shadow: inset 0 0 0 1px var(--to), inset 0 0 9px var(--edge); }
+	.lines #well::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px); }
+	#type {
+		flex: 1; min-width: 0; height: 26px; max-height: 108px; box-sizing: border-box; padding: 4px 8px; resize: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent;
+		font: 14px/18px Arial, Helvetica, sans-serif; color: var(--bright); caret-color: var(--to); text-shadow: 0 0 4px var(--glow); background: none; border: 0; outline: none; user-select: text;
+	}
+	.terminal #type { font-family: Consolas, "Courier New", monospace; }
+	#type::placeholder { color: var(--dim); }
+	#count { flex: none; padding: 0 5px; font-size: 10px; line-height: 26px; color: var(--dim); }
+	#count:empty { display: none; }
+	#count.full { color: var(--bad); }
+
+	/* the channels, which open above it */
+	#to { display: none; flex-wrap: wrap; margin-bottom: 3px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+	#to.open { display: flex; }
+	#to button { flex: 1 0 19%; height: 24px; font-size: 11px; letter-spacing: .6px; color: var(--to); }
+	#to button:hover { background: var(--veil-2); }
+	#to button.on { background: var(--veil); box-shadow: inset 0 -2px 0 var(--to); }
+	#to span { display: none; }
+</style>
+</head>
+<body>
+<div id="frame">
+	<div id="to"></div>
+	<div id="entry">
+		<button id="tag" title="Choose where this goes (Tab for the next one)"></button>
+		<div id="well"><textarea id="type" rows="1" maxlength="4000" spellcheck="true"></textarea><span id="count"></span></div>
+		<button id="close" title="Close (Esc)">&#10005;</button>
+	</div>
+</div>
+<script>
+{{LOOK}}
+{{BAR}}
+(function() {
+	var HEIGHT = {{HEIGHT}}, ID = "mapwindow.f13_say";
+	var $ = function(id) { return document.getElementById(id); };
+	var link = F13Link("{{REF}}"), place = [0, 0, 0], open = false, look, placed;
+
+	// The control grows upward from where it was put, so it never covers the character. Places are in pixels of the screen.
+	function fit() {
+		var height = Math.round($("frame").offsetHeight * devicePixelRatio);
+		if(!open || height === placed)
+			return;
+		placed = height;
+		link.later("byond://winset?id=" + ID + "&pos=" + place[0] + "," + Math.max(0, place[1] - height) + "&size=" + place[2] + "x" + height);
+	}
+	function close(left) {
+		if(!open)
+			return;
+		open = false;
+		bar.drop();
+		$("type").blur();
+		link.command(".winset \"" + (left ? "" : "mapwindow.map.focus=true;") + ID + ".is-visible=false\"");
+	}
+
+	var bar = F13Bar({
+		channels: {{CHANNELS}}, link: link,
+		well: function() { return look.well; },
+		fitted: fit, unfolded: fit,
+		sent: function(text, stay) {
+			if(!stay)
+				close();
+		}
+	});
+	$("close").addEventListener("click", function() { close(); });
+	document.addEventListener("keydown", function(event) {
+		if(event.key === "Escape")
+			close();
+	});
+	// Clicking on the game with something half written leaves it there to come back to. Focus can come and go as the control appears.
+	window.addEventListener("blur", function() {
+		setTimeout(function() {
+			if(!document.hasFocus() && bar.isEmpty())
+				close(true);
+		}, 150);
+	});
+	// Coming back from another program gives the keys to whatever had them last, even if that has been put away
+	window.addEventListener("focus", function() {
+		setTimeout(function() {
+			if(!open)
+				link.later("byond://winset?id=mapwindow.map&focus=true");
+		}, 250);
+	});
+
+	window.f13channels = function(json) { bar.offer(JSON.parse(json)); };
+	// called by the game with a channel, something to start from, and the left side, bottom and width of its place
+	window.f13type = function(name, text, left, bottom, width) {
+		open = true;
+		place = [+left, +bottom, +width];
+		placed = Math.round(HEIGHT * devicePixelRatio);
+		bar.start(name, text);
+		fit();
+	};
+	// called by the game when the map it is over has moved
+	window.f13place = function(left, bottom, width) {
+		place = [+left, +bottom, +width];
+		placed = 0;
+		fit();
+	};
+	// called by the chat's page with its settings
+	function wear(settings) {
+		document.documentElement.classList.toggle("terminal", settings.font === "terminal");
+		look = F13.wear(settings);
+		bar.paint();
+	}
+	window.f13look = function(json) { wear(JSON.parse(json)); };
+	wear({{SETTINGS}});
+	bar.aim("say");
+	link.server("ready", { page: "say" });
+})();
+</script>
+</body>
+</html>

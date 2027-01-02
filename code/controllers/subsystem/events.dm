@@ -124,6 +124,8 @@ SUBSYSTEM_DEF(events)
 	dat = normal + "<BR>" + magic + "<BR>" + holiday
 
 	var/datum/browser/popup = new(usr, "forceevent", "Force Random Event", 300, 750)
+
+	popup.nested = TRUE
 	popup.set_content(dat)
 	popup.open()
 

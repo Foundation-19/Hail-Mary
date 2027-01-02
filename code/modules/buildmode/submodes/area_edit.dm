@@ -1,5 +1,9 @@
 /datum/buildmode_mode/area_edit
 	key = "areaedit"
+	title = "AREAS"
+	help = "Right click an area to paint with it, left click what should belong to it."
+	right_picks = TRUE
+	shapes = list("TILE", "LINE", "BOX")
 	var/area/storedarea
 	var/image/areaimage
 
@@ -20,27 +24,15 @@
 	storedarea = null
 	return ..()
 
-/datum/buildmode_mode/area_edit/show_help(client/c)
-	to_chat(c, span_notice("***********************************************************"))
-	to_chat(c, span_notice("Left Mouse Button on obj/turf/mob  = Paint area"))
-	to_chat(c, span_notice("Right Mouse Button on obj/turf/mob = Select area to paint"))
-	to_chat(c, span_notice("Right Mouse Button on buildmode button = Create new area"))
-	to_chat(c, span_notice("New areas should be /area/f13/custom (or a subtype) so the F13 power grid can see them."))
-	to_chat(c, span_notice("Tiles inside a live junction-box zone can't be painted - unbolt the box first, then re-bolt it (or press RESCAN ZONES) afterwards."))
-	to_chat(c, span_notice("***********************************************************"))
-
 /datum/buildmode_mode/area_edit/change_settings(client/c)
-	var/target_path = input(c, "Enter typepath:", "Typepath", "/area/f13/custom")
-	var/areatype = text2path(target_path)
-	// The F13 junction-box grid only understands /area/f13 and its subtypes
-	// (f13_grid_immune, f13_jbox_zone, f13_custom, the power_change() override...).
-	if(!ispath(areatype, /area/f13))
-		to_chat(c, span_warning("Area must be /area/f13 or a subtype (use /area/f13/custom), otherwise the power grid can't see it."))
+	make_area(f13_ask_text(c, "Enter area name:", "Area name", "Area", F13_MAX_WRITTEN))
+
+/// Makes a new area to paint with. The F13 power grid only understands /area/f13 and what is below it.
+/datum/buildmode_mode/area_edit/proc/make_area(areaname)
+	areaname = trim(areaname)
+	if(!length(areaname))
 		return
-	var/areaname = input(c, "Enter area name:", "Area name", "Area")
-	if(!areaname || !length(areaname))
-		return
-	var/area/f13/new_area = new areatype
+	var/area/f13/new_area = new /area/f13/custom
 	new_area.power_equip = 0
 	new_area.power_light = 0
 	new_area.power_environ = 0
@@ -50,35 +42,53 @@
 	// and should show up in the global area lists like any other area.
 	new_area.f13_custom = TRUE
 	new_area.addSorted()
+	set_area(new_area)
+	log_admin("Build Mode: [key_name(BM.holder)] made the area [areaname]")
+	BM.tell("Painting with the new area [areaname].")
+
+/datum/buildmode_mode/area_edit/proc/set_area(area/new_area)
 	storedarea = new_area
 	areaimage.loc = storedarea // color our area
 
-/datum/buildmode_mode/area_edit/handle_click(client/c, params, object)
-	var/list/pa = params2list(params)
-	var/left_click = pa.Find("left")
-	var/right_click = pa.Find("right")
+/// Tiles owned by a live junction-box zone are off-limits: moving them would
+/// silently orphan them from the box. Unbolt the box, edit, then re-bolt / rescan.
+/datum/buildmode_mode/area_edit/proc/is_powered_zone(area/f13/zone)
+	return istype(zone) && zone.f13_jbox_zone
+
+/datum/buildmode_mode/area_edit/pick_up(client/c, atom/object)
+	var/area/picked = get_area(object)
+	if(!picked)
+		return
+	if(is_powered_zone(picked))
+		BM.tell("That area is run by a junction box. Unbolt the box first.", TRUE)
+		return
+	set_area(picked)
+	BM.tell("Painting with [picked].")
+
+/datum/buildmode_mode/area_edit/use_on(client/c, atom/object, right)
 	var/turf/T = get_turf(object)
-	if(!T)
-		return
+	if(T)
+		use_region(c, list(T))
 
-	// Tiles owned by a live junction-box zone are off-limits: moving them would
-	// silently orphan them from the box. Unbolt the box, edit, then re-bolt / rescan.
-	var/area/f13/current = get_area(T)
-	if(istype(current) && current.f13_jbox_zone)
-		to_chat(c, span_warning("That tile is part of a powered junction-box zone. Unbolt the box first, edit, then re-bolt it."))
+/datum/buildmode_mode/area_edit/use_region(client/c, list/region, right)
+	if(!storedarea)
+		BM.tell("Pick an area or make one first.", TRUE)
 		return
-
-	if(left_click)
-		if(!storedarea)
-			to_chat(c, span_warning("Configure or select the area you want to paint first!"))
-			return
-		var/area/f13/stored_f13 = storedarea
-		if(istype(stored_f13) && stored_f13.f13_jbox_zone)
-			to_chat(c, span_warning("That area is a live junction-box zone and can't be painted with."))
-			return
-		if(get_area(T) != storedarea)
-			log_admin("Build Mode: [key_name(c)] added [AREACOORD(T)] to [storedarea]")
-			storedarea.contents.Add(T)
-	else if(right_click)
-		storedarea = get_area(T)
-		areaimage.loc = storedarea // color our area
+	if(is_powered_zone(storedarea))
+		BM.tell("That area is run by a junction box. Unbolt the box first.", TRUE)
+		return
+	var/turf/first = region[1]
+	var/turf/last = region[length(region)]
+	var/area/painted = storedarea
+	var/datum/buildmode/mine = BM
+	var/list/done = mine.begin()
+	var/skipped = 0
+	for(var/turf/T as anything in region)
+		if(is_powered_zone(T.loc))
+			skipped++
+		else
+			mine.paint(T, painted, done)
+		CHECK_TICK
+	log_admin("Build Mode: [key_name(c)] added [length(done)] tiles to [painted], from [AREACOORD(first)] through [AREACOORD(last)]")
+	if(!QDELETED(mine))
+		mine.tell(skipped ? "Left out [skipped] tile\s run by a junction box. Unbolt the box first." : "[length(done)] more tile\s of [painted].", !!skipped)

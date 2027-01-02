@@ -274,6 +274,8 @@
 	if(!length(minimaps))
 		to_chat(user, span_boldwarning("ERROR: Attempted to access an empty datum/minimap_group. This should probably not happen."))
 		return
+	if(src == SSminimaps.station_minimap && f13_open(user, "map"))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "Minimap", name)

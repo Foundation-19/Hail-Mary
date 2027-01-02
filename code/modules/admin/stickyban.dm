@@ -14,7 +14,7 @@
 			if (data["ckey"])
 				ckey = ckey(data["ckey"])
 			else
-				ckey = input(usr,"Ckey","Ckey","") as text|null
+				ckey = f13_ask_text(usr, "Ckey", "Ckey", "", F13_MAX_WRITTEN)
 				if (!ckey)
 					return
 				ckey = ckey(ckey)
@@ -26,7 +26,7 @@
 			if (data["reason"])
 				ban["message"] = data["reason"]
 			else
-				var/reason = input(usr,"Reason","Reason","Ban Evasion") as text|null
+				var/reason = f13_ask_text(usr, "Reason", "Reason", "Ban Evasion", F13_MAX_WRITTEN)
 				if (!reason)
 					return
 				ban["message"] = "[reason]"
@@ -45,7 +45,7 @@
 			if (!ban)
 				to_chat(usr, span_adminnotice("Error: No sticky ban for [ckey] found!"))
 				return
-			if (alert("Are you sure you want to remove the sticky ban on [ckey]?","Are you sure","Yes","No") == "No")
+			if (f13_alert("Are you sure you want to remove the sticky ban on [ckey]?","Are you sure","Yes","No") == "No")
 				return
 			if (!get_stickyban_from_ckey(ckey))
 				to_chat(usr, span_adminnotice("Error: The ban disappeared."))
@@ -78,7 +78,7 @@
 				to_chat(usr, span_adminnotice("Error: [alt] is not linked to [ckey]'s sticky ban!"))
 				return
 
-			if (alert("Are you sure you want to disassociate [alt] from [ckey]'s sticky ban? \nNote: Nothing stops byond from re-linking them","Are you sure","Yes","No") == "No")
+			if (f13_alert("Are you sure you want to disassociate [alt] from [ckey]'s sticky ban? \nNote: Nothing stops byond from re-linking them","Are you sure","Yes","No") == "No")
 				return
 
 			//we have to do this again incase something changes
@@ -112,7 +112,7 @@
 				to_chat(usr, span_adminnotice("Error: No sticky ban for [ckey] found!"))
 				return
 			var/oldreason = ban["message"]
-			var/reason = input(usr,"Reason","Reason","[ban["message"]]") as text|null
+			var/reason = f13_ask_text(usr, "Reason", "Reason", "[ban["message"]]", F13_MAX_WRITTEN)
 			if (!reason || reason == oldreason)
 				return
 			//we have to do this again incase something changed while we waited for input
@@ -131,7 +131,7 @@
 			if (!data["ckey"])
 				return
 			var/ckey = data["ckey"]
-			if (alert("Are you sure you want to revert the sticky ban on [ckey] to its state at round start?","Are you sure","Yes","No") == "No")
+			if (f13_alert("Are you sure you want to revert the sticky ban on [ckey] to its state at round start?","Are you sure","Yes","No") == "No")
 				return
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
@@ -189,7 +189,7 @@
 		[banhtml]
 	</body>
 	"}
-	usr << browse(html,"window=stickybans;size=700x400")
+	f13_browse(usr, "stickybans", "Sticky bans", html, "size=700x400")
 
 /proc/get_stickyban_from_ckey(ckey)
 	if (!ckey)

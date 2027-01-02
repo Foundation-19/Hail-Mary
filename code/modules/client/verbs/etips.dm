@@ -12,9 +12,8 @@
 	set desc = "Sets the delay in milliseconds before examine tooltips appear"
 	set category = "Preferences"
 
-	var/indelay = stripped_input(usr, "Enter the tooltip delay in milliseconds (default: 500)", "Enter tooltip delay", "", 10)
-	indelay = text2num(indelay)
-	if(usr)//is this what you mean?
-		prefs.tip_delay = indelay
+	var/indelay = f13_ask_number(src, "How many milliseconds before examine tooltips appear? It is 500 by default.", "Tooltip delay", prefs.tip_delay)
+	if(!isnull(indelay))
+		prefs.tip_delay = max(0, indelay)
 		prefs.save_preferences()
-		to_chat(usr, span_danger("Tooltip delay set to [indelay] milliseconds."))
+		to_chat(src, span_notice("Tooltip delay set to [prefs.tip_delay] milliseconds."))

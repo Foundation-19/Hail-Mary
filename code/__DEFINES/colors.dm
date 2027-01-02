@@ -3,8 +3,8 @@
 // Chat input box background colors (fallout theme: near-black dark green palette)
 // COLOR_INPUT_DISABLED: input is inactive (hotkey/map mode) - very dark
 // COLOR_INPUT_ENABLED:  input is focused (chat mode) - slightly lighter to indicate focus
-#define COLOR_INPUT_DISABLED   "#030a03"
-#define COLOR_INPUT_ENABLED    "#0a2d0a"
+#define COLOR_INPUT_DISABLED   "#08160d"
+#define COLOR_INPUT_ENABLED    "#143a20"
 #define COLOR_FLOORTILE_GRAY   "#8D8B8B"
 #define COLOR_ALMOST_BLACK	   "#333333"
 #define COLOR_WHITE            "#FFFFFF"

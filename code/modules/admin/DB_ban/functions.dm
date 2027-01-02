@@ -91,7 +91,7 @@
 	qdel(query_add_ban_get_ckey)
 	if(!seen_before)
 		if(!had_banned_mob || (had_banned_mob && !banned_mob_guest_key))
-			if(alert(usr, "[bankey] has not been seen before, are you sure you want to create a ban for them?", "Unknown ckey", "Yes", "No", "Cancel") != "Yes")
+			if(f13_alert(usr, "[bankey] has not been seen before, are you sure you want to create a ban for them?", "Unknown ckey", "Yes", "No", "Cancel") != "Yes")
 				return
 
 	var/a_key
@@ -283,7 +283,7 @@
 	switch(param)
 		if("reason")
 			if(!value)
-				value = input("Insert the new reason for [p_key]'s ban", "New Reason", "[reason]", null) as null|text
+				value = f13_ask_text(usr, "Insert the new reason for [p_key]'s ban", "New Reason", "[reason]", F13_MAX_WRITTEN)
 				if(!value)
 					to_chat(usr, "Cancelled")
 					return
@@ -299,7 +299,7 @@
 			message_admins("[key_name_admin(usr)] has edited a ban for [p_key]'s reason from [reason] to [value]")
 		if("duration")
 			if(!value)
-				value = input("Insert the new duration (in minutes) for [p_key]'s ban", "New Duration", "[duration]", null) as null|num
+				value = f13_ask_number(usr, "Insert the new duration (in minutes) for [p_key]'s ban", "New Duration", "[duration]")
 				if(!isnum(value) || !value)
 					to_chat(usr, "Cancelled")
 					return
@@ -311,7 +311,7 @@
 			qdel(query_edit_ban_duration)
 			message_admins("[key_name_admin(usr)] has edited a ban for [p_key]'s duration from [duration] to [value]")
 		if("unban")
-			if(alert("Unban [p_key]?", "Unban?", "Yes", "No") == "Yes")
+			if(f13_alert("Unban [p_key]?", "Unban?", "Yes", "No") == "Yes")
 				DB_ban_unban_by_id(banid)
 				return
 			else
@@ -598,4 +598,4 @@
 		qdel(query_search_bans)
 		output += "</table></div>"
 
-	usr << browse(output,"window=lookupbans;size=900x500")
+	f13_browse(usr, "lookupbans", "Bans", output, "size=900x500")

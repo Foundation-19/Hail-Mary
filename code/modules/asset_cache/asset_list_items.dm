@@ -20,6 +20,17 @@
 		"tgui-panel.bundle.css" = file("tgui/public/tgui-panel.bundle.css"),
 	)
 
+/datum/asset/simple/f13_statpanel
+
+/datum/asset/simple/f13_statpanel/register()
+	assets = list(
+		"f13_terminal.png" = icon('icons/UI/f13_hud/f13_hud_terminal.dmi', "terminal"),
+		"f13_terminal_well.png" = icon('icons/UI/f13_hud/f13_hud_terminal_well.dmi', "terminal_well"),
+		"f13_tab.png" = icon('icons/UI/f13_hud/f13_hud_tabs.dmi', "tab"),
+		"f13_tab_on.png" = icon('icons/UI/f13_hud/f13_hud_tabs.dmi', "tab_on"),
+	)
+	return ..()
+
 /datum/asset/simple/headers
 	assets = list(
 		"alarm_green.gif" = 'icons/program_icons/alarm_green.gif',

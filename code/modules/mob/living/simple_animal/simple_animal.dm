@@ -254,8 +254,8 @@ GLOBAL_LIST_EMPTY(playmob_cooldowns)
 			to_chat(user, span_alert("Your master will be [the_master.real_name]! Follow their commands at all costs! (within reason of course)"))
 		else
 			to_chat(user, span_alert("Your master will be Eastwood and its citizens, protect them at all costs!"))
-	var/ghost_role = alert("Hop into [name]? (This is a ghost role, still in development!)","Play as a mob!","Yes, spawn me in!","No, I wanna be a ghost!")
-	if(ghost_role == "No, I wanna be a ghost!" || !loc)
+	var/ghost_role = f13_confirm(user, "Hop into [name]? (This is a ghost role, still in development!)", "Play as a mob")
+	if(!ghost_role || !loc)
 		return
 	if(QDELETED(src) || QDELETED(user))
 		return

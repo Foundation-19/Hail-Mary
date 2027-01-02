@@ -756,13 +756,13 @@
 				loaded_song_associated_id = "CS[music_file.song_associated_id]"
 			diskProcess()
 		if("Burn custom music")
-			loaded_song_path = input(user, "Choose a custom song!") as null|sound //uses the server AllowedUpload, by the time of writting,it was about 1024kb
+			loaded_song_path = f13_ask_file(user, "sound", "Choose a song.", "Custom song") //uses the server AllowedUpload, by the time of writting,it was about 1024kb
 			if(loaded_song_path == null)
 				return
-			loaded_song_name = input(user, "Enter the song's name") as null|text
+			loaded_song_name = f13_ask_text(user, "What is the song called?", "Custom song")
 			if(loaded_song_name == null)
 				loaded_song_name = "CUSTOM"
-			loaded_song_length = input(user, "enter the song's duration (in seconds)") as null|text
+			loaded_song_length = f13_ask_text(user, "How many seconds does it last?", "Custom song")
 			loaded_song_length = text2num(loaded_song_length)
 			loaded_song_length *= 10 //why is server time in 0.1
 			if(loaded_song_length == null || !isnum(loaded_song_length))
@@ -774,7 +774,7 @@
 				return
 			diskProcess()
 		if("Rename disk")
-			custom_name = input(user, "Enter new disk name") as null|text
+			custom_name = f13_ask_text(user, "What is the disk called?", "Disk")
 			if(custom_name)
 				R.name = custom_name
 				src.audible_message("<span class='robot'><b>[src]</b> beeps, 'Record disk renamed to: [R]' </span>")

@@ -778,23 +778,27 @@
 	if(user == overloaded_wearer)
 		clear_overload()
 
+/// How full this storage is for its wearer; 1 is exactly at the limit.
+/datum/component/storage/proc/get_load_fraction(mob/living/wearer)
+	var/atom/real_location = real_location()
+	. = 0
+	if(storage_flags & STORAGE_LIMIT_COMBINED_W_CLASS)
+		var/sum_w_class = 0
+		for(var/obj/item/_I in real_location)
+			sum_w_class += get_nested_w_class(_I)
+		. = max(., sum_w_class / max(0.1, max_combined_w_class * wearer.get_strength_carry_capacity_multiplier()))
+	if(storage_flags & STORAGE_LIMIT_VOLUME)
+		var/sum_volume = 0
+		for(var/obj/item/_I in real_location)
+			sum_volume += get_nested_w_volume(_I)
+		. = max(., sum_volume / max(1, get_max_volume()))
+
 /// Re-evaluates whether the given mob is carrying more than they can bear, by combined weight class (scaled by Strength) or by volume (scaled by carry perks), applying or clearing the overloaded_storage movespeed penalty accordingly.
 /datum/component/storage/proc/check_overload(mob/living/wearer)
 	if(!(storage_flags & (STORAGE_LIMIT_COMBINED_W_CLASS | STORAGE_LIMIT_VOLUME)) || !isliving(wearer))
 		clear_overload()
 		return
-	var/atom/real_location = real_location()
-	var/fullness = 0 // 1 means exactly at the limit
-	if(storage_flags & STORAGE_LIMIT_COMBINED_W_CLASS)
-		var/sum_w_class = 0
-		for(var/obj/item/_I in real_location)
-			sum_w_class += get_nested_w_class(_I)
-		fullness = max(fullness, sum_w_class / max(0.1, max_combined_w_class * wearer.get_strength_carry_capacity_multiplier()))
-	if(storage_flags & STORAGE_LIMIT_VOLUME)
-		var/sum_volume = 0
-		for(var/obj/item/_I in real_location)
-			sum_volume += get_nested_w_volume(_I)
-		fullness = max(fullness, sum_volume / max(1, get_max_volume()))
+	var/fullness = get_load_fraction(wearer)
 	var/is_overloaded = fullness > 1
 	if(is_overloaded)
 		// The further past your limit, the heavier the drag: ~0.3 just over, 1.5 at 50% over.

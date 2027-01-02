@@ -9,7 +9,8 @@
 	if(!check_rights(R_SERVER))
 		return
 
-	new /datum/bccm_asn_panel(src)
+	if(!f13_open(src, "staff/bccm/providers"))
+		new /datum/bccm_asn_panel(src)
 
 /datum/bccm_asn_panel
 	var/client/holder // client of who is holding this

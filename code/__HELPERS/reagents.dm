@@ -73,25 +73,11 @@
 		GLOB.chemical_reactions_list[primary_reagent] = list()
 	GLOB.chemical_reactions_list[primary_reagent] += R
 
+/// Asks for a reagent by its name or type. Returns the type, or null.
 /proc/choose_reagent_id(mob/user)
-	var/chosen_id
-	switch(alert(user, "Choose a method.", "Add Reagents", "Search", "Choose from a list", "I'm feeling lucky"))
-		if("Search")
-			var/valid_id
-			while(!valid_id)
-				chosen_id = input(user, "Enter the ID of the reagent you want to add.", "Search reagents") as null|text
-				if(isnull(chosen_id)) //Get me out of here!
-					break
-				if(!ispath(text2path(chosen_id)))
-					chosen_id = pick_closest_path(chosen_id, make_types_fancy(subtypesof(/datum/reagent)))
-					if(ispath(chosen_id))
-						valid_id = TRUE
-				else
-					valid_id = TRUE
-				if(!valid_id)
-					to_chat(user, span_warning("A reagent with that ID doesn't exist!"))
-		if("Choose from a list")
-			chosen_id = input(user, "Choose a reagent to add.", "Choose a reagent.") as null|anything in subtypesof(/datum/reagent)
-		if("I'm feeling lucky")
-			chosen_id = pick(subtypesof(/datum/reagent))
-	return chosen_id
+	var/list/choices = list()
+	for(var/datum/reagent/path as anything in subtypesof(/datum/reagent))
+		choices["[initial(path.name)] ([copytext("[path]", length("/datum/reagent/") + 1)])"] = path
+	choices = list("Any of them" = pick(subtypesof(/datum/reagent))) + sortList(choices)
+	var/picked = f13_ask_list(user, "Which reagent?", "Add reagent", choices)
+	return picked && choices[picked]

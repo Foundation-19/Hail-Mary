@@ -355,7 +355,8 @@
 	return "data/roundend_reports/[ckey].html"
 
 /datum/controller/subsystem/ticker/proc/show_roundend_report(client/C, previous = FALSE)
-	var/datum/browser/roundend_report = new(C, "roundend")
+	var/datum/browser/roundend_report = new(C, "roundend", "Round report")
+	roundend_report.nested = TRUE
 	roundend_report.width = 800
 	roundend_report.height = 600
 	var/content
@@ -564,7 +565,7 @@
 	button_icon_state = "round_end"
 
 /datum/action/report/Trigger()
-	if(owner && GLOB.common_report && SSticker.current_state == GAME_STATE_FINISHED)
+	if(owner && SSticker.current_state == GAME_STATE_FINISHED) // the common part of the report is empty in a quiet round
 		SSticker.show_roundend_report(owner.client, FALSE)
 
 /datum/action/report/IsAvailable(silent = FALSE)

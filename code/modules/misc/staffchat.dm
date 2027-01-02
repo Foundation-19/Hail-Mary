@@ -6,6 +6,7 @@ GLOBAL_LIST_INIT(staff_verbs, list(
 GLOBAL_PROTECT(staff_verbs)
 GLOBAL_LIST_EMPTY(staff)
 GLOBAL_PROTECT(staff)
+
 /client/proc/add_staff_verbs()
 	if(is_staff())
 		add_verb(src, GLOB.staff_verbs)
@@ -28,11 +29,10 @@ GLOBAL_PROTECT(staff)
 	msg = emoji_parse(msg)
 	log_mentor("STAFFCHAT: [key_name(src)] : [msg]")
 
-	if(check_rights_for(src, R_ADMIN,0))
-		msg = "<span class='mentorsay_admin filter_MSAY'><span class='prefix'>STAFF CHAT:</span> <EM>[key_name(src, 0, 0)]</EM>: <span class='message'>[msg]</span></span>"
-	else
-		msg = "<span class='mentorsay filter_MSAY'><span class='prefix'>STAFF CHAT:</span> <EM>[key_name(src, 0, 0)]</EM>: <span class='message'>[msg]</span></span>"
-	to_chat(GLOB.admins | GLOB.staff, msg, confidential = TRUE)
+	var/list/readers = GLOB.admins | GLOB.staff
+	to_chat(readers, "<span class='staffsay filter_MSAY'><span class='prefix'>STAFF:</span> <EM>[key_name(src, 0, 0)]</EM>: <span class='message linkify'>[msg]</span></span>", confidential = TRUE)
+	if(!length(readers - src))
+		to_chat(src, "<span class='staffsay'>No other staff are on duty to read that.</span>", confidential = TRUE)
 
 //add or remove a targets crafting knowledge
 /client/proc/modify_recipes(mob/living/target)
@@ -52,14 +52,14 @@ GLOBAL_PROTECT(staff)
 	for(var/recipes in target.mind.learned_recipes)
 		our_known_recipes += recipes
 
-	var/add_or_remove = input("Add or Remove recipe?", "Modify target's knowledge") as null|anything in list("Add","Remove")
+	var/add_or_remove = f13_ask_list(usr, "Add or Remove recipe?", "Modify target's knowledge", list("Add","Remove"))
 	if(!add_or_remove)
 		return
 
 	
 	switch(add_or_remove)
 		if("Add")
-			chosen_recipe = input(src, "Enter the recipe name to add to [target.name].", "Search recipes") as null|text
+			chosen_recipe = f13_ask_text(src, "Enter the recipe name to add to [target.name].", "Search recipes", "", F13_MAX_WRITTEN)
 			if(isnull(chosen_recipe))
 				return
 			if(!ispath(text2path(chosen_recipe)))
@@ -84,7 +84,7 @@ GLOBAL_PROTECT(staff)
 				message_admins("[key_name(usr)] added [chosen_recipe] recipe to [key_name(target)].")
 		if("Remove")
 			if(our_known_recipes.len)
-				chosen_recipe = input("Pick a recipe to remove", "Modify target's knowledge") as null|anything in our_known_recipes
+				chosen_recipe = f13_ask_list(usr, "Pick a recipe to remove", "Modify target's knowledge", our_known_recipes)
 				var/remove_name = initial(chosen_recipe.name)
 				if(chosen_recipe in our_known_recipes)
 					target?.mind.learned_recipes -= chosen_recipe
@@ -141,6 +141,8 @@ GLOBAL_PROTECT(staff)
 	dat += "<br><br><font size=1>Makes you invisible if you are alive.<br><br></font>"
 
 	var/datum/browser/popup = new(usr, "eventcoordpanel", "Event Coordinator Panel", 500, 750)
+
+	popup.nested = TRUE
 	popup.set_content(dat)
 	popup.open()
 	return
@@ -161,14 +163,13 @@ GLOBAL_PROTECT(staff)
 	set category = "Preferences"
 	set name = "Toggle Fullscreen"
 
-	src.is_fullscreen = !src.is_fullscreen
+	set_fullscreen(!is_fullscreen)
+#ifdef F13_HUD_V13
+	f13_terminal?.remember()
+#endif
 
-	if(src.is_fullscreen)
-		winset(src, "mainwindow", "is-maximized=false;can-resize=false;titlebar=false;menu=menu")
-		winset(src, "mainwindow.mainvsplit", "pos=0x0")
-	else
-		winset(src, "mainwindow", "is-maximized=false;can-resize=true;titlebar=true;menu=menu")
-		winset(src, "mainwindow.mainvsplit", "pos=3x0")
-	winset(src, "mainwindow", "is-maximized=true")
+/client/proc/set_fullscreen(on)
+	is_fullscreen = on
+	winset(src, "mainwindow", "is-fullscreen=[on ? "true" : "false"]")
 
 // writing this here for testing reasons pls ignore

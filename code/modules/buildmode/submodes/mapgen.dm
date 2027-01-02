@@ -1,48 +1,52 @@
 /datum/buildmode_mode/mapgen
 	key = "mapgen"
-
-	use_corner_selection = TRUE
+	title = "GENERATE"
+	help = "Left click two corners, and it is filled with what you picked. It can't be undone."
+	right_picks = TRUE
+	shape = "BOX"
 	var/generator_path
 
-/datum/buildmode_mode/mapgen/show_help(client/c)
-	to_chat(c, span_notice("***********************************************************"))
-	to_chat(c, span_notice("Left Mouse Button on turf/obj/mob      = Select corner"))
-	to_chat(c, span_notice("Right Mouse Button on buildmode button = Select generator"))
-	to_chat(c, span_notice("***********************************************************"))
+/// Every generator by its name
+/datum/buildmode_mode/mapgen/proc/get_generators()
+	var/static/list/generators
+	if(!generators)
+		generators = list()
+		for(var/datum/mapGenerator/path as anything in subtypesof(/datum/mapGenerator))
+			generators[initial(path.buildmode_name)] = path
+		generators = sortList(generators)
+	return generators
 
 /datum/buildmode_mode/mapgen/change_settings(client/c)
-	var/list/gen_paths = subtypesof(/datum/mapGenerator)
-	var/list/options = list()
-	for(var/path in gen_paths)
-		var/datum/mapGenerator/MP = path
-		options[initial(MP.buildmode_name)] = path
-	var/type = input(c,"Select Generator Type","Type") as null|anything in options
-	if(!type)
-		return
+	set_generator(f13_ask_list(c, "Select Generator Type", "Type", get_generators()))
 
-	generator_path = options[type]
-	deselect_region()
-
-/datum/buildmode_mode/mapgen/handle_click(client/c, params, obj/object)
-	if(isnull(generator_path))
-		to_chat(c, span_warning("Select generator type first."))
+/datum/buildmode_mode/mapgen/proc/set_generator(name)
+	var/path = get_generators()[name]
+	if(path)
+		generator_path = path
 		deselect_region()
+
+/datum/buildmode_mode/mapgen/handle_click(client/c, params, atom/object)
+	if(!generator_path)
+		BM.tell("Pick a generator first.", TRUE)
 		return
 	..()
 
-/datum/buildmode_mode/mapgen/handle_selected_area(client/c, params)
-	var/list/pa = params2list(params)
-	var/left_click = pa.Find("left")
-	if(left_click)
-		var/datum/mapGenerator/G = new generator_path
-		if(istype(G, /datum/mapGenerator/repair/reload_station_map))
-			if(GLOB.reloading_map)
-				to_chat(c, span_boldwarning("You are already reloading an area! Please wait for it to fully finish loading before trying to load another!"))
-				deselect_region()
-				return
-		G.defineRegion(cornerA, cornerB, 1)
-		highlight_region(G.map)
-		var/confirm = alert("Are you sure you want run the map generator?", "Run generator", "Yes", "No")
-		if(confirm == "Yes")
-			G.generate()
-		log_admin("Build Mode: [key_name(c)] ran the map generator '[G.buildmode_name]' in the region from [AREACOORD(cornerA)] to [AREACOORD(cornerB)]")
+/datum/buildmode_mode/mapgen/use_region(client/c, list/region, right)
+	var/datum/mapGenerator/G = new generator_path
+	if(istype(G, /datum/mapGenerator/repair/reload_station_map) && GLOB.reloading_map)
+		BM.tell("An area is being reloaded already. Wait until that is done.", TRUE)
+		return
+	var/turf/first = region[1]
+	var/turf/last = region[length(region)]
+	G.defineRegion(first, last, 1)
+	highlight_region(G.map)
+	var/go_ahead = f13_confirm(c, "Run [G.buildmode_name] on these [length(region)] tiles?", "Run generator")
+	if(QDELETED(src))
+		return
+	deselect_region()
+	if(!go_ahead)
+		return
+	log_admin("Build Mode: [key_name(c)] ran the map generator '[G.buildmode_name]' in the region from [AREACOORD(first)] to [AREACOORD(last)]")
+	G.generate()
+	if(!QDELETED(src))
+		BM.tell("Done.")

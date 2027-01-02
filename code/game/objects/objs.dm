@@ -295,14 +295,11 @@
 				message_admins(span_notice("[key_name_admin(usr)] modified the armor on [src] ([type]) to melee: [armor.melee], bullet: [armor.bullet], laser: [armor.laser] energy: [armor.energy], bomb: [armor.bomb], bio: [armor.bio], rad: [armor.rad], fire: [armor.fire], acid: [armor.acid]"))
 	if(href_list[VV_HK_MASS_DEL_TYPE])
 		if(check_rights(R_DEBUG|R_SERVER))
-			var/action_type = alert("Strict type ([type]) or type and all subtypes?",,"Strict type","Type and subtypes","Cancel")
+			var/action_type = f13_alert(usr, "Delete every [type], or the types below it as well?", "Delete all", "Strict type", "Type and subtypes", "Cancel")
 			if(action_type == "Cancel" || !action_type)
 				return
 
-			if(alert("Are you really sure you want to delete all objects of type [type]?",,"Yes","No") != "Yes")
-				return
-
-			if(alert("Second confirmation required. Delete?",,"Yes","No") != "Yes")
+			if(f13_alert(usr, "This deletes every [type] in the world[action_type == "Strict type" ? "" : ", and everything of a type below it"]. Really?", "Delete all", "Yes", "No") != "Yes")
 				return
 
 			var/O_type = type

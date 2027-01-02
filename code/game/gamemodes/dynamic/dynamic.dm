@@ -176,7 +176,7 @@ GLOBAL_VAR_INIT(dynamic_forced_storyteller, null)
 	dat += "<br>Injection Timers:<BR>"
 	dat += "Latejoin: [(latejoin_injection_cooldown-world.time)>60*10 ? "[round((latejoin_injection_cooldown-world.time)/60/10,0.1)] minutes" : "[(latejoin_injection_cooldown-world.time)/10] seconds"] <a href='?src=\ref[src];[HrefToken()];injectlate=1'>\[Now!\]</a><BR>"
 	dat += "Midround: [(midround_injection_cooldown-world.time)>60*10 ? "[round((midround_injection_cooldown-world.time)/60/10,0.1)] minutes" : "[(midround_injection_cooldown-world.time)/10] seconds"] <a href='?src=\ref[src];[HrefToken()];injectmid=1'>\[Now!\]</a><BR>"
-	usr << browse(dat.Join(), "window=gamemode_panel;size=500x500")
+	f13_browse(usr, "gamemode_panel", "Game mode", dat.Join(), "size=500x500")
 
 /datum/game_mode/dynamic/Topic(href, href_list)
 	if (..()) // Sanity, maybe ?
@@ -192,7 +192,7 @@ GLOBAL_VAR_INIT(dynamic_forced_storyteller, null)
 	else if (href_list["classic_secret"])
 		GLOB.dynamic_classic_secret = !GLOB.dynamic_classic_secret
 	else if (href_list["adjustthreat"])
-		var/threatadd = input("Specify how much threat to add (negative to subtract). This can inflate the threat level.", "Adjust Threat", 0) as null|num
+		var/threatadd = f13_ask_number(usr, "Specify how much threat to add (negative to subtract). This can inflate the threat level.", "Adjust Threat", 0)
 		if(!threatadd)
 			return
 		create_threat(threatadd)
@@ -207,13 +207,19 @@ GLOBAL_VAR_INIT(dynamic_forced_storyteller, null)
 	else if (href_list["threatlog"])
 		show_threatlog(usr)
 	else if (href_list["stacking_limit"])
-		GLOB.dynamic_stacking_limit = input(usr,"Change the threat limit at which round-endings rulesets will start to stack.", "Change stacking limit", null) as num
+		var/limit = f13_ask_number(usr, "Change the threat limit at which round-endings rulesets will start to stack.", "Change stacking limit", GLOB.dynamic_stacking_limit)
+		if(isnull(limit))
+			return
+		GLOB.dynamic_stacking_limit = limit
 	else if (href_list["change_storyteller"])
 		var/list/choices = list()
 		for(var/T in config.storyteller_cache)
 			var/datum/dynamic_storyteller/S = T
 			choices[initial(S.name)] = T
-		var/selected_storyteller = choices[input("Select storyteller:", "Storyteller", storyteller.name) as null|anything in choices]
+		var/selected_storyteller = f13_ask_list(usr, "Select storyteller:", "Storyteller", choices, storyteller.name)
+		if(!selected_storyteller)
+			return
+		selected_storyteller = choices[selected_storyteller]
 		storyteller = new selected_storyteller
 		storyteller.on_start()
 		message_admins("[key_name(usr)] changed the storyteller to [storyteller].", 1)
@@ -312,7 +318,7 @@ GLOBAL_VAR_INIT(dynamic_forced_storyteller, null)
 
 /datum/game_mode/dynamic/proc/show_threatlog(mob/admin)
 	if(!SSticker.HasRoundStarted())
-		alert("The round hasn't started yet!")
+		to_chat(admin, span_warning("The round hasn't started yet!"))
 		return
 
 	if(!check_rights(R_ADMIN))
@@ -328,7 +334,7 @@ GLOBAL_VAR_INIT(dynamic_forced_storyteller, null)
 
 	out += "<B>Remaining threat/threat_level:</B> [threat]/[threat_level]"
 
-	usr << browse(out.Join(), "window=threatlog;size=700x500")
+	f13_browse(usr, "threatlog", "Threat log", out.Join(), "size=700x500")
 
 /// Generates the threat level using lorentz distribution and assigns peaceful_percentage.
 /datum/game_mode/dynamic/proc/generate_threat()

@@ -6,7 +6,7 @@
 	if(!SSdbcore.Connect())
 		to_chat(src, span_danger("Failed to establish database connection."))
 		return
-	var/polltype = input("Choose poll type.","Poll Type") as null|anything in list("Single Option","Text Reply","Rating","Multiple Choice", "Instant Runoff Voting")
+	var/polltype = f13_ask_list(usr, "Choose poll type.", "Poll Type", list("Single Option","Text Reply","Rating","Multiple Choice", "Instant Runoff Voting"))
 	var/choice_amount = 0
 	switch(polltype)
 		if("Single Option")
@@ -17,7 +17,7 @@
 			polltype = POLLTYPE_RATING
 		if("Multiple Choice")
 			polltype = POLLTYPE_MULTI
-			choice_amount = input("How many choices should be allowed?","Select choice amount") as num|null
+			choice_amount = f13_ask_number(usr, "How many choices should be allowed?", "Select choice amount")
 			switch(choice_amount)
 				if(0)
 					to_chat(src, "Multiple choice poll must have at least one choice allowed.")
@@ -31,7 +31,7 @@
 		else
 			return 0
 	var/starttime = SQLtime()
-	var/endtime = input("Set end time for poll as format YYYY-MM-DD HH:MM:SS. All times in server time. HH:MM:SS is optional and 24-hour. Must be later than starting time for obvious reasons.", "Set end time", SQLtime()) as text
+	var/endtime = f13_ask_text(usr, "Set end time for poll as format YYYY-MM-DD HH:MM:SS. All times in server time. HH:MM:SS is optional and 24-hour. Must be later than starting time for obvious reasons.", "Set end time", SQLtime(), F13_MAX_WRITTEN)
 	if(!endtime)
 		return
 	var/datum/db_query/query_validate_time = SSdbcore.NewQuery("SELECT IF(STR_TO_DATE('[endtime]','%Y-%c-%d %T') > NOW(), STR_TO_DATE('[endtime]','%Y-%c-%d %T'), 0)")
@@ -47,7 +47,7 @@
 		endtime = query_validate_time.item[1]
 	qdel(query_validate_time)
 	var/adminonly
-	switch(alert("Admin only poll?",,"Yes","No","Cancel"))
+	switch(f13_alert("Admin only poll?",,"Yes","No","Cancel"))
 		if("Yes")
 			adminonly = 1
 		if("No")
@@ -55,26 +55,26 @@
 		else
 			return
 	var/dontshow
-	switch(alert("Hide poll results from tracking until completed?",,"Yes","No","Cancel"))
+	switch(f13_alert("Hide poll results from tracking until completed?",,"Yes","No","Cancel"))
 		if("Yes")
 			dontshow = 1
 		if("No")
 			dontshow = 0
 		else
 			return
-	var/question = input("Write your question","Question") as message|null
+	var/question = f13_ask_text(usr, "Write your question", "Question", "", F13_MAX_WRITTEN, TRUE)
 	if(!question)
 		return
 	var/list/sql_option_list = list()
 	if(polltype != POLLTYPE_TEXT)
 		var/add_option = 1
 		while(add_option)
-			var/option = input("Write your option","Option") as message|null
+			var/option = f13_ask_text(usr, "Write your option", "Option", "", F13_MAX_WRITTEN, TRUE)
 			if(!option)
 				return
 			var/default_percentage_calc = 0
 			if(polltype != POLLTYPE_IRV)
-				switch(alert("Should this option be included by default when poll result percentages are generated?",,"Yes","No","Cancel"))
+				switch(f13_alert("Should this option be included by default when poll result percentages are generated?",,"Yes","No","Cancel"))
 					if("Yes")
 						default_percentage_calc = 1
 					if("No")
@@ -87,26 +87,26 @@
 			var/descmid = ""
 			var/descmax = ""
 			if(polltype == POLLTYPE_RATING)
-				minval = input("Set minimum rating value.","Minimum rating") as num|null
+				minval = f13_ask_number(usr, "Set minimum rating value.", "Minimum rating")
 				if(isnull(minval))
 					return
-				maxval = input("Set maximum rating value.","Maximum rating") as num|null
+				maxval = f13_ask_number(usr, "Set maximum rating value.", "Maximum rating")
 				if(minval >= maxval)
 					to_chat(src, "Maximum rating value can't be less than or equal to minimum rating value")
 					continue
 				else if(isnull(maxval))
 					return
-				descmin = input("Optional: Set description for minimum rating","Minimum rating description") as message|null
+				descmin = f13_ask_text(usr, "Optional: Set description for minimum rating", "Minimum rating description", "", F13_MAX_WRITTEN, TRUE)
 				if(isnull(descmin))
 					return
-				descmid = input("Optional: Set description for median rating","Median rating description") as message|null
+				descmid = f13_ask_text(usr, "Optional: Set description for median rating", "Median rating description", "", F13_MAX_WRITTEN, TRUE)
 				if(isnull(descmid))
 					return
-				descmax = input("Optional: Set description for maximum rating","Maximum rating description") as message|null
+				descmax = f13_ask_text(usr, "Optional: Set description for maximum rating", "Maximum rating description", "", F13_MAX_WRITTEN, TRUE)
 				if(isnull(descmax))
 					return
 			sql_option_list += list(list("text" = "'[option]'", "minval" = "'[minval]'", "maxval" = "'[maxval]'", "descmin" = "'[descmin]'", "descmid" = "'[descmid]'", "descmax" = "'[descmax]'", "default_percentage_calc" = "'[default_percentage_calc]'"))
-			switch(alert(" ",,"Add option","Finish", "Cancel"))
+			switch(f13_alert("Anything else to choose from?",,"Add option","Finish", "Cancel"))
 				if("Add option")
 					add_option = 1
 				if("Finish")

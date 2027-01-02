@@ -85,7 +85,7 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	if(href_list["reload_tguipanel"])
 		nuke_chat()
 	if(href_list["reload_statbrowser"])
-		src << browse(file('html/statbrowser.html'), "window=statbrowser")
+		show_statbrowser()
 	// Log all hrefs
 	log_href("[src] (usr:[usr]\[[COORD(usr)]\]) : [hsrc ? "[hsrc] " : ""][href]")
 
@@ -230,6 +230,9 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 
 	// Instantiate tgui panel
 	tgui_panel = new(src)
+#ifdef F13_HUD_V13
+	f13_terminal = new(src)
+#endif
 
 	GLOB.ahelp_tickets.ClientLogin(src)
 	var/connecting_admin = FALSE //because de-admined admins connecting should be treated like admins.
@@ -237,10 +240,10 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	holder = GLOB.admin_datums[ckey]
 	var/debug_tools_allowed = FALSE			//CITADEL EDIT
 	if(holder)
+		holder.owner = src // also for staff who aren't admins, or they can't go off duty
 		if(check_rights_for(src, R_ADMIN)) //Fortuna edit. Are they /really/ admins?
 			GLOB.admins |= src
 			GLOB.adminchat |= src
-			holder.owner = src
 			connecting_admin = TRUE
 		//CITADEL EDIT
 		if(check_rights_for(src, R_DEBUG))
@@ -622,8 +625,12 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 	// only called on mob logins (connects, ghosting, respawns, etc.), never on disconnect,
 	// so the displayed player count could go stale (too high) until the next mob login.
 	world.update_status()
+#ifdef F13_HUD_V13
+	QDEL_NULL(f13_terminal)
+#endif
 	if(credits)
 		QDEL_LIST(credits)
+	GLOB.staff -= src
 	if(holder)
 		adminGreet(1)
 		holder.owner = null
@@ -1041,6 +1048,12 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 	if(prefs.log_clicks)
 		log_click(object, location, control, params, src)
 
+#ifdef F13_HUD_V13
+	if(f13_is_menu_click(params))
+		f13_open_menu(object, params)
+		return
+#endif
+
 	if (prefs.hotkeys)
 		// If hotkey mode is enabled, then clicking the map will automatically
 		// unfocus the text bar. This removes the red color from the text bar
@@ -1048,6 +1061,12 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 		winset(src, null, "input.background-color=[COLOR_INPUT_DISABLED]")
 
 	..()
+
+#ifdef F13_HUD_V13
+/client/DblClick(atom/object, atom/location, control, params)
+	if(!f13_is_menu_click(params))
+		..()
+#endif
 
 /client/proc/add_verbs_from_config()
 	if (interviewee)
@@ -1098,7 +1117,8 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 
 /// I fucking loathe the furries.
-/client/proc/populate_every_fucking_sound_file()
+/// Reading these off the disk takes seconds, so SSsounds does it at startup rather than while the first player joins.
+/proc/populate_every_fucking_sound_file()
 	if(LAZYLEN(GLOB.every_fucking_sound_file))
 		return
 	var/list/fucking_sound_folders = list(
@@ -1116,7 +1136,8 @@ GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 		"sound/block_parry",
 	)
 	for(var/folder in fucking_sound_folders)
-		GLOB.every_fucking_sound_file |= pathwalk(folder)
+		for(var/path in pathwalk(folder))
+			GLOB.every_fucking_sound_file |= fcopy_rsc(path)
 
 // Wallahi I am cursed to walk this earth as a hollow soul.
 /client/proc/preload_every_fucking_sound_file()
@@ -1156,9 +1177,17 @@ GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 	if (isnull(new_size))
 		CRASH("change_view called without argument.")
 
+#ifdef F13_HUD_V13
+	if(f13_terminal)
+		new_size = f13_terminal.get_view(new_size)
+#endif
 //CIT CHANGES START HERE - makes change_view change DEFAULT_VIEW to 15x15 depending on preferences
 	if(prefs && CONFIG_GET(string/default_view))
+#ifdef F13_HUD_V13
+		if(!f13_terminal && !prefs.widescreenpref && new_size == CONFIG_GET(string/default_view))
+#else
 		if(!prefs.widescreenpref && new_size == CONFIG_GET(string/default_view))
+#endif
 			new_size = "15x15"
 //END OF CIT CHANGES
 
@@ -1166,6 +1195,9 @@ GLOBAL_LIST_EMPTY(every_fucking_sound_file)
 	view = new_size
 	var/list/actualview = getviewsize(view)
 	apply_clickcatcher(actualview)
+#ifdef F13_HUD_V13
+	f13_terminal?.find_trim()
+#endif
 	if(mob)
 		mob.reload_fullscreen()
 	if (isliving(mob))

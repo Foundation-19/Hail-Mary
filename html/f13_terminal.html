@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	:root { --size: 13px; --tab: 11px; } /* the colours come from f13_look.js */
+	html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1712; }
+	body { font: var(--size)/1.4 Consolas, "Courier New", monospace; color: var(--fg); user-select: none; cursor: default; }
+	#frame {
+		position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; padding: 1px 3px;
+		border: 6px solid; border-image: url(f13_frame.png) 6 fill stretch;
+	}
+	#well {
+		position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+		border: 4px solid; border-image: url(f13_well.png) 4 stretch; background: var(--glass) padding-box;
+	}
+
+	#tabs { flex: none; display: flex; padding: 2px 4px 0; font-size: var(--tab); line-height: 19px; border-bottom: 1px solid var(--line); }
+	#tabs div { padding: 0 .36em; cursor: pointer; white-space: nowrap; color: var(--dim); border: 1px solid transparent; border-bottom: none; }
+	#tabs div:hover { color: var(--bright); background: var(--veil); }
+	#tabs div.on { color: var(--bright); border-color: var(--line); background: var(--glass); margin-bottom: -1px; }
+	#tabs div.hot { color: var(--bad); } #tabs div.hot::before { content: '\25cf'; margin-right: 3px; font-size: .7em; vertical-align: 1px; }
+	#tabs #fold { margin-left: auto; }
+
+	#wins { flex: none; display: none; flex-wrap: wrap; padding: 3px 5px 0; font-size: .85em; border-bottom: 1px solid var(--line); }
+	.windowed #wins { display: flex; }
+	#wins .win { display: flex; max-width: 100%; margin: 0 4px 3px 0; cursor: pointer; border: 1px solid var(--line); color: var(--dim); }
+	#wins .win:hover { background: var(--veil); color: var(--bright); }
+	#wins .on { border-color: var(--lit); color: var(--lit); background: var(--veil); }
+	#wins span { padding: 0 3px 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	#wins b { flex: none; width: 18px; text-align: center; font-weight: normal; }
+	#wins b:hover { background: var(--veil-2); color: var(--bad); }
+
+	#find { flex: none; display: none; align-items: center; padding: 4px 9px 3px; color: var(--dim); border-bottom: 1px solid var(--line); }
+	.finds #find { display: flex; }
+	input, textarea { flex: 1; min-width: 0; padding: 0; font: inherit; color: var(--bright); background: none; border: none; outline: none; user-select: text; }
+	input::placeholder, textarea::placeholder { color: var(--dim); opacity: 1; }
+	#find span { margin-right: 7px; color: var(--lit); }
+
+	#body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+	#doll { flex: none; display: none; order: -1; gap: 10px; height: 160px; margin: 6px 9px 2px; }
+	.dolled #doll { display: flex; }
+	#stage { flex: none; width: 128px; } /* the game draws the character over this */
+	#worn { flex: 1; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+	#list { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 5px 7px; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+	#cards { column-gap: 16px; } /* columns need a parent of any height, or they run off sideways */
+	.card { break-inside: avoid; margin-bottom: 8px; }
+	.split #cards { columns: var(--most) 240px; } .roomy.split #cards { columns: var(--most) 370px; }
+	.card.long { break-inside: auto; } .card.lead, .card.whole { column-span: all; }
+	.head { display: flex; align-items: center; cursor: pointer; font-size: .88em; letter-spacing: .6px; color: var(--dim); }
+	.head::before { content: '\25be'; width: 14px; text-align: center; }
+	.shut > .head::before { content: '\25b8'; }
+	.head::after { content: ''; flex: 1; margin-left: 8px; border-top: 1px solid var(--line); }
+	.head b { margin-left: 8px; font-weight: normal; color: var(--lit); }
+	.head:hover { color: var(--bright); }
+	.shut > .rows { display: none; }
+
+	.row { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; padding: 1px 4px 1px 0; break-inside: avoid; }
+	.row::before { content: ''; flex: none; width: 14px; text-align: center; color: var(--dim); }
+	.row.key { cursor: pointer; }
+	.row.key::before { content: '\203a'; }
+	.row.key:hover { background: var(--veil); color: var(--bright); }
+	.row.key:active { background: var(--veil-2); }
+	.row.on::before { content: '\25cf'; color: var(--lit); }
+	.row.on .text { color: var(--bright); }
+	.star { flex: none; width: 14px; margin-left: -14px; text-align: center; cursor: pointer; color: var(--lit); opacity: 0; }
+	.star:hover, .row:hover .star { opacity: 1; }
+	.row.has-star:hover::before { visibility: hidden; }
+	.text { flex: 1 1 0; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.chipped .text { flex: 1 1 auto; max-width: calc(100% - 14px); } /* the buttons go below a name that wouldn't fit next to them */
+	.note .text { white-space: normal; overflow-wrap: anywhere; }
+	.right { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--dim); }
+	.dim > .right { color: var(--fg); }
+	.right::before { font-size: .7em; margin-right: 5px; vertical-align: 1px; }
+	.t0 .right { color: var(--fg); } .t0 .right::before { content: '\25cf'; }
+	.t1 .right { color: var(--warn); } .t1 .right::before { content: '\25b2'; }
+	.t2 .right { color: var(--bad); } .t2 .right::before { content: '\2716'; }
+	.t0 .text, .t1 .text, .t2 .text { color: var(--fg); }
+	.barred .text { flex: 0 0 34%; margin-right: 6px; }
+	.bar { flex: 1 1 40px; height: 7px; padding: 1px; border: 1px solid var(--line); background: var(--veil); }
+	.bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 7px); color: var(--fg); }
+	.t1 .bar i { color: var(--warn); } .t2 .bar i { color: var(--bad); }
+	.barred .right { flex: 0 0 auto; min-width: 5.6em; }
+	.dim, .off { color: var(--dim); } .amber { color: var(--lit); } .good { color: var(--bright); } .bad { color: var(--bad); }
+
+	.switch { flex: none; margin-left: 8px; color: var(--dim); }
+	.switch::before { content: '\25cb\00a0OFF'; }
+	.up > .switch { color: var(--lit); } .up > .switch::before { content: '\25cf\00a0ON\00a0'; }
+	.changed > .text::after { content: ' *'; color: var(--lit); }
+
+	.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; padding-left: 6px; max-width: 100%; box-sizing: border-box; }
+	.chip { margin: 1px 0 1px 4px; padding: 0 6px; cursor: pointer; border: 1px solid var(--line); color: var(--fg); }
+	.chip:hover { background: var(--veil); color: var(--bright); border-color: var(--dim); }
+	.chip:active { background: var(--veil-2); }
+	.chip.bad { color: var(--bad); } .chip.dim { color: var(--dim); }
+	.chip.on { border-color: var(--lit); color: var(--lit); }
+	.chip.sw::before { content: '\25cb'; margin-right: 4px; } .chip.sw.up::before { content: '\25cf'; color: var(--lit); }
+	.led .text { flex: none; min-width: 0; width: clamp(4.6em, calc(var(--named, 0) * 1ch + 8px), 45%); } .sub.led .text { width: clamp(4.6em, calc(var(--under, 0) * 1ch + 8px), 45%); } .led .chips { flex: 1 1 0; justify-content: flex-start; margin-left: 0; padding: 0; }
+	.themes .text { display: none; } .themes .chips { flex: 1; justify-content: flex-start; margin: 0; padding: 0; }
+	.themes .chip { margin: 2px 4px 2px 0; } .themes .chip.on { outline: 2px solid var(--lit); outline-offset: 1px; }
+	.asking { background: var(--veil); color: var(--lit); }
+	.field { padding: 2px 4px 2px 0; } .field .text { flex: 0 1 auto; min-width: 4.6em; margin-right: 6px; }
+	.field input, .field textarea, .hex { padding: 2px 6px; background: var(--veil); border: 1px solid var(--line); }
+	.field input.number { flex: 0 0 auto; width: 4.5em; } .field .text:not(:empty) + input.number:last-child { margin-left: auto; }
+	.field input:focus, .field textarea:focus, .hex:focus { border-color: var(--lit); }
+	.field textarea { flex: 1 1 100%; box-sizing: border-box; height: 4.6em; max-height: 50vh; resize: none; line-height: 1.4; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+	.field.wide { padding-left: 14px; } .field.wide::before { display: none; } .field.wide .send { margin: 3px 0 2px auto; }
+	.send { align-self: center; padding: 1px 9px; color: var(--dim); } .send.up { border-color: var(--lit); color: var(--lit); }
+	.bare::before { display: none; } .bare .text { display: none; } .bare .chips { margin: 3px 0 0 10px; padding: 0; justify-content: flex-start; }
+	.picker { display: block; padding-left: 14px; } .picker::before { display: none; }
+	.picker .chips { justify-content: flex-start; align-items: center; margin: 0 0 4px; padding: 0; }
+	.swatch { flex: 0 0 auto; width: 1.6em; height: 1em; margin-left: 6px; border: 1px solid var(--line); }
+	.dot { width: 18px; height: 18px; margin: 0 4px 4px 0; cursor: pointer; border: 1px solid var(--line); } .dot:hover { border-color: var(--bright); }
+	.slide { display: flex; align-items: center; margin-bottom: 5px; } .slide span { flex: 0 0 6.5em; color: var(--dim); }
+	.slide input { flex: 0 1 260px; height: 12px; border: 1px solid var(--line); appearance: none; -webkit-appearance: none; }
+	.slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 18px; background: #f4ecd8; border: 1px solid #000; cursor: pointer; }
+	.shown { width: 44px; height: 20px; margin-right: 6px; border: 1px solid var(--line); } .hex { flex: 0 1 6em; }
+	.tag { flex: none; align-self: flex-start; min-width: 5.6em; margin-right: 6px; font-size: .82em; line-height: 1.7; } .tagged .text { color: var(--fg); }
+	.tagged:not(.chipped):not(.note) { flex-wrap: nowrap; } .tagged > .right { color: var(--dim); max-width: 40%; flex-shrink: 0; }
+	.paged { display: block; padding: 0; } .paged::before, .shots::before, .map::before { display: none; }
+	.paged, .map, .list .shots, .list .bare { column-span: all; }
+	.shots { justify-content: center; gap: 6px; padding: 4px 0 6px; } .shots img { max-width: 100%; min-width: 0; }
+	.map { display: block; position: relative; padding: 0; margin-bottom: 4px; } .map canvas { display: block; width: 100%; height: 100%; cursor: crosshair; } .map.held canvas { cursor: move; }
+	.map .chip { position: absolute; top: 6px; right: 8px; margin: 0; background: var(--glass); } .map .chip:hover { background: var(--well); } .map.near .chip { display: none; }
+	.dead { display: block; position: relative; padding: 0; margin-bottom: 6px; column-span: all; overflow: hidden; border: 1px solid var(--line); background: var(--well); } .dead::before { display: none; }
+	.dead canvas { display: block; width: 100%; image-rendering: pixelated; }
+	.dead .sign { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 8px; text-align: center; color: var(--dim); background: linear-gradient(transparent, var(--well) 40%); }
+	.dead .sign b { display: block; margin-bottom: 2px; font-size: 1.5em; letter-spacing: .35em; text-indent: .35em; color: var(--lit); text-shadow: 0 0 6px var(--glow); animation: dying 3.7s steps(1) infinite; }
+	.dead .sign pre { display: inline-block; margin: 2px 0 4px; font: inherit; font-size: .85em; text-align: left; } .dead .sign i { display: block; font-style: normal; color: var(--fg); }
+	@keyframes dying { 0%, 61%, 66%, 100% { opacity: 1; } 60%, 64% { opacity: .35; } 65% { opacity: .8; } }
+	/* it comes on like an old screen: a line that opens up */
+	@keyframes boot { 0% { clip-path: inset(49.5% 46% 49.5% 46%); filter: brightness(4); } 35% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(4); } 70% { clip-path: inset(0); filter: brightness(1.9); } 100% { clip-path: inset(0); filter: none; } }
+	.booting #list { animation: boot .7s ease-out; }
+	.sub { margin-left: 13px; padding-left: 9px; border-left: 2px solid var(--lit); background: var(--veil); }
+	.sub.row::before { width: 4px; } .sub.key::before, .sub.on::before { width: 14px; } .sub.picker, .sub.field.wide { padding-left: 13px; } .sub.bare .chips { margin-left: 4px; }
+	.paint { width: 15px; height: 15px; padding: 0; margin: 2px 0 2px 4px; background: var(--ink) !important; } .chip.paint.on { outline: 2px solid var(--lit); outline-offset: 1px; border-color: var(--glass); }
+	.inked::after { content: ''; display: inline-block; width: 1.3em; height: .7em; margin-left: 6px; background: var(--ink); border: 1px solid var(--line); }
+	.starts { break-before: column; }
+	.gallery { display: block; padding-bottom: 6px; } .gallery::before { display: none; }
+	.gallery input { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 5px; padding: 2px 6px; border: 1px solid var(--line); } .gallery input:focus { border-color: var(--lit); }
+	.shelf { display: flex; flex-wrap: wrap; gap: 3px; max-height: max(160px, 46vh); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+	.shelf canvas { width: 48px; height: 48px; cursor: pointer; border: 1px solid var(--line); background: var(--glass); image-rendering: pixelated; }
+	.shelf canvas:hover { border-color: var(--bright); background: var(--veil-2); } .shelf .on { border-color: var(--lit); box-shadow: 0 0 0 1px var(--lit); }
+	iframe { display: block; width: 100%; height: 60px; border: none; }
+	.picked { background: var(--veil); color: var(--bright); }
+
+	#foot { flex: none; display: flex; height: 15px; padding: 1px 8px; font-size: 11px; line-height: 14px; color: var(--dim); border-top: 1px solid var(--line); }
+	#hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	#link { flex: none; margin-left: 10px; }
+	#scan { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, var(--edge)); }
+	:root:not(.lines) #scan { background: radial-gradient(ellipse at center, transparent 62%, var(--edge)); }
+	.closed #wins, .closed #find, .closed #body, .closed #foot { display: none; }
+	.closed #tabs { border-bottom: none; }
+
+	/* a page that was just opened is written line by line */
+	@keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+	.fresh .card { animation: write .16s steps(12) backwards; }
+	.fresh .card:nth-child(2) { animation-delay: .04s; } .fresh .card:nth-child(3) { animation-delay: .08s; } .fresh .card:nth-child(n + 4) { animation-delay: .12s; }
+	@media (prefers-reduced-motion: reduce) { .fresh .card, .booting #list, .dead .sign b { animation: none; } }
+	@media (min-width: 500px) { .dolled #body { flex-direction: row; } .dolled #doll { order: 0; flex-direction: column; gap: 5px; width: clamp(136px, 28%, 264px); height: auto; margin: 6px 8px 6px 2px; }
+		#stage { width: auto; aspect-ratio: 4 / 5; min-height: 80px; max-height: calc(100% - 92px); } }
+	.list .rows { columns: 2 230px; column-gap: 16px; } .roomy .list .rows { columns: 2 370px; }
+	@media (max-width: 360px) { #tabs { padding: 2px 2px 0; } #tabs div { padding: 0 .24em; } }
+</style>
+</head>
+<body>
+<div id="frame">
+	<div id="well">
+		<div id="tabs"></div>
+		<div id="wins"></div>
+		<div id="find"><span>&gt;</span><input id="search" maxlength="60" spellcheck="false"></div>
+		<div id="body"><div id="list"><div id="cards"></div></div><div id="doll"><div id="stage"></div><div id="worn"></div></div></div>
+		<div id="foot"><span id="hint"></span><span id="link"></span></div>
+		<div id="scan"></div>
+	</div>
+</div>
+<script>
+{{LOOK}}
+{{BAR}}
+{{ART}}
+(function() {
+	var FOLD = 8; // F13_PANEL_TERMINAL
+	var link = F13Link("{{REF}}"), server = link.server;
+	var $ = function(id) { return document.getElementById(id); };
+	var root = document.documentElement, tabs = $("tabs"), wins = $("wins"), list = $("list"), deck = $("cards"), search = $("search"), hint = $("hint"), stage = $("stage");
+	var view, worn, resized, asked, looking, freshened, escape, unfolds = {}, focused = {}, picked = -1, pages = {}, maps = {}, look, placed, pressed;
+
+	// called by the game and by the chat page with the chat's settings, as the two monitors look alike
+	function wear(settings) {
+		look = F13.wear(settings);
+		worn = settings.phosphor || "green";
+		[].forEach.call(document.querySelectorAll("[data-theme]"), markTheme);
+		[].forEach.call(document.querySelectorAll("iframe"), dress);
+		if(placed)
+			place();
+	}
+	function markTheme(chip) { chip.classList.toggle("on", chip.getAttribute("data-theme") === worn); }
+	window.f13look = function(json) { wear(JSON.parse(json)); };
+	wear({{SETTINGS}});
+
+	function make(className, parent, text) {
+		var made = document.createElement("div");
+		made.className = className.trim();
+		if(text !== undefined)
+			made.textContent = text;
+		if(parent)
+			parent.appendChild(made);
+		return made;
+	}
+
+	// only touches what changed, so hovering, typing and scrolling aren't disturbed by updates
+	function reconcile(parent, entries, build) {
+		var fields = {};
+		entries.forEach(function(entry) {
+			if(entry.input)
+				fields[entry.key] = true;
+		});
+		entries.forEach(function(entry, i) {
+			// what is in a field is up to the player, so a new value doesn't make it another row. Neither does someone walking over a map.
+			var signature = JSON.stringify(entry, function(name, value) { return name === "value" || name === "live" ? undefined : value; });
+			if(entry.input) { // it may have moved up, and would lose the cursor if it was made again
+				for(var j = i; j < parent.childNodes.length; j++)
+					if(parent.childNodes[j].field && parent.childNodes[j].field.key === entry.key) {
+						while(j-- > i)
+							parent.removeChild(parent.childNodes[i]);
+						break;
+					}
+			}
+			var old = parent.childNodes[i];
+			if(old && (old.f13 === signature || old.asking)) {
+				if(old.field)
+					refill(old.field, entry.value);
+				if(old.refresh)
+					old.refresh(entry);
+				return;
+			}
+			var made = build(entry, old);
+			made.f13 = signature;
+			if(made === old)
+				return;
+			if(old && old.field && fields[old.field.key] && old.field.key !== entry.key)
+				parent.insertBefore(made, old);
+			else if(old)
+				parent.replaceChild(made, old);
+			else
+				parent.appendChild(made);
+		});
+		while(parent.childNodes.length > entries.length)
+			parent.removeChild(parent.lastChild);
+	}
+
+	function tab(entry) {
+		var made = make((entry.on ? "on" : "") + (entry.hot ? " hot" : ""), null, entry.name);
+		if(entry.fold)
+			made.id = "fold";
+		else
+			made.setAttribute("data-key", entry.key);
+		return made;
+	}
+
+	function win(entry) {
+		var made = make("win" + (entry.on ? " on" : ""));
+		made.appendChild(document.createElement("span")).textContent = entry.name;
+		made.setAttribute("data-key", entry.key);
+		var close = made.appendChild(document.createElement("b"));
+		close.textContent = "\u00d7";
+		close.setAttribute("data-key", entry.closekey);
+		return made;
+	}
+
+	// what rows and chips have in common
+	function act(made, entry) {
+		made.entry = entry;
+		if(entry.key)
+			made.setAttribute("data-key", entry.key);
+		if(entry.on)
+			made.classList.add("on");
+		if(entry.sw !== undefined) {
+			made.classList.add("sw");
+			made.classList.toggle("up", !!entry.sw);
+		}
+	}
+
+	// ---------------------------------------------------------------- writing
+	// A field that came with a value keeps what was written and can be emptied. Any other is cleared once it is sent.
+	function fieldRow(entry) {
+		var made = make("row field" + (entry.area ? " wide" : ""));
+		made.entry = entry;
+		if(entry.text)
+			make("text", made, entry.text);
+		var field = made.field = made.appendChild(document.createElement(entry.area ? "textarea" : "input"));
+		field.placeholder = entry.input;
+		field.maxLength = entry.max || 250;
+		field.spellcheck = !!entry.area;
+		field.className = entry.number && entry.text ? "number" : "";
+		field.key = entry.key;
+		field.entry = entry;
+		field.value = field.sent = entry.value || "";
+		field.readOnly = !!entry.keys;
+		if(entry.button) {
+			field.sender = make("chip send", made, entry.button);
+			field.sender.field = field;
+		}
+		field.addEventListener("input", function() {
+			if(entry.number)
+				field.value = field.value.replace(/[^\d.-]/g, "");
+			written(field);
+			clearTimeout(field.idle);
+			if(entry.auto || entry.quick)
+				field.idle = setTimeout(function() { submit(field); }, entry.quick ? 150 : 1500);
+		});
+		field.addEventListener("focus", function() {
+			if(entry.area && !entry.auto)
+				hint.textContent = (entry.value === undefined) ? "Shift + Enter for a new line" : "Ctrl + Enter when you are done";
+		});
+		field.addEventListener("blur", function() {
+			if(entry.auto)
+				submit(field);
+		});
+		written(field);
+		return made;
+	}
+	function written(field) {
+		if(field.sender)
+			field.sender.classList.toggle("up", field.entry.empty && field.entry.value === undefined || field.value !== field.sent);
+		if(field.entry.area && field.scrollHeight) {
+			field.style.height = "auto";
+			field.style.height = Math.max(field.scrollHeight + 2, 48) + "px";
+		}
+	}
+	function refill(field, value) {
+		if(value === undefined || (field.entry.quick || field.entry.number) && document.activeElement === field)
+			return;
+		var untouched = field.value === field.sent;
+		field.sent = value || "";
+		if(untouched && field.value !== field.sent)
+			field.value = field.sent;
+		written(field);
+	}
+	function submit(field) {
+		var entry = field.entry, keeps = entry.value !== undefined, text = field.value;
+		clearTimeout(field.idle);
+		if(entry.auto || entry.quick ? text === field.sent : !(text.trim() || entry.empty || keeps))
+			return;
+		F13Pieces(text).forEach(function(part, index, parts) {
+			var args = { key: field.key, card: cardOf(field), text: part };
+			if(index < parts.length - 1)
+				args.more = 1;
+			server("do", args);
+		});
+		if(keeps)
+			field.sent = text;
+		else
+			field.value = "";
+		written(field);
+	}
+	// what is filled in piece by piece arrives before anything that is done with it
+	function flush() {
+		[].forEach.call(document.querySelectorAll(".field"), function(line) {
+			if(line.entry.auto)
+				submit(line.field);
+		});
+	}
+	// a question about what was clicked goes below it, and the same line can be in two cards
+	function cardOf(at) {
+		var made = at.closest(".card");
+		return made ? made.id13 : "";
+	}
+	function isField(at) { return !!at && (at.tagName === "TEXTAREA" || (at.tagName === "INPUT" && at.type !== "range")); }
+
+	// ---------------------------------------------------------------- picking a colour
+	var PAINTS = ["#ffffff", "#c8c8c8", "#8c8c8c", "#4a4a4a", "#171717", "#e06050", "#e2955c", "#e2c65c", "#9fd07a", "#5cb88a", "#6fc7c1", "#7fa8ea", "#5c6fe2", "#c79be6", "#e58ac0", "#8a6a4a"];
+	function pickerRow(entry) {
+		// one that is live changes the thing itself as soon as they let go, instead of waiting for USE
+		var made = make("row picker"), live = entry.live, now = F13.toHsl(F13.parse(live ? live.color : entry.swatches)), sliders = [], sent = live && live.color;
+		function send() {
+			if(made.color === sent)
+				return;
+			sent = made.color;
+			server("do", { key: entry.key, card: cardOf(made), text: sent });
+		}
+		var dots = make("chips", made);
+		function toHex(c) { return "#" + [0, 1, 2].map(function(i) { return ("0" + Math.round(c[i] * 255).toString(16)).slice(-2); }).join(""); }
+		function strip(from, to, steps, at) { // what a slider's track looks like
+			var stops = [];
+			for(var i = 0; i <= steps; i++)
+				stops.push(toHex(at(from + (to - from) * i / steps)));
+			return "linear-gradient(90deg, " + stops.join(", ") + ")";
+		}
+		function paint(typing) {
+			var color = F13.hsl(now[0], now[1], now[2]), name = toHex(color);
+			shown.style.background = made.color = name;
+			if(!typing)
+				hex.value = name;
+			sliders[0].style.background = strip(0, 6, 12, function(v) { return F13.hsl(v, 1, .5); });
+			sliders[1].style.background = strip(0, 1, 4, function(v) { return F13.hsl(now[0], v, Math.max(.2, Math.min(.8, now[2]))); });
+			sliders[2].style.background = strip(0, 1, 8, function(v) { return F13.hsl(now[0], now[1], v); });
+			sliders.forEach(function(slider, i) { slider.value = now[i] * (i ? 100 : 60); });
+		}
+		PAINTS.forEach(function(color) {
+			var dot = make("dot", dots);
+			dot.style.background = color;
+			dot.pick = function() {
+				now = F13.toHsl(F13.parse(color));
+				paint();
+				if(live)
+					send();
+			};
+		});
+		["Hue", "Strength", "Brightness"].forEach(function(name, i) {
+			var line = make("slide", made);
+			line.appendChild(document.createElement("span")).textContent = name;
+			var slider = line.appendChild(document.createElement("input"));
+			slider.type = "range";
+			slider.max = i ? 100 : 359;
+			slider.addEventListener("input", function() {
+				now[i] = slider.value / (i ? 100 : 60);
+				paint();
+			});
+			if(live)
+				slider.addEventListener("change", send);
+			sliders.push(slider);
+		});
+		var end = make("chips", made), shown = make("shown", end), hex = end.appendChild(document.createElement("input"));
+		hex.className = "hex";
+		hex.maxLength = 7;
+		hex.spellcheck = false;
+		hex.addEventListener("input", function() {
+			var typed = /^#?([\da-f]{6})$/i.exec(hex.value.trim());
+			if(typed) {
+				now = F13.toHsl(F13.parse("#" + typed[1]));
+				paint(true);
+				if(live)
+					send();
+			}
+		});
+		if(live)
+			made.refresh = function(entry) { // it was changed some other way
+				if(entry.live.color === sent)
+					return;
+				sent = entry.live.color;
+				now = F13.toHsl(F13.parse(sent));
+				paint();
+			};
+		else {
+			hex.use = make("chip send up", end, "USE");
+			hex.use.use = function() { server("do", { key: entry.key, card: cardOf(made), text: made.color }); };
+		}
+		paint();
+		return made;
+	}
+
+	// ---------------------------------------------------------------- pages that are still html
+	// They can't run anything of their own. Their links and forms go the same way as everything else here.
+	window.f13page = function(key, html) {
+		var window = key.replace(/-\d+$/, "");
+		Object.keys(pages).forEach(function(other, i, all) {
+			if(other.replace(/-\d+$/, "") === window || i < all.length - 11)
+				delete pages[other];
+		});
+		pages[key] = html;
+		[].forEach.call(document.querySelectorAll("iframe"), function(frame) {
+			if(frame.key === key)
+				fill(frame);
+		});
+	};
+	// a page that is only a little different from the one before stays where it was scrolled to, and doesn't flash
+	function fill(frame) {
+		var html = pages[frame.key], inside = frame.contentDocument;
+		if(html === undefined)
+			return;
+		if(!inside || !inside.getElementById("f13") || isField(inside.activeElement)) {
+			frame.srcdoc = html;
+			return;
+		}
+		var fresh = new DOMParser().parseFromString(html, "text/html").documentElement;
+		inside.documentElement.className = fresh.className;
+		inside.documentElement.innerHTML = fresh.innerHTML;
+		dress(frame);
+	}
+	function pageRow(entry, old) {
+		var before = old && old.querySelector && old.querySelector("iframe");
+		if(before && before.key.replace(/-\d+$/, "") === entry.html.replace(/-\d+$/, "")) {
+			before.key = entry.html;
+			fill(before);
+			return old;
+		}
+		var made = make("row paged"), frame = made.appendChild(document.createElement("iframe"));
+		frame.key = entry.html;
+		frame.setAttribute("sandbox", "allow-same-origin allow-forms");
+		if(before)
+			frame.style.height = before.style.height; // so the list stays where it was scrolled to
+		frame.addEventListener("load", function() {
+			var inside = frame.contentDocument;
+			if(!inside || !inside.body)
+				return;
+			dress(frame);
+			inside.addEventListener("click", function(event) {
+				var at = event.target.closest("a[href]");
+				if(!at)
+					return;
+				event.preventDefault();
+				follow(at.getAttribute("href"));
+			});
+			inside.addEventListener("submit", function(event) {
+				event.preventDefault();
+				var sent = [].filter.call(event.target.elements, function(part) {
+					return part.name && (!/^(checkbox|radio)$/.test(part.type) || part.checked) && (!/^(submit|button|image)$/.test(part.type) || part === event.submitter);
+				}).map(function(part) { return encodeURIComponent(part.name) + "=" + encodeURIComponent(part.value); });
+				follow("?" + sent.join("&"));
+			});
+			inside.addEventListener("keydown", function(event) {
+				if(!F13Key(event, link) && !isField(event.target))
+					focusMap();
+			});
+			inside.addEventListener("mouseup", function() {
+				if(!isField(inside.activeElement))
+					focusMap();
+			});
+			inside.addEventListener("contextmenu", function(event) {
+				event.preventDefault();
+				var at = event.target.closest("[oncontextmenu]"), href = at && /href\s*=\s*["']([^"']+)/.exec(at.getAttribute("oncontextmenu"));
+				if(href)
+					follow(href[1]);
+			});
+			inside.addEventListener("load", function(event) { // a picture, which makes it taller
+				if(event.target.tagName === "IMG")
+					dress(frame);
+			}, true);
+		});
+		fill(frame);
+		return made;
+	}
+	function follow(href) {
+		if(/^https?:/i.test(href))
+			server("link", { url: href });
+		else if(/^byond:/i.test(href))
+			link.later(href);
+		else if(href.charAt(0) === "?")
+			link.later("byond://" + href);
+	}
+	// gives a page our colours, as it was made for a window of its own
+	function dress(frame) {
+		var inside = frame.contentDocument, mine = getComputedStyle(root), style = inside && inside.getElementById("f13");
+		if(!inside || !inside.body)
+			return;
+		if(!style) {
+			style = inside.createElement("style");
+			style.id = "f13";
+			(inside.head || inside.body).appendChild(style);
+		}
+		var color = function(name) { return mine.getPropertyValue("--" + name); };
+		// every page can use the colours by name. One that was made for this has all else it needs.
+		style.textContent = ":root { " + root.style.cssText + " } " + (inside.documentElement.classList.contains("f13own")
+			? "html, body { margin: 0; padding: 0; overflow: hidden; background: none; } body { padding: 2px 4px; font: " + getComputedStyle(document.body).fontSize + "/1.4 Consolas, 'Courier New', monospace; color: var(--fg); overflow-wrap: anywhere; cursor: default; }"
+			: "html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow-x: auto; overflow-y: hidden; background: none !important; }"
+			+ "body { padding: 2px 4px !important; font: " + getComputedStyle(document.body).fontSize + "/1.4 Consolas, 'Courier New', monospace !important; color: " + color("fg") + " !important; overflow-wrap: anywhere; }"
+			+ "body * { font-family: inherit !important; color: inherit !important; background: transparent !important; border-color: " + color("line") + " !important; max-width: 100%; }"
+			+ "body a, body a * { color: " + color("lit") + " !important; } body a:hover { background: " + color("veil") + " !important; }"
+			+ "h1, h2, h3, h4, th { font-size: 1em !important; color: " + color("bright") + " !important; } hr { border: none; border-top: 1px solid " + color("line") + "; }"
+			+ "input, textarea, select, button { font: inherit; border: 1px solid " + color("line") + "; padding: 1px 6px; outline: none; } option { background: " + color("glass") + " !important; }");
+		frame.style.height = "0";
+		frame.style.height = Math.max(20, inside.documentElement.scrollHeight) + "px";
+	}
+
+	// ---------------------------------------------------------------- pictures and maps
+	// A picture can be asked for before it has arrived
+	function load(image, source, failed) {
+		var tries = 0;
+		image.addEventListener("error", function() {
+			if(tries++ < 40)
+				setTimeout(function() { image.src = source; }, 500);
+			else if(failed)
+				failed();
+		});
+		if(/^https?:/i.test(source))
+			image.crossOrigin = "anonymous";
+		image.src = source;
+	}
+	function shotsRow(entry) {
+		var made = make("row shots");
+		entry.img.forEach(function(source) { load(made.appendChild(document.createElement("img")), source); });
+		return made;
+	}
+
+	// Everything there is to choose from of hair, clothes and the like, which is sent once. Each thing is its name, the sheet it is on,
+	// which picture on that, and whether it takes a colour. It is drawn on a body of the same shape as theirs.
+	var shop, tints = {};
+	window.f13gallery = function(json) {
+		shop = JSON.parse(json);
+		tints = {};
+		shop.images = shop.sheets.map(function(source) {
+			var image = new Image();
+			image.addEventListener("load", function() {
+				image.there = true;
+				[].forEach.call(document.querySelectorAll(".gallery"), function(made) { made.draw(); });
+			});
+			load(image, source);
+			return image;
+		});
+	};
+	function tinted(sheet, color) { // the same as what the game does to it
+		var image = shop.images[sheet], kept = tints[sheet];
+		if(!color || !image.there)
+			return image;
+		if(kept && kept.tint === color)
+			return kept;
+		var canvas = tints[sheet] = document.createElement("canvas"), pen = canvas.getContext("2d");
+		canvas.width = image.naturalWidth;
+		canvas.height = image.naturalHeight;
+		canvas.tint = color;
+		pen.drawImage(image, 0, 0);
+		pen.globalCompositeOperation = "multiply";
+		pen.fillStyle = color;
+		pen.fillRect(0, 0, canvas.width, canvas.height);
+		pen.globalCompositeOperation = "destination-in";
+		pen.drawImage(image, 0, 0);
+		return canvas;
+	}
+	function draw(pen, sheet, index, color, high) {
+		var wide = shop.images[sheet].naturalWidth / 32, left = (pen.canvas.width - 32) / 2; // those on the shelf are cropped
+		pen.drawImage(tinted(sheet, color), index % wide * 32, Math.floor(index / wide) * 32, 32, 32, left, -high, 32, 32);
+	}
+	function galleryRow(entry) {
+		var high = entry.gallery === "hair" || entry.gallery === "beard" ? 0 : 8; // where on them it is
+		var size = entry.gallery === "beard" ? 16 : 24;
+		var made = make("row gallery"), find = made.appendChild(document.createElement("input")), shelf = make("shelf", made), live = entry.live, items;
+		find.placeholder = "Find by name";
+		find.spellcheck = false;
+		find.addEventListener("input", sift);
+		function sift() {
+			var wanted = find.value.trim().toLowerCase();
+			items.forEach(function(item) { item.style.display = item.name13.toLowerCase().indexOf(wanted) < 0 ? "none" : ""; });
+		}
+		function mark(reveal) {
+			items.forEach(function(item) {
+				var on = item.name13 === live.on;
+				item.classList.toggle("on", on);
+				if(on && reveal)
+					shelf.scrollTop = item.offsetTop - shelf.offsetTop - 52;
+			});
+		}
+		made.draw = function() {
+			if(!shop)
+				return;
+			if(!items) {
+				items = shop[entry.gallery].map(function(thing) {
+					var item = shelf.appendChild(document.createElement("canvas"));
+					item.width = item.height = size;
+					item.name13 = thing[0];
+					item.thing = thing;
+					item.entry = { desc: thing[0] };
+					item.pick = function() {
+						live.on = thing[0];
+						mark();
+						server("do", { key: entry.key, card: cardOf(made), text: thing[0] });
+					};
+					return item;
+				});
+				sift();
+				setTimeout(function() { mark(true); }, 0);
+			}
+			var body = document.createElement("canvas"), pen = body.getContext("2d");
+			body.width = body.height = 32;
+			if(shop.images[0].there)
+				shop[live.body].forEach(function(part) { draw(pen, 0, part, live.skin, 0); });
+			items.forEach(function(item) {
+				var pen = item.getContext("2d"), thing = item.thing;
+				pen.clearRect(0, 0, size, size);
+				pen.drawImage(body, (size - 32) / 2, -high);
+				if(thing[1] !== undefined && shop.images[thing[1]].there)
+					draw(pen, thing[1], thing[2], thing[3] && live.tint, high);
+			});
+		};
+		made.refresh = function(entry) {
+			var before = JSON.stringify([live.tint, live.skin, live.body]);
+			live = entry.live;
+			if(!items)
+				return;
+			mark();
+			if(before !== JSON.stringify([live.tint, live.skin, live.body]))
+				made.draw();
+		};
+		made.draw();
+		return made;
+	}
+
+	// The game sends the map and a second picture of the same size, in which every block of it has a colour of its own.
+	// That tells which blocks they have seen. x and y are where in the world its top left corner is.
+	window.f13map = function(key, json) {
+		var sent = JSON.parse(json), map = maps[key] = { x1: sent.x, y2: sent.y, seen: {}, zoom: 4, follow: true };
+		["url", "meta"].forEach(function(name) {
+			var image = new Image();
+			image.addEventListener("load", function() {
+				var canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+				canvas.width = image.naturalWidth;
+				canvas.height = image.naturalHeight;
+				pen.drawImage(image, 0, 0);
+				try {
+					map[name] = pen.getImageData(0, 0, canvas.width, canvas.height);
+				}
+				catch(error) {
+					map.failed = true;
+				}
+				uncover(map);
+			});
+			load(image, sent[name], function() {
+				map.failed = true;
+				drawMaps();
+			});
+		});
+	};
+	window.f13seen = function(key, text) {
+		var map = maps[key];
+		if(!map)
+			return;
+		map.all = text === "*";
+		if(text === "-")
+			map.seen = {};
+		else if(!map.all)
+			text.split(",").forEach(function(color) { map.seen[parseInt(color.slice(1), 16)] = true; });
+		uncover(map);
+	};
+	function blockAt(map, x, y) {
+		var i = (x + y * map.meta.width) * 4, color = map.meta.data;
+		return color[i + 3] ? color[i] << 16 | color[i + 1] << 8 | color[i + 2] : -1;
+	}
+	function coords(map, at) { return (at[0] + map.x1) + ", " + (map.y2 - at[1]); }
+	function uncover(map) {
+		if(map.url && map.meta) {
+			var width = map.url.width, height = map.url.height, canvas = map.canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+			var out = pen.createImageData(width, height), from = new Uint32Array(map.url.data.buffer), to = new Uint32Array(out.data.buffer);
+			for(var y = 0, i = 0; y < height; y++)
+				for(var x = 0; x < width; x++, i++) {
+					var block = blockAt(map, x, y);
+					if(block >= 0 && (map.all || map.seen[block]))
+						to[i] = from[i] | 0xff000000;
+				}
+			canvas.width = width;
+			canvas.height = height;
+			pen.putImageData(out, 0, 0);
+		}
+		drawMaps();
+	}
+	function drawMaps() {
+		[].forEach.call(document.querySelectorAll(".map"), function(line) { line.draw(); });
+	}
+	function mapRow(entry) {
+		var made = make("row map near"), canvas = made.appendChild(document.createElement("canvas")), pen = canvas.getContext("2d"), back = make("chip", made, "WHERE AM I");
+		var scale, left, top, width, height;
+		function map() { return maps[entry.map]; }
+		back.pick = function() {
+			map().follow = true;
+			map().zoom = Math.max(map().zoom, 4);
+			made.draw();
+		};
+		made.entry = {};
+		made.refresh = function(fresh) {
+			var before = JSON.stringify(entry.live);
+			entry = fresh;
+			if(before !== JSON.stringify(entry.live) || made.clientHeight !== made.roomy())
+				made.draw();
+		};
+		// as tall as what is left of the terminal
+		made.roomy = function() { return Math.max(200, list.clientHeight - (deck.offsetHeight - made.offsetHeight) - 22); };
+		made.draw = function() {
+			var shown = map(), live = entry.live || {}, ratio = window.devicePixelRatio || 1;
+			made.style.height = made.roomy() + "px";
+			width = made.clientWidth;
+			height = made.clientHeight;
+			canvas.width = width * ratio;
+			canvas.height = height * ratio;
+			pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+			pen.fillStyle = "#080e0a";
+			pen.fillRect(0, 0, width, height);
+			pen.font = "11px Consolas, monospace";
+			pen.textAlign = "center";
+			pen.textBaseline = "middle";
+			made.classList.toggle("near", !shown || !live.you || shown.follow);
+			if(!shown || shown.failed || !shown.canvas) {
+				scale = 0;
+				pen.fillStyle = "#b9c4b4";
+				pen.fillText(shown && shown.failed ? "The map couldn't be loaded" : "Loading the map", width / 2, height / 2);
+				return;
+			}
+			var w = shown.canvas.width, h = shown.canvas.height;
+			if(shown.follow && live.you) {
+				shown.x = live.you[0] + .5;
+				shown.y = live.you[1] + .5;
+			}
+			else if(shown.x === undefined) {
+				shown.x = w / 2;
+				shown.y = h / 2;
+				shown.zoom = 1;
+			}
+			scale = Math.min(width / w, height / h) * shown.zoom;
+			function held(at, size, room) { return size * scale <= room ? size / 2 : Math.max(room / 2 / scale, Math.min(size - room / 2 / scale, at)); }
+			shown.x = held(shown.x, w, width);
+			shown.y = held(shown.y, h, height);
+			left = width / 2 - shown.x * scale;
+			top = height / 2 - shown.y * scale;
+			pen.imageSmoothingEnabled = false;
+			pen.drawImage(shown.canvas, left, top, w * scale, h * scale);
+			pen.lineJoin = "round";
+			function spot(at, color, trace) {
+				if(!at)
+					return;
+				pen.beginPath();
+				trace(Math.round(left + (at[0] + .5) * scale), Math.round(top + (at[1] + .5) * scale));
+				pen.lineWidth = 5;
+				pen.strokeStyle = "#000";
+				pen.stroke();
+				pen.lineWidth = 2;
+				pen.strokeStyle = color;
+				pen.stroke();
+			}
+			spot(live.mark, "#ff7a5c", function(x, y) {
+				pen.moveTo(x - 6, y - 6);
+				pen.lineTo(x + 6, y + 6);
+				pen.moveTo(x + 6, y - 6);
+				pen.lineTo(x - 6, y + 6);
+			});
+			if(live.mark) { // where that is, next to it
+				var name = coords(shown, live.mark), half = pen.measureText(name).width / 2 + 4;
+				var x = Math.round(left + (live.mark[0] + .5) * scale), y = Math.round(top + (live.mark[1] + .5) * scale);
+				if(x > -6 && x < width + 6 && y > -6 && y < height + 6) {
+					x = Math.max(half, Math.min(width - half, x));
+					y += y < 26 ? 17 : -16;
+					pen.lineWidth = 3;
+					pen.strokeStyle = "#000";
+					pen.strokeText(name, x, y);
+					pen.fillStyle = "#ffb09c";
+					pen.fillText(name, x, y);
+				}
+			}
+			spot(live.you, "#ffe08a", function(x, y) {
+				pen.arc(x, y, 6, 0, 7);
+				pen.moveTo(x + 1, y);
+				pen.arc(x, y, 1, 0, 7);
+			});
+		};
+		function under(event) { // which pixel of the map that is
+			var box = canvas.getBoundingClientRect(), x = Math.floor((event.clientX - box.left - left) / scale), y = Math.floor((event.clientY - box.top - top) / scale);
+			return scale && x >= 0 && y >= 0 && x < map().canvas.width && y < map().canvas.height ? [x, y] : null;
+		}
+		canvas.addEventListener("mousemove", function(event) {
+			var at = under(event), block = at ? blockAt(map(), at[0], at[1]) : -1, live = entry.live || {};
+			var facts = at ? [coords(map(), at)] : [];
+			if(at && live.you)
+				facts.push(Math.round(Math.hypot(at[0] - live.you[0], at[1] - live.you[1])) + " tiles away");
+			if(at && !map().all && !map().seen[block])
+				facts.push("you haven't been there");
+			hint.textContent = facts.join(" \u00b7 ");
+		});
+		canvas.addEventListener("mouseleave", function() { hint.textContent = ""; });
+		canvas.addEventListener("wheel", function(event) {
+			event.preventDefault();
+			if(!scale)
+				return;
+			var shown = map(), box = canvas.getBoundingClientRect(), x = event.clientX - box.left - width / 2, y = event.clientY - box.top - height / 2, before = scale, zoom = shown.zoom;
+			shown.zoom = Math.max(1, Math.min(10, zoom * (event.deltaY > 0 ? .8 : 1.25)));
+			var after = before * shown.zoom / zoom;
+			if(!shown.follow) { // what is under the cursor stays there
+				shown.x += x / before - x / after;
+				shown.y += y / before - y / after;
+			}
+			made.draw();
+		}, { passive: false });
+		made.grab = function(event) {
+			if(event.button !== 0 || !scale)
+				return;
+			var shown = map(), from = [event.clientX, event.clientY], x = shown.x, y = shown.y, moved = false;
+			function move(now) {
+				if(!moved && Math.hypot(now.clientX - from[0], now.clientY - from[1]) < 4)
+					return;
+				moved = true;
+				shown.follow = false;
+				made.classList.add("held");
+				shown.x = x - (now.clientX - from[0]) / scale;
+				shown.y = y - (now.clientY - from[1]) / scale;
+				made.draw();
+			}
+			document.addEventListener("mousemove", move);
+			document.addEventListener("mouseup", function done() {
+				document.removeEventListener("mousemove", move);
+				document.removeEventListener("mouseup", done);
+				made.classList.remove("held");
+				var at = under(event);
+				if(moved || !at || !entry.key)
+					return;
+				entry.live = { you: (entry.live || {}).you, mark: at };
+				made.draw();
+				server("do", { key: entry.key, text: at.join(",") });
+			});
+		};
+		setTimeout(made.draw, 0); // once it is on the page, and there is a size to go by
+		return made;
+	}
+
+	// ---------------------------------------------------------------- a screen without a signal
+	function deadRow(entry) {
+		var made = make("row dead"), canvas = made.appendChild(document.createElement("canvas")), pen = canvas.getContext("2d"), dead = entry.dead, sign = make("sign", made);
+		var still = matchMedia("(prefers-reduced-motion: reduce)").matches, size = F13Art.size(dead.art), tear = 0;
+		sign.appendChild(document.createElement("b")).textContent = dead.title;
+		sign.appendChild(document.createElement("pre")).textContent = dead.lines.join("\n");
+		sign.appendChild(document.createElement("i")).textContent = dead.hint;
+		made.entry = {};
+		function draw() {
+			var wide = made.clientWidth, high = (dead.tall ? Math.max(260, list.clientHeight - (deck.offsetHeight - made.offsetHeight) - 26) : 236), pixel = Math.max(2, Math.min(4, Math.floor(wide / 110)));
+			var w = Math.ceil(wide / pixel), h = Math.ceil(high / pixel);
+			if(canvas.width !== w || canvas.height !== h) {
+				canvas.width = w;
+				canvas.height = h;
+				canvas.style.height = high + "px";
+			}
+			var dots = pen.createImageData(w, h), text = look.text, lit = look.lit, roll = (Date.now() / 45 | 0) % (h + 30) - 15;
+			for(var y = 0; y < h; y++) {
+				var band = Math.abs(y - roll) < 7 ? .16 : .07;
+				for(var x = 0; x < w; x++) {
+					var at = (y * w + x) * 4;
+					dots.data[at] = text[0] * 255;
+					dots.data[at + 1] = text[1] * 255;
+					dots.data[at + 2] = text[2] * 255;
+					dots.data[at + 3] = Math.random() * Math.random() * 255 * band * 3.2;
+				}
+			}
+			tear = Math.random() < .08 ? Math.round(Math.random() * size[1]) : Math.random() < .3 ? 0 : tear;
+			var left = (w - size[0]) >> 1, top = Math.max(4, (h - size[1] - 78 / pixel * (dead.lines.length / 3 + .55)) / 2 | 0), dim = Math.random() < .05 ? .35 : .8;
+			F13Art.each(dead.art, function(x, y) {
+				var moved = tear && Math.abs(y - tear) < 3 ? 4 : 0, px = left + x + moved, py = top + y;
+				if(px < 0 || px >= w || py < 0 || py >= h)
+					return;
+				var at = (py * w + px) * 4, color = moved ? lit : text;
+				dots.data[at] = color[0] * 255;
+				dots.data[at + 1] = color[1] * 255;
+				dots.data[at + 2] = color[2] * 255;
+				dots.data[at + 3] = 255 * dim;
+			});
+			pen.putImageData(dots, 0, 0);
+		}
+		setTimeout(function() { // once it is on the page
+			draw();
+			var timer = setInterval(function() {
+				if(!made.isConnected)
+					return clearInterval(timer);
+				if(made.clientWidth && !document.hidden && (!still || Math.ceil(made.clientWidth / 2) < canvas.width))
+					draw();
+			}, 110);
+		}, 0);
+		return made;
+	}
+
+	function row(entry, old) {
+		var made = rowOf(entry, old);
+		made.classList.toggle("sub", !!entry.sub);
+		return made;
+	}
+	function rowOf(entry, old) {
+		if(entry.gallery)
+			return galleryRow(entry);
+		if(entry.input)
+			return fieldRow(entry);
+		if(entry.swatches)
+			return pickerRow(entry);
+		if(entry.html)
+			return pageRow(entry, old);
+		if(entry.map)
+			return mapRow(entry);
+		if(entry.dead)
+			return deadRow(entry);
+		if(entry.img)
+			return shotsRow(entry);
+		var made = make("row " + (entry.color || "") + (entry.key ? " key" : "") + (entry.tone !== undefined ? " t" + entry.tone : "")
+			+ (entry.note ? " note" : "") + (entry.changed ? " changed" : ""));
+		act(made, entry);
+		if(entry.starkey) {
+			made.className += " has-star";
+			make("star", made, entry.star ? "\u2605" : "\u2606").setAttribute("data-key", entry.starkey);
+		}
+		if(entry.tag) {
+			made.className += " tagged";
+			make("tag", made, entry.tag);
+		}
+		make("text", made, entry.text);
+		if(entry.bar !== undefined) {
+			made.className += " barred";
+			make("bar", made).appendChild(document.createElement("i")).style.width = entry.bar + "%";
+		}
+		if(entry.right)
+			make("right", made, entry.right);
+		if(entry.swatch)
+			make("swatch", made).style.background = entry.swatch;
+		if(entry.sw !== undefined)
+			make("switch", made);
+		if(entry.chips) {
+			if(!entry.text)
+				made.className += " bare";
+			else if(entry.color === "dim" && !entry.key && entry.bar === undefined && !entry.right)
+				made.className += " led";
+			else
+				made.className += " chipped";
+			var chips = make("chips", made);
+			entry.chips.forEach(function(chip) {
+				var button = make("chip " + (chip.color || ""), chips, chip.text);
+				if(chip.paint) { // a button for a colour, or one that shows which it is now
+					button.classList.add(chip.text ? "inked" : "paint");
+					button.style.setProperty("--ink", chip.paint);
+				}
+				act(button, chip);
+			});
+		}
+		if(entry.themes) {
+			made.className += " themes";
+			var looks = make("chips", made);
+			Object.keys(F13.LOOKS).concat("custom").forEach(function(name) {
+				var colors = F13.LOOKS[name] || ["CUSTOM"], chip = make("chip", looks, colors[0]);
+				chip.setAttribute("data-theme", name);
+				if(colors[1]) {
+					chip.style.background = colors[1];
+					chip.style.color = chip.style.borderColor = colors[2];
+				}
+				markTheme(chip);
+			});
+		}
+		return made;
+	}
+
+	function card(wanted) {
+		var made = make("card");
+		made.id13 = wanted.id;
+		if(wanted.title) {
+			var head = make("head", made);
+			head.appendChild(document.createElement("span")).textContent = wanted.title;
+			head.setAttribute("data-key", wanted.key);
+			made.badge = head.appendChild(document.createElement("b"));
+		}
+		made.rows = make("rows", made);
+		return made;
+	}
+
+	window.f13state = function(json) {
+		var state = JSON.parse(json), opened = state.view !== view, typing = isField(document.activeElement);
+		if(opened)
+			flush();
+		var unfolded = state.cancel && state.cancel !== escape; // else only what wasn't there before is scrolled to
+		escape = state.cancel;
+		root.classList.toggle("closed", !!state.closed);
+		root.classList.toggle("finds", !!state.find);
+		root.classList.toggle("windowed", !!state.windows);
+		search.placeholder = state.find || "";
+		reconcile(wins, state.windows || [], win);
+		reconcile(tabs, state.tabs.concat([{ name: state.closed ? "\u25b4" : "\u25be", fold: true }]), tab);
+		if(opened) {
+			view = state.view;
+			search.value = "";
+			clearTimeout(looking);
+			hint.textContent = "";
+			list.scrollTop = 0;
+			while(deck.firstChild)
+				deck.removeChild(deck.firstChild);
+			root.classList.add("fresh");
+			clearTimeout(freshened);
+			freshened = setTimeout(function() { root.classList.remove("fresh"); }, 400);
+		}
+
+		var signal = !state.cards.some(function(entry) { return entry.rows.some(function(line) { return line.dead; }); });
+		if(signal && !opened && deck.querySelector(".dead")) { // they put one on
+			root.classList.add("booting");
+			setTimeout(function() { root.classList.remove("booting"); }, 700);
+		}
+
+		// what the character wears goes below them instead
+		var below = state.cards.filter(function(entry) { return entry.side; })[0];
+		state.cards = state.cards.filter(function(entry) { return !entry.side; });
+		reconcile($("worn"), below ? below.rows : [], row);
+
+		var there = {}, wanted = {};
+		state.cards.forEach(function(entry) { wanted[entry.id] = true; });
+		[].slice.call(deck.childNodes).forEach(function(old) {
+			if(wanted[old.id13])
+				there[old.id13] = old;
+			else
+				deck.removeChild(old);
+		});
+		// a card without a name at the top is about all of them, and isn't one of the columns
+		var lead = state.cards.length > 1 && !state.cards[0].title, columns = state.cards.length - (lead ? 1 : 0);
+		function spans(entry, i) { return lead && !i || entry.wide || entry.rows.some(function(line) { return line.html || line.map || line.dead; }); }
+		var run = 0, most = 1, shape = innerWidth + "";
+		state.cards.forEach(function(entry, i) { // no more columns than there are cards to put next to each other
+			entry.own = entry.rows.filter(function(line) { return !line.sub; }); // what unfolds below a line has to leave the rest where it is
+			shape += "|" + entry.id + (entry.shut ? "-" : "");
+			run = spans(entry, i) ? 0 : run + (entry.own.length > 16 ? 3 : 1);
+			most = Math.min(3, Math.max(most, run));
+		});
+		deck.style.setProperty("--most", most);
+		root.classList.toggle("split", columns > 1);
+		root.classList.toggle("roomy", state.cards.some(function(entry, i) {
+			return !(lead && !i) && entry.own.some(function(line) { return line.text && line.chips && line.chips.length > (line.right ? 1 : 2); });
+		}));
+		function longest(lines) { // the names of buttons, which are as wide as the longest of them
+			return lines.reduce(function(most, line) { return line.chips && line.text && line.color === "dim" ? Math.max(most, line.text.length) : most; }, 0);
+		}
+		state.cards.forEach(function(entry, i) {
+			var made = there[entry.id] || card(entry);
+			made.style.setProperty("--named", longest(entry.own));
+			made.style.setProperty("--under", longest(entry.rows.filter(function(line) { return line.sub; })));
+			if(deck.childNodes[i] !== made)
+				deck.insertBefore(made, deck.childNodes[i] || null);
+			made.classList.toggle("shut", !!entry.shut);
+			made.classList.toggle("lead", lead && !i);
+			made.classList.toggle("list", columns === 1 && !(lead && !i) && entry.own.length > 5 && !entry.own.some(function(line) { return line.input !== undefined || line.swatches || line.note && !line.tag; }));
+			made.classList.toggle("long", entry.own.length > 16);
+			made.classList.toggle("whole", !(lead && !i) && spans(entry, i));
+			if(made.badge)
+				made.badge.textContent = entry.badge || "";
+			reconcile(made.rows, entry.rows, row);
+			hold(made.rows, entry.own.length + "|" + made.classList.contains("list") + innerWidth);
+		});
+		hold(deck, shape + "|" + root.className);
+		var folds = {};
+		[].forEach.call(deck.querySelectorAll(".sub"), function(line) {
+			var top = line.previousSibling;
+			if(!top || top.classList.contains("sub"))
+				return;
+			var name = top.entry && (top.entry.key || top.entry.text);
+			folds[name] = true;
+			if(!unfolded && (opened || unfolds[name]))
+				return;
+			for(var last = line; last.nextSibling && last.nextSibling.classList.contains("sub");)
+				last = last.nextSibling;
+			last.scrollIntoView({ block: "nearest" });
+			top.scrollIntoView({ block: "nearest" });
+		});
+		unfolds = folds;
+		pick(search.value ? Math.max(picked, 0) : -1);
+		if(opened) {
+			[].forEach.call(deck.querySelectorAll("textarea"), written);
+			focused = {};
+		}
+		var wants = [].filter.call(deck.querySelectorAll(".field"), function(line) { return line.entry.focus; }), before = focused;
+		var first = wants.filter(function(line) { return !before[line.entry.key]; })[0];
+		focused = {};
+		wants.forEach(function(line) { focused[line.entry.key] = true; });
+		first = first ? first.field : (opened && state.type && state.find ? search : null);
+		if(first && (opened || !isField(document.activeElement))) {
+			window.focus();
+			first.focus({ preventScroll: !opened });
+			first.select();
+		}
+		else if(opened && document.activeElement && document.activeElement.blur)
+			document.activeElement.blur();
+		if(typing && !isField(document.activeElement))
+			focusMap();
+		root.classList.toggle("dolled", !!state.preview && !state.closed);
+		place();
+		$("link").textContent = "\u25cf " + state.ping + "ms";
+	};
+
+	// Keeps what is at the top of a column there for as long as it is the same page, or everything would move when a line unfolds
+	function hold(parent, shape) {
+		var parts = [].filter.call(parent.childNodes, function(part) { return !part.classList.contains("sub"); });
+		if(parent.shape !== shape && parts.length === parent.childNodes.length) {
+			var top;
+			parent.shape = shape;
+			parts.forEach(function(part) { part.classList.remove("starts"); });
+			parent.starts = parts.map(function(part, i) {
+				if(!i || spanned(part) || spanned(parts[i - 1])) {
+					top = part.offsetTop;
+					return false;
+				}
+				return part.offsetLeft > parts[i - 1].offsetLeft + 40 && part.offsetTop < top + 8;
+			});
+		}
+		parts.forEach(function(part, i) { part.classList.toggle("starts", !!parent.starts && !!parent.starts[i]); });
+	}
+	function spanned(part) { return getComputedStyle(part).columnSpan === "all"; }
+
+	// ---------------------------------------------------------------- clicking
+	// What a click should do is shown right away, and the next update puts it right if it didn't.
+	function press(target, event, sure) {
+		flush();
+		var args = { key: target.getAttribute("data-key"), card: cardOf(target), button: event.button || 0 };
+		["shift", "ctrl", "alt"].forEach(function(name) {
+			if(event[name + "Key"])
+				args[name] = 1;
+		});
+		if(sure)
+			args.sure = 1;
+		if(target.classList.contains("sw"))
+			target.classList.toggle("up");
+		if(target.classList.contains("head"))
+			target.parentNode.classList.toggle("shut");
+		var line = target.closest(".row");
+		if(line)
+			line.f13 = null;
+		server("do", args);
+	}
+	function settle() {
+		clearTimeout(asked);
+		[].forEach.call(document.querySelectorAll(".asking"), function(line) {
+			line.parentNode.replaceChild(line.was, line);
+		});
+	}
+	function ask(target) {
+		settle();
+		var line = target.closest(".row"), made = make("row asking" + (line.classList.contains("sub") ? " sub" : ""));
+		make("text", made, target.entry.ask);
+		var chips = make("chips", made);
+		make("chip", chips, "YES").yes = target;
+		make("chip", chips, "NO");
+		made.was = line;
+		made.asking = true;
+		line.parentNode.replaceChild(made, line);
+		asked = setTimeout(settle, 5000);
+	}
+
+	// acts on the press, before an update can swap the row out from under the cursor
+	document.addEventListener("mousedown", function(event) {
+		var target = event.target;
+		if(isField(target) || target.tagName === "INPUT")
+			return;
+		event.preventDefault();
+		if(document.activeElement && document.activeElement.blur)
+			document.activeElement.blur();
+		if(target.parentNode.grab && !target.pick)
+			return target.parentNode.grab(event);
+		if(target.id === "fold")
+			return server("panel", { panel: FOLD });
+		if(target.field)
+			return submit(target.field);
+		if(target.pick || target.use)
+			return (target.pick || target.use)();
+		if(target.hasAttribute("data-theme"))
+			return link.command(".output outputwindow.f13_page:f13wear \"" + target.getAttribute("data-theme") + "\"");
+		if(target.closest(".asking")) {
+			var yes = target.yes;
+			if(target.classList.contains("chip"))
+				settle();
+			if(yes)
+				press(yes, event, true);
+			return;
+		}
+		target = target.closest("[data-key]");
+		if(!target)
+			return;
+		if(event.button === 2 && target.entry && target.entry.starkey) {
+			target.closest(".row").f13 = null;
+			return server("do", { key: target.entry.starkey });
+		}
+		if(event.button === 1 && target.className.indexOf("win") === 0)
+			target = target.querySelector("b");
+		if(target.parentNode === tabs) {
+			clearTimeout(looking);
+			search.value = "";
+		}
+		if(target.entry && target.entry.ask)
+			ask(target);
+		else
+			press(target, event);
+	});
+	document.addEventListener("mouseover", function(event) {
+		var at = event.target, text = "";
+		for(; at && at !== deck; at = at.parentNode) {
+			if(at.className === "star") {
+				text = at.textContent === "\u2605" ? "Remove from the starred" : "Keep at the top of ACTIONS";
+				break;
+			}
+			if(at.entry) {
+				var label = at.querySelector(".text");
+				text = at.entry.desc || (label && label.scrollWidth > label.clientWidth ? at.entry.text : "");
+				if(!text && at.entry.starkey && at.classList.contains("chip"))
+					text = at.entry.star ? "Right-click to remove from the starred" : "Right-click to keep at the top of ACTIONS";
+				if(text)
+					break;
+			}
+		}
+		hint.textContent = text;
+	});
+
+	// ---------------------------------------------------------------- typing
+	function pick(wanted) {
+		var found = deck.querySelectorAll(".row.key");
+		picked = Math.min(wanted, found.length - 1);
+		[].forEach.call(found, function(line, i) { line.classList.toggle("picked", i === picked); });
+		return found[picked];
+	}
+	function find(text) {
+		clearTimeout(looking);
+		looking = setTimeout(function() {
+			picked = 0;
+			list.scrollTop = 0;
+			server("find", { text: text });
+		}, text ? 100 : 0);
+	}
+	search.addEventListener("input", function() { find(search.value); });
+
+	document.addEventListener("keydown", function(event) {
+		var field = event.target;
+		if(event.isComposing)
+			return;
+		if(field.entry && field.entry.keys) { // any key is an answer here
+			event.preventDefault();
+			var held = /^(Shift|Control|Alt|AltGraph|Meta)$/.test(event.key);
+			if(!held || !pressed)
+				pressed = { key: event.key, alt: +(event.altKey && !held) + "", ctrl: +(event.ctrlKey && !held) + "", shift: +(event.shiftKey && !held) + "", numpad: +(event.keyCode >= 96 && event.keyCode <= 111) + "" };
+			return;
+		}
+		if(event.key === "Escape" && escape)
+			server("do", { key: escape });
+		else if(!isField(field))
+			return focusMap();
+		else if(event.key === "Escape") {
+			if(field === search) {
+				if(field.value)
+					find("");
+				field.value = "";
+			}
+			field.blur();
+			focusMap();
+		}
+		else if(field === search && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+			var line = pick(Math.max(0, picked + (event.key === "ArrowDown" ? 1 : -1)));
+			if(line)
+				line.scrollIntoView({ block: "nearest" });
+		}
+		else if(event.key === "Enter" && field === search) {
+			var chosen = search.value && deck.querySelector(".row.picked");
+			if(!chosen)
+				return;
+			if(chosen.entry.ask)
+				ask(chosen);
+			else
+				press(chosen, {});
+		}
+		else if(event.key === "Enter" && field.use)
+			field.use.use();
+		else if(event.key === "Enter" && field.entry) {
+			if(field.entry.area && !event.ctrlKey && (event.shiftKey || field.entry.value !== undefined))
+				return; // a new line
+			submit(field);
+		}
+		else
+			return;
+		event.preventDefault();
+	});
+
+	document.addEventListener("keyup", function(event) {
+		var field = event.target;
+		if(pressed && field.entry && field.entry.keys)
+			server("do", { key: field.key, text: JSON.stringify(pressed) });
+		pressed = null;
+	});
+
+	function focusMap() {
+		setTimeout(function() {
+			if(!isField(document.activeElement))
+				link.later("byond://winset?id=mapwindow.map&focus=true");
+		}, 100);
+	}
+	document.addEventListener("mouseup", focusMap);
+	document.addEventListener("contextmenu", function(event) { event.preventDefault(); });
+	root.addEventListener("mouseenter", function() { server("arrived"); });
+	root.addEventListener("mouseleave", function() { hint.textContent = ""; });
+
+	// ---------------------------------------------------------------- size
+	// The game can tell from this when a divider was dragged, and fits the map to what is left.
+	function report() {
+		var ratio = window.devicePixelRatio || 1;
+		server("size", { w: Math.round(innerWidth * ratio), h: Math.round(innerHeight * ratio), scale: ratio });
+	}
+	function hex(color) {
+		return "#" + color.slice(0, 3).map(function(part) { return ("0" + Math.round(part * 255).toString(16)).slice(-2); }).join("");
+	}
+	// The character is drawn by the game, on top of this. It is told where there is room, which is 4 tiles wide and 5 high.
+	function place() {
+		var ratio = window.devicePixelRatio || 1, at = { w: 0 };
+		if(root.classList.contains("dolled")) {
+			var box = stage.getBoundingClientRect();
+			// the figure is drawn at four times the size of a tile, so steps of 8 keep its pixels even
+			var tile = Math.floor(Math.min(box.width / 4, box.height / 5) * ratio / 8) * 8;
+			if(tile >= 16)
+				at = { x: Math.round(box.left * ratio + (box.width * ratio - tile * 4) / 2), y: Math.round(box.top * ratio), w: tile * 4, h: tile * 5,
+					color: hex(look.glass), text: hex(look.text), lit: hex(look.lit) };
+		}
+		var wanted = JSON.stringify(at);
+		if(wanted === placed)
+			return;
+		placed = wanted;
+		server("preview", at);
+	}
+	function measure() {
+		root.style.setProperty("--size", Math.max(12, Math.min(15, innerWidth * .0245)) + "px");
+		root.style.setProperty("--tab", Math.max(9.5, Math.min(13, innerWidth * .0325)) + "px");
+		[].forEach.call(document.querySelectorAll("iframe"), dress);
+		[].forEach.call(document.querySelectorAll("textarea"), written);
+		drawMaps();
+	}
+	window.addEventListener("resize", function() {
+		measure();
+		clearTimeout(window.placing);
+		window.placing = setTimeout(place, 60);
+		clearTimeout(resized);
+		resized = setTimeout(report, 250);
+	});
+
+	measure();
+	server("ready", { page: "terminal", scale: window.devicePixelRatio || 1 });
+})();
+</script>
+</body>
+</html>

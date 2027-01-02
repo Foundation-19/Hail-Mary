@@ -689,11 +689,16 @@ so as to remain in compliance with the most up-to-date laws."
 		for(var/i = 1, i <= alerts.len, i++)
 			mymob.client.screen -= alerts[alerts[i]]
 		return 1
+	var/slot = 0
 	for(var/i = 1, i <= alerts.len, i++)
+#ifdef F13_HUD_V13
+		if(f13_shows(alerts[i]))
+			continue
+#endif
 		var/obj/screen/alert/alert = alerts[alerts[i]]
 		if(alert.icon_state == "template")
 			alert.icon = ui_style
-		switch(i)
+		switch(++slot)
 			if(1)
 				. = ui_alert1
 			if(2)
@@ -706,6 +711,9 @@ so as to remain in compliance with the most up-to-date laws."
 				. = ui_alert5 // Right now there's 5 slots
 			else
 				. = ""
+#ifdef F13_HUD_V13
+		. = f13_inset(.)
+#endif
 		alert.screen_loc = .
 		mymob.client.screen |= alert
 	return 1

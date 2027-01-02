@@ -390,7 +390,7 @@ GLOBAL_VAR(explosion_chain_credit)
 	set name = "Check Bomb Impact"
 	set category = "Debug"
 
-	var/newmode = alert("Use reactionary explosions?","Check Bomb Impact", "Yes", "No")
+	var/newmode = f13_alert("Do walls and doors weaken it?", "Check Bomb Impact", "Yes", "No")
 	var/turf/epicenter = get_turf(mob)
 	if(!epicenter)
 		return
@@ -399,7 +399,7 @@ GLOBAL_VAR(explosion_chain_credit)
 	var/heavy = 0
 	var/light = 0
 	var/list/choices = list("Small Bomb","Medium Bomb","Big Bomb","Custom Bomb")
-	var/choice = input("Bomb Size?") in choices
+	var/choice = f13_ask_list(usr, "Bomb Size?", null, choices)
 	switch(choice)
 		if(null)
 			return 0
@@ -416,9 +416,11 @@ GLOBAL_VAR(explosion_chain_credit)
 			heavy = 5
 			light = 7
 		if("Custom Bomb")
-			dev = input("Devastation range (Tiles):") as num
-			heavy = input("Heavy impact range (Tiles):") as num
-			light = input("Light impact range (Tiles):") as num
+			dev = f13_ask_number(usr, "Devastation range (Tiles):")
+			heavy = f13_ask_number(usr, "Heavy impact range (Tiles):")
+			light = f13_ask_number(usr, "Light impact range (Tiles):")
+			if(isnull(dev) && isnull(heavy) && isnull(light))
+				return 0
 
 	var/max_range = max(dev, heavy, light)
 	var/x0 = epicenter.x

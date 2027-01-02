@@ -38,16 +38,12 @@ SUBSYSTEM_DEF(vote)
 			result()
 			SSpersistence.SaveSavedVotes()
 			for(var/client/C in voting)
-				C << browse(null, "window=vote;can_close=0")
+				close_ballot(C)
 			if(end_time < world.time) // result() can change this
 				reset()
 		else if(next_pop < world.time)
-			var/datum/browser/client_popup
 			for(var/client/C in voting)
-				client_popup = new(C, "vote", "Voting Panel", nwidth=600,nheight=700)
-				client_popup.set_window_options("can_close=0")
-				client_popup.set_content(interface(C))
-				client_popup.open(0)
+				show_ballot(C, TRUE)
 			next_pop = world.time+VOTE_COOLDOWN
 
 /datum/controller/subsystem/vote/proc/reset()
@@ -507,13 +503,15 @@ SUBSYSTEM_DEF(vote)
 						choices.Add(initial(S.name))
 						choice_descs.Add(initial(S.desc))
 			if("custom")
-				question = stripped_input(usr,"What is the vote for?")
+				question = trim(html_encode(f13_ask_text(usr, "What is the vote for?", "Vote")), MAX_MESSAGE_LEN)
 				if(!question)
 					return 0
-				var/system_string = input(usr,"Which voting type?",GLOB.vote_type_names[1]) in GLOB.vote_type_names
+				var/system_string = f13_ask_list(usr, "Which voting type?", "Vote", GLOB.vote_type_names)
+				if(!system_string || mode)
+					return 0
 				vote_system = GLOB.vote_type_names[system_string]
 				for(var/i=1,i<=10,i++)
-					var/option = capitalize(stripped_input(usr,"Please enter an option or hit cancel to finish"))
+					var/option = capitalize(trim(html_encode(f13_ask_text(usr, "Option [i]. Cancel to finish.", "Vote")), MAX_MESSAGE_LEN))
 					if(!option || mode || !usr.client)
 						break
 					choices.Add(option)
@@ -526,7 +524,7 @@ SUBSYSTEM_DEF(vote)
 						var/bitflag = GLOB.display_vote_settings[A]
 						toggletext = "[toggles & bitflag ? "Show" : "Hide"] [A]"
 						choices[toggletext] = bitflag
-					var/chosen = input(usr, "Toggle vote display settings. Cancel to finalize.", toggles) as null|anything in choices
+					var/chosen = f13_ask_list(usr, "What people can see. Click to change it, and cancel to start the vote.", "Vote", choices)
 					if(!chosen)
 						keep_going = FALSE
 					else
@@ -562,12 +560,36 @@ SUBSYSTEM_DEF(vote)
 			V.Grant(C.mob)
 			generated_actions += V
 			if(forced)
-				var/datum/browser/popup = new(C, "vote", "Voting Panel",nwidth=600,nheight=700)
-				popup.set_window_options("can_close=0")
-				popup.set_content(SSvote.interface(C))
-				popup.open(0)
+				show_ballot(C)
 		return 1
 	return 0
+
+/// Shows someone what they can vote for
+/// * again - whether it only brings what they have open up to date
+/datum/controller/subsystem/vote/proc/show_ballot(client/C, again = FALSE)
+	if(!C)
+		return
+	var/content = interface(C)
+#ifdef F13_HUD_V13
+	var/datum/f13_terminal/terminal = f13_owner(C)
+	if(terminal)
+		if(mode && (vote_system == PLURALITY_VOTING || vote_system == APPROVAL_VOTING)) // it has a card for these
+			close_ballot(C)
+			voting -= C
+			if(!again)
+				terminal.show_vote()
+		else
+			f13_page(C, "vote", "VOTE", content, again)
+		return
+#endif
+	var/datum/browser/popup = new(C, "vote", "Voting Panel", nwidth = 600, nheight = 700)
+	popup.set_window_options("can_close=0")
+	popup.set_content(content)
+	popup.open(0)
+
+/datum/controller/subsystem/vote/proc/close_ballot(client/C)
+	C << browse(null, "window=vote")
+	f13_close_page(C, "vote")
 
 /datum/controller/subsystem/vote/proc/interface(client/C)
 	if(!C)
@@ -696,7 +718,7 @@ SUBSYSTEM_DEF(vote)
 	switch(href_list["vote"])
 		if("close")
 			voting -= usr.client
-			usr << browse(null, "window=vote")
+			close_ballot(usr.client)
 			return
 		if("cancel")
 			if(usr.client.holder)
@@ -788,10 +810,7 @@ SUBSYSTEM_DEF(vote)
 	set category = "OOC"
 	set name = "Vote"
 
-	var/datum/browser/popup = new(src, "vote", "Voting Panel",nwidth=600,nheight=700)
-	popup.set_window_options("can_close=0")
-	popup.set_content(SSvote.interface(client))
-	popup.open(0)
+	SSvote.show_ballot(client)
 
 /datum/action/vote
 	name = "Vote!"

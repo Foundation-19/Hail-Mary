@@ -529,6 +529,10 @@ DISABLE_HIGH_POP_MC_MODE_AMOUNT 60
 ##	Do note that changing this value will affect the title screen. The title screen will have to be updated manually if this is changed.
 DEFAULT_VIEW 19x15
 
+##Under the F13 HUD the view is fitted to each player's window instead: 15 tiles tall, and wider the more of their side panels they close.
+##	This is the most columns anyone is shown.
+F13_MAX_VIEW_WIDTH 25
+
 ### FAIL2TOPIC:
 ### Automated IP bans for world/Topic() spammers
 ### NOTE FOR WINDOWS HOSTS: This requires you to be running dreamdaemon as an administrator for it to work at all. TGS3 handles this automatically, and honestly there's no reason not to be using TGS3 if you're hosting on Windows.

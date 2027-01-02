@@ -104,6 +104,7 @@
 		var tooltip = {
 			'tileSize': 32,
 			'control': '',
+			'map': 'mapwindow.map',
 			'params': {},
 			'client_view_w': 0,
 			'client_view_h': 0,
@@ -162,6 +163,9 @@
 				screenLoc = top.split(':');
 				top = parseInt(screenLoc[0]);
 				var enteredY = parseInt(screenLoc[1]);
+				//Where the cursor is on the map control
+				var cursorX = ((left - 1) * tooltip.tileSize + enteredX) * resizeRatio + leftOffset;
+				var cursorY = ((tilesShown - top + 1) * tooltip.tileSize - enteredY) * resizeRatio + topOffset;
 
 				//Screen loc offsets on objects (e.g. "WEST+0:6,NORTH-1:26") can royally mess with positioning depending on where the cursor enters
 				//This is a giant bitch to parse. Note that it only expects screen_loc in the format <west>,<north>.
@@ -198,13 +202,8 @@
 					}
 				}
 
-				//Handle special cases (for fuck sake)
-				if (tooltip.special !== 'none') {
-					//Put yo special cases here
-				}
-
 				//Clamp values
-				left = (left < 0 ? 0 : (left > tilesShown ? tilesShown : left));
+				left = (left < 0 ? 0 : (left > tooltip.client_view_w ? tooltip.client_view_w : left));
 				top = (top < 0 ? 0 : (top > tilesShown ? tilesShown : top));
 
 				//Calculate where on the screen the popup should appear (below the hovered tile)
@@ -230,6 +229,20 @@
 					posY = (posY - docHeight) - realIconSize - tooltip.padding;
 				}
 
+				//Handle special cases (for fuck sake)
+				if (tooltip.special === 'beside') { //Level with the cursor, on the side that faces the middle of the map
+					var gap = Math.round(tooltip.tileSize / 2 * resizeRatio);
+					posX = Math.round(cursorX > map.size.x / 2 ? cursorX - gap - docWidth : cursorX + gap);
+					posY = Math.max(0, Math.min(Math.round(cursorY - docHeight / 2), map.size.y - docHeight));
+				}
+				posX = Math.max(0, Math.min(posX, map.size.x - docWidth));
+
+				//The map may not start at the corner of the window
+				if (map.pos) {
+					posX += map.pos.x;
+					posY += map.pos.y;
+				}
+
 				//Actually size, move and show the tooltip box
 				window.location = 'byond://winset?id='+tooltip.control+';size='+docWidth+'x'+docHeight+';pos='+posX+','+posY+';is-visible=true';
 
@@ -246,8 +259,16 @@
 				tooltip.theme = theme;
 				tooltip.special = special;
 
+				//Places on a map other than the main one start with its name, e.g. "f13_gear:2:5,10:3"
+				var onMap = /^(f13_\w+):(?=\d)/.exec(tooltip.params.screenLoc);
+				tooltip.map = 'mapwindow.' + (onMap ? onMap[1] : 'map');
+				if (onMap) {
+					tooltip.params.screenLoc = tooltip.params.screenLoc.replace(onMap[0], '');
+					tooltip.params.cursor = tooltip.params.cursor.replace(/screen-loc=(?:[a-z]\w*[.:])+(?=\d)/i, 'screen-loc=');
+				}
+
 				//Go get the map details
-				window.location = 'byond://winget?callback=tooltip.updateCallback;id=mapwindow.map;property=size,view-size';
+				window.location = 'byond://winget?callback=tooltip.updateCallback;id=' + tooltip.map + ';property=pos,size,view-size';
 			},
 		};
 	</script>

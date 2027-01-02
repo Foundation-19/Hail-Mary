@@ -85,6 +85,8 @@ GLOBAL_LIST_EMPTY(mobs_with_editable_flavor_text) //et tu, hacky code
 		var/mob/living/L = target
 		var/text = texts_by_atom[target]
 		if(text)
+			if(f13_page(usr, "about [REF(target)]", isliving(target) ? L.name : target.name, replacetext(text, "\n", "<BR>")))
+				return TRUE
 			usr << browse("<HTML><HEAD><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><TITLE>[isliving(target) ? L.name : target.name]</TITLE></HEAD><BODY><TT>[replacetext(texts_by_atom[target], "\n", "<BR>")]</TT></BODY></HTML>", "window=[isliving(target) ? L.name : target.name];size=500x200")
 			onclose(usr, "[target.name]")
 		return TRUE
@@ -94,6 +96,8 @@ GLOBAL_LIST_EMPTY(mobs_with_editable_flavor_text) //et tu, hacky code
 	set desc = "Used to manage your various flavor texts."
 	set category = "IC"
 
+	if(f13_open(src, "flavor"))
+		return
 	var/list/L = GLOB.mobs_with_editable_flavor_text[src]
 
 	if(length(L) == 1)
@@ -107,7 +111,7 @@ GLOBAL_LIST_EMPTY(mobs_with_editable_flavor_text) //et tu, hacky code
 		var/datum/element/flavor_text/F = i
 		choices[F.flavor_name] = F
 
-	var/chosen = input(src, "Which flavor text would you like to modify?") as null|anything in choices
+	var/chosen = f13_ask_list(src, "Which flavor text would you like to modify?", "Flavor text", choices)
 	if(!chosen)
 		return
 	var/datum/element/flavor_text/F = choices[chosen]
@@ -117,13 +121,18 @@ GLOBAL_LIST_EMPTY(mobs_with_editable_flavor_text) //et tu, hacky code
 	if(!(user in texts_by_atom))
 		return FALSE
 
-	var/lower_name = lowertext(flavor_name)
-	var/new_text = stripped_multiline_input(user, "Set the [lower_name] displayed on 'examine'. [addendum]", flavor_name, html_decode(texts_by_atom[usr]), max_len, TRUE)
-	if(!isnull(new_text) && (user in texts_by_atom))
-		texts_by_atom[user] = new_text
-		to_chat(src, "Your [lower_name] has been updated.")
-		return TRUE
-	return FALSE
+	var/new_text = f13_ask_text(user, "Set the [lowertext(flavor_name)] displayed on 'examine'. [addendum]", flavor_name, html_decode(texts_by_atom[user]), max_len, TRUE)
+	return !isnull(new_text) && apply_flavor(user, new_text)
+
+/// Cleans what someone wrote about themselves and keeps it
+/datum/element/flavor_text/proc/apply_flavor(mob/user, new_text)
+	if(!(user in texts_by_atom))
+		return FALSE
+	if(!check_rights_for(user.client, R_ADMIN))
+		new_text = strip_html_simple(new_text, max_len)
+	texts_by_atom[user] = copytext(html_encode(new_text), 1, max_len)
+	to_chat(user, span_notice("Your [lowertext(flavor_name)] has been updated."))
+	return TRUE
 
 /datum/element/flavor_text/proc/update_prefs_flavor_text(mob/living/carbon/human/H, datum/preferences/P, icon_updates = TRUE, roundstart_checks = TRUE)
 	if(P.features.Find(save_key))
@@ -154,7 +163,7 @@ GLOBAL_LIST_EMPTY(mobs_with_editable_flavor_text) //et tu, hacky code
 /datum/element/flavor_text/carbon/proc/update_dna_flavor_text(mob/living/carbon/C)
 	texts_by_atom[C] = C.dna.features[save_key]
 
-/datum/element/flavor_text/carbon/set_flavor(mob/living/carbon/user)
+/datum/element/flavor_text/carbon/apply_flavor(mob/living/carbon/user, new_text)
 	. = ..()
 	if(. && user.dna)
 		user.dna.features[save_key] = texts_by_atom[user]

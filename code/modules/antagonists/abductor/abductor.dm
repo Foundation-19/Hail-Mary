@@ -99,7 +99,7 @@
 	var/list/current_teams = list()
 	for(var/datum/team/abductor_team/T in get_all_teams(/datum/team/abductor_team))
 		current_teams[T.name] = T
-	var/choice = input(admin,"Add to which team ?") as null|anything in (current_teams + "new team")
+	var/choice = f13_ask_list(admin, "Add to which team?", "Abductor", current_teams + "new team")
 	if (choice == "new team")
 		team = new
 	else if(choice in current_teams)
@@ -119,7 +119,7 @@
 		to_chat(admin, span_warning("This only works on humans!"))
 		return
 	var/mob/living/carbon/human/H = owner.current
-	var/gear = alert(admin,"Agent or Scientist Gear","Gear","Agent","Scientist")
+	var/gear = f13_ask_list(admin, "Whose gear?", "Gear", list("Agent", "Scientist"))
 	if(gear)
 		if(gear=="Agent")
 			H.equipOutfit(/datum/outfit/abductor/agent)

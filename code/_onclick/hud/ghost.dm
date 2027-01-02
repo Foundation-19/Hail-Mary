@@ -1,3 +1,4 @@
+#ifndef F13_HUD_V13 // that has its own, in f13_ghost.dm
 /obj/screen/ghost
 	icon = 'icons/mob/screen_ghost.dmi'
 
@@ -81,6 +82,7 @@
 	static_inventory += using
 
 	HandlePlanes()
+#endif
 
 /datum/hud/ghost/proc/HandlePlanes()
 	/*if(check_rights(R_ADMIN, 0))

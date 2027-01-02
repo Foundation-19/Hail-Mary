@@ -22,5 +22,11 @@ GLOBAL_PROTECT(adminchat)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Asay") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/get_admin_say()
-	var/msg = input(src, null, "asay \"text\"") as text
+#ifdef F13_HUD_V13
+	if(f13_terminal?.type_in("asay"))
+		return
+#endif
+	var/msg = f13_ask_text(src, "What should the other staff read?", "Asay")
+	if(!msg)
+		return
 	cmd_admin_say(msg)

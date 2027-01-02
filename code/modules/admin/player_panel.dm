@@ -5,6 +5,8 @@
 		return
 
 	log_admin("[key_name(usr)] checked the player panel.")
+	if(f13_open(usr, "staff/players"))
+		return
 	var/list/dat = list()
 
 	//javascript, the part that does most of the work~

@@ -46,7 +46,7 @@
 				else
 					output += "&nbsp;&nbsp;&nbsp;&nbsp;[device]<br>"
 
-	usr << browse(output,"window=radioreport")
+	f13_browse(usr, "radioreport", "Radio report", output)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Radio Report") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/reload_admins()
@@ -56,7 +56,7 @@
 	if(!src.holder)
 		return
 
-	var/confirm = alert(src, "Are you sure you want to reload all admins?", "Confirm", "Yes", "No")
+	var/confirm = f13_alert(src, "Are you sure you want to reload all admins?", "Confirm", "Yes", "No")
 	if(confirm !="Yes")
 		return
 

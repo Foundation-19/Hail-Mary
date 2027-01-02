@@ -9,7 +9,8 @@
 	if(!check_rights(R_BAN))
 		return
 
-	new /datum/bccm_wl_panel(src)
+	if(!f13_open(src, "staff/bccm/keys"))
+		new /datum/bccm_wl_panel(src)
 
 /datum/bccm_wl_panel
 	var/client/holder // client of who is holding this

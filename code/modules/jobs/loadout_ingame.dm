@@ -125,16 +125,18 @@
 		return
 
 	var/mob/M = parent
+	var/datum/outfit/taken = selected_datum
+	M.disable_loadout_select() //Before they get anything, so that they can't get it twice. This deletes us
 	var/obj/item/storage/backpack/duffelbag/equipment/duffelkit = new
 	duffelkit.name = "equipment duffelbag"
 	duffelkit.desc = "A duffelbag containing necessary equipment."
 	duffelkit.w_class = WEIGHT_CLASS_BULKY
-	selected_datum.spawn_at(duffelkit)
-	QDEL_NULL(token)
+	taken.spawn_at(duffelkit)
 	M.put_in_hands(duffelkit)
-	M.disable_loadout_select()
 
 /datum/component/loadout_selector/ui_interact(mob/user, datum/tgui/ui)
+	if(f13_open(user, "loadout"))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "LoadoutSelect", "Loadout Select")
@@ -205,7 +207,7 @@
 
 	//We need a client to send assets to
 	var/mob/M = parent
-	if (!M.client)
+	if (!M.client || f13_owner(M)) //the terminal shows them on the character itself
 		return
 
 	if (preview_images[selected_datum.name] && !selected_datum.contains_randomisation)

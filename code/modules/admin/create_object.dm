@@ -4,6 +4,8 @@
 	return final_html
 
 /datum/admins/proc/create_object(mob/user)
+	if(f13_open(user, "staff/create", "OBJECT"))
+		return
 	var/static/create_object_html = null
 	if (!create_object_html)
 		var/objectjs = null
@@ -14,12 +16,16 @@
 	user << browse(create_panel_helper(create_object_html), "window=create_object;size=425x475")
 
 /datum/admins/proc/quick_create_object(mob/user)
+	if(f13_open(user, "staff/create", "ITEM"))
+		return
 	var/static/list/create_object_forms = list(
 	/obj, /obj/structure, /obj/machinery, /obj/effect,
 	/obj/item, /obj/item/clothing, /obj/item/stack, /obj/item,
 	/obj/item/reagent_containers, /obj/item/gun)
 
-	var/path = input("Select the path of the object you wish to create.", "Path", /obj) in create_object_forms
+	var/path = f13_ask_list(usr, "Select the path of the object you wish to create.", "Path", create_object_forms, /obj)
+	if(!path)
+		return
 	var/html_form = create_object_forms[path]
 
 	if (!html_form)

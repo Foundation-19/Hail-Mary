@@ -1,4 +1,6 @@
 /datum/admins/proc/create_turf(mob/user)
+	if(f13_open(user, "staff/create", "TURF"))
+		return
 	var/static/create_turf_html
 	if (!create_turf_html)
 		var/turfjs = null

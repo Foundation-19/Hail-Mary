@@ -94,6 +94,8 @@
 /client/verb/mentorwho() // Lots of these will be overridden in modular_coyote :) Ignore the first line in that file though, I just like making infinite logical loops.
 	set category = "Mentor"
 	set name = "Mentorwho"
+	if(f13_open(src, "people"))
+		return
 	var/msg = "<b>Current Mentors:</b>\n"
 	for(var/X in GLOB.mentors)
 		var/client/C = X
@@ -118,6 +120,8 @@
 	set name = "Who"
 	set category = "OOC"
 
+	if(f13_open(src, "people"))
+		return
 	if(!check_rights_for(src, R_ADMIN))
 		to_chat(src, get_wasteland_census())
 		return
@@ -163,32 +167,26 @@
 
 ///Non-admin Who view - no ckeys, just a population headcount so OOC can't be used to scout who's still breathing.
 /client/proc/get_wasteland_census()
-	var/alive_count = 0
-	var/dead_count = 0
-	var/observing_count = 0
-	for(var/X in GLOB.clients)
-		var/client/C = X
-		if(!C || !C.mob)
-			continue
-		if(isnewplayer(C.mob))
-			observing_count++
-		else if(isobserver(C.mob))
-			var/mob/dead/observer/O = C.mob
-			if(O.started_as_observer)
-				observing_count++
-			else
-				dead_count++
-		else if(C.mob.stat == DEAD)
-			dead_count++
-		else
-			alive_count++
-
+	var/list/counts = wasteland_census()
 	var/msg = "<b>Wasteland Census:</b>\n"
-	msg += "\tAlive: [alive_count]\n"
-	msg += "\tDead: [dead_count]\n"
-	msg += "\tObserving/Lobby: [observing_count]\n"
+	for(var/state in counts)
+		msg += "\t[state]: [counts[state]]\n"
 	msg += "<b>Total Players: [length(GLOB.clients)]</b>"
 	return msg
+
+/proc/wasteland_census()
+	. = list("Alive" = 0, "Dead" = 0, "Observing/Lobby" = 0)
+	for(var/client/C in GLOB.clients)
+		var/mob/M = C.mob
+		if(!M)
+			continue
+		var/mob/dead/observer/O = M
+		if(isnewplayer(M) || (isobserver(M) && O.started_as_observer))
+			.["Observing/Lobby"]++
+		else if(isobserver(M) || M.stat == DEAD)
+			.["Dead"]++
+		else
+			.["Alive"]++
 
 /client/proc/show_admin_info(client/C)
 	if(!C)
@@ -218,8 +216,6 @@
 	entry += " (<A HREF='?_src_=holder;[HrefToken()];adminmoreinfo=\ref[C.mob]'>?</A>)"
 	return entry
 
-#define MAX_STATUS_LEN 86
-
 /client
 	var/statusMessage = null
 
@@ -240,21 +236,22 @@
 
 	if(!client)
 		return
+	var/input = f13_ask_text(src, "A short message next to your name in the list of players, for instance whether you are in the mood to roleplay.", "Status", html_decode(client.statusMessage), F13_MAX_STATUS)
+	if(!isnull(input))
+		set_status_message(input)
 
-	statusMessage = null
-	client.statusMessage = null
+/// Shown next to our name in the list of players. Nothing takes it away.
+/mob/proc/set_status_message(text)
+	statusMessage = length(text) ? trim(html_encode(strip_html_simple(text, F13_MAX_STATUS)), F13_MAX_STATUS) : null
+	client?.statusMessage = statusMessage
+	to_chat(src, statusMessage ? "Your status message is now: [statusMessage]" : "Your status message is gone.")
 
-	var/input = stripped_input(usr, "This adds a short message on the end of your record in who. Useful for informing if you're in the mood to RP. (Char Limit: [MAX_STATUS_LEN])", max_length = MAX_STATUS_LEN)
-	if(length(input))
-		statusMessage = input
-		client.statusMessage = input
-		to_chat(usr, "Your status message is now: [input]")
-
-#undef MAX_STATUS_LEN
 
 /client/verb/adminwho()
 	set category = "Admin"
 	set name = "Adminwho"
+	if(f13_open(src, "people"))
+		return
 
 	var/msg = "<b>Current Admins:</b>\n"
 	if(check_rights_for(src, R_ADMIN))

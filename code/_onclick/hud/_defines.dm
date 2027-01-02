@@ -27,10 +27,15 @@
 #define ui_devilsouldisplay "WEST:6,CENTER-1:15"
 
 //Lower center, persistent menu
-#define ui_sstore1 "CENTER-5:10,SOUTH:5"
-#define ui_id "CENTER-4:12,SOUTH:5"
-#define ui_belt "CENTER-3:14,SOUTH:5"
-#define ui_back "CENTER-2:14,SOUTH:5"
+//Humans use ui_*, which the F13 HUD moves. Other HUDs use ui_mob_* so they stay put.
+#define ui_mob_sstore1 "CENTER-5:10,SOUTH:5"
+#define ui_mob_id "CENTER-4:12,SOUTH:5"
+#define ui_mob_belt "CENTER-3:14,SOUTH:5"
+#define ui_mob_back "CENTER-2:14,SOUTH:5"
+#define ui_sstore1 ui_mob_sstore1
+#define ui_id ui_mob_id
+#define ui_belt ui_mob_belt
+#define ui_back ui_mob_back
 
 /proc/ui_hand_position(i) //values based on old hand ui positions (CENTER:-/+16,SOUTH:5)
 	var/x_off = -(!(i % 2))
@@ -46,8 +51,10 @@
 	var/y_off = round((M.held_items.len-1) / 2)
 	return "CENTER+[x_off]:16,SOUTH+[y_off+1]:5"
 
-#define ui_storage1 "CENTER+1:18,SOUTH:5"
-#define ui_storage2 "CENTER+2:20,SOUTH:5"
+#define ui_mob_storage1 "CENTER+1:18,SOUTH:5"
+#define ui_mob_storage2 "CENTER+2:20,SOUTH:5"
+#define ui_storage1 ui_mob_storage1
+#define ui_storage2 ui_mob_storage2
 
 #define ui_borg_sensor "CENTER-3:15, SOUTH:5"		//borgs
 #define ui_borg_lamp "CENTER-4:15, SOUTH:5"			//borgs

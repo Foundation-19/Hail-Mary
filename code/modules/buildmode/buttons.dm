@@ -47,7 +47,7 @@
 	name = "Change Dir"
 
 /obj/screen/buildmode/bdir/update_icon_state()
-	dir = bd.build_dir
+	dir = bd.build_dir || SOUTH
 
 /obj/screen/buildmode/bdir/Click()
 	bd.toggle_dirswitch()

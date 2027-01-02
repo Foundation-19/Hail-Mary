@@ -22,6 +22,35 @@ INITIALIZE_IMMEDIATE(/mob/living/carbon/human/dummy)
 	icon_render_key = null
 	cut_overlays()
 
+/// Puts on everything that shows of an outfit, in place of what was worn there
+/mob/living/carbon/human/dummy/proc/change_into(datum/outfit/outfit, client/preference_source)
+	if(ispath(outfit))
+		outfit = new outfit
+	outfit.pre_equip(src, TRUE, preference_source)
+	var/list/filled = list(
+		"[SLOT_W_UNIFORM]" = outfit.uniform,
+		"[SLOT_WEAR_SUIT]" = outfit.suit,
+		"[SLOT_BACK]" = outfit.back,
+		"[SLOT_BELT]" = outfit.belt,
+		"[SLOT_GLOVES]" = outfit.gloves,
+		"[SLOT_SHOES]" = outfit.shoes,
+		"[SLOT_HEAD]" = outfit.head,
+		"[SLOT_WEAR_MASK]" = outfit.mask,
+		"[SLOT_NECK]" = outfit.neck,
+		"[SLOT_EARS]" = outfit.ears,
+		"[SLOT_GLASSES]" = outfit.glasses,
+		"[SLOT_WEAR_ID]" = outfit.id,
+		"[SLOT_S_STORE]" = outfit.suit_store,
+	)
+	var/list/replaced = held_items.Copy()
+	for(var/slot in filled)
+		if(filled[slot])
+			replaced += get_item_by_slot(text2num(slot))
+	for(var/obj/item/worn in replaced)
+		temporarilyRemoveItemFromInventory(worn, TRUE, FALSE)
+		qdel(worn)
+	outfit.equip(src, TRUE, preference_source)
+
 //Inefficient pooling/caching way.
 GLOBAL_LIST_EMPTY(human_dummy_list)
 GLOBAL_LIST_EMPTY(dummy_mob_list)

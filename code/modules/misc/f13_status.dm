@@ -87,45 +87,64 @@ mob/proc/set_status(status)
 /mob/proc/leave_faction()
 	set name = "Leave Faction"
 	set category = "Faction"
+	if(status == "none" || f13_open(src, "faction"))
+		return
+	if(f13_confirm(src, "Are you sure you want to leave?", "Leave faction"))
+		quit_faction()
+
+/mob/proc/quit_faction()
 	if(status == "none")
 		return
-	if(alert("Are you sure you want to leave?",,"Yes","No")=="No")
-		return
-
 	if(jobban_isbanned(src, "labor"))
-		to_chat(usr, "<span class='warning'>You are on corrections!</span>")
+		to_chat(src, span_warning("You are on corrections!"))
 		return
-
 	set_status("none")
 
 
-/mob/proc/convert_to_status(mob/M in oview(), status in get_can_invite_status())
+/mob/proc/convert_to_status()
 	set name = "Invite To"
 	set category = "Faction"
-	if(!M.mind || !M.client)
+	if(f13_open(src, "faction"))
 		return
-	if(M.status == status)
+	var/mob/M = f13_ask_list(src, "Who do you want to invite?", "Invite", faction_targets())
+	var/new_status = M && f13_ask_list(src, "What will they be?", "Invite", get_can_invite_status())
+	if(new_status)
+		invite_to_faction(M, new_status)
+
+/// People in view who can be asked to join us
+/mob/proc/faction_targets()
+	. = list()
+	for(var/mob/M in oview(src))
+		if(M.mind && M.client && !isobserver(M))
+			. += M
+
+/mob/proc/invite_to_faction(mob/M, new_status)
+	if(!(M in faction_targets()) || M.status == new_status || !(new_status in get_can_invite_status()))
 		return
-	if(alert(M, "[src] invites you to be [status].",,"Yes","No")=="No")
-		to_chat(src, "<span class='warning'>[M.name] refused the offer to join a faction.</span>")
+	M.invite("faction", "[src] invites you to be [new_status].", CALLBACK(M, PROC_REF(join_faction), src, new_status), CALLBACK(M, PROC_REF(refuse_faction), src))
+	to_chat(src, span_notice("You invite [M] to be [new_status]."))
+
+/mob/proc/join_faction(mob/recruiter, new_status)
+	if(QDELETED(recruiter))
 		return
-	else
-		to_chat(src, "<span class='notice'>[M.name] accepted the offer to join a faction.</span>")
-	var/datum/status/S = get_status_datum(status)
-	if(S && S.change_faction && M.social_faction != src.social_faction)
-		M.set_faction(src.social_faction)
-		var/datum/f13_faction/F = get_faction_datum(src.social_faction)
-		to_chat(M, "<span class='notice'>You have joined the <span style='color: [F.color];'>[F.name]</span> faction.</span>")
-		if(F.welcome_text)
-			to_chat(M, "<br>[F.welcome_text]")
-	M.set_status(status)
-	to_chat(M, "<span class='notice'>Now you are <span style='color: [S.color];'>[S.name]</span>.</span>")
-	if(S.welcome_text)
-		to_chat(M, "<br>[S.welcome_text]")
+	to_chat(recruiter, span_notice("[src] accepted the offer to join a faction."))
+	var/datum/status/S = get_status_datum(new_status)
+	if(S?.change_faction && social_faction != recruiter.social_faction)
+		set_faction(recruiter.social_faction)
+		var/datum/f13_faction/F = get_faction_datum(recruiter.social_faction)
+		if(F)
+			to_chat(src, span_notice("You have joined the <span style='color: [F.color];'>[F.name]</span> faction."))
+			if(F.welcome_text)
+				to_chat(src, "<br>[F.welcome_text]")
+	set_status(new_status)
+
+/mob/proc/refuse_faction(mob/recruiter)
+	if(!QDELETED(recruiter))
+		to_chat(recruiter, span_warning("[src] refused the offer to join a faction."))
 
 /mob/proc/get_can_invite_status()
-	var/datum/status/S = get_status_datum(src.status)
-	return S.can_invite_to
+	var/datum/status/S = get_status_datum(status)
+	return S ? S.can_invite_to : list()
 
 //***Status***
 

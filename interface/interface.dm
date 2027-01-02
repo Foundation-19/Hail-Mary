@@ -38,8 +38,6 @@
 	SEND_SOUND(usr, sound('sound/machines/button4.ogg', repeat = 0, wait = 0, volume = 100, channel = 512))
 	var/discordurl = CONFIG_GET(string/discordurl)
 	if(discordurl)
-		if(alert("This will open the Discord in your browser. Are you sure?",,"Yes","No")!="Yes")
-			return
 		src << link(discordurl)
 	else
 		to_chat(src, span_danger("The discord URL is not set in the server configuration."))
@@ -53,8 +51,6 @@
 	SEND_SOUND(usr, sound('sound/machines/button4.ogg', repeat = 0, wait = 0, volume = 100, channel = 512))
 	var/githuburl = CONFIG_GET(string/githuburl)
 	if(githuburl)
-		if(alert("This will open the Github repository in your browser. Are you sure?",,"Yes","No")!="Yes")
-			return
 		src << link(githuburl)
 	else
 		to_chat(src, span_danger("The Github URL is not set in the server configuration."))
@@ -71,7 +67,7 @@
 		if(GLOB.revdata.testmerge.len)
 			message += "<br>The following experimental changes are active and are probably the cause of any new or sudden issues you may experience. If possible, please try to find a specific thread for your issue instead of posting to the general issue tracker:<br>"
 			message += GLOB.revdata.GetTestMergeInfo(FALSE)
-		if(tgalert(src, message, "Report Issue","Yes","No")!="Yes")
+		if(!f13_confirm(src, replacetext(message, "<br>", "\n"), "Report issue"))
 			return
 		var/static/issue_template = file2text(".github/ISSUE_TEMPLATE.md")
 		var/servername = CONFIG_GET(string/servername)
@@ -86,11 +82,11 @@
 /client/verb/changelog()
 	set name = "Changelog"
 	set category = "OOC"
-	winset(src, "infowindow.changelog", "is-checked=false")
-	if(!GLOB.changelog_tgui)
-		GLOB.changelog_tgui = new /datum/changelog()
-
-	GLOB.changelog_tgui.ui_interact(mob)
+	if(!f13_open(src, "changelog"))
+		winset(src, "infowindow.changelog", "is-checked=false")
+		if(!GLOB.changelog_tgui)
+			GLOB.changelog_tgui = new /datum/changelog()
+		GLOB.changelog_tgui.ui_interact(mob)
 	if(prefs.lastchangelog != GLOB.changelog_hash)
 		prefs.lastchangelog = GLOB.changelog_hash
 		prefs.save_preferences()

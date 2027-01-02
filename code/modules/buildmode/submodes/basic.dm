@@ -1,52 +1,47 @@
 /datum/buildmode_mode/basic
 	key = "basic"
+	title = "WALLS"
+	help = "Left click builds a tile up from floor to wall to strong wall, right click takes it down. With ctrl it makes a window, with alt a door."
 
-/datum/buildmode_mode/basic/show_help(client/c)
-	to_chat(c, span_notice("***********************************************************"))
-	to_chat(c, span_notice("Left Mouse Button        = Construct / Upgrade"))
-	to_chat(c, span_notice("Right Mouse Button       = Deconstruct / Delete / Downgrade"))
-	to_chat(c, span_notice("Left Mouse Button + ctrl = R-Window"))
-	to_chat(c, span_notice("Left Mouse Button + alt  = Airlock"))
-	to_chat(c, "")
-	to_chat(c, span_notice("Use the button in the upper left corner to"))
-	to_chat(c, span_notice("change the direction of built objects."))
-	to_chat(c, span_notice("***********************************************************"))
-
-/datum/buildmode_mode/basic/handle_click(client/c, params, obj/object)
+/datum/buildmode_mode/basic/handle_click(client/c, params, atom/object)
 	var/list/pa = params2list(params)
-	var/left_click = pa.Find("left")
-	var/right_click = pa.Find("right")
-	var/ctrl_click = pa.Find("ctrl")
-	var/alt_click = pa.Find("alt")
-
-	if(istype(object,/turf) && left_click && !alt_click && !ctrl_click)
-		var/turf/T = object
-		if(isspaceturf(object))
-			T.PlaceOnTop(/turf/open/floor/plating, flags = CHANGETURF_INHERIT_AIR)
-		else if(isplatingturf(object))
-			T.PlaceOnTop(/turf/open/floor/plasteel, flags = CHANGETURF_INHERIT_AIR)
-		else if(isfloorturf(object))
-			T.PlaceOnTop(/turf/closed/wall)
-		else if(iswallturf(object))
-			T.PlaceOnTop(/turf/closed/wall/r_wall)
-		log_admin("Build Mode: [key_name(c)] built [T] at [AREACOORD(T)]")
+	var/turf/T = get_turf(object)
+	if(!T)
 		return
-	else if(right_click)
-		log_admin("Build Mode: [key_name(c)] deleted [object] at [AREACOORD(object)]")
+	if(pa["right"])
 		if(isturf(object))
-			var/turf/T = object
-			T.ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
+			log_admin("Build Mode: [key_name(c)] took down [object] at [AREACOORD(object)]")
+			BM.scrape(T, BM.begin())
 		else if(isobj(object))
-			qdel(object)
+			log_admin("Build Mode: [key_name(c)] deleted [object] at [AREACOORD(object)]")
+			if(!BM.remove(object, BM.begin()))
+				BM.tell("There is a player in it.", TRUE)
 		return
-	else if(istype(object,/turf) && alt_click && left_click)
-		log_admin("Build Mode: [key_name(c)] built an airlock at [AREACOORD(object)]")
-		new/obj/machinery/door/airlock(get_turf(object))
-	else if(istype(object,/turf) && ctrl_click && left_click)
-		var/obj/structure/window/reinforced/window
-		if(BM.build_dir == NORTHWEST)
-			window = new /obj/structure/window/reinforced/fulltile(get_turf(object))
+	if(!pa["left"])
+		return
+	if(pa["alt"])
+		log_admin("Build Mode: [key_name(c)] built an airlock at [AREACOORD(T)]")
+		BM.place(/obj/machinery/door/airlock, T, BM.begin())
+	else if(pa["ctrl"])
+		log_admin("Build Mode: [key_name(c)] built a window at [AREACOORD(T)]")
+		BM.place((BM.build_dir == NORTHWEST) ? /obj/structure/window/reinforced/fulltile : /obj/structure/window/reinforced, T, BM.begin())
+	else if(isturf(object))
+		var/path
+		var/flags = CHANGETURF_INHERIT_AIR
+		if(isplatingturf(T))
+			path = /turf/open/floor/plasteel
+		else if(isfloorturf(T))
+			path = /turf/closed/wall
+			flags = null
+		else if(istype(T, /turf/closed/wall/r_wall))
+			return
+		else if(iswallturf(T))
+			path = /turf/closed/wall/r_wall
+			flags = null
+		else if(!T.density) // space, and the bare ground of the wasteland
+			path = /turf/open/floor/plating
 		else
-			window = new /obj/structure/window/reinforced(get_turf(object))
-		window.setDir(BM.build_dir)
-		log_admin("Build Mode: [key_name(c)] built a window at [AREACOORD(object)]")
+			return
+		BM.note_turf(T, BM.begin())
+		T = T.PlaceOnTop(path, flags = flags)
+		log_admin("Build Mode: [key_name(c)] built [T] at [AREACOORD(T)]")

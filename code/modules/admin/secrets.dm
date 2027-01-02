@@ -1,6 +1,8 @@
 /datum/admins/proc/Secrets()
 	if(!check_rights(0))
 		return
+	if(f13_open(usr, "staff/secrets"))
+		return
 
 	var/list/dat = list("<B>The first rule of adminbuse is: you don't talk about the adminbuse.</B><HR>")
 
@@ -103,7 +105,7 @@
 				dat += "<li>[l]</li>"
 			if(!GLOB.admin_log.len)
 				dat += "No-one has done anything this round!"
-			usr << browse(dat, "window=admin_log")
+			f13_browse(usr, "admin_log", "Admin log", dat)
 
 		if("mentor_log")
 			CitadelMentorLogSecret()
@@ -114,14 +116,14 @@
 				for(var/ckey in GLOB.admin_datums)
 					var/datum/admins/D = GLOB.admin_datums[ckey]
 					dat += "[ckey] - [D.rank.name]<br>"
-				usr << browse(dat, "window=showadmins;size=600x500")
+				f13_browse(usr, "showadmins", "Admins", dat, "size=600x500")
 
 		if("tdomereset")
 			if(!check_rights(R_ADMIN))
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: tdomereset, without admin perms.")
 				log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use Secrets_topic(), item: tdomereset, without admin perms.")
 				return
-			var/delete_mobs = alert("Clear all mobs?","Confirm","Yes","No","Cancel")
+			var/delete_mobs = f13_alert("Clear all mobs?","Confirm","Yes","No","Cancel")
 			if(delete_mobs == "Cancel")
 				return
 
@@ -141,7 +143,7 @@
 
 		if("clear_virus")
 
-			var/choice = input("Are you sure you want to cure all disease?") in list("Yes", "Cancel")
+			var/choice = f13_ask_list(usr, "Are you sure you want to cure all disease?", null, list("Yes", "Cancel"))
 			if(choice == "Yes")
 				message_admins("[key_name_admin(usr)] has cured all diseases.")
 				for(var/thing in SSdisease.active_diseases)
@@ -152,7 +154,7 @@
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: set_name, without admin perms.")
 				log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use Secrets_topic(), item: set_name, without admin perms.")
 				return
-			var/new_name = input(usr, "Please input a new name for the station.", "What?", "") as text|null
+			var/new_name = f13_ask_text(usr, "Please input a new name for the station.", "What?", "", F13_MAX_WRITTEN)
 			if(!new_name)
 				return
 			set_station_name(new_name)
@@ -164,7 +166,7 @@
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: night_shift_set, without admin perms.")
 				log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use Secrets_topic(), item: night_shift_set, without admin perms.")
 				return
-			var/val = alert(usr, "What do you want to set night shift to? This will override the automatic system until set to automatic again.", "Night Shift", "On", "Off", "Automatic")
+			var/val = f13_alert(usr, "What do you want to set night shift to? This will override the automatic system until set to automatic again.", "Night Shift", "On", "Off", "Automatic")
 			switch(val)
 				if("Automatic")
 					if(CONFIG_GET(flag/enable_night_shifts))
@@ -198,7 +200,7 @@
 			var/dat = "<B>Bombing List</B><HR>"
 			for(var/l in GLOB.bombers)
 				dat += text("[l]<BR>")
-			usr << browse(dat, "window=bombers")
+			f13_browse(usr, "bombers", "Bombers", dat)
 
 		if("list_signalers")
 			if(!check_rights(R_ADMIN))
@@ -208,7 +210,7 @@
 			var/dat = "<B>Showing last [length(GLOB.lastsignalers)] signalers.</B><HR>"
 			for(var/sig in GLOB.lastsignalers)
 				dat += "[sig]<BR>"
-			usr << browse(dat, "window=lastsignalers;size=800x500")
+			f13_browse(usr, "lastsignalers", "Signalers", dat, "size=800x500")
 
 		if("list_lawchanges")
 			if(!check_rights(R_ADMIN))
@@ -218,7 +220,7 @@
 			var/dat = "<B>Showing last [length(GLOB.lawchanges)] law changes.</B><HR>"
 			for(var/sig in GLOB.lawchanges)
 				dat += "[sig]<BR>"
-			usr << browse(dat, "window=lawchanges;size=800x500")
+			f13_browse(usr, "lawchanges", "Law changes", dat, "size=800x500")
 
 		if("moveminingshuttle")
 			if(!check_rights(R_ADMIN))
@@ -276,10 +278,10 @@
 				log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use Secrets_topic(), item: showgm, without admin perms.")
 				return
 			if(!SSticker.HasRoundStarted())
-				alert("The game hasn't started yet!")
+				f13_alert("The game hasn't started yet!")
 			else if (SSticker.mode)
-				alert("The game mode is [SSticker.mode.name]")
-			else alert("For some reason there's a SSticker, but not a game mode")
+				f13_alert("The game mode is [SSticker.mode.name]")
+			else f13_alert("For some reason there's a SSticker, but not a game mode")
 		if("manifest")
 			if(!check_rights(R_ADMIN))
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: manifest, without admin perms.")
@@ -290,7 +292,7 @@
 			for(var/datum/data/record/t in GLOB.data_core.general)
 				dat += "<tr><td>[t.fields["name"]]</td><td>[t.fields["rank"]]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=manifest;size=440x410")
+			f13_browse(usr, "manifest", "Manifest", dat, "size=440x410")
 		if("DNA")
 			if(!check_rights(R_ADMIN))
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: DNA, without admin perms.")
@@ -302,7 +304,7 @@
 				if(H.ckey)
 					dat += "<tr><td>[H]</td><td>[H.dna.unique_enzymes]</td><td>[H.dna.blood_type]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=DNA;size=440x410")
+			f13_browse(usr, "DNA", "DNA", dat, "size=440x410")
 		if("fingerprints")
 			if(!check_rights(R_ADMIN))
 				message_admins("[ADMIN_TPMONTY(usr)] tried to use Secrets_topic(), item: fingerprints, without admin perms.")
@@ -314,7 +316,7 @@
 				if(H.ckey)
 					dat += "<tr><td>[H]</td><td>[md5(H.dna.uni_identity)]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=fingerprints;size=440x410")
+			f13_browse(usr, "fingerprints", "Fingerprints", dat, "size=440x410")
 
 		if("monkey")
 			if(!check_rights(R_FUN))
@@ -328,7 +330,7 @@
 		if("allspecies")
 			if(!check_rights(R_FUN))
 				return
-			var/result = input(usr, "Please choose a new species","Species") as null|anything in GLOB.species_list
+			var/result = f13_ask_list(usr, "Please choose a new species", "Species", GLOB.species_list)
 			if(result)
 				SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Mass Species Change", "[result]"))
 				log_admin("[key_name(usr)] turned all humans into [result]", 1)
@@ -371,7 +373,7 @@
 			if(!check_rights(R_FUN))
 				return
 			if(!SSticker.HasRoundStarted())
-				alert("The game hasn't started yet!")
+				f13_alert("The game hasn't started yet!")
 				return
 			var/objective = stripped_input(usr, "Enter an objective")
 			if(!objective)
@@ -399,7 +401,7 @@
 				return
 			SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Bomb Cap"))
 
-			var/newBombCap = input(usr,"What would you like the new bomb cap to be. (entered as the light damage range (the 3rd number in common (1,2,3) notation)) Must be above 4)", "New Bomb Cap", GLOB.MAX_EX_LIGHT_RANGE) as num|null
+			var/newBombCap = f13_ask_number(usr, "What would you like the new bomb cap to be. (entered as the light damage range (the 3rd number in common (1,2,3) notation)) Must be above 4)", "New Bomb Cap", GLOB.MAX_EX_LIGHT_RANGE)
 			if (!CONFIG_SET(number/bombcap, newBombCap))
 				return
 
@@ -417,11 +419,11 @@
 		if("anime")
 			if(!check_rights(R_FUN))
 				return
-			var/animetype = alert("Would you like to have the clothes be changed?",,"Yes","No","Cancel")
+			var/animetype = f13_alert("Would you like to have the clothes be changed?",,"Yes","No","Cancel")
 
 			var/droptype
 			if(animetype =="Yes")
-				droptype = alert("Make the uniforms Nodrop?",,"Yes","No","Cancel")
+				droptype = f13_alert("Make the uniforms Nodrop?",,"Yes","No","Cancel")
 
 			if(animetype == "Cancel" || droptype == "Cancel")
 				return
@@ -469,13 +471,13 @@
 			if(!check_rights(R_FUN))
 				return
 			SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Virus Outbreak"))
-			switch(alert("Do you want this to be a random disease or do you have something in mind?",,"Make Your Own","Random","Choose"))
+			switch(f13_alert("Do you want this to be a random disease or do you have something in mind?",,"Make Your Own","Random","Choose"))
 				if("Make Your Own")
 					AdminCreateVirus(usr.client)
 				if("Random")
 					E = new /datum/round_event/disease_outbreak()
 				if("Choose")
-					var/virus = input("Choose the virus to spread", "BIOHAZARD") as null|anything in typesof(/datum/disease)
+					var/virus = f13_ask_list(usr, "Choose the virus to spread", "BIOHAZARD", typesof(/datum/disease))
 					E = new /datum/round_event/disease_outbreak{}()
 					var/datum/round_event/disease_outbreak/DO = E
 					DO.virus_type = virus
@@ -522,7 +524,7 @@
 				return
 			SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Summon Guns"))
 			var/survivor_probability = 0
-			switch(alert("Do you want this to create survivors antagonists?",,"No Antags","Some Antags","All Antags!"))
+			switch(f13_alert("Do you want this to create survivors antagonists?",,"No Antags","Some Antags","All Antags!"))
 				if("Some Antags")
 					survivor_probability = 25
 				if("All Antags!")
@@ -535,7 +537,7 @@
 				return
 			SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Summon Magic"))
 			var/survivor_probability = 0
-			switch(alert("Do you want this to create survivors antagonists?",,"No Antags","Some Antags","All Antags!"))
+			switch(f13_alert("Do you want this to create survivors antagonists?",,"No Antags","Some Antags","All Antags!"))
 				if("Some Antags")
 					survivor_probability = 25
 				if("All Antags!")
@@ -547,12 +549,12 @@
 			if(!check_rights(R_FUN))
 				return
 			if(!SSevents.wizardmode)
-				if(alert("Do you want to toggle summon events on?",,"Yes","No") == "Yes")
+				if(f13_alert("Do you want to toggle summon events on?",,"Yes","No") == "Yes")
 					summonevents()
 					SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Summon Events", "Activate"))
 
 			else
-				switch(alert("What would you like to do?",,"Intensify Summon Events","Turn Off Summon Events","Nothing"))
+				switch(f13_alert("What would you like to do?",,"Intensify Summon Events","Turn Off Summon Events","Nothing"))
 					if("Intensify Summon Events")
 						summonevents()
 						SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Summon Events", "Intensify"))
@@ -706,7 +708,7 @@
 	if(E)
 		E.processing = FALSE
 		if(E.announceWhen>0)
-			if(alert(usr, "Would you like to alert the crew?", "Alert", "Yes", "No") == "No")
+			if(f13_alert(usr, "Would you like to alert the crew?", "Alert", "Yes", "No") == "No")
 				E.announceWhen = -1
 		E.processing = TRUE
 	if (usr)
@@ -749,4 +751,4 @@
 
 	if(!GLOB.mentorlog.len)
 		dat += "No mentors have done anything this round!"
-	usr << browse(dat, "window=mentor_log")
+	f13_browse(usr, "mentor_log", "Mentor log", dat)

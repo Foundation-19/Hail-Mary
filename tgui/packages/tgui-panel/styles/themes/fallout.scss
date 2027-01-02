@@ -512,6 +512,28 @@ $phosphor-dark: #030a03;
     box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(76, 255, 76, 0.07);
   }
 
+  // ── CRT bezel around the whole chat ───────────────────────
+  &::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 16px solid transparent;
+    border-image: url('../../../../icons/UI/f13_hud/f13_hud_crt.dmi') 18 stretch;
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  // Keep the chat inside the bezel. The inline style pins this box to the edges.
+  .Layout > div {
+    top: 14px !important;
+    left: 14px !important;
+    right: 14px !important;
+    bottom: 14px !important;
+  }
+
   // ── Chat scroll button terminal style ─────────────────────
   .Chat__scrollButton {
     background: $phosphor-dark !important;

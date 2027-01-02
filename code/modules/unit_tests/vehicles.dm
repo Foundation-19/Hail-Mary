@@ -5644,8 +5644,8 @@
 	TEST_ASSERT(car.install_part(skirt), "A tyre guard could not be bolted over a tyre")
 	TEST_ASSERT(car.get_guard_for(guarded) == skirt, "The tyre guard was not found over the tyre")
 	var/tyre_before = guarded.integrity
-	for(var/i in 1 to 12)
-		car.damage_part_from_direction(2, SOUTH, BRUTE, "melee")
+	for(var/i in 1 to 200) // each hit lands on a random part of the rear, and only one in three on the tyre or its guard
+		car.damage_part_from_direction(0.1, SOUTH, BRUTE, "melee")
 	TEST_ASSERT_EQUAL(guarded.integrity, tyre_before, "A hit got past the guard to the tyre")
 	TEST_ASSERT(skirt.integrity < skirt.max_integrity, "The tyre guard took none of the hits")
 	skirt.take_damage(skirt.max_integrity)

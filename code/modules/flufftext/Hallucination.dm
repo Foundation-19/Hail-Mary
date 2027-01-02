@@ -973,8 +973,8 @@ GLOBAL_LIST_INIT(hallucination_list, list(
 		target.halitem = new
 		var/obj/item/l_hand = target.get_item_for_held_index(1)
 		var/obj/item/r_hand = target.get_item_for_held_index(2)
-		var/l = ui_hand_position(target.get_held_index_of_item(l_hand))
-		var/r = ui_hand_position(target.get_held_index_of_item(r_hand))
+		var/l = target.get_hand_screen_loc(target.get_held_index_of_item(l_hand))
+		var/r = target.get_hand_screen_loc(target.get_held_index_of_item(r_hand))
 		var/list/slots_free = list(l,r)
 		if(l_hand)
 			slots_free -= l

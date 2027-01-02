@@ -784,6 +784,8 @@ SUBSYSTEM_DEF(shuttle)
 	return GLOB.admin_state
 
 /datum/controller/subsystem/shuttle/ui_interact(mob/user, datum/tgui/ui)
+	if(!ui && f13_show_panel(user, "shuttles", src))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "ShuttleManipulator")

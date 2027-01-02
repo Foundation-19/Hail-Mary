@@ -22,7 +22,9 @@
 	age = (rand(20, 25))
 
 
-/datum/preferences/proc/update_preview_icon(current_tab)
+/// Shows the character next to the window of character setup
+/// * worn - what to dress them in, for somewhere else that shows them: a "job", a "kit" that job can pick from, and whether their "loadout" is on. Returns what they look like then.
+/datum/preferences/proc/update_preview_icon(current_tab, list/worn)
 	var/equip_job = TRUE
 	switch(current_tab)
 		if(APPEARANCE_TAB)
@@ -30,15 +32,21 @@
 		if(ERP_TAB)
 			equip_job = FALSE
 	// Determine what job is marked as 'High' priority, and dress them up as such.
-	var/datum/job/previewJob = get_highest_job()
+	var/datum/job/previewJob = worn ? worn["job"] : get_highest_job()
 
 	if(previewJob)
 		// Silicons only need a very basic preview since there is no customization for them.
 		if(istype(previewJob,/datum/job/ai))
-			parent.show_character_previews(image('icons/mob/ai.dmi', icon_state = resolve_ai_icon(preferred_ai_core_display), dir = SOUTH))
+			var/image/core = image('icons/mob/ai.dmi', icon_state = resolve_ai_icon(preferred_ai_core_display), dir = SOUTH)
+			if(worn)
+				return core
+			parent.show_character_previews(core)
 			return
 		if(istype(previewJob,/datum/job/cyborg))
-			parent.show_character_previews(image('icons/mob/robots.dmi', icon_state = "robot", dir = SOUTH))
+			var/image/robot = image('icons/mob/robots.dmi', icon_state = "robot", dir = SOUTH)
+			if(worn)
+				return robot
+			parent.show_character_previews(robot)
 			return
 
 	// Set up the dummy for its photoshoot
@@ -54,9 +62,21 @@
 	mannequin.delete_equipment()
 	
 	// Apply the Dummy's preview background first so we properly layer everything else on top of it.
-	mannequin.add_overlay(mutable_appearance('icons/ui/backgrounds.dmi', bgstate, layer = SPACE_LAYER))
+	if(!worn)
+		mannequin.add_overlay(mutable_appearance('icons/ui/backgrounds.dmi', bgstate, layer = SPACE_LAYER))
 	
-	if(current_tab == LOADOUT_TAB)
+	if(worn)
+		copy_to(mannequin, initial_spawn = TRUE)
+		mannequin.job = previewJob?.title
+		var/loadout = worn["loadout"] && parent?.mob?.client
+		if(loadout && !previewJob?.dresscodecompliant) // in the order of AssignRole()
+			SSjob.equip_loadout(parent.mob, mannequin, FALSE, bypass_prereqs = !previewJob, can_drop = FALSE)
+		previewJob?.equip(mannequin, TRUE, preference_source = parent)
+		if(loadout && previewJob?.dresscodecompliant)
+			SSjob.equip_loadout(parent.mob, mannequin, FALSE, can_drop = FALSE)
+		if(worn["kit"])
+			mannequin.change_into(worn["kit"], parent)
+	else if(current_tab == LOADOUT_TAB)
 		// For loadout tab: apply appearance WITHOUT job equipment, then add loadout
 		copy_to(mannequin, initial_spawn = FALSE)
 		
@@ -72,7 +92,10 @@
 	mannequin.regenerate_icons()
 
 	COMPILE_OVERLAYS(mannequin)
-	parent.show_character_previews(new /mutable_appearance(mannequin))
+	if(worn)
+		. = new /mutable_appearance(mannequin)
+	else
+		parent.show_character_previews(new /mutable_appearance(mannequin))
 	unset_busy_human_dummy(DUMMY_HUMAN_SLOT_PREFERENCES)
 
 /datum/preferences/proc/get_highest_job()

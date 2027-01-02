@@ -121,7 +121,7 @@
 // Used to get a properly sanitized input, of max_length
 // no_trim is self explanatory but it prevents the input from being trimed if you intend to parse newlines or whitespace.
 /proc/stripped_input(mob/user, message = "", title = "", default = "", max_length=MAX_MESSAGE_LEN, no_trim=FALSE, i_will_sanitize_dont_worry = FALSE)
-	var/name = input(user, message, title, default) as text|null
+	var/name = f13_ask_text(user, message, title, default, max_length)
 	if(isnull(name))
 		return
 	if(!check_rights_for(user?.client, R_ADMIN) || i_will_sanitize_dont_worry) // only *we* get to make malicious shit~
@@ -133,7 +133,7 @@
 
 // Used to get a properly sanitized multiline input, of max_length
 /proc/stripped_multiline_input(mob/user, message = "", title = "", default = "", max_length=MAX_MESSAGE_LEN, no_trim=FALSE, i_will_sanitize_dont_worry = FALSE)
-	var/name = input(user, message, title, default) as message|null
+	var/name = f13_ask_text(user, message, title, default, max_length, TRUE)
 	if(isnull(name)) // Return null if canceled.
 		return null
 	if(!check_rights_for(user?.client, R_ADMIN) || i_will_sanitize_dont_worry)
@@ -147,7 +147,7 @@
  * stripped_multiline_input but reflects to the user instead if it's too big and returns null.
  */
 /proc/stripped_multiline_input_or_reflect(mob/user, message = "", title = "", default = "", max_length=MAX_MESSAGE_LEN, no_trim=FALSE, i_will_sanitize_dont_worry = FALSE)
-	var/name = input(user, message, title, default) as message|null
+	var/name = f13_ask_text(user, message, title, default, max_length, TRUE)
 	if(isnull(name)) // Return null if canceled.
 		return null
 	if(!check_rights_for(user?.client, R_ADMIN) || i_will_sanitize_dont_worry)

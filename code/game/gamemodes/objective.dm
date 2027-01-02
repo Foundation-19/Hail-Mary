@@ -48,7 +48,7 @@ GLOBAL_LIST_EMPTY(objectives)
 	if(target && target.current)
 		def_value = target.current
 
-	var/mob/new_target = input(admin,"Select target:", "Objective target", def_value) as null|anything in possible_targets
+	var/mob/new_target = f13_ask_list(admin, "Select target:", "Objective target", possible_targets, def_value)
 	if (!new_target)
 		return
 
@@ -550,16 +550,21 @@ GLOBAL_LIST_EMPTY(possible_items)
 		return
 
 /datum/objective/steal/admin_edit(mob/admin)
-	var/list/possible_items_all = GLOB.possible_items+"custom"
-	var/new_target = input(admin,"Select target:", "Objective target", steal_target) as null|anything in possible_items_all
+	var/list/possible_items_all = list()
+	for(var/datum/objective_item/item as anything in GLOB.possible_items)
+		possible_items_all[item.name] = item
+	possible_items_all["custom"] = "custom"
+	var/new_target = possible_items_all[f13_ask_list(admin, "Select target:", "Objective target", possible_items_all, targetinfo?.name)]
 	if (!new_target)
 		return
 
 	if (new_target == "custom") //Can set custom items.
-		var/custom_path = input(admin,"Search for target item type:","Type") as null|text
+		var/custom_path = f13_ask_text(admin, "Search for target item type:", "Type")
 		if (!custom_path)
 			return
 		var/obj/item/custom_target = pick_closest_path(custom_path, make_types_fancy(subtypesof(/obj/item)))
+		if(!custom_target)
+			return
 		var/custom_name = initial(custom_target.name)
 		custom_name = stripped_input(admin,"Enter target name:", "Objective target", custom_name)
 		if (!custom_name)
@@ -671,7 +676,7 @@ GLOBAL_LIST_EMPTY(possible_items_special)
 	return checking.researched_nodes.len >= target_amount
 
 /datum/objective/download/admin_edit(mob/admin)
-	var/count = input(admin,"How many nodes ?","Nodes",target_amount) as num|null
+	var/count = f13_ask_number(admin, "How many nodes?", "Nodes", target_amount)
 	if(count)
 		target_amount = count
 	update_explanation_text()
@@ -749,7 +754,7 @@ GLOBAL_LIST_EMPTY(possible_items_special)
 	explanation_text = "Extract [target_amount] compatible genome\s."
 
 /datum/objective/absorb/admin_edit(mob/admin)
-	var/count = input(admin,"How many people to absorb?","absorb",target_amount) as num|null
+	var/count = f13_ask_number(admin, "How many people to absorb?", "Absorb", target_amount)
 	if(count)
 		target_amount = count
 	update_explanation_text()
@@ -836,7 +841,9 @@ GLOBAL_LIST_EMPTY(possible_items_special)
 /datum/objective/destroy/admin_edit(mob/admin)
 	var/list/possible_targets = active_ais(1)
 	if(possible_targets.len)
-		var/mob/new_target = input(admin,"Select target:", "Objective target") as null|anything in possible_targets
+		var/mob/new_target = f13_ask_list(admin, "Select target:", "Objective target", possible_targets)
+		if(!new_target)
+			return
 		target = new_target.mind
 	else
 		to_chat(admin, "No active AIs with minds")
