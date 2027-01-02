@@ -77,6 +77,7 @@
 	check_states(hud)
 
 	check_layout()
+	check_title()
 	TEST_ASSERT_EQUAL(f13_click_params(list("button" = "2", "shift" = "1")), "icon-x=16;icon-y=16;right=1;shift=1", "A press on the terminal lost its modifiers")
 
 	// Chat sent before its page loads is held, not lost, and only the newest is kept.
@@ -714,6 +715,7 @@
 		check_cards(terminal, "a player's [part]")
 		TEST_ASSERT(terminal.keys["link|[list2params(list("getmob" = REF(other)))]"], "A player can't be brought from the [part] part of their page")
 	check_treatment(terminal, page, H, other)
+	check_roles(terminal, page, other)
 	TEST_ASSERT_EQUAL(page.title, "Tested Person", "A player's page isn't named after them")
 	rank.rights = R_BAN
 	other.adjustBruteLoss(30, TRUE, TRUE)
@@ -907,6 +909,70 @@
 	qdel(player)
 
 /// Healing and hurting changes what was asked for by as much as was asked for, and nothing else
+/// Staff can give someone another job. Without a client that is as far as it goes: in the body they have, and keeping their things.
+/datum/unit_test/f13_hud/proc/check_roles(datum/f13_terminal/terminal, datum/f13_window/staff/player/page, mob/living/carbon/human/other)
+	TEST_ASSERT_EQUAL(other.f13_body(), other, "Someone alive isn't in their body")
+	var/datum/job/first
+	var/datum/job/second
+	for(var/datum/job/job as anything in SSjob.occupations)
+		if(!job.outfit || !job.faction || SSjob.GetJob(job.title) != job)
+			continue
+		if(!first)
+			first = job
+		else if(job.faction != first.faction)
+			second = job
+			break
+	TEST_ASSERT(first && second, "There aren't two jobs to change between")
+
+	terminal.act("part", "ROLE")
+	terminal.state()
+	page.put_states(other)
+	page.put_jobs(other)
+	TEST_ASSERT(terminal.keys["state|ghost"] && terminal.keys["state|lobby"], "A player can't be made a ghost or sent to the lobby")
+	for(var/datum/job/job as anything in list(first, second))
+		TEST_ASSERT(findtext(page.describe_job(other, job), job.title), "What giving them [job.title] does isn't told")
+	terminal.query = second.title
+	page.put_jobs(other)
+	TEST_ASSERT(terminal.keys["job|[second.title]"], "[second.title] isn't found among the jobs")
+	terminal.query = ""
+
+	page.act_role("role_option", list("new_body", FALSE))
+	TEST_ASSERT(page.keeps_body(other) && page.get_arrival(other) == "here", "Someone who keeps their body doesn't stay where they are")
+	page.act_role("role_option", list("new_body", TRUE))
+	TEST_ASSERT_EQUAL(page.get_arrival(other), "start", "A new body doesn't arrive where the job starts")
+	page.put_role_options(other)
+	TEST_ASSERT(findtext(page.describe_job(other, first), "and their loadout"), "It isn't told that someone gets their loadout")
+	page.act_role("role_option", list("with_loadout", FALSE))
+	TEST_ASSERT(findtext(page.describe_job(other, first), "without their loadout"), "A loadout can't be left out")
+	page.act_role("role_option", list("with_loadout", TRUE))
+	page.act_role("role_option", list("new_body", FALSE))
+	page.act_role("role_option", list("belongings", "keep"))
+	TEST_ASSERT(!findtext(page.describe_job(other, first), "loadout"), "Someone who keeps what they carry is told about a loadout")
+
+	var/turf/place = get_turf(other)
+	var/static/list/stats = list("special_s", "special_p", "special_e", "special_c", "special_i", "special_a", "special_l")
+	var/list/special = list()
+	for(var/stat in stats)
+		special[stat] = other.vars[stat]
+	var/list/old_special = second.modify_special
+	second.modify_special = list("special_s" = 2)
+	var/in_first = first.current_positions
+	var/in_second = second.current_positions
+	other.f13_change_job(first, "keep", place)
+	TEST_ASSERT_EQUAL(other.mind.assigned_role, first.title, "A job wasn't given")
+	TEST_ASSERT_EQUAL(first.current_positions, in_first + 1, "A job that was given isn't counted")
+	other.f13_change_job(second, "keep", place)
+	TEST_ASSERT_EQUAL(other.mind.assigned_role, second.title, "A job wasn't changed")
+	TEST_ASSERT_EQUAL(other.special_s, special["special_s"] + 2, "A job didn't change the SPECIAL of who was given it")
+	TEST_ASSERT(first.current_positions == in_first && second.current_positions == in_second + 1, "The place of the job someone left isn't free")
+	TEST_ASSERT_EQUAL(get_turf(other), place, "Someone who stays where they are was moved")
+	other.f13_leave_job()
+	second.modify_special = old_special
+	for(var/stat in stats)
+		TEST_ASSERT_EQUAL(other.vars[stat], special[stat], "[stat] didn't go back after leaving a job")
+	other.mind.assigned_role = null
+	other.job = null
+
 /datum/unit_test/f13_hud/proc/check_treatment(datum/f13_terminal/terminal, datum/f13_window/staff/player/page, mob/living/carbon/human/H, mob/living/carbon/human/other)
 	terminal.act("part", "HEALTH")
 	terminal.state()
@@ -1206,6 +1272,24 @@
 	qdel(terminal)
 	qdel(player.prefs)
 	qdel(player)
+
+/// The title picture covers the whole map in any window, without being stretched, and keeps what is at its top
+/datum/unit_test/f13_hud/proc/check_title()
+	for(var/list/art in list(list(480, 480), list(672, 480), list(1920, 1080), list(300, 700)))
+		for(var/aspect in list(0.6, 1, 1.27, 1.53, 2.4))
+			var/where = "[art[1]]x[art[2]] art on a map [aspect] times as wide as it is high"
+			var/list/cut = f13_trim(15, 15, aspect)
+			var/list/fit = f13_fill(art[1], art[2], list(cut[1], cut[2], 480 - cut[1] * 2, 480 - cut[2] * 2))
+			var/left = art[1] / 2 * (1 - fit[1]) + fit[2]
+			var/bottom = art[2] / 2 * (1 - fit[1]) + fit[3]
+			var/over_left = cut[1] - left
+			var/over_right = left + art[1] * fit[1] - (480 - cut[1])
+			var/over_bottom = cut[2] - bottom
+			var/over_top = bottom + art[2] * fit[1] - (480 - cut[2])
+			TEST_ASSERT(min(over_left, over_right, over_bottom, over_top) > 0, "There is a gap around [where]: [over_left], [over_right], [over_bottom], [over_top]")
+			TEST_ASSERT(min(over_left + over_right, over_bottom + over_top) < 2.1, "More than needed is cut off [where]")
+			TEST_ASSERT(abs(over_left - over_right) < 0.1, "The middle isn't in the middle of [where]")
+			TEST_ASSERT(over_top < over_bottom, "More is cut off the top than the bottom of [where]")
 
 /// Whatever the window and whichever panels are open, the parts fill it exactly and the view has the shape of the map.
 /datum/unit_test/f13_hud/proc/check_layout()

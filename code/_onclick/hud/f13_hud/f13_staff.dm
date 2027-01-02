@@ -229,6 +229,8 @@
 	. = list()
 	if(isliving(M))
 		. += "HEALTH"
+	if(M.ckey)
+		. += "ROLE"
 	. += "TALK"
 	if(!isnewplayer(M))
 		. += "CHARACTER"
@@ -247,6 +249,7 @@
 	put_head(M)
 	var/list/parts = get_parts(M)
 	var/shown = (part in parts) ? part : parts[1]
+	search = (shown == "ROLE") ? "Look for a job" : null
 	var/list/chips = list()
 	for(var/name in parts)
 		var/list/chip = f13_item(name, "part", name)
@@ -256,6 +259,8 @@
 	switch(shown)
 		if("HEALTH")
 			put_health(M)
+		if("ROLE")
+			put_roles(M)
 		if("TALK")
 			put_messages(M)
 		if("CHARACTER")
@@ -291,15 +296,15 @@
 	if(isliving(M))
 		var/mob/living/L = M
 		var/static/list/states = list("[CONSCIOUS]" = "awake", "[SOFT_CRIT]" = "in crit", "[UNCONSCIOUS]" = "out cold", "[DEAD]" = "dead")
-		fact("State", "[states["[L.stat]"]], [round(L.health)] of [L.maxHealth]", L.stat ? F13_BADC : F13_DIM)
-		fact("Role", M.mind?.assigned_role || M.job || "none")
+		put_role_line(M, "State", "[states["[L.stat]"]], [round(L.health)] of [L.maxHealth]", L.stat ? F13_BADC : F13_DIM)
+		put_role_line(M, "Role", M.mind?.assigned_role || M.job || "none")
 		if(M.mind?.special_role)
 			fact("Antagonist", M.mind.special_role, F13_AMBER)
 		var/mob/attacker = L.getLAssailant()
 		if(attacker && attacker != L)
 			put(f13_item("Last hurt by", "other", REF(attacker), F13_DIM, attacker.ckey ? "[attacker.name] ([attacker.ckey])" : attacker.name))
 	else
-		fact("State", isnewplayer(M) ? "in the lobby" : (isobserver(M) ? "a ghost" : "[M.type]"))
+		put_role_line(M, "State", isnewplayer(M) ? "in the lobby" : (isobserver(M) ? "a ghost" : "[M.type]"))
 	var/idle = player ? round(player.inactivity / (1 MINUTES)) : 0
 	if(idle >= 5)
 		fact("Hasn't done anything for", "[idle] minutes")
@@ -325,6 +330,10 @@
 		by_link("LOGS", list("individuallog" = ref, "log_src" = M.client ? LOGSRC_CLIENT : LOGSRC_MOB)),
 		M.ckey ? by_link("NOTES", list("showmessageckey" = M.ckey)) : null,
 		by_verb("VARIABLES", /client/proc/debug_variables, M)))
+
+/// A fact about what they are, which leads to where that can be changed
+/datum/f13_window/staff/player/proc/put_role_line(mob/M, name, value, color = F13_DIM)
+	put(f13_item(name, M.ckey ? "part" : null, "ROLE", color, value))
 
 /datum/f13_window/staff/player/proc/put_messages(mob/M)
 	card("player/talk", "TALK")
@@ -391,8 +400,7 @@
 	row("Muted in", chips)
 	row("Send to", list(
 		isAI(M) ? null : by_link("PRISON", list("sendtoprison" = ref)),
-		by_verb("OUT OF PRISON", /datum/admins/proc/unprison, M),
-		isobserver(M) ? by_link("LOBBY", list("sendbacktolobby" = ref)) : null))
+		by_verb("OUT OF PRISON", /datum/admins/proc/unprison, M)))
 
 /datum/f13_window/staff/player/proc/put_bodies(mob/M)
 	if(!check_rights_for(terminal.owner, R_SPAWN) || !card("player/bodies", "TURN THEM INTO", open = FALSE))
@@ -409,7 +417,7 @@
 	buttons("Properly", chips)
 	say("These only make the new body and move them into it:")
 	var/static/list/simple = list(
-		"People" = list("HUMAN" = "human", "MONKEY" = "monkey", "ROBOT" = "robot", "GHOST" = "observer"),
+		"People" = list("HUMAN" = "human", "MONKEY" = "monkey", "ROBOT" = "robot"),
 		"Aliens" = list("DRONE" = "drone", "HUNTER" = "hunter", "SENTINEL" = "sentinel", "PRAETORIAN" = "praetorian", "QUEEN" = "queen", "LARVA" = "larva"),
 		"Slimes" = list("BABY" = "slime", "ADULT" = "adultslime"),
 		"Pets" = list("CAT" = "cat", "RUNTIME" = "runtime", "CORGI" = "corgi", "IAN" = "ian", "CRAB" = "crab", "COFFEE" = "coffee"),
@@ -488,12 +496,13 @@
 			terminal.open_window(/datum/f13_window/staff/players)
 		if("part")
 			part = arg
+			terminal.query = ""
 		if("ticket")
 			var/mob/M = get_subject()
 			if(M?.client?.current_ticket)
 				f13_show_ticket(terminal.owner, M.client.current_ticket)
 		else
-			if(!act_health(action, arg, text))
+			if(!act_role(action, arg) && !act_health(action, arg, text))
 				return ..()
 	terminal.last_state = null
 	return TRUE

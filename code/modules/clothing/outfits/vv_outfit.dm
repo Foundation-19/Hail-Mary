@@ -120,6 +120,8 @@
 		O.implants |= I.type
 	//Copy to outfit cache
 	var/outfit_name = stripped_input(usr,"Enter the outfit name")
+	if(!outfit_name)
+		return
 	O.name = outfit_name
 	GLOB.custom_outfits += O
 	to_chat(usr,"Outfit registered, use select equipment to equip it.")

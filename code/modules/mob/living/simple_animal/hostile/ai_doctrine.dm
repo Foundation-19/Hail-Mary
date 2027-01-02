@@ -353,7 +353,7 @@ GLOBAL_VAR_INIT(ai_doctrine_updates, 0)
 	set desc = "View, freeze, reset or switch off hostile mob learning."
 	if(!check_rights(R_DEBUG))
 		return
-	var/choice = input(usr, "Learning is [GLOB.ai_learning_enabled ? "ON" : "OFF"], [GLOB.ai_learning_frozen ? "FROZEN" : "updating"]. [length(GLOB.ai_doctrines)] doctrines, [GLOB.ai_doctrine_updates] updates. Persistence: [SSai_doctrine.status].", "AI Doctrine") as null|anything in list("View doctrines", "Toggle learning", "Toggle freeze", 	"Save now", "Roll back to snapshot", "Reset one doctrine", "Reset all", "Behavior tuning")
+	var/choice = f13_ask_list(usr, "Learning is [GLOB.ai_learning_enabled ? "ON" : "OFF"], [GLOB.ai_learning_frozen ? "FROZEN" : "updating"]. [length(GLOB.ai_doctrines)] doctrines, [GLOB.ai_doctrine_updates] updates. Persistence: [SSai_doctrine.status].", "AI Doctrine", list("View doctrines", "Toggle learning", "Toggle freeze", "Save now", "Roll back to snapshot", "Reset one doctrine", "Reset all", "Behavior tuning"))
 	switch(choice)
 		if("Behavior tuning")
 			ai_bhv_tuning_menu(usr)
@@ -386,7 +386,7 @@ GLOBAL_VAR_INIT(ai_doctrine_updates, 0)
 			if(!length(options))
 				to_chat(usr, span_warning("There are no snapshots."))
 				return
-			var/which = input(usr, "Restore which snapshot? 1 is the most recent round end.", "AI Doctrine") as null|anything in options
+			var/which = f13_ask_list(usr, "Restore which snapshot? 1 is the most recent round end.", "AI Doctrine", options)
 			if(!which)
 				return
 			var/restored = SSai_doctrine.restore_snapshot(text2num(which))
@@ -395,7 +395,7 @@ GLOBAL_VAR_INIT(ai_doctrine_updates, 0)
 		if("Reset one doctrine")
 			if(!length(GLOB.ai_doctrines))
 				return
-			var/key = input(usr, "Reset which doctrine?", "AI Doctrine") as null|anything in GLOB.ai_doctrines
+			var/key = f13_ask_list(usr, "Reset which doctrine?", "AI Doctrine", GLOB.ai_doctrines)
 			if(!key)
 				return
 			var/datum/ai_doctrine/D = GLOB.ai_doctrines[key]

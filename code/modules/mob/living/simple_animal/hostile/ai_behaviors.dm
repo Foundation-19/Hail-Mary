@@ -510,7 +510,7 @@ GLOBAL_LIST_EMPTY(ai_ally_deaths)
 
 /// Admin menu for the behavior numbers, called from the AI Doctrine verb
 /proc/ai_bhv_tuning_menu(mob/user)
-	var/choice = input(user, "Behavior tuning is not saved between rounds.", "AI behavior tuning") as null|anything in list("View", "Change a value", "Switch a behavior on or off", "Restore defaults")
+	var/choice = f13_ask_list(user, "Behavior tuning is not saved between rounds.", "AI behavior tuning", list("View", "Change a value", "Switch a behavior on or off", "Restore defaults"))
 	switch(choice)
 		if("View")
 			var/list/lines = list()
@@ -521,11 +521,11 @@ GLOBAL_LIST_EMPTY(ai_ally_deaths)
 				lines += "[GLOB.ai_behavior_names[b]]: [(GLOB.ai_bhv_disabled & AI_BHV_FLAG(b)) ? "OFF" : "on"]"
 			to_chat(user, "<div class='examine_block'>[lines.Join("<br>")]</div>")
 		if("Change a value")
-			var/key = input(user, "Which value?", "AI behavior tuning") as null|anything in GLOB.ai_bhv_spec
+			var/key = f13_ask_list(user, "Which value?", "AI behavior tuning", GLOB.ai_bhv_spec)
 			if(!key)
 				return
 			var/list/row = GLOB.ai_bhv_spec[key]
-			var/value = input(user, "[row[4]]\nRange [row[2]] to [row[3]], default [row[1]].", "[key]", GLOB.ai_bhv_tuning[key]) as null|num
+			var/value = f13_ask_number(user, "[row[4]]\nRange [row[2]] to [row[3]], default [row[1]].", "[key]", GLOB.ai_bhv_tuning[key])
 			if(isnull(value))
 				return
 			value = CLAMP(value, row[2], row[3])
@@ -539,7 +539,7 @@ GLOBAL_LIST_EMPTY(ai_ally_deaths)
 			message_admins("[key_name_admin(user)] set AI behavior tuning [key] to [value].")
 			log_admin("[key_name(user)] set AI behavior tuning [key] to [value].")
 		if("Switch a behavior on or off")
-			var/name = input(user, "Which behavior?", "AI behavior tuning") as null|anything in GLOB.ai_behavior_names
+			var/name = f13_ask_list(user, "Which behavior?", "AI behavior tuning", GLOB.ai_behavior_names)
 			if(!name)
 				return
 			var/b = GLOB.ai_behavior_names.Find(name)

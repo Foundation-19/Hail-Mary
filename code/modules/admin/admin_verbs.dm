@@ -818,7 +818,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 
 	if(perp.IsAdminSleeping())
 		perp.ToggleAdminSleep()
-	else if(tgui_alert(usr, "Are you sure you want to sleep [key_name(perp)]?", "Toggle Sleeping", list("Yes", "No")) != "Yes")
+	else if(f13_alert(usr, "Are you sure you want to sleep [key_name(perp)]?", "Toggle Sleeping", "Yes", "No") != "Yes")
 		return
 	else if(QDELETED(perp))
 		to_chat(usr, span_warning("Target is no longer valid."))
@@ -839,7 +839,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use toggle_sleep_area() without admin perms.")
 		return
 
-	switch(tgui_alert(usr, "Sleep or unsleep everyone?", "Toggle Sleeping Area", list("Sleep", "Unsleep", "Cancel")))
+	switch(f13_alert(usr, "Sleep or unsleep everyone?", "Toggle Sleeping Area", "Sleep", "Unsleep", "Cancel"))
 		if("Sleep")
 			for(var/mob/living/perp in view())
 				perp.SetAdminSleep()
@@ -861,6 +861,8 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		return
 
 	var/disable_faction = f13_ask_list(usr, "Which faction do you want to toggle?", "Toggle", GLOB.faction_list)
+	if(!disable_faction)
+		return
 	if(LAZYISIN(SSjob.disabled_factions, disable_faction)) 
 		LAZYREMOVE(SSjob.disabled_factions, disable_faction)
 	else

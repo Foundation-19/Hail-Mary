@@ -84,7 +84,9 @@
 		if("grant_language")
 			if((is_admin || isobserver(AM)) && language_datum)
 				var/list/choices = list("Only Spoken", "Only Understood", "Both")
-				var/choice = input(user,"How do you want to add this language?","[language_datum]",null) as null|anything in choices
+				var/choice = f13_ask_list(user, "How do you want to add this language?", language_name, choices)
+				if(!choice || QDELETED(src))
+					return
 				var/spoken = FALSE
 				var/understood = FALSE
 				switch(choice)
@@ -103,7 +105,9 @@
 		if("remove_language")
 			if((is_admin || isobserver(AM)) && language_datum)
 				var/list/choices = list("Only Spoken", "Only Understood", "Both")
-				var/choice = input(user,"Which part do you wish to remove?","[language_datum]",null) as null|anything in choices
+				var/choice = f13_ask_list(user, "Which part do you wish to remove?", language_name, choices)
+				if(!choice || QDELETED(src))
+					return
 				var/spoken = FALSE
 				var/understood = FALSE
 				switch(choice)

@@ -570,7 +570,10 @@
 		src << browse(null, "window=playersetup") //closes the player setup window
 		new_player_panel()
 		return FALSE
+	return !!become_observer()
 
+/// Turns them into a ghost without asking. Returns the ghost.
+/mob/dead/new_player/proc/become_observer()
 	var/mob/dead/observer/observer = new()
 	spawning = TRUE
 
@@ -597,7 +600,7 @@
 	observer.stop_sound_channel(CHANNEL_LOBBYMUSIC)
 	QDEL_NULL(mind)
 	qdel(src)
-	return TRUE
+	return observer
 
 /proc/get_job_unavailable_error_message(retval, jobtitle)
 	switch(retval)
@@ -891,25 +894,15 @@
 	src << browse(client.prefs.get_terminal_page(dat.Join(), "&#9654; JOIN GAME &#9664;"), "window=latechoices;size=960x720;can_close=1;can_minimize=1;can_maximize=0;can_resize=1;titlebar=1;")
 
 
-/mob/dead/new_player/proc/create_character(transfer_after)
-	spawning = 1
-	close_spawn_windows()
-
-	var/mob/living/carbon/human/H = new(loc)
-
-	var/frn = CONFIG_GET(flag/force_random_names)
-	if(!frn)
-		frn = jobban_isbanned(src, "appearance")
-		if(QDELETED(src))
-			return
-	if(frn)
-		if(!client)
-			return
-		client.prefs.random_character()
-		client.prefs.real_name = client.prefs.pref_species.random_name(gender,1)
-	if(!client)
-		qdel(H)
+/// Makes the character the player in this has set up. Null if they are gone by the time that it's known whether they can have their own name.
+/mob/proc/make_character(atom/place)
+	var/random = CONFIG_GET(flag/force_random_names) || jobban_isbanned(src, "appearance")
+	if(QDELETED(src) || !client)
 		return
+	if(random)
+		client.prefs.random_character()
+		client.prefs.real_name = client.prefs.pref_species.random_name(client.prefs.gender, TRUE)
+	var/mob/living/carbon/human/H = new(place)
 	var/cur_scar_index = client.prefs.scars_index
 	if(client.prefs.persistent_scars && client.prefs.scars_list["[cur_scar_index]"])
 		var/scar_string = client.prefs.scars_list["[cur_scar_index]"]
@@ -922,6 +915,15 @@
 		client.prefs.save_character()
 	client.prefs.copy_to(H, initial_spawn = TRUE)
 	H.dna.update_dna_identity()
+	return H
+
+/mob/dead/new_player/proc/create_character(transfer_after)
+	spawning = 1
+	close_spawn_windows()
+
+	var/mob/living/carbon/human/H = make_character(loc)
+	if(!H)
+		return
 	if(mind)
 		if(transfer_after)
 			mind.late_joiner = TRUE

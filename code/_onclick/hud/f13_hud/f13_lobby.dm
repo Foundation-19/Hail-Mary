@@ -11,10 +11,57 @@
 	var/in_lobby = FALSE
 	/// Whether the console's page is loaded, and what it was told last
 	var/lobby_ready = FALSE
+	/// The title picture, in the size that fills their map
+	var/image/title
+	/// Where they were when it was fitted. Who connects during startup is put in the lobby later.
+	var/atom/title_from
 	var/last_lobby
 	/// The polls that are running, as lists with their id, question, type, max, ends and answered. Null until they were looked up.
 	var/list/polls
 	var/finding_polls = FALSE
+
+/// How much of what has to be cut off the height of a title picture goes from its top. What it is about is usually up there.
+#define F13_TITLE_TOP 0.2
+
+/**
+ * How to draw a picture so that it fills a space, whatever shape either of them is. Returns its scale, and the pixels that its left
+ * and bottom side have to move to be drawn there when it is scaled from its middle.
+ *
+ * * space - left, bottom, width and height
+ */
+/proc/f13_fill(width, height, list/space)
+	var/scale = max((space[3] + 2) / width, (space[4] + 2) / height) // a pixel over each edge, so rounding leaves no gap
+	var/left = space[1] - (width * scale - space[3]) / 2
+	var/bottom = space[2] - (height * scale - space[4]) * (1 - F13_TITLE_TOP)
+	return list(scale, left + width * (scale - 1) / 2, bottom + height * (scale - 1) / 2)
+
+/// Draws the title picture over its turf in the size that fills this player's map
+/datum/f13_terminal/proc/fit_title()
+	if(!owner)
+		return
+	var/turf/wall = SStitle.splash_turf
+	var/turf/middle = get_turf(owner.mob)
+	title_from = owner.mob?.loc
+	if(!in_lobby || !SStitle.size || !wall || wall.z != middle?.z)
+		if(title)
+			owner.images -= title
+			title = null
+		return
+	if(!title)
+		title = image(wall.icon, wall, "", wall.layer)
+		title.plane = wall.plane
+		title.override = TRUE
+	title.icon = wall.icon
+	var/list/size = getviewsize(owner.view)
+	var/list/fit = f13_fill(SStitle.size[1], SStitle.size[2], list(
+		(middle.x - round(size[1] / 2) - wall.x) * world.icon_size + trim[1],
+		(middle.y - round(size[2] / 2) - wall.y) * world.icon_size + trim[2],
+		size[1] * world.icon_size - trim[1] * 2,
+		size[2] * world.icon_size - trim[2] * 2))
+	title.transform = matrix(fit[1], 0, fit[2], 0, fit[1], fit[3])
+	owner.images |= title
+
+#undef F13_TITLE_TOP
 
 /// How many are playing, which is counted for everyone in the lobby at once
 /proc/f13_playing()

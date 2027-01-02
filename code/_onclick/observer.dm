@@ -88,14 +88,14 @@
 		outfits["Show All"] = "Show All"
 
 		var/dresscode
-		var/teleport_option = alert("How would you like to be spawned in?","IC Quick Spawn","Bluespace","Pod", "Cancel")
-		if (teleport_option == "Cancel")
+		var/teleport_option = f13_alert(usr, "How would you like to be spawned in?", "IC Quick Spawn", "Bluespace", "Pod", "Cancel")
+		if (!teleport_option || teleport_option == "Cancel")
 			return
-		var/character_option = alert("Which character?","IC Quick Spawn","Selected Character","Randomly Created", "Cancel")
-		if (character_option == "Cancel")
+		var/character_option = f13_alert(usr, "Which character?", "IC Quick Spawn", "Selected Character", "Randomly Created", "Cancel")
+		if (!character_option || character_option == "Cancel")
 			return
-		var/initial_outfits = input("Select outfit", "Quick Dress") as null|anything in outfits
-		if (!initial_outfits || initial_outfits == "" || initial_outfits == "Cancel")
+		var/initial_outfits = f13_ask_list(usr, "Select outfit", "Quick Dress", outfits)
+		if (!initial_outfits)
 			return
 
 		if (initial_outfits == "Show All")
@@ -108,10 +108,12 @@
 		// We're spawning someone else
 		var/give_return
 		if (user != usr)
-			give_return = alert("Do you want to give them the power to return? Not recommended for non-admins.","Give power?","Yes","No", "Cancel")
-			if(give_return == "Cancel")
+			give_return = f13_alert(usr, "Do you want to give them the power to return? Not recommended for non-admins.", "Give power?", "Yes", "No", "Cancel")
+			if(!give_return || give_return == "Cancel")
 				return
 
+		if(QDELETED(user))
+			return
 
 		var/turf/current_turf = get_turf(user)
 		var/mob/living/carbon/human/spawned_player = new(user)

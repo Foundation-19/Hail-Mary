@@ -21,7 +21,9 @@
 
 /obj/item/debug/human_spawner/attack_self(mob/user)
 	..()
-	var/choice = input("Select a species", "Human Spawner", null) in GLOB.species_list
+	var/choice = f13_ask_list(user, "Select a species", "Human Spawner", GLOB.species_list)
+	if(!choice)
+		return
 	selected_species = GLOB.species_list[choice]
 	
 /* Revive this once we purge all the istype checks for tools for tool_behaviour

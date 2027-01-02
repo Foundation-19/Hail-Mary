@@ -5,6 +5,8 @@ SUBSYSTEM_DEF(title)
 
 	var/file_path
 	var/icon/icon
+	/// Width and height of the icon
+	var/list/size
 	var/icon/previous_icon
 	var/turf/closed/indestructible/splashscreen/splash_turf
 
@@ -38,18 +40,27 @@ SUBSYSTEM_DEF(title)
 
 	icon = new(fcopy_rsc(file_path))
 
-	if(splash_turf)
-		splash_turf.icon = icon
+	show_icon()
 
 	return ..()
+
+/// Puts the picture up for everyone in the lobby
+/datum/controller/subsystem/title/proc/show_icon()
+	var/icon/picture = icon(icon)
+	size = list(picture.Width(), picture.Height())
+	if(splash_turf)
+		splash_turf.icon = icon
+#ifdef F13_HUD_V13
+	for(var/client/player as anything in GLOB.clients)
+		player?.f13_terminal?.fit_title()
+#endif
 
 /datum/controller/subsystem/title/vv_edit_var(var_name, var_value)
 	. = ..()
 	if(.)
 		switch(var_name)
 			if(NAMEOF(src, icon))
-				if(splash_turf)
-					splash_turf.icon = icon
+				show_icon()
 
 /datum/controller/subsystem/title/Shutdown()
 	if(file_path)
@@ -64,6 +75,7 @@ SUBSYSTEM_DEF(title)
 
 /datum/controller/subsystem/title/Recover()
 	icon = SStitle.icon
+	size = SStitle.size
 	splash_turf = SStitle.splash_turf
 	file_path = SStitle.file_path
 	previous_icon = SStitle.previous_icon

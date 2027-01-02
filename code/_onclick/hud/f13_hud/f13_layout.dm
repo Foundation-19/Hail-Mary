@@ -94,7 +94,7 @@
  * Views are always an odd number of tiles, as an even one puts the player off centre and throws aiming off by half a tile.
  *
  * * side_want - width for the chat in pixels, 0 if it is closed
- * * fixed_columns - show this many columns whatever the space, for the title screen
+ * * fixed_columns - show this many columns whatever the space, for the title screen. Its picture is made to fit that.
  * * exact - the chat gets just the width asked for, as far as there is room
  */
 /proc/f13_layout(width, height, gear, vitals, side_want, max_columns, fixed_columns, exact = FALSE)
@@ -240,7 +240,10 @@
 	return list(size[1] - trim[1] * 2 / world.icon_size, size[2] - trim[2] * 2 / world.icon_size)
 
 /// Whether what is at the edges of the map moves with the trimming. Other mobs' HUDs don't, so those get the whole view between bars.
+/// The title screen has nothing at its edges, and its picture is made to fit.
 /datum/f13_terminal/proc/can_trim()
+	if(isnewplayer(owner.mob))
+		return TRUE
 	var/datum/hud/hud = owner.mob?.hud_used
 	return istype(hud, /datum/hud/human) || istype(hud, /datum/hud/ghost)
 
@@ -289,7 +292,7 @@
 	var/datum/hud/human/hud = get_human_hud()
 	return (hud?.hud_version == HUD_STYLE_STANDARD) ? hud : null
 
-/// The title screen keeps the chat whatever the player chose, as its picture only suits a square map
+/// The title screen keeps the chat whatever the player chose, as the windows its console opens are in there
 /datum/f13_terminal/proc/is_side_open()
 	return !(hidden & F13_PANEL_SIDE) || isnewplayer(owner?.mob)
 
@@ -353,6 +356,7 @@
 		find_trim(TRUE) // what is on the map can depend on how wide that is
 	else
 		find_trim(istype(owner.mob?.hud_used, /datum/hud/ghost)) // as its HUD doesn't place itself when it is made
+	fit_title()
 	if(!say_ready)
 		return
 	var/say_place = list2params(say_place())

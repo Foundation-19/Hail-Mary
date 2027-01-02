@@ -297,6 +297,7 @@
 #include "code\_onclick\hud\f13_hud\f13_menus.dm"
 #include "code\_onclick\hud\f13_hud\f13_pages.dm"
 #include "code\_onclick\hud\f13_hud\f13_rightclick.dm"
+#include "code\_onclick\hud\f13_hud\f13_roles.dm"
 #include "code\_onclick\hud\f13_hud\f13_screens.dm"
 #include "code\_onclick\hud\f13_hud\f13_screen_objects.dm"
 #include "code\_onclick\hud\f13_hud\f13_staff.dm"

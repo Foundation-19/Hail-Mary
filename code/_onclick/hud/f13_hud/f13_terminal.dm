@@ -107,10 +107,13 @@
 	clear_stage()
 	if(owner)
 		owner.screen -= grips
+		owner.images -= title
 		owner.f13_terminal = null
 	QDEL_LIST(grips)
 	QDEL_LIST(windows)
 	windows = list()
+	title = null
+	title_from = null
 	keys = null
 	owner = null
 	return ..()
@@ -121,7 +124,7 @@
 	if(world.time < next_update)
 		return
 	next_update = world.time + F13_UPDATE_INTERVAL
-	if(isnewplayer(owner.mob) ? !in_lobby : (in_lobby || !(grips[3] in owner.screen))) // some mobs clear the screen on their own
+	if(isnewplayer(owner.mob) ? (!in_lobby || title_from != owner.mob.loc || (title && !(title in owner.images))) : (in_lobby || !(grips[3] in owner.screen))) // some mobs clear the screen on their own
 		layout()
 	send_lobby()
 	refresh_channels()
