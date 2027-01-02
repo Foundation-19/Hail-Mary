@@ -19,7 +19,7 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 	dat += "</ul>"
 	dat += "<a href='?_src_=holder;[HrefToken()];create_outfit_menu=1'>Create</a><br>"
 	dat += "<a href='?_src_=holder;[HrefToken()];load_outfit=1'>Load from file</a>"
-	admin << browse(dat.Join(),"window=outfitmanager")
+	f13_browse(admin, "outfitmanager", "Outfits", dat.Join())
 
 /datum/admins/proc/save_outfit(mob/admin,datum/outfit/O)
 	O.save_to_file(admin)
@@ -32,7 +32,7 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 	outfit_manager(admin)
 
 /datum/admins/proc/load_outfit(mob/admin)
-	var/outfit_file = input("Pick outfit json file:", "File") as null|file
+	var/outfit_file = f13_ask_file(admin, "file", "Which outfit? It is a json file.", "Outfit")
 	if(!outfit_file)
 		return
 	var/filedata = file2text(outfit_file)
@@ -215,7 +215,7 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 	<input type="submit" value="Save">
 	</form></body></html>
 	"}
-	admin << browse(dat, "window=dressup;size=550x600")
+	f13_browse(admin, "dressup", "New outfit", dat, "size=550x600")
 
 
 /datum/admins/proc/create_outfit_finalize(mob/admin, list/href_list)

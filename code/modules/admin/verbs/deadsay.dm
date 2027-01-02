@@ -39,7 +39,11 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Dsay") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/get_dead_say()
-	var/msg = input(src, null, "dsay \"text\"") as text|null
+#ifdef F13_HUD_V13
+	if(f13_terminal?.type_in("dsay"))
+		return
+#endif
+	var/msg = f13_ask_text(src, "What should the dead read?", "Dsay")
 
 	if (isnull(msg))
 		return

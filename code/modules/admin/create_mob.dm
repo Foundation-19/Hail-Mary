@@ -1,5 +1,7 @@
 
 /datum/admins/proc/create_mob(mob/user)
+	if(f13_open(user, "staff/create", "CREATURE"))
+		return
 	var/static/create_mob_html
 	if (!create_mob_html)
 		var/mobjs = null

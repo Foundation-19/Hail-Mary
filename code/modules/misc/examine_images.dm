@@ -4,7 +4,6 @@
 // attachment link, which broke the old link-based system outright (links either failed validation or
 // rendered as broken images, and even "working" links would go stale on their own after a while).
 // Storing the actual image server-side means it can never rot, expire, or depend on a 3rd party host.
-#define PROFILE_PICTURE_MAX_DIMENSION 320 // Max width/height (in pixels) accepted for an uploaded profile picture.
 
 // Registers the icon with the viewing client's resource cache (if not already cached) and returns the
 // name it was registered under, suitable for use in an <img src='...'> tag shown to that client.
@@ -31,38 +30,41 @@
 	if(!client)
 		return
 
-	var/icon/new_picture = input(usr, "Upload an image to use as your profile picture. Max size [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels. Leave the file dialog empty and press OK to remove your current picture instead.", "Set Profile Picture") as null|icon
-	if(new_picture)
-		if(new_picture.Width() > PROFILE_PICTURE_MAX_DIMENSION || new_picture.Height() > PROFILE_PICTURE_MAX_DIMENSION)
-			to_chat(usr, span_warning("That image is too large. Profile pictures can be at most [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels."))
-			return
-
-		profilePicture = new_picture
-		profilePictureRevision++
-		if(client)
-			client.prefs.profilePicture = profilePicture
-			client.prefs.profilePictureRevision = profilePictureRevision
-			client.prefs.save_character()
-		to_chat(usr, span_notice("Your profile picture has been updated."))
-	else
-		if(profilePicture)
-			var/deletePicture = alert(usr, "Do you wish to remove your profile picture?", "Remove PFP", "Yes", "No")
-			if(deletePicture == "Yes")
-				RemoveProfilePic()
-
+	if(!f13_open(src, "picture"))
+		client.prefs.choose_profile_picture(src)
 
 /mob/living/carbon/human/proc/RemoveProfilePic()
 	profilePicture = null
 	profilePictureRevision++
-	if(client)
-		client.prefs.profilePicture = null
-		client.prefs.profilePictureRevision = profilePictureRevision
-		client.prefs.save_character()
+	client?.prefs.set_profile_picture(null, src)
 
 // Preference code + saving! The rest of the code is located in preferences.dm where the UI is.
 /datum/preferences
 	var/icon/profilePicture
 	var/profilePictureRevision = 0
+
+/// Asks for a file to use as their picture
+/datum/preferences/proc/choose_profile_picture(mob/user)
+	var/icon/picture = f13_ask_file(user, "icon", "Upload an image to use as your profile picture. Max size [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels.[f13_owner(user) ? "" : " Leave the file dialog empty and press OK to remove your current picture instead."]", "Profile picture")
+	if(!picture)
+		if(profilePicture && !f13_owner(user) && f13_confirm(user, "Do you wish to remove your profile picture?", "Profile picture"))
+			set_profile_picture(null, user)
+		return
+	if(picture.Width() > PROFILE_PICTURE_MAX_DIMENSION || picture.Height() > PROFILE_PICTURE_MAX_DIMENSION)
+		to_chat(user, span_warning("That image is too large. Profile pictures can be at most [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels."))
+		return
+	set_profile_picture(picture, user)
+	to_chat(user, span_notice("Your profile picture has been updated."))
+
+/// Gives the character a picture, or none. Also the one they are playing, if it is the same.
+/datum/preferences/proc/set_profile_picture(icon/picture, mob/user)
+	profilePicture = picture
+	profilePictureRevision++
+	save_character()
+	var/mob/living/carbon/human/H = user
+	if(istype(H) && H.real_name == real_name)
+		H.profilePicture = picture
+		H.profilePictureRevision = profilePictureRevision
 
 
 // Moved this to preferences_savefile.dm as we're having issues with overriding the function I think.
@@ -109,18 +111,9 @@
 		if("input")
 			switch(href_list["preference"])
 				if("ProfilePicture")
-					var/icon/new_picture = input(usr, "Upload an image to use as your profile picture. Max size [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels. Leave the file dialog empty and press OK to remove your current picture instead.", "Set Profile Picture") as null|icon
-					if(new_picture)
-						if(new_picture.Width() > PROFILE_PICTURE_MAX_DIMENSION || new_picture.Height() > PROFILE_PICTURE_MAX_DIMENSION)
-							to_chat(usr, span_warning("That image is too large. Profile pictures can be at most [PROFILE_PICTURE_MAX_DIMENSION]x[PROFILE_PICTURE_MAX_DIMENSION] pixels."))
-						else
-							profilePicture = new_picture
-							profilePictureRevision++
-					else
-						var/deletePicture = alert(usr, "Do you wish to remove your profile picture?", "Remove PFP", "Yes", "No")
-						if(deletePicture == "Yes")
-							profilePicture = null
-							profilePictureRevision++
+					if(f13_open(user, "picture"))
+						return
+					choose_profile_picture(user)
 
 	..()
 

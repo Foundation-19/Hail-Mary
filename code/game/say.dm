@@ -534,7 +534,7 @@ And the base of the send_speech() proc, which is the core of saycode.
 		to_chat(src, span_warning("There's nobody nearby to verify."))
 		return
 
-	var/mob/living/target = input(src, "Whose credentials do you want to check?", "Verify Identity") as null|mob in possible_targets
+	var/mob/living/target = f13_ask_list(src, "Whose credentials do you want to check?", "Verify identity", possible_targets)
 	if(!target || QDELETED(target) || target == src)
 		return
 	if(get_dist(src, target) > 7)

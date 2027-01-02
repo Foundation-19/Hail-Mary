@@ -14,6 +14,8 @@
 	var/islist = islist(D)
 	if(!islist && !istype(D))
 		return
+	if(f13_show_vars(src, D))
+		return
 
 	var/title = ""
 	var/refid = REF(D)

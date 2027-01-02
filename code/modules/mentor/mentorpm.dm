@@ -10,7 +10,9 @@
 		targets["[T]"] = T
 
 	var/list/sorted = sortList(targets)
-	var/target = input(src,"To whom shall we send a message?","Mentor PM",null) in sorted|null
+	var/target = f13_ask_list(src, "To whom shall we send a message?", "Mentor PM", sorted)
+	if(!target)
+		return
 	cmd_mentor_pm(targets[target],null)
 	SSblackbox.record_feedback("tally", "Mentor_verb", 1, "APM") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
@@ -36,7 +38,7 @@
 
 	//get message text, limit it's length.and clean/escape html
 	if(!msg)
-		msg = input(src,"Message:", "Private message") as text|null
+		msg = f13_ask_text(src, "Message to [C]:", "Private message")
 
 		if(!msg)
 			if (is_mentor(whom))

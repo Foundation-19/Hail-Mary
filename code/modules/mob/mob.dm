@@ -658,7 +658,7 @@ mob/visible_message(message, self_message, blind_message, vision_distance = DEFA
 	if(test < RESPAWN_TIMER)
 		to_chat(src, "You've been dead for [test / 10] seconds. You must be dead for at least [RESPAWN_TIMER / 600] minute\s to respawn.")
 		if(is_admin) /* if player is an admin, and cancels the override, return */
-			if(alert("Normal players must wait at least [RESPAWN_TIMER / 600] minute\s to respawn! Continue?","Warning", "Respawn", "Cancel") == "Cancel")
+			if(!f13_confirm(src, "Normal players must wait at least [RESPAWN_TIMER / 600] minute\s to respawn! Continue?", "Respawn", "Respawn", "Cancel"))
 				return
 			else /* admin chose to override, so log it rather than returning */
 				log_game("[key_name(usr)] used abandon mob while bypassing the regular death cooldown VIA admin prompt.")
@@ -1373,7 +1373,7 @@ GLOBAL_VAR_INIT(exploit_warn_spam_prevention, 0)
 	set name = "Pick Color"
 	set category = "IC"
 	set desc = "You can set your color!"
-	var/newcolor = input(usr, "Choose a color.", "", color) as color|null
+	var/newcolor = f13_ask_color(src, "Choose a color.", "Color", color)
 	if(newcolor)
 		color = newcolor
 	update_icon()

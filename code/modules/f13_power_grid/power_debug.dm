@@ -137,7 +137,7 @@ GLOBAL_VAR_INIT(f13_magic_power, FALSE)
 			html += "<span style='color:#[colour]'>[entry]</span><br>"
 
 	html += "</body></html>"
-	usr << browse(html, "window=f13_trace;size=700x500")
+	f13_browse(usr, "f13_trace", "Power trace", html, "size=700x500")
 
 
 // ============================================================
@@ -230,6 +230,8 @@ GLOBAL_VAR_INIT(f13_magic_power, FALSE)
 	dat += "<pre class='sep'>  ================================================================</pre>"
 
 	var/datum/browser/popup = new(user, "f13_breaker", null, 640, 600)
+
+	popup.nested = TRUE
 	popup.set_content(dat)
 	popup.open()
 

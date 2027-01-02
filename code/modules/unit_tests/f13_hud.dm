@@ -83,8 +83,14 @@
 	var/datum/f13_terminal/terminal = new(null)
 	var/list/state_item = f13_item("<b>A &amp; B</b>")
 	TEST_ASSERT_EQUAL(f13_plain(state_item["text"]), "A & B", "Markup reached the terminal page")
-	TEST_ASSERT_EQUAL(terminal.bind("party", list("kick", "x")), "party|kick|x", "A list argument doesn't make a stable key")
+	TEST_ASSERT_EQUAL(terminal.bind("party", list("kick", "x")), "party|kick&x", "A list argument doesn't make a stable key")
 	qdel(terminal)
+	check_actions()
+	check_terminal()
+	check_windows()
+	check_staff()
+	check_tools()
+	check_verbs()
 
 	TEST_ASSERT_EQUAL(f13_clean_chat_settings("{\"size\":99,\"font\":\"evil\",\"times\":1,\"other\":\"x\",\"words\":\"</script>\"}"), json_encode(list("size" = 8, "times" = TRUE, "words" = "&lt;/script&gt;")), "Chat settings from the client weren't cleaned")
 	TEST_ASSERT_EQUAL(f13_clean_chat_settings("{\"phosphor\":\"custom\",\"hue\":900,\"shade\":20}"), json_encode(list("phosphor" = "custom", "hue" = 359, "shade" = 20)), "A custom colour wasn't kept")
@@ -117,6 +123,806 @@
 	hud.f13_arrange()
 	TEST_ASSERT(findtext(hud.zone_select.screen_loc, "f13_vitals") == 1, "Targeting didn't go back to the vitals panel")
 	TEST_ASSERT_EQUAL(hud.f13_stamina_bar.invisibility, INVISIBILITY_ABSTRACT, "The rail is drawn while the vitals panel is open")
+
+/// Every verb given a place on the terminal has a name of its own there, and the switches say what they are set to.
+/datum/unit_test/f13_hud/proc/check_actions()
+	var/list/named = list()
+	var/list/registered = f13_registered_actions()
+	for(var/path in registered)
+		var/datum/f13_action/action = registered[path]
+		TEST_ASSERT(length(action.name) && length(action.label), "[path] has no name on the terminal")
+		var/name = "[action.page] [action.section] [action.full_name()]"
+		if(path == /mob/camera/verb/ghost) // does for a camera what the one for living mobs does
+			continue
+		TEST_ASSERT(!named[name], "[path] and [named[name]] are both called \"[name]\"")
+		named[name] = path
+		if(findtext(action.hint, "key:") == 1)
+			TEST_ASSERT(GLOB.keybindings_by_name[copytext(action.hint, 5)], "[path] shows the key of \"[action.hint]\", which isn't one")
+	for(var/path in f13_dropped_actions())
+		TEST_ASSERT(!registered[path] && !f13_action_for(path), "[path] is both left out of the terminal and on it")
+
+	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
+	for(var/procpath/P as anything in borg.verbs)
+		if(P.name == "Activate Held Object")
+			var/datum/f13_action/theirs = f13_action_for(P)
+			TEST_ASSERT_EQUAL(theirs?.path, /mob/verb/mode, "A type's own version of a verb isn't where that verb is")
+
+	var/datum/preferences/prefs = new(null)
+	var/list/switches = f13_preference_switches()
+	for(var/path in switches)
+		var/list/entry = switches[path]
+		TEST_ASSERT(registered[path], "The switch [path] isn't on the terminal")
+		for(var/state in list(FALSE, TRUE, f13_preference_state(prefs, entry, TRUE)))
+			f13_set_preference(prefs, entry, state)
+			TEST_ASSERT_EQUAL(!!f13_preference_state(prefs, entry), !!state, "The switch [path] can't be set")
+	for(var/variable in list("toggles", "chat_toggles", "cb_toggles"))
+		TEST_ASSERT_EQUAL(prefs.vars[variable], initial(prefs.vars[variable]), "The switches put back to normal left [variable] changed")
+	qdel(prefs)
+
+	TEST_ASSERT(isnull(f13_clean_terminal_settings("nope")), "Terminal settings that aren't an object were kept")
+	TEST_ASSERT_EQUAL(f13_clean_terminal_settings("{\"stars\":\[\"/client/verb/who\",\"/datum\",7],\"folds\":{\"notes\":1},\"x\":1}"), json_encode(list("stars" = list("/client/verb/who"), "folds" = list("notes" = TRUE))), "Terminal settings weren't cleaned")
+
+/// Every verb someone can have is either on the terminal under a name that was thought about, or left out of it on purpose
+/datum/unit_test/f13_hud/proc/check_verbs()
+	var/list/lost = list()
+	var/list/paths = typesof(/client/verb) + typesof(/client/proc)
+	for(var/kind in typesof(/mob))
+		paths |= typesof("[kind]/verb") + typesof("[kind]/proc")
+	TEST_ASSERT(/mob/verb/say_verb in paths, "The verbs of mobs weren't looked through")
+	for(var/procpath/P as anything in paths)
+		var/datum/f13_action/action = f13_action_for(P)
+		if(action && action.order == INFINITY && action.section != uppertext(P.category)) // what a creature can do is together in a card of its own
+			lost += "[P] \[[P.category]] -> [action.page]/[action.section]"
+	TEST_ASSERT(!length(lost), "Verbs without a place of their own: [lost.Join("; ")]")
+
+/// As much of a client as the terminal needs
+/datum/f13_stand_in
+	var/mob/mob
+	var/mob/eye
+	var/datum/preferences/prefs
+	var/datum/holder
+	var/key = "F13Test"
+	var/fakekey
+	var/list/verbs = list()
+	var/list/screen = list()
+	var/list/images = list()
+	var/ckey = "f13test"
+	var/avgping = 0
+	var/f13_chat_ready = FALSE
+	var/f13_terminal
+	var/is_fullscreen = FALSE
+	var/show_popup_menus = TRUE
+	var/AI_Interact = FALSE
+	var/stat_tab
+	var/tgui_panel
+	var/statusMessage
+	var/view = "15x15"
+	var/datum/admin_help/current_ticket
+	var/datum/interviewee
+
+/datum/f13_stand_in/proc/has_antag_hud()
+	return FALSE
+
+/datum/f13_stand_in/proc/is_mentor()
+	return FALSE
+
+/datum/f13_stand_in/proc/is_content_unlocked()
+	return TRUE
+
+/datum/f13_stand_in/proc/has_default_view()
+	return TRUE
+
+/// The tabs hold what they should, and folding, starring and searching do what they say.
+/datum/unit_test/f13_hud/proc/check_terminal()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	H.mind_initialize()
+	var/obj/item/healthanalyzer/analyzer = new(H)
+	H.put_in_hands(analyzer)
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	player.holder = player
+	for(var/path in f13_registered_actions())
+		player.verbs += path
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+
+	var/list/seen = list()
+	for(var/tab in terminal.tab_names)
+		terminal.tab = tab
+		terminal.state()
+		for(var/id in terminal.opened)
+			terminal.folds[id] = TRUE
+		for(var/list/card as anything in terminal.state()["cards"])
+			TEST_ASSERT(length(card["rows"]), "The [card["id"]] card on [tab] is empty")
+		for(var/key in terminal.keys)
+			if(findtext(key, "verb|") == 1)
+				TEST_ASSERT(!seen[key] || tab == "ACTIONS" || tab == "PARTY", "[key] is on both [seen[key]] and [tab]")
+				seen[key] = tab
+	for(var/datum/f13_action/action as anything in terminal.available())
+		if(isnull(f13_action_useful(action.path, player)) && action.page != "PARTY" && !length(terminal.choices(action.path)))
+			TEST_ASSERT(seen["verb|[action.path]"], "[action.path] can't be found on any tab")
+
+	terminal.show("ACTIONS")
+	terminal.state()
+	var/mode = analyzer.mode
+	usr = H
+	for(var/key in terminal.keys)
+		if(findtext(key, "gear|") == 1)
+			terminal.act("gear", terminal.keys[key][2])
+	usr = null
+	TEST_ASSERT_NOTEQUAL(analyzer.mode, mode, "What a held item can do isn't on the terminal")
+	H.set_resting(TRUE, TRUE)
+	terminal.state()
+	var/rests = FALSE
+	for(var/list/card as anything in terminal.cards)
+		for(var/list/line as anything in card["rows"])
+			for(var/list/chip as anything in line["chips"])
+				rests |= (chip["text"] == "Rest" && chip["sw"])
+	TEST_ASSERT(rests, "The button to rest doesn't say they are resting")
+	TEST_ASSERT(terminal.opened["ACTIONS/HELP AND PLAYERS"], "A section that starts out open doesn't")
+	terminal.act("fold", "ACTIONS/HELP AND PLAYERS")
+	terminal.state()
+	TEST_ASSERT(!terminal.opened["ACTIONS/HELP AND PLAYERS"], "A section didn't fold")
+	terminal.act("fold", "ACTIONS/HELP AND PLAYERS")
+	terminal.act("star", "/client/verb/who")
+	TEST_ASSERT(findtext(player.prefs.f13_terminal_settings, "/client/verb/who"), "A star wasn't saved")
+	terminal.state()
+	TEST_ASSERT(terminal.keys["star|/client/verb/who"], "A starred action can't be unstarred")
+	terminal.query = "ghostears" // what it used to be called
+	terminal.state()
+	TEST_ASSERT(terminal.keys["verb|/datum/verbs/menu/Settings/Ghost/chatterbox/toggle_ghost_ears/verb/toggle_ghost_ears"], "An old name doesn't find the verb")
+	TEST_ASSERT(length(terminal.cards[1]["rows"]) < 4, "A search found things that don't fit")
+
+	terminal.show("DATA")
+	TEST_ASSERT_EQUAL(terminal.query, "", "The search was still there on another tab")
+	terminal.act("note", null, null, "<b>meet at the bar</b>")
+	TEST_ASSERT(findtext(H.mind.memory, "meet at the bar") && !findtext(H.mind.memory, "<b>"), "A note wasn't written down clean")
+	terminal.act("note", null, null, "buy water")
+	terminal.state()
+	var/written = splittext(H.mind.memory, regex("<br>", "i"))
+	for(var/line in written)
+		TEST_ASSERT(!length(line) || terminal.keys["open_note|[md5(line)]"], "The note \"[line]\" can't be opened")
+		if(findtext(line, "meet at the bar"))
+			terminal.act("open_note", md5(line))
+	var/datum/f13_window/note/note = locate() in terminal.windows
+	TEST_ASSERT(note, "A note didn't open")
+	terminal.act("save", null, null, "meet at the <i>gate</i>", note)
+	TEST_ASSERT(findtext(H.mind.memory, "gate") && !findtext(H.mind.memory, "<i>") && !findtext(H.mind.memory, "bar") && findtext(H.mind.memory, "buy water"), "A note wasn't changed, or others were: [H.mind.memory]")
+	TEST_ASSERT(QDELETED(note), "A note stayed open after it was saved")
+	H.mind.change_note("buy water", "")
+	TEST_ASSERT(!findtext(H.mind.memory, "buy water") && findtext(H.mind.memory, "gate"), "A note wasn't deleted")
+
+	terminal.act("preset", "quiet")
+	TEST_ASSERT(!(player.prefs.toggles & (SOUND_LOBBY | SOUND_AMBIENCE | SOUND_ANNOUNCEMENTS)), "Quiet left sounds on")
+	terminal.act("preset", "undo")
+	TEST_ASSERT_EQUAL(player.prefs.toggles, initial(player.prefs.toggles), "The preset wasn't undone")
+
+	H.special_c = 10
+	other.invite("party", "Join?", CALLBACK(H, TYPE_PROC_REF(/mob/living, welcome_to_party), other))
+	other.answer_invitation("party", TRUE)
+	TEST_ASSERT(H.party && other.party == H.party, "Accepting an invitation didn't put them in the party")
+	terminal.show("PARTY")
+	terminal.state()
+	TEST_ASSERT(terminal.keys["party|[list2params(list("kick", REF(other)))]"], "The leader can't kick a member")
+	qdel(H.party)
+
+	player.holder = null
+	terminal.tab = "ADMIN"
+	TEST_ASSERT_EQUAL(terminal.state()["view"], "STAT", "The admin tab was open to a player")
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
+
+/// Windows show something, do what is clicked in them, and give their place back when they close.
+/datum/unit_test/f13_hud/proc/check_windows()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	H.mind_initialize()
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	player.verbs += /client/verb/mentorhelp
+	H.verbs += /mob/living/proc/creategang
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+	terminal.show("DATA")
+
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	for(var/path in subtypesof(/datum/f13_window) - list(/datum/f13_window/note, /datum/f13_window/page, /datum/f13_window/nearby, /datum/f13_window/interview, /datum/f13_window/flavor, /datum/f13_window/page/setup, /datum/f13_window/pai_card) - typesof(/datum/f13_window/staff) - typesof(/datum/f13_window/ask))
+		player.mob = H
+		var/datum/f13_window/made = terminal.open_window(path)
+		if(!made.usable())
+			player.mob = ghost
+		var/list/state = terminal.state()
+		TEST_ASSERT(made in terminal.windows, "[path] didn't stay open")
+		TEST_ASSERT(made.small || terminal.front == made, "[path] didn't come to the front")
+		TEST_ASSERT(length(state["cards"]), "[path] has nothing in it")
+		for(var/list/card as anything in state["cards"])
+			TEST_ASSERT(length(card["rows"]) || !card["open"], "The [card["id"]] card of [path] is empty")
+		if(made.small) // nothing was clicked for it, so it is above everything else
+			TEST_ASSERT_EQUAL(state["cards"][1]["id"], "top[REF(made)]", "[path] isn't at the top")
+			TEST_ASSERT(length(state["cards"][1]["rows"]) > 1, "[path] has nothing in it")
+		var/large = 0
+		for(var/datum/f13_window/window as anything in terminal.windows)
+			large += !window.small
+		TEST_ASSERT(large <= F13_MAX_WINDOWS, "More windows are open than fit")
+		TEST_ASSERT_EQUAL(length(state["windows"]), large, "The strip doesn't have every window")
+	player.mob = H
+	terminal.state()
+	for(var/datum/f13_window/window as anything in terminal.windows)
+		TEST_ASSERT(window.usable(), "[window.type] stayed open for someone who can't use it")
+	for(var/datum/f13_window/window as anything in terminal.windows.Copy())
+		terminal.act("close", REF(window))
+	TEST_ASSERT_EQUAL(terminal.state()["view"], "DATA", "Closing the windows didn't bring the tab back")
+
+	var/datum/f13_window/gang = terminal.open_window(/datum/f13_window/gang)
+	terminal.act("found", "gang", null, "The <b>Testers</b>", gang)
+	var/datum/gang/made = H.gang
+	TEST_ASSERT(istype(made) && !findtext(made.name, "<b>"), "Starting a gang didn't make one with a clean name")
+	var/named = FALSE
+	for(var/list/line as anything in terminal.state()["cards"][1]["rows"])
+		named |= (line["text"] == "THE <B>TESTERS</B>")
+	TEST_ASSERT(named, "The page wasn't given a name as it was typed")
+	terminal.act("welcome", null, null, "Hello", gang)
+	TEST_ASSERT_EQUAL(made.welcome_text, "Hello", "A gang's welcome wasn't saved")
+	terminal.act("color", null, null, "red; something", gang)
+	TEST_ASSERT(!findtext(made.color, "red"), "A gang took something that isn't a colour")
+	terminal.act("leave", within = gang)
+	TEST_ASSERT(!H.gang && (gang in terminal.windows), "Leaving a gang didn't work, or closed the window")
+
+	// What a line asks unfolds right below it, and folds up when the line is clicked again
+	terminal.show("ACTIONS")
+	terminal.state()
+	terminal.clicked = "verb|/client/verb/mentorhelp"
+	terminal.clicked_card = "ACTIONS/HELP AND PLAYERS"
+	terminal.clicked_at = world.time
+	var/datum/f13_window/ask/question = ask(terminal, "list", list("apple" = 1, "pear" = 2))
+	var/below = FALSE
+	for(var/list/card as anything in terminal.state()["cards"])
+		for(var/i in 2 to length(card["rows"]))
+			var/list/line = card["rows"][i]
+			if(!line["sub"] || card["rows"][i - 1]["sub"])
+				continue
+			for(var/list/chip as anything in card["rows"][i - 1]["chips"] || list(card["rows"][i - 1]))
+				below |= (chip["key"] == "verb|/client/verb/mentorhelp" && chip["on"])
+	TEST_ASSERT(below, "A question isn't below the line that asked it")
+	terminal.show("DATA")
+	for(var/list/card as anything in terminal.state()["cards"])
+		for(var/list/line as anything in card["rows"])
+			TEST_ASSERT(!line["sub"], "A question is on a tab it has nothing to do with")
+	terminal.show("ACTIONS")
+	terminal.fold_up("verb|/client/verb/mentorhelp")
+	TEST_ASSERT(question.done && isnull(question.answer), "Clicking the line again didn't close what it asked")
+
+	question = ask(terminal, "list", list("apple" = 1, "pear" = 2))
+	terminal.state()
+	terminal.act("answer", 2, within = question)
+	TEST_ASSERT(question.done && question.answer == "pear", "Picking from a list gave \"[question.answer]\"")
+	question = ask(terminal, "number")
+	terminal.act("answer", null, null, "12", question)
+	TEST_ASSERT_EQUAL(question.answer, 12, "A number wasn't read")
+	question = ask(terminal, "color")
+	terminal.act("answer", null, null, "#12AB3F", question)
+	TEST_ASSERT_EQUAL(question.answer, "#12ab3f", "A colour wasn't read")
+	question = ask(terminal, "text")
+	terminal.act("close", REF(question))
+	TEST_ASSERT(question.done && isnull(question.answer), "Closing a question left the verb waiting, or answered it")
+	question = ask(terminal, "text")
+	player.mob = ghost
+	terminal.state()
+	TEST_ASSERT(question.done && isnull(question.answer), "A question was still there for another mob")
+
+	player.mob = H
+	question = ask(terminal, "key")
+	terminal.act("answer", null, null, "{\"key\":\"f\",\"shift\":\"1\"}", question)
+	var/list/pressed = question.answer
+	TEST_ASSERT(islist(pressed) && pressed["key"] == "f" && pressed["shift"] == "1", "A key wasn't read")
+
+	var/datum/f13_window/ask/form/form = new
+	form.settings = list("mainsettings" = list(
+		"count" = list("desc" = "How many", "type" = "number", "value" = 3),
+		"loud" = list("desc" = "Loud", "type" = "boolean", "value" = "No")))
+	form.asked = WEAKREF(H)
+	terminal.open_window(form)
+	terminal.state()
+	terminal.act("write", "count", null, "7", form)
+	terminal.act("write", "count", null, "many", form)
+	terminal.act("flip", "loud", within = form)
+	TEST_ASSERT(form.settings["mainsettings"]["count"]["value"] == 7 && form.settings["mainsettings"]["loud"]["value"] == "Yes", "A form didn't take what was filled in")
+	terminal.act("start", within = form)
+	TEST_ASSERT(form.done && form.answer, "A form that was started told whatever asked that it wasn't")
+
+	var/datum/f13_window/ask/values/values = new
+	values.message = "Which?"
+	values.names = list("ONE", "TWO")
+	values.answers = list("ONE" = TRUE, "TWO" = TRUE)
+	values.locked = list("TWO" = TRUE)
+	values.asked = WEAKREF(H)
+	terminal.open_window(values)
+	terminal.state()
+	TEST_ASSERT(terminal.keys["flip|ONE"] || terminal.keys["[REF(values)]|flip|ONE"], "A switch can't be used")
+	terminal.act("flip", "ONE", within = values)
+	terminal.act("flip", "TWO", within = values)
+	TEST_ASSERT(!values.answers["ONE"] && values.answers["TWO"], "A switch didn't change, or a locked one did")
+	terminal.act("cancel", within = values)
+	TEST_ASSERT(values.done && !values.answer, "Switches that were cancelled were saved")
+
+	player.f13_terminal = terminal
+	check_setup(terminal)
+	check_mannequin(terminal)
+	player.f13_terminal = null
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
+
+/// A ticket that nobody has to write
+/datum/admin_help/unit_test/New()
+	name = "Stuck in a wall"
+	state = AHELP_ACTIVE
+	opened_at = world.time
+	initiator_ckey = "f13other"
+	initiator_key_name = "F13Other"
+	_interactions = list("<font color='red'>Stuck in a wall</font>")
+
+/// Staff find the players and what they can do, and only what their rank is allowed to
+/datum/unit_test/f13_hud/proc/check_staff()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	other.name = "Tested Person"
+	other.ckey = "f13other"
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/admin_rank/rank = new("F13Test", R_ADMIN)
+	var/datum/admins/admin = new(rank, "f13test")
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+
+	terminal.open_window(/datum/f13_window/staff/secrets)
+	terminal.state()
+	TEST_ASSERT(!length(terminal.windows), "The secrets were open to a player")
+	player.holder = admin
+	for(var/path in f13_registered_actions())
+		player.verbs += path
+	for(var/path in f13_verb_needs())
+		TEST_ASSERT(f13_registered_actions()[path], "[path] is asked about, but isn't on the terminal")
+	for(var/path in f13_on_player_page())
+		TEST_ASSERT(f13_registered_actions()[path], "[path] is said to be on a player's page, but isn't on the terminal")
+
+	terminal.open_window(/datum/f13_window/staff/secrets)
+	terminal.state()
+	TEST_ASSERT(terminal.keys["link|secrets=manifest"], "An admin doesn't have the list of jobs")
+	TEST_ASSERT(!terminal.keys["link|secrets=power"], "An admin has a secret their rank isn't allowed to use")
+	rank.rights = R_EVERYTHING
+	terminal.state()
+	TEST_ASSERT(terminal.keys["link|secrets=power"], "A secret is missing for someone with every right")
+	terminal.query = "disease outbreak"
+	terminal.state()
+	TEST_ASSERT(terminal.keys["link|secrets=virus"] && !terminal.keys["link|secrets=power"], "Searching the secrets didn't find just what fits")
+
+	terminal.open_window(/datum/f13_window/staff/players)
+	terminal.query = "tested person"
+	terminal.state()
+	TEST_ASSERT(terminal.keys["player|[REF(other)]"], "A player who lost connection isn't on the list")
+
+	terminal.open_window(/datum/f13_window/staff/game)
+	var/list/pages = list("secrets" = /datum/f13_window/staff/secrets, "the game panel" = /datum/f13_window/staff/game)
+	for(var/name in pages)
+		terminal.open_window(pages[name])
+		check_cards(terminal, name)
+
+	var/datum/f13_window/staff/player/page = new
+	page.about(other)
+	terminal.open_window(page)
+	var/list/parts = page.get_parts(other)
+	TEST_ASSERT(length(parts) >= 5, "The page of a player is missing a part")
+	for(var/part in parts)
+		terminal.act("part", part)
+		check_cards(terminal, "a player's [part]")
+		TEST_ASSERT(terminal.keys["link|[list2params(list("getmob" = REF(other)))]"], "A player can't be brought from the [part] part of their page")
+	check_treatment(terminal, page, H, other)
+	TEST_ASSERT_EQUAL(page.title, "Tested Person", "A player's page isn't named after them")
+	rank.rights = R_BAN
+	other.adjustBruteLoss(30, TRUE, TRUE)
+	page.act_health("treat", list("brute"))
+	TEST_ASSERT(other.getBruteLoss() > 0, "Someone who isn't allowed to healed a player")
+	terminal.state()
+	TEST_ASSERT(!(page in terminal.windows), "A player's page stayed open for a rank that can't use it")
+	rank.rights = R_EVERYTHING
+
+	var/datum/admin_help/unit_test/ticket = new
+	var/datum/f13_window/staff/ticket/about = new
+	about.subject = WEAKREF(ticket)
+	terminal.open_window(about)
+	check_cards(terminal, "a ticket")
+	TEST_ASSERT(terminal.keys["ticket_do|resolve"] && !terminal.keys["ticket_do|reopen"], "An open ticket can't be resolved, or can be reopened")
+	check_ticket_status(terminal, ticket)
+	qdel(ticket)
+	terminal.state()
+	TEST_ASSERT(!length(terminal.windows) || !(about in terminal.windows), "The page of a ticket that is gone stayed open")
+
+	// What a verb is used on
+	var/list/people = terminal.find_targets("human")
+	var/found = 0
+	for(var/name in people)
+		var/datum/weakref/held = people[name]
+		TEST_ASSERT(ishuman(held.resolve()), "[name] isn't a human")
+		found += (held.resolve() == other)
+	TEST_ASSERT_EQUAL(found, 1, "A human that verbs can be used on is listed [found] times")
+	TEST_ASSERT_EQUAL(f13_unused_name("a", list("a", "a (2)")), "a (3)", "Two things of the same name can't be told apart")
+	other.forceMove(get_step(H, EAST))
+	terminal.call_verb(/mob/living/verb/pulled, list(other))
+	TEST_ASSERT_EQUAL(H.pulling, other, "A verb wasn't given what it is used on")
+	H.stop_pulling()
+	H.verbs -= /mob/living/verb/pulled
+	terminal.call_verb(/mob/living/verb/pulled, list(other))
+	TEST_ASSERT(!H.pulling, "A verb was used by someone who doesn't have it")
+
+	// Off duty the tab is only there to go back
+	while(length(terminal.windows))
+		terminal.close_window(terminal.windows[1])
+	terminal.query = ""
+	terminal.tab = "ADMIN"
+	player.holder = null
+	GLOB.deadmins["f13test"] = admin
+	var/list/state = terminal.state()
+	TEST_ASSERT_EQUAL(terminal.tab, "ADMIN", "An admin can't get to their tab while they are off duty")
+	TEST_ASSERT(terminal.keys["duty"] || terminal.keys["duty|"], "There is no way back on duty")
+	TEST_ASSERT_EQUAL(length(state["cards"]), 1, "An admin who is off duty is shown more than the way back")
+	GLOB.deadmins -= "f13test"
+	terminal.state()
+	TEST_ASSERT(terminal.tab != "ADMIN", "A player got to the tab of the staff")
+
+	other.ckey = null
+	terminal.owner = null
+	qdel(terminal)
+	admin.deactivate()
+	GLOB.deadmins -= "f13test"
+	qdel(admin)
+	qdel(player.prefs)
+	qdel(player)
+
+/// The list of tickets says how each of them is going, and the tab says so when someone is waiting
+/datum/unit_test/f13_hud/proc/check_ticket_status(datum/f13_terminal/terminal, datum/admin_help/ticket)
+	ticket.id = 4242
+	GLOB.ahelp_tickets.active_tickets += ticket
+	expect_status(terminal, ticket, "NEW", TRUE)
+	ticket.HandleIssue("Bob")
+	expect_status(terminal, ticket, "HANDLED", FALSE)
+	ticket.staff_spoke("Alice")
+	expect_status(terminal, ticket, "ANSWERED", FALSE)
+	TEST_ASSERT_EQUAL(ticket.handler, "Bob", "A ticket was taken from who handles it by someone else's answer")
+	ticket.player_spoke()
+	expect_status(terminal, ticket, "NEEDS REPLY", TRUE)
+	ticket.ICIssue("<b>Bob</b>")
+	TEST_ASSERT_EQUAL(ticket.ended_by, "Bob", "A ticket doesn't say who ended it")
+	expect_status(terminal, ticket, "IC ISSUE", FALSE)
+	ticket.Reopen()
+	expect_status(terminal, ticket, "NEW", TRUE)
+	ticket.Resolve("Bob", TRUE)
+	expect_status(terminal, ticket, "RESOLVED", FALSE)
+
+/datum/unit_test/f13_hud/proc/expect_status(datum/f13_terminal/terminal, datum/admin_help/ticket, status, waiting)
+	terminal.tab = "ADMIN"
+	terminal.front = null
+	terminal.query = ""
+	terminal.folds = list("past" = TRUE)
+	var/list/state = terminal.state()
+	var/seen
+	for(var/list/card as anything in state["cards"])
+		for(var/list/item as anything in card["rows"])
+			if(findtext(item["text"], "#[ticket.id] ") == 1)
+				seen = item["tag"]
+	TEST_ASSERT_EQUAL(seen, status, "A ticket in the list is shown as the wrong thing")
+	for(var/list/tab as anything in state["tabs"])
+		if(tab["name"] == "ADMIN")
+			TEST_ASSERT_EQUAL(!!tab["hot"], waiting, "The tab of the staff is marked wrong for a ticket that is [status]")
+
+/// Anything can be found to be made, and what something is made of is there to look at
+/datum/unit_test/f13_hud/proc/check_tools()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/admin_rank/rank = new("F13Test", R_EVERYTHING)
+	var/datum/admins/admin = new(rank, "f13test")
+	player.holder = admin
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+
+	var/datum/f13_window/staff/create/create = terminal.open_window(/datum/f13_window/staff/create, "ITEM")
+	for(var/kind in create.get_kinds())
+		terminal.act("kind", kind)
+		check_cards(terminal, "making a [kind]")
+		TEST_ASSERT_EQUAL(create.base, create.get_kinds()[kind], "Switching to [kind] shows something else")
+	terminal.act("kind", "GUN")
+	terminal.query = "item/gun/ballistic"
+	terminal.state()
+	TEST_ASSERT(length(create.found), "No guns were found by their path")
+	for(var/path in create.found)
+		TEST_ASSERT(ispath(path, /obj/item/gun), "[path] was found between the guns")
+	TEST_ASSERT(terminal.keys["make|[create.found[1]]"], "What was found can't be made")
+	for(var/typed in list("37" = 37, "500" = 100, "" = 1, "-4" = 1))
+		terminal.act("count", null, null, typed)
+		TEST_ASSERT_EQUAL(create.count, list("37" = 37, "500" = 100, "" = 1, "-4" = 1)[typed], "The wrong number is made after typing \"[typed]\"")
+	terminal.act("into", /obj/item/gun/ballistic)
+	terminal.state()
+	TEST_ASSERT(terminal.keys["into|/obj/item/gun"] && terminal.keys["make|/obj/item/gun/ballistic"], "There is no way back up, or the type itself can't be made")
+
+	var/datum/f13_window/staff/vars/vars = new
+	vars.look_at(H)
+	terminal.open_window(vars)
+	H.name = "Some<b>one"
+	check_cards(terminal, "the variables of a human")
+	TEST_ASSERT_EQUAL(vars.get_subject(), H, "The window lost what it is about")
+	TEST_ASSERT(length(vars.get_options(H)) > 1, "What can be done to a human isn't there")
+	for(var/list/group as anything in vars.options)
+		for(var/name in group)
+			TEST_ASSERT(group[name]["_src_"] && !group[name]["admin_token"], "\"[name]\" wasn't read right")
+	terminal.query = "real_name"
+	terminal.state()
+	TEST_ASSERT(terminal.keys["use|real_name"], "A variable wasn't found")
+	terminal.act("use", "contents")
+	TEST_ASSERT(vars.subject_list, "A list didn't open")
+	check_cards(terminal, "a list")
+	terminal.act("back")
+	TEST_ASSERT_EQUAL(vars.get_subject(), H, "Going back didn't work")
+	vars.exposed = TRUE
+	vars.options = null
+	terminal.state()
+	for(var/key in terminal.keys)
+		TEST_ASSERT(!findtext(key, "use|") && !findtext(key, "option|") && !findtext(key, "mode|"), "Someone who is only shown something can do [key]")
+	TEST_ASSERT(!vars.act("use", "name"), "Someone who is only shown something can change it")
+	terminal.close_window(vars)
+	var/datum/f13_window/staff/vars/lost = new
+	var/obj/item/gone = new /obj/item/pen
+	lost.look_at(gone)
+	gone = null
+	lost.subject_type = /obj/item/gun // as if its reference was given to something else
+	terminal.open_window(lost)
+	TEST_ASSERT(isnull(lost.get_subject()), "Something else is shown in place of what is gone")
+	check_cards(terminal, "something that is gone")
+
+	GLOB.admin_datums["f13test"] = admin
+	var/datum/f13_window/staff/permissions/permissions = terminal.open_window(/datum/f13_window/staff/permissions)
+	permissions.picked = "f13test"
+	terminal.state()
+	TEST_ASSERT(terminal.keys["link|[list2params(list("editrights" = "rank", "key" = "f13test"))]"], "An admin can't be given another rank")
+	for(var/page in list("ADMINS", "LOG", "RANKS"))
+		terminal.act("page", page)
+		check_cards(terminal, "permissions, [page]")
+	rank.rights = R_ADMIN
+	terminal.state()
+	TEST_ASSERT(!(permissions in terminal.windows) && !(create in terminal.windows), "An admin has what their rank isn't allowed to use")
+	TEST_ASSERT(f13_has_channel(terminal.type_channels(), "schat") && f13_has_channel(terminal.type_channels(), "asay"), "An admin can't talk to the staff")
+	rank.rights = R_SPAWN
+	TEST_ASSERT(f13_has_channel(terminal.type_channels(), "schat") && !f13_has_channel(terminal.type_channels(), "asay"), "Event staff can't talk to the staff, or can talk to only the admins")
+	rank.rights = R_ADMIN
+	GLOB.admin_datums -= "f13test"
+
+	terminal.page_channels = list(list("say", "SAY"))
+	TEST_ASSERT(!terminal.type_in("asay"), "What was meant for the staff would be said out loud")
+	TEST_ASSERT(terminal.type_in("say"), "Nothing can be said")
+
+	terminal.owner = null
+	qdel(terminal)
+	admin.deactivate()
+	GLOB.deadmins -= "f13test"
+	qdel(admin)
+	qdel(player.prefs)
+	qdel(player)
+
+/// Healing and hurting changes what was asked for by as much as was asked for, and nothing else
+/datum/unit_test/f13_hud/proc/check_treatment(datum/f13_terminal/terminal, datum/f13_window/staff/player/page, mob/living/carbon/human/H, mob/living/carbon/human/other)
+	terminal.act("part", "HEALTH")
+	terminal.state()
+	TEST_ASSERT(terminal.keys["link|[list2params(list("revive" = REF(other)))]"], "A player can't be healed completely from their page")
+	other.adjustBruteLoss(40, TRUE, TRUE)
+	other.adjustFireLoss(30, TRUE, TRUE)
+	other.setToxLoss(20, TRUE, TRUE)
+	var/brute = other.getBruteLoss()
+	var/burn = other.getFireLoss()
+	terminal.act("amount", 10)
+	terminal.act("treat", list("brute"))
+	TEST_ASSERT(abs(brute - 10 - other.getBruteLoss()) < 1, "Healing 10 brute went from [brute] to [other.getBruteLoss()]")
+	TEST_ASSERT_EQUAL(other.getFireLoss(), burn, "Healing brute healed burns too")
+	terminal.act("amount_is", null, null, "35")
+	TEST_ASSERT_EQUAL(page.amount, 35, "Another amount wasn't taken")
+	terminal.act("treat", list("health"))
+	TEST_ASSERT(other.getBruteLoss() < 1 && other.getFireLoss() < burn && other.getFireLoss() > 0, "Healing any damage didn't go on with the next kind")
+	terminal.act("amount", 0)
+	terminal.act("treat", list("health"))
+	TEST_ASSERT(other.health >= other.maxHealth - 1, "Healing everything left someone at [other.health]")
+	terminal.act("amount", 25)
+	for(var/kind in list("food", "water", "blood"))
+		var/level = other.f13_measure(kind)
+		TEST_ASSERT(!isnull(level), "A human has no [kind]")
+		other.f13_change(kind, 50 - level)
+		terminal.act("treat", list(kind))
+		TEST_ASSERT(abs(other.f13_measure(kind) - 75) < 1, "Giving 25% of [kind] to someone with 50% made it [other.f13_measure(kind)]%")
+	other.radiation = 600
+	terminal.act("treat", list("rads"))
+	TEST_ASSERT_EQUAL(other.radiation, 350, "Radiation wasn't healed by what was asked")
+	terminal.act("harm", TRUE)
+	terminal.act("treat", list("limb", BODY_ZONE_L_ARM))
+	var/obj/item/bodypart/arm = other.get_bodypart(BODY_ZONE_L_ARM)
+	TEST_ASSERT(arm.brute_dam > 0, "A limb couldn't be hurt")
+	terminal.act("treat", list("food"))
+	TEST_ASSERT(abs(other.f13_measure("food") - 50) < 1, "Food couldn't be taken away")
+	terminal.act("harm", FALSE)
+	terminal.act("amount", 0)
+	terminal.act("treat", list("limb", BODY_ZONE_L_ARM))
+	TEST_ASSERT_EQUAL(arm.brute_dam, 0, "A limb couldn't be healed")
+	arm.drop_limb()
+	TEST_ASSERT(other.f13_troubles()["limbs"], "A missing limb isn't shown")
+	terminal.act("treat", list("limb", BODY_ZONE_L_ARM))
+	TEST_ASSERT(other.get_bodypart(BODY_ZONE_L_ARM), "A limb couldn't be grown back")
+	qdel(arm)
+	other.reagents.add_reagent(/datum/reagent/water, 10)
+	terminal.act("fix", "chemicals")
+	TEST_ASSERT(!length(other.reagents.reagent_list), "Chemicals weren't removed")
+	TEST_ASSERT(length(page.treated), "What was changed wasn't kept for the other admins")
+	page.report()
+	page.turn_page(1)
+	page.about(other)
+
+/// Opens every card of a page, and checks that they all have something in them
+/datum/unit_test/f13_hud/proc/check_cards(datum/f13_terminal/terminal, name)
+	terminal.state()
+	for(var/id in terminal.opened)
+		terminal.folds[id] = TRUE
+	var/list/cards = terminal.state()["cards"]
+	TEST_ASSERT(length(cards), "The page of [name] has nothing in it")
+	for(var/list/card as anything in cards)
+		TEST_ASSERT(length(card["rows"]), "The [card["id"]] card of [name] is empty")
+
+/// The pages of character setup that the terminal puts together itself
+/datum/unit_test/f13_hud/proc/check_setup(datum/f13_terminal/terminal)
+	var/datum/preferences/prefs = terminal.owner.prefs
+	var/datum/f13_window/page/setup/setup = terminal.open_window(new /datum/f13_window/page/setup)
+	TEST_ASSERT(terminal.is_big, "Character setup didn't get more room")
+	setup.settings = f13_settings("<b>FPS:</b> <a href='?_src_=prefs;preference=clientfps;task=input'>60</a><br>\
+		<b>Flash Color:</b> <span style='border: 1px solid #161616; background-color: #ff0000;'>&nbsp;</span> <a href='?_src_=prefs;preference=hud_toggle_color;task=input'>Change</a><br>\
+		<b>Widescreen:</b> <a href='?_src_=prefs;preference=widescreenpref'>Enabled (19x15)</a><br>\
+		<b>Combo HUD Lighting:</b> <a href = '?_src_=prefs;preference=combohud_lighting'>No Change</a><br>\
+		<b>Auto stand:</b> <a href='?_src_=prefs;preference=autostand'>Enabled</a><br>")
+	var/list/screen = setup.settings["SCREEN"]
+	TEST_ASSERT_EQUAL(length(screen), 2, "Settings of the screen weren't all found")
+	TEST_ASSERT_EQUAL(screen[1]["right"], "60", "A setting lost its value")
+	TEST_ASSERT_EQUAL(screen[1]["arg"]["task"], "input", "A setting lost part of its link")
+	TEST_ASSERT_EQUAL(screen[2]["swatch"], "#ff0000", "A setting lost its color")
+	TEST_ASSERT_EQUAL(length(setup.settings["STAFF"]), 1, "A setting of staff wasn't found")
+	TEST_ASSERT_EQUAL(length(setup.settings["PLAYING"]), 1, "A setting without a use was kept, or one with a use wasn't")
+	for(var/page in list("special", "jobs", "heirloom", SETTINGS_TAB, APPEARANCE_TAB, GAME_PREFERENCES_TAB, LOADOUT_TAB, KEYBINDINGS_TAB))
+		setup.page = istext(page) ? page : "main"
+		prefs.current_tab = isnum(page) ? page : SETTINGS_TAB
+		var/list/state = terminal.state()
+		var/lines = 0
+		for(var/list/card as anything in state["cards"])
+			lines += length(card["rows"])
+			for(var/list/line as anything in card["rows"])
+				var/list/used = list()
+				for(var/list/chip as anything in line["chips"])
+					TEST_ASSERT(!chip["key"] || !used[chip["key"]], "Two buttons of \"[line["text"]]\" on [page] do the same")
+					used[chip["key"]] = TRUE
+		TEST_ASSERT(lines > 4, "The [page] page of character setup is empty")
+	setup.page = "special"
+	var/stat = special_stats()[1]
+	var/before = prefs.vars["special_[stat]"]
+	terminal.act("stat", list(stat, -1))
+	TEST_ASSERT_EQUAL(prefs.vars["special_[stat]"], before - 1, "SPECIAL couldn't be lowered")
+	terminal.act("stat", list(stat, -99))
+	TEST_ASSERT_EQUAL(prefs.vars["special_[stat]"], SPECIAL_MIN_ATTR_VALUE, "SPECIAL went below what it can be")
+	check_looks(terminal, setup)
+	qdel(setup)
+	TEST_ASSERT(!terminal.is_big, "The terminal stayed large without a window that needs it")
+
+/// Everything there is a picture for is found, and what is picked ends up in the preferences
+/datum/unit_test/f13_hud/proc/check_looks(datum/f13_terminal/terminal, datum/f13_window/page/setup/setup)
+	var/datum/preferences/prefs = terminal.owner.prefs
+	var/list/gallery = f13_gallery()
+	TEST_ASSERT(gallery, "There are no pictures to choose looks from")
+	for(var/name in gallery["sheets"])
+		var/datum/asset_cache_item/sheet = SSassets.cache[name]
+		fcopy(sheet.resource, "data/f13_test.png")
+		TEST_ASSERT(!islist(rustg_dmi_read_metadata("data/f13_test.png")), "[name] is an icon, which BYOND cuts down to its first frame for a page")
+		fdel("data/f13_test.png")
+	TEST_ASSERT(length(gallery[MALE]) >= 8 && length(gallery[FEMALE]) >= 8, "The body in the pictures is missing parts")
+	for(var/what in list("hair", "beard", "underwear", "undershirt", "socks"))
+		var/list/all = f13_styles(what)
+		TEST_ASSERT_EQUAL(length(gallery[what]), length(all), "Not every kind of [what] can be picked")
+		for(var/list/thing as anything in gallery[what])
+			var/datum/sprite_accessory/kind = all[thing[1]]
+			if(istype(kind) && kind.icon && kind.icon_state && (kind.icon_state in icon_states(kind.icon)))
+				TEST_ASSERT(length(thing) > 1, "The picture of the [what] \"[thing[1]]\" wasn't found")
+
+	setup.page = "main"
+	prefs.current_tab = APPEARANCE_TAB
+	terminal.stocked = TRUE
+	prefs.split_eye_colors = FALSE // a new character's are random
+	prefs.right_eye_color = prefs.left_eye_color
+	for(var/what in list("hair", "hair color", "gradient", "limbs", "bag", "eyes"))
+		terminal.act("show", what)
+		var/folded = 0
+		for(var/list/card as anything in terminal.state()["cards"])
+			for(var/list/line as anything in card["rows"])
+				folded += !!line["sub"]
+		TEST_ASSERT(folded, "Nothing unfolded for [what]")
+	terminal.act("show", "eyes")
+	TEST_ASSERT(!setup.shown, "A second click didn't fold it up")
+
+	var/list/styles = f13_styles("hair")
+	terminal.act("pick", "hair", null, styles[3])
+	TEST_ASSERT_EQUAL(prefs.hair_style, styles[3], "Hair couldn't be picked")
+	terminal.act("pick", "hair", null, "a hat")
+	TEST_ASSERT_EQUAL(prefs.hair_style, styles[3], "Something that isn't hair was picked")
+	terminal.act("step", list("hair", 1))
+	TEST_ASSERT_EQUAL(prefs.hair_style, styles[4], "The next hair wasn't picked")
+	prefs.hair_style = styles[1]
+	terminal.act("step", list("hair", -1))
+	TEST_ASSERT_EQUAL(prefs.hair_style, styles[length(styles)], "Going back from the first hair didn't end at the last")
+	terminal.act("paint", "hair", null, "#12ab3f")
+	TEST_ASSERT_EQUAL(setup.paint_of("hair"), "#12ab3f", "Hair couldn't be given a colour")
+	terminal.act("limb", list(BODY_ZONE_L_ARM, LOADOUT_LIMB_PROSTHETIC))
+	TEST_ASSERT(prefs.modified_limbs[BODY_ZONE_L_ARM], "A limb wasn't replaced")
+	terminal.act("limb", list(BODY_ZONE_L_ARM, LOADOUT_LIMB_NORMAL))
+	TEST_ASSERT(!prefs.modified_limbs[BODY_ZONE_L_ARM], "A limb wasn't put back")
+
+/// The character next to character setup puts on what is tried on, and turns
+/datum/unit_test/f13_hud/proc/check_mannequin(datum/f13_terminal/terminal)
+	var/datum/job/job
+	var/datum/outfit/kit
+	for(var/datum/job/other as anything in SSjob.occupations)
+		for(var/datum/outfit/option as anything in other.loadout_options)
+			if(initial(option.suit) && !job)
+				job = other
+				kit = option
+	TEST_ASSERT(job, "No job has a starting kit with a suit")
+	var/datum/f13_window/page/setup/setup = terminal.open_window(new /datum/f13_window/page/setup)
+	setup.page = "jobs"
+	setup.shows_character = TRUE
+	terminal.state()
+	TEST_ASSERT(!terminal.keys["kit|[kit]"], "A kit was there without its job")
+	terminal.act("try", job.title)
+	terminal.state()
+	TEST_ASSERT(setup.looks && length(terminal.stage) == 4, "Trying on a job didn't show the character")
+	TEST_ASSERT(terminal.keys["kit|[kit]"], "The kits of a job that is tried on aren't there")
+	var/before = setup.looks
+	terminal.act("kit", kit)
+	TEST_ASSERT(setup.kit == kit && setup.looks != before, "Trying on a kit didn't dress the character again")
+	terminal.act("wear", "job")
+	terminal.state()
+	TEST_ASSERT(!setup.kit && !terminal.keys["kit|[kit]"], "The kit stayed on without the job")
+	var/obj/screen/figure = terminal.stage[2]
+	terminal.spin(90)
+	TEST_ASSERT_EQUAL(figure.dir, EAST, "The character didn't turn")
+	terminal.spin(-90)
+	TEST_ASSERT_EQUAL(figure.dir, SOUTH, "The character didn't turn back")
+	qdel(setup)
+	terminal.pose()
+	TEST_ASSERT(!terminal.stage, "The character stayed without the window")
+	for(var/atom/movable/left as anything in terminal.owner.screen)
+		TEST_ASSERT(!istype(left, /obj/screen/f13_stage) && !istype(left, /obj/screen/f13_figure) && !istype(left, /obj/screen/f13_turn), "[left.type] stayed on the screen without the window")
+
+	var/mob/living/carbon/human/dummy/mannequin = allocate(/mob/living/carbon/human/dummy)
+	mannequin.equip_to_slot_or_del(new /obj/item/clothing/suit/apron(mannequin), SLOT_WEAR_SUIT)
+	mannequin.change_into(kit)
+	TEST_ASSERT(istype(mannequin.wear_suit, initial(kit.suit)), "A kit didn't take the place of what was worn")
+
+/datum/unit_test/f13_hud/proc/ask(datum/f13_terminal/terminal, kind, list/choices)
+	var/datum/f13_window/ask/question = new
+	question.kind = kind
+	question.message = "Which one?"
+	question.choices = choices
+	question.asked = WEAKREF(terminal.owner.mob)
+	return terminal.open_window(question)
 
 /// Whatever the window and whichever panels are open, the parts fill it exactly and the view has the shape of the map.
 /datum/unit_test/f13_hud/proc/check_layout()

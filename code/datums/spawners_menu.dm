@@ -72,28 +72,25 @@
 	if(..())
 		return
 
-	var/group_name = params["name"]
-	if(!group_name || !(group_name in GLOB.mob_spawners))
-		return
-	var/list/spawnerlist = GLOB.mob_spawners[group_name]
-	if(!spawnerlist.len)
-		return
-	var/atom/MS = pick(spawnerlist)
-	if(!istype(MS))
-		return
 	switch(action)
 		if("jump")
-			if(MS)
-				owner.forceMove(get_turf(MS))
-				. = TRUE
+			return owner.look_at_spawner(params["name"])
 		if("spawn")
-			// first check if there's a ghostable mob on your turf, and try and insert urself into it
-			var/mob/living/simple_animal/SA = locate(/mob/living/simple_animal) in get_turf(owner)
-			if(istype(SA))
-				owner.forceMove(get_turf(SA))
-				SA.attack_ghost(owner)
-				. = TRUE
-			else if(MS)
-				owner.forceMove(get_turf(MS))
-				MS.attack_ghost(owner)
-				. = TRUE
+			return owner.use_spawner(params["name"])
+
+/mob/dead/observer/proc/look_at_spawner(name)
+	var/list/spawners = GLOB.mob_spawners[name]
+	if(!length(spawners))
+		return FALSE
+	forceMove(get_turf(pick(spawners)))
+	return TRUE
+
+/mob/dead/observer/proc/use_spawner(name)
+	var/list/spawners = GLOB.mob_spawners[name]
+	if(!length(spawners))
+		return FALSE
+	// first check if there's a ghostable mob on your turf, and try and insert urself into it
+	var/atom/spawner = (locate(/mob/living/simple_animal) in get_turf(src)) || pick(spawners)
+	forceMove(get_turf(spawner))
+	spawner.attack_ghost(src)
+	return TRUE

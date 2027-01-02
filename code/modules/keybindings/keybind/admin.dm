@@ -15,6 +15,25 @@
 	user.get_admin_say()
 	return TRUE
 
+/datum/keybinding/admin/staff_say
+	hotkey_keys = list("CtrlF3")
+	name = "staff_say"
+	full_name = "Staff say"
+	description = "Talk with all staff, also those who only run events."
+
+/datum/keybinding/admin/staff_say/can_use(client/user)
+	return ..() && user.is_staff()
+
+/datum/keybinding/admin/staff_say/down(client/user)
+#ifdef F13_HUD_V13
+	if(user.f13_terminal?.type_in("schat"))
+		return TRUE
+#endif
+	var/msg = f13_ask_text(user, "What should all the staff read?", "Staff say")
+	if(msg)
+		user.cmd_staff_say(msg)
+	return TRUE
+
 /datum/keybinding/admin/admin_ghost
 	hotkey_keys = list("F5")
 	name = "admin_ghost"
@@ -28,11 +47,12 @@
 /datum/keybinding/admin/player_panel_new
 	hotkey_keys = list("F6")
 	name = "player_panel_new"
-	full_name = "Player Panel New"
-	description = "Opens up the new player panel"
+	full_name = "All players"
+	description = "Opens the list of players, or closes it again"
 
 /datum/keybinding/admin/player_panel_new/down(client/user)
-	user.holder.player_panel_new()
+	if(!f13_toggle(user, "staff/players"))
+		user.holder.player_panel_new()
 	return TRUE
 
 /datum/keybinding/admin/toggle_buildmode_self
@@ -90,6 +110,9 @@
 	name = "readmin"
 	full_name = "Readmin"
 	description = "Regain your admin powers"
+
+/datum/keybinding/admin/readmin/can_use(client/user)
+	return !user.holder && !!GLOB.deadmins[user.ckey]
 
 /datum/keybinding/admin/readmin/down(client/user)
 	user.readmin()

@@ -68,7 +68,7 @@
 		if(!exp_type)
 			to_chat(usr, span_danger("ERROR: No exp type specified."))
 			return
-		var/confirm = input(usr, "Reset ALL [exp_type] hours for [C.key] to 0? This cannot be undone.", "Confirm Reset") as null|anything in list("Yes, reset them", "Cancel")
+		var/confirm = f13_ask_list(usr, "Reset ALL [exp_type] hours for [C.key] to 0? This cannot be undone.", "Confirm Reset", list("Yes, reset them", "Cancel"))
 		if(confirm != "Yes, reset them")
 			return
 		if(!C || QDELETED(C))
@@ -94,7 +94,7 @@
 		if(!exp_type)
 			to_chat(usr, span_danger("ERROR: No exp type specified."))
 			return
-		var/hours = input(usr, "Set [exp_type] hours for [C.key] to how many hours?", "Set Hours") as num|null
+		var/hours = f13_ask_number(usr, "Set [exp_type] hours for [C.key] to how many hours?", "Set Hours")
 		if(isnull(hours))
 			return
 		hours = max(0, round(hours, 0.1))
@@ -212,7 +212,7 @@
 					message_admins("[key_name_admin(usr)] tried to create a death squad. Unfortunately, there were not enough candidates available.")
 					log_admin("[key_name(usr)] failed to create a death squad.")
 			if("blob")
-				var/strength = input("Set Blob Resource Gain Rate","Set Resource Rate",1) as num|null
+				var/strength = f13_ask_number(usr, "Set Blob Resource Gain Rate", "Set Resource Rate", 1)
 				if(!strength)
 					return
 				message_admins("[key_name(usr)] spawned a blob with base resource gain [strength].")
@@ -258,7 +258,7 @@
 			var/datum/round_event/event = E.runEvent()
 			if(event.announceWhen>0)
 				event.processing = FALSE
-				var/prompt = alert(usr, "Would you like to alert the crew?", "Alert", "Yes", "No", "Cancel")
+				var/prompt = f13_alert(usr, "Would you like to alert the crew?", "Alert", "Yes", "No", "Cancel")
 				switch(prompt)
 					if("Cancel")
 						event.kill()
@@ -418,7 +418,7 @@
 		if(!check_rights(R_SERVER))
 			return
 
-		var/timer = input("Enter new train duration (seconds):","Edit Train Timeleft", SSshuttle.emergency.timeLeft() ) as num|null
+		var/timer = f13_ask_number(usr, "Enter new train duration (seconds):", "Edit Train Timeleft", SSshuttle.emergency.timeLeft())
 		if(!timer)
 			return
 		SSshuttle.emergency.setTimer(timer*10)
@@ -469,7 +469,7 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/searchmessages(): alter_midround_time_limit without admin perms.")
 			return
 
-		var/timer = input("Enter new maximum time",, CONFIG_GET(number/midround_antag_time_check)) as num|null
+		var/timer = f13_ask_number(usr, "Enter new maximum time", , CONFIG_GET(number/midround_antag_time_check))
 		if(!timer)
 			return
 		CONFIG_SET(number/midround_antag_time_check, timer)
@@ -482,7 +482,7 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/searchmessages(): alter_midround_life_limit without admin perms.")
 			return
 
-		var/ratio = input("Enter new life ratio",, CONFIG_GET(number/midround_antag_life_check) * 100) as num
+		var/ratio = f13_ask_number(usr, "Enter new life ratio", , CONFIG_GET(number/midround_antag_life_check) * 100)
 		if(!ratio)
 			return
 		CONFIG_SET(number/midround_antag_life_check, ratio / 100)
@@ -508,9 +508,10 @@
 		if(!check_rights(R_SERVER))
 			return
 		if(!SSticker.delay_end)
-			SSticker.admin_delay_notice = input(usr, "Enter a reason for delaying the round end", "Round Delay Reason") as null|text
-			if(isnull(SSticker.admin_delay_notice))
+			var/reason = f13_ask_text(usr, "Enter a reason for delaying the round end", "Round Delay Reason")
+			if(isnull(reason))
 				return
+			SSticker.admin_delay_notice = reason
 		else
 			SSticker.admin_delay_notice = null
 		SSticker.delay_end = !SSticker.delay_end
@@ -529,8 +530,8 @@
 			return
 
 		message_admins(span_adminnotice("[key_name_admin(usr)] is considering ending the round."))
-		if(alert(usr, "This will end the round, are you SURE you want to do this?", "Confirmation", "Yes", "No") == "Yes")
-			if(alert(usr, "Final Confirmation: End the round NOW?", "Confirmation", "Yes", "No") == "Yes")
+		if(f13_alert(usr, "This will end the round, are you SURE you want to do this?", "Confirmation", "Yes", "No") == "Yes")
+			if(f13_alert(usr, "Final Confirmation: End the round NOW?", "Confirmation", "Yes", "No") == "Yes")
 				message_admins(span_adminnotice("[key_name_admin(usr)] has ended the round."))
 				SSticker.force_ending = 1 //Yeah there we go APC destroyed mission accomplished
 				return
@@ -549,7 +550,7 @@
 			return
 
 		var/delmob = 0
-		switch(alert("Delete old mob?","Message","Yes","No","Cancel"))
+		switch(f13_alert("Delete old mob?","Message","Yes","No","Cancel"))
 			if("Cancel")
 				return
 			if("Yes")
@@ -615,7 +616,7 @@
 		if(!check_rights(R_ADMIN))
 			return
 
-		if(alert(usr, "Are you sure you want to remove their profile picture?", "Confirmation", "Yes", "No") == "Yes")
+		if(f13_alert(usr, "Are you sure you want to remove their profile picture?", "Confirmation", "Yes", "No") == "Yes")
 			var/mob/living/carbon/human/H = locate(href_list["removeProfilePic"])
 			H.RemoveProfilePic()
 
@@ -627,11 +628,11 @@
 		var/banfolder = href_list["unbanf"]
 		GLOB.Banlist.cd = "/base/[banfolder]"
 		var/key = GLOB.Banlist["key"]
-		if(alert(usr, "Are you sure you want to unban [key]?", "Confirmation", "Yes", "No") == "Yes")
+		if(f13_alert(usr, "Are you sure you want to unban [key]?", "Confirmation", "Yes", "No") == "Yes")
 			if(RemoveBan(banfolder))
 				unbanpanel()
 			else
-				alert(usr, "This ban has already been lifted / does not exist.", "Error", "Ok")
+				f13_alert(usr, "This ban has already been lifted / does not exist.", "Error", "Ok")
 				unbanpanel()
 
 	else if(href_list["unbane"])
@@ -653,25 +654,25 @@
 
 		var/duration
 
-		switch(alert("Temporary Ban for [banned_key]?",,"Yes","No"))
+		switch(f13_alert("Temporary Ban for [banned_key]?",,"Yes","No"))
 			if("Yes")
 				temp = 1
 				var/mins = 0
 				if(minutes > GLOB.CMinutes)
 					mins = minutes - GLOB.CMinutes
-				mins = input(usr,"How long (in minutes)? (Default: 1440)","Ban time",mins ? mins : 1440) as num|null
+				mins = f13_ask_number(usr, "How long (in minutes)? (Default: 1440)", "Ban time", mins ? mins : 1440)
 				if(mins <= 0)
 					to_chat(usr, span_danger("[mins] is not a valid duration."))
 					return
 				minutes = GLOB.CMinutes + mins
 				duration = GetExp(minutes)
-				reason = input(usr,"Please State Reason For Banning [banned_key].","Reason",reason2) as message|null
+				reason = f13_ask_text(usr, "Please State Reason For Banning [banned_key].", "Reason", reason2, F13_MAX_WRITTEN, TRUE)
 				if(!reason)
 					return
 			if("No")
 				temp = 0
 				duration = "Perma"
-				reason = input(usr,"Please State Reason For Banning [banned_key].","Reason",reason2) as message|null
+				reason = f13_ask_text(usr, "Please State Reason For Banning [banned_key].", "Reason", reason2, F13_MAX_WRITTEN, TRUE)
 				if(!reason)
 					return
 
@@ -701,7 +702,7 @@
 
 
 		if(jobban_isbanned(M, "appearance"))
-			switch(alert("Remove appearance ban?","Please Confirm","Yes","No"))
+			switch(f13_alert("Remove appearance ban?","Please Confirm","Yes","No"))
 				if("Yes")
 					ban_unban_log_save("[key_name(usr)] removed [key_name(M)]'s appearance ban.")
 					log_admin_private("[key_name(usr)] removed [key_name(M)]'s appearance ban.")
@@ -711,12 +712,12 @@
 					message_admins(span_adminnotice("[key_name_admin(usr)] removed [key_name_admin(M)]'s appearance ban."))
 					to_chat(M, "<span class='boldannounce'><BIG>[usr.client.key] has removed your appearance ban.</BIG></span>")
 
-		else switch(alert("Appearance ban [M.key]?",,"Yes","No", "Cancel"))
+		else switch(f13_alert("Appearance ban [M.key]?",,"Yes","No", "Cancel"))
 			if("Yes")
-				var/reason = input(usr,"Please State Reason.","Reason") as message|null
+				var/reason = f13_ask_text(usr, "Please State Reason.", "Reason", "", F13_MAX_WRITTEN, TRUE)
 				if(!reason)
 					return
-				var/severity = input("Set the severity of the note/ban.", "Severity", null, null) as null|anything in list("High", "Medium", "Minor", "None")
+				var/severity = f13_ask_list(usr, "Set the severity of the note/ban.", "Severity", list("High", "Medium", "Minor", "None"))
 				if(!severity)
 					return
 				if(!DB_ban_record(BANTYPE_JOB_PERMA, M, -1, reason, "appearance"))
@@ -1125,7 +1126,7 @@
 			dat += "<td width='20%'><a href='?src=[REF(src)];[HrefToken()];jobban3=[ROLE_MIND_TRANSFER];jobban4=[REF(M)]'>Mind Transfer Potion</a></td>"
 
 		dat += "</tr></table>"
-		usr << browse(dat, "window=jobban2;size=800x450")
+		f13_browse(usr, "jobban2", "Job bans", dat, "size=800x450")
 		return
 
 	//JOBBAN'S INNARDS
@@ -1217,16 +1218,16 @@
 		//Banning comes first
 		if(notbannedlist.len) //at least 1 unbanned job exists in joblist so we have stuff to ban.
 			var/severity = null
-			switch(alert("Temporary Ban for [M.key]?",,"Yes","No", "Cancel"))
+			switch(f13_alert("Temporary Ban for [M.key]?",,"Yes","No", "Cancel"))
 				if("Yes")
-					var/mins = input(usr,"How long (in minutes)?","Ban time",1440) as num|null
+					var/mins = f13_ask_number(usr, "How long (in minutes)?", "Ban time", 1440)
 					if(mins <= 0)
 						to_chat(usr, span_danger("[mins] is not a valid duration."))
 						return
-					var/reason = input(usr,"Please State Reason For Banning [M.key].","Reason") as message|null
+					var/reason = f13_ask_text(usr, "Please State Reason For Banning [M.key].", "Reason", "", F13_MAX_WRITTEN, TRUE)
 					if(!reason)
 						return
-					severity = input("Set the severity of the note/ban.", "Severity", null, null) as null|anything in list("High", "Medium", "Minor", "None")
+					severity = f13_ask_list(usr, "Set the severity of the note/ban.", "Severity", list("High", "Medium", "Minor", "None"))
 					if(!severity)
 						return
 					var/msg
@@ -1250,8 +1251,8 @@
 					href_list["jobban2"] = 1 // lets it fall through and refresh
 					return 1
 				if("No")
-					var/reason = input(usr,"Please State Reason For Banning [M.key].","Reason") as message|null
-					severity = input("Set the severity of the note/ban.", "Severity", null, null) as null|anything in list("High", "Medium", "Minor", "None")
+					var/reason = f13_ask_text(usr, "Please State Reason For Banning [M.key].", "Reason", "", F13_MAX_WRITTEN, TRUE)
+					severity = f13_ask_list(usr, "Set the severity of the note/ban.", "Severity", list("High", "Medium", "Minor", "None"))
 					if(!severity)
 						return
 					if(reason)
@@ -1286,7 +1287,7 @@
 				var/reason = jobban_isbanned(M, job)
 				if(!reason)
 					continue //skip if it isn't jobbanned anyway
-				switch(alert("Job: '[job]' Reason: '[reason]' Un-jobban?","Please Confirm","Yes","No"))
+				switch(f13_alert("Job: '[job]' Reason: '[reason]' Un-jobban?","Please Confirm","Yes","No"))
 					if("Yes")
 						ban_unban_log_save("[key_name(usr)] unjobbanned [key_name(M)] from [job]")
 						log_admin_private("[key_name(usr)] unbanned [key_name(M)] from [job]")
@@ -1316,7 +1317,7 @@
 			if(!check_if_greater_rights_than(M.client))
 				to_chat(usr, span_danger("Error: They have more rights than you do."))
 				return
-			if(alert(usr, "Kick [key_name(M)]?", "Confirm", "Yes", "No") != "Yes")
+			if(f13_alert(usr, "Kick [key_name(M)]?", "Confirm", "Yes", "No") != "Yes")
 				return
 			if(!M)
 				to_chat(usr, span_danger("Error: [M] no longer exists!"))
@@ -1386,7 +1387,7 @@
 			message_admins("[ADMIN_TPMONTY(usr)] tried to use /datum/admins/proc/searchmessages(): deletemessage without admin perms.")
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/searchmessages(): deletemessage without admin perms.")
 			return
-		var/safety = alert("Delete message/note?",,"Yes","No");
+		var/safety = f13_alert("Delete message/note?",,"Yes","No");
 		if (safety == "Yes")
 			var/message_id = href_list["deletemessage"]
 			delete_message(message_id)
@@ -1396,7 +1397,7 @@
 			message_admins("[ADMIN_TPMONTY(usr)] tried to use /datum/admins/proc/searchmessages(): deletemessageempty without admin perms.")
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/searchmessages(): deletemessageempty without admin perms.")
 			return
-		var/safety = alert("Delete message/note?",,"Yes","No");
+		var/safety = f13_alert("Delete message/note?",,"Yes","No");
 		if (safety == "Yes")
 			var/message_id = href_list["deletemessageempty"]
 			delete_message(message_id, browse = TRUE)
@@ -1526,6 +1527,7 @@
 			var/edit_log = unsanitizeSQL(query_get_message_edits.item[1])
 			if(!QDELETED(usr))
 				var/datum/browser/browser = new(usr, "Note edits", "Note edits")
+				browser.nested = TRUE
 				browser.set_content(jointext(edit_log, ""))
 				browser.open()
 		qdel(query_get_message_edits)
@@ -1541,13 +1543,13 @@
 		if(M.client && M.client.holder)
 			return	//admins cannot be banned. Even if they could, the ban doesn't affect them anyway
 
-		switch(alert("Temporary Ban for [M.key]?",,"Yes","No", "Cancel"))
+		switch(f13_alert("Temporary Ban for [M.key]?",,"Yes","No", "Cancel"))
 			if("Yes")
-				var/mins = input(usr,"How long (in minutes)?","Ban time",1440) as num|null
+				var/mins = f13_ask_number(usr, "How long (in minutes)?", "Ban time", 1440)
 				if(mins <= 0)
 					to_chat(usr, span_danger("[mins] is not a valid duration."))
 					return
-				var/reason = input(usr,"Please State Reason For Banning [M.key].","Reason") as message|null
+				var/reason = f13_ask_text(usr, "Please State Reason For Banning [M.key].", "Reason", "", F13_MAX_WRITTEN, TRUE)
 				if(!reason)
 					return
 				if(!DB_ban_record(BANTYPE_TEMP, M, mins, reason))
@@ -1570,10 +1572,10 @@
 					AH.Resolve()
 				qdel(M.client)
 			if("No")
-				var/reason = input(usr,"Please State Reason For Banning [M.key].","Reason") as message|null
+				var/reason = f13_ask_text(usr, "Please State Reason For Banning [M.key].", "Reason", "", F13_MAX_WRITTEN, TRUE)
 				if(!reason)
 					return
-				switch(alert(usr,"IP ban?",,"Yes","No","Cancel"))
+				switch(f13_alert(usr,"IP ban?",,"Yes","No","Cancel"))
 					if("Cancel")
 						return
 					if("Yes")
@@ -1620,14 +1622,14 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode.", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode.")
 		var/roundstart_rules = list()
 		for (var/rule in subtypesof(/datum/dynamic_ruleset/roundstart))
 			var/datum/dynamic_ruleset/roundstart/newrule = new rule()
 			roundstart_rules[newrule.name] = newrule
-		var/added_rule = input(usr,"What ruleset do you want to force? This will bypass threat level and population restrictions.", "Rigging Roundstart", null) as null|anything in roundstart_rules
+		var/added_rule = f13_ask_list(usr, "What ruleset do you want to force? This will bypass threat level and population restrictions.", "Rigging Roundstart", roundstart_rules)
 		if (added_rule)
 			GLOB.dynamic_forced_roundstart_ruleset += roundstart_rules[added_rule]
 			log_admin("[key_name(usr)] set [added_rule] to be a forced roundstart ruleset.")
@@ -1661,14 +1663,15 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_storyteller without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode.", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode.")
 		var/list/choices = list()
 		for(var/T in config.storyteller_cache)
 			var/datum/dynamic_storyteller/S = T
 			choices[initial(S.name)] = T
-		var/choice = choices[input("Select storyteller:", "Storyteller", "Classic") as null|anything in choices]
+		var/name = f13_ask_list(usr, "Select storyteller:", "Storyteller", choices, "Classic")
+		var/choice = name && choices[name]
 		if(choice)
 			GLOB.dynamic_forced_storyteller = choice
 			log_admin("[key_name(usr)] forced the storyteller to [GLOB.dynamic_forced_storyteller].")
@@ -1691,14 +1694,14 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_latejoin without admin perms.")
 			return
 		if(!SSticker || !SSticker.mode)
-			return alert(usr, "The game must start first.", null, null, null, null)
+			return f13_alert(usr, "The game must start first.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 		var/latejoin_rules = list()
 		for (var/rule in subtypesof(/datum/dynamic_ruleset/latejoin))
 			var/datum/dynamic_ruleset/latejoin/newrule = new rule()
 			latejoin_rules[newrule.name] = newrule
-		var/added_rule = input(usr,"What ruleset do you want to force upon the next latejoiner? This will bypass threat level and population restrictions.", "Rigging Latejoin", null) as null|anything in latejoin_rules
+		var/added_rule = f13_ask_list(usr, "What ruleset do you want to force upon the next latejoiner? This will bypass threat level and population restrictions.", "Rigging Latejoin", latejoin_rules)
 		if (added_rule)
 			var/datum/game_mode/dynamic/mode = SSticker.mode
 			mode.forced_latejoin_rule = latejoin_rules[added_rule]
@@ -1724,14 +1727,14 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_midround without admin perms.")
 			return
 		if(!SSticker || !SSticker.mode)
-			return alert(usr, "The game must start first.", null, null, null, null)
+			return f13_alert(usr, "The game must start first.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 		var/midround_rules = list()
 		for (var/rule in subtypesof(/datum/dynamic_ruleset/midround))
 			var/datum/dynamic_ruleset/midround/newrule = new rule()
 			midround_rules[newrule.name] = rule
-		var/added_rule = input(usr,"What ruleset do you want to force right now? This will bypass threat level and population restrictions.", "Execute Ruleset", null) as null|anything in midround_rules
+		var/added_rule = f13_ask_list(usr, "What ruleset do you want to force right now? This will bypass threat level and population restrictions.", "Execute Ruleset", midround_rules)
 		if (added_rule)
 			var/datum/game_mode/dynamic/mode = SSticker.mode
 			log_admin("[key_name(usr)] executed the [added_rule] ruleset.")
@@ -1745,9 +1748,9 @@
 			return
 
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
 		dynamic_mode_options(usr)
 
@@ -1757,11 +1760,13 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_centre without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
-		var/new_centre = input(usr,"Change the centre of the dynamic mode threat curve. A negative value will give a more peaceful round ; a positive value, a round with higher threat. Any number is allowed. This is adjusted by dynamic voting.", "Change curve centre", null) as num
+		var/new_centre = f13_ask_number(usr, "Change the centre of the dynamic mode threat curve. A negative value will give a more peaceful round ; a positive value, a round with higher threat. Any number is allowed. This is adjusted by dynamic voting.", "Change curve centre")
+		if(isnull(new_centre))
+			return
 
 		log_admin("[key_name(usr)] changed the distribution curve center to [new_centre].")
 		message_admins("[key_name(usr)] changed the distribution curve center to [new_centre]", 1)
@@ -1774,13 +1779,15 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_width without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
-		var/new_width = input(usr,"Change the width of the dynamic mode threat curve. A higher value will favour extreme rounds ; a lower value, a round closer to the average. Any Number between 0.5 and 4 are allowed.", "Change curve width", null) as num
+		var/new_width = f13_ask_number(usr, "Change the width of the dynamic mode threat curve. A higher value will favour extreme rounds ; a lower value, a round closer to the average. Any Number between 0.5 and 4 are allowed.", "Change curve width")
+		if(isnull(new_width))
+			return
 		if (new_width < 0.5 || new_width > 4)
-			return alert(usr, "Only values between 0.5 and +2.5 are allowed.", null, null, null, null)
+			return f13_alert(usr, "Only values between 0.5 and +2.5 are allowed.")
 
 		log_admin("[key_name(usr)] changed the distribution curve width to [new_width].")
 		message_admins("[key_name(usr)] changed the distribution curve width to [new_width]", 1)
@@ -1793,14 +1800,16 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_latejoin_min without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
-		var/new_min = input(usr,"Change the minimum delay of latejoin injection in minutes.", "Change latejoin injection delay minimum", null) as num
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
+		var/new_min = f13_ask_number(usr, "Change the minimum delay of latejoin injection in minutes.", "Change latejoin injection delay minimum")
+		if(isnull(new_min))
+			return
 		if(new_min <= 0)
-			return alert(usr, "The minimum can't be zero or lower.", null, null, null, null)
+			return f13_alert(usr, "The minimum can't be zero or lower.")
 		if((new_min MINUTES) > GLOB.dynamic_latejoin_delay_max)
-			return alert(usr, "The minimum must be lower than the maximum.", null, null, null, null)
+			return f13_alert(usr, "The minimum must be lower than the maximum.")
 
 		log_admin("[key_name(usr)] changed the latejoin injection minimum delay to [new_min] minutes.")
 		message_admins("[key_name(usr)] changed the latejoin injection minimum delay to [new_min] minutes", 1)
@@ -1813,14 +1822,16 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_latejoin_max without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
-		var/new_max = input(usr,"Change the maximum delay of latejoin injection in minutes.", "Change latejoin injection delay maximum", null) as num
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
+		var/new_max = f13_ask_number(usr, "Change the maximum delay of latejoin injection in minutes.", "Change latejoin injection delay maximum")
+		if(isnull(new_max))
+			return
 		if(new_max <= 0)
-			return alert(usr, "The maximum can't be zero or lower.", null, null, null, null)
+			return f13_alert(usr, "The maximum can't be zero or lower.")
 		if((new_max MINUTES) < GLOB.dynamic_latejoin_delay_min)
-			return alert(usr, "The maximum must be higher than the minimum.", null, null, null, null)
+			return f13_alert(usr, "The maximum must be higher than the minimum.")
 
 		log_admin("[key_name(usr)] changed the latejoin injection maximum delay to [new_max] minutes.")
 		message_admins("[key_name(usr)] changed the latejoin injection maximum delay to [new_max] minutes", 1)
@@ -1833,14 +1844,16 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_midround_min without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
-		var/new_min = input(usr,"Change the minimum delay of midround injection in minutes.", "Change midround injection delay minimum", null) as num
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
+		var/new_min = f13_ask_number(usr, "Change the minimum delay of midround injection in minutes.", "Change midround injection delay minimum")
+		if(isnull(new_min))
+			return
 		if(new_min <= 0)
-			return alert(usr, "The minimum can't be zero or lower.", null, null, null, null)
+			return f13_alert(usr, "The minimum can't be zero or lower.")
 		if((new_min MINUTES) > GLOB.dynamic_midround_delay_max)
-			return alert(usr, "The minimum must be lower than the maximum.", null, null, null, null)
+			return f13_alert(usr, "The minimum must be lower than the maximum.")
 
 		log_admin("[key_name(usr)] changed the midround injection minimum delay to [new_min] minutes.")
 		message_admins("[key_name(usr)] changed the midround injection minimum delay to [new_min] minutes", 1)
@@ -1853,14 +1866,16 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): f_dynamic_roundstart_midround_max without admin perms.")
 			return
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
-		var/new_max = input(usr,"Change the maximum delay of midround injection in minutes.", "Change midround injection delay maximum", null) as num
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
+		var/new_max = f13_ask_number(usr, "Change the maximum delay of midround injection in minutes.", "Change midround injection delay maximum")
+		if(isnull(new_max))
+			return
 		if(new_max <= 0)
-			return alert(usr, "The maximum can't be zero or lower.", null, null, null, null)
+			return f13_alert(usr, "The maximum can't be zero or lower.")
 		if((new_max MINUTES) > GLOB.dynamic_midround_delay_max)
-			return alert(usr, "The maximum must be higher than the minimum.", null, null, null, null)
+			return f13_alert(usr, "The maximum must be higher than the minimum.")
 
 		log_admin("[key_name(usr)] changed the midround injection maximum delay to [new_max] minutes.")
 		message_admins("[key_name(usr)] changed the midround injection maximum delay to [new_max] minutes", 1)
@@ -1874,7 +1889,7 @@
 			return
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
 		GLOB.dynamic_forced_extended = !GLOB.dynamic_forced_extended
 		log_admin("[key_name(usr)] set 'forced_extended' to [GLOB.dynamic_forced_extended].")
@@ -1888,7 +1903,7 @@
 			return
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
 		GLOB.dynamic_no_stacking = !GLOB.dynamic_no_stacking
 		log_admin("[key_name(usr)] set 'no_stacking' to [GLOB.dynamic_no_stacking].")
@@ -1902,7 +1917,7 @@
 			return
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
 		GLOB.dynamic_classic_secret = !GLOB.dynamic_classic_secret
 		log_admin("[key_name(usr)] set 'classic_secret' to [GLOB.dynamic_classic_secret].")
@@ -1916,9 +1931,12 @@
 			return
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
-		GLOB.dynamic_stacking_limit = input(usr,"Change the threat limit at which round-endings rulesets will start to stack.", "Change stacking limit", null) as num
+		var/new_limit = f13_ask_number(usr, "Change the threat limit at which round-endings rulesets will start to stack.", "Change stacking limit")
+		if(isnull(new_limit))
+			return
+		GLOB.dynamic_stacking_limit = new_limit
 		log_admin("[key_name(usr)] set 'stacking_limit' to [GLOB.dynamic_stacking_limit].")
 		message_admins("[key_name(usr)] set 'stacking_limit' to [GLOB.dynamic_stacking_limit].")
 		dynamic_mode_options(usr)
@@ -1930,14 +1948,16 @@
 			return
 
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
-		var/new_value = input(usr, "Enter the high-pop override threshold for dynamic mode.", "High pop override") as num
+		var/new_value = f13_ask_number(usr, "Enter the high-pop override threshold for dynamic mode.", "High pop override")
+		if(isnull(new_value))
+			return
 		if (new_value < 0)
-			return alert(usr, "Only positive values allowed!", null, null, null, null)
+			return f13_alert(usr, "Only positive values allowed!")
 		GLOB.dynamic_high_pop_limit = new_value
 
 		log_admin("[key_name(usr)] set 'high_pop_limit' to [GLOB.dynamic_high_pop_limit].")
@@ -1951,14 +1971,16 @@
 			return
 
 		if(SSticker && SSticker.mode)
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 
 		if(GLOB.master_mode != "dynamic")
-			return alert(usr, "The game mode has to be dynamic mode!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be dynamic mode!")
 
-		var/new_value = input(usr, "Enter the forced threat level for dynamic mode.", "Forced threat level") as num
+		var/new_value = f13_ask_number(usr, "Enter the forced threat level for dynamic mode.", "Forced threat level")
+		if(isnull(new_value))
+			return
 		if (new_value > 100)
-			return alert(usr, "The value must be be under 100.", null, null, null, null)
+			return f13_alert(usr, "The value must be be under 100.")
 		GLOB.dynamic_forced_threat_level = new_value
 
 		log_admin("[key_name(usr)] set 'forced_threat_level' to [GLOB.dynamic_forced_threat_level].")
@@ -1970,7 +1992,7 @@
 			return
 
 		if (SSticker.HasRoundStarted())
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		GLOB.master_mode = href_list["c_mode2"]
 		log_admin("[key_name(usr)] set the mode as [GLOB.master_mode].")
 		message_admins(span_adminnotice("[key_name_admin(usr)] set the mode as [GLOB.master_mode]."))
@@ -1984,9 +2006,9 @@
 			return
 
 		if(SSticker.HasRoundStarted())
-			return alert(usr, "The game has already started.", null, null, null, null)
+			return f13_alert(usr, "The game has already started.")
 		if(GLOB.master_mode != "secret")
-			return alert(usr, "The game mode has to be secret!", null, null, null, null)
+			return f13_alert(usr, "The game mode has to be secret!")
 		GLOB.secret_force_mode = href_list["f_secret2"]
 		log_admin("[key_name(usr)] set the forced secret mode as [GLOB.secret_force_mode].")
 		message_admins(span_adminnotice("[key_name_admin(usr)] set the forced secret mode as [GLOB.secret_force_mode]."))
@@ -2041,7 +2063,7 @@
 		if(!ismob(M))
 			to_chat(usr, "this can only be used on instances of type /mob.")
 
-		var/speech = input("What will [key_name(M)] say?", "Force speech", "")// Don't need to sanitize, since it does that in say(), we also trust our admins.
+		var/speech = f13_ask_text(usr, "What will [key_name(M)] say?", "Force speech", "", F13_MAX_WRITTEN)// Don't need to sanitize, since it does that in say(), we also trust our admins.
 		if(!speech)
 			return
 		M.say(speech, forced = "admin speech")
@@ -2094,7 +2116,7 @@
 			to_chat(usr, "This cannot be used on instances of type /mob/living/silicon/ai.")
 			return
 
-		if(alert(usr, "Send [key_name(M)] to Prison?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Send [key_name(M)] to Prison?", "Message", "Yes", "No") != "Yes")
 			return
 
 		M.forceMove(pick(GLOB.prisonwarp))
@@ -2119,7 +2141,7 @@
 			to_chat(usr, span_warning("[M] doesn't seem to have an active client."))
 			return
 
-		if(alert(usr, "Send [key_name(M)] back to Lobby?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Send [key_name(M)] back to Lobby?", "Message", "Yes", "No") != "Yes")
 			return
 
 		log_admin("[key_name(usr)] has sent [key_name(M)] back to the Lobby.")
@@ -2133,7 +2155,7 @@
 		if(!check_rights(R_FUN))
 			return
 
-		if(alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
 			return
 
 		var/mob/M = locate(href_list["tdome1"])
@@ -2160,7 +2182,7 @@
 		if(!check_rights(R_FUN))
 			return
 
-		if(alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
 			return
 
 		var/mob/M = locate(href_list["tdome2"])
@@ -2187,7 +2209,7 @@
 		if(!check_rights(R_FUN))
 			return
 
-		if(alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
 			return
 
 		var/mob/M = locate(href_list["tdomeadmin"])
@@ -2211,7 +2233,7 @@
 		if(!check_rights(R_FUN))
 			return
 
-		if(alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
 			return
 
 		var/mob/M = locate(href_list["tdomeobserve"])
@@ -2462,7 +2484,7 @@
 		for(var/datum/job/job in SSjob.occupations)
 			if(job.title == Add)
 				var/newtime = null
-				newtime = input(usr, "How many jebs do you want?", "Add wanted posters", "[newtime]") as num|null
+				newtime = f13_ask_number(usr, "How many jebs do you want?", "Add wanted posters", "[newtime]")
 				if(!newtime)
 					to_chat(src.owner, "Setting to amount of positions filled for the job")
 					job.total_positions = job.current_positions
@@ -2610,7 +2632,7 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): getmob without admin perms.")
 			return
 
-		if(alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
+		if(f13_alert(usr, "Confirm?", "Message", "Yes", "No") != "Yes")
 			return
 		var/mob/M = locate(href_list["getmob"])
 		usr.client.Getmob(M)
@@ -2674,7 +2696,7 @@
 			return
 
 		if(!SSticker.HasRoundStarted())
-			alert("The game hasn't started yet!")
+			f13_alert("The game hasn't started yet!")
 			return
 
 		var/mob/M = locate(href_list["traitor"])
@@ -2770,10 +2792,10 @@
 			paths += path
 
 		if(!paths)
-			alert("The path list you sent is empty.")
+			f13_alert("The path list you sent is empty.")
 			return
 		if(length(paths) > 5)
-			alert("Select fewer object types, (max 5).")
+			f13_alert("Select fewer object types, (max 5).")
 			return
 
 		var/list/offset = splittext(href_list["offset"],",")
@@ -2909,7 +2931,7 @@
 		if(src.admincaster_feed_channel.channel_name == "" || src.admincaster_feed_channel.channel_name == "\[REDACTED\]" || check )
 			src.admincaster_screen=7
 		else
-			var/choice = alert("Please confirm Feed channel creation.","Network Channel Handler","Confirm","Cancel")
+			var/choice = f13_alert("Please confirm Feed channel creation.","Network Channel Handler","Confirm","Cancel")
 			if(choice=="Confirm")
 				GLOB.news_network.CreateFeedChannel(src.admincaster_feed_channel.channel_name, src.admin_signature, src.admincaster_feed_channel.locked, 1)
 				SSblackbox.record_feedback("tally", "newscaster_channels", 1, src.admincaster_feed_channel.channel_name)
@@ -2925,7 +2947,9 @@
 		var/list/available_channels = list()
 		for(var/datum/news/feed_channel/F in GLOB.news_network.network_channels)
 			available_channels += F.channel_name
-		src.admincaster_feed_channel.channel_name = adminscrub(input(usr, "Choose receiving Feed Channel.", "Network Channel Handler") in available_channels )
+		var/channel_name = f13_ask_list(usr, "Choose receiving Feed Channel.", "Network Channel Handler", available_channels)
+		if(channel_name)
+			src.admincaster_feed_channel.channel_name = adminscrub(channel_name)
 		src.access_news_network()
 
 	else if(href_list["ac_set_new_message"])
@@ -3026,7 +3050,7 @@
 		if(src.admincaster_wanted_message.criminal == "" || src.admincaster_wanted_message.body == "")
 			src.admincaster_screen = 16
 		else
-			var/choice = alert("Please confirm Wanted Issue [(input_param==1) ? ("creation.") : ("edit.")]","Network Security Handler","Confirm","Cancel")
+			var/choice = f13_alert("Please confirm Wanted Issue [(input_param==1) ? ("creation.") : ("edit.")]","Network Security Handler","Confirm","Cancel")
 			if(choice=="Confirm")
 				if(input_param==1)          //If input_param == 1 we're submitting a new wanted issue. At 2 we're just editing an existing one. See the else below
 					GLOB.news_network.submitWanted(admincaster_wanted_message.criminal, admincaster_wanted_message.body, admin_signature, null, 1, 1)
@@ -3042,7 +3066,7 @@
 			message_admins("[ADMIN_TPMONTY(usr)] tried to use /datum/admins/proc/CheckAdminHref(): ac_cancel_wanted without admin perms.")
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): ac_cancel_wanted without admin perms.")
 			return
-		var/choice = alert("Please confirm Wanted Issue removal.","Network Security Handler","Confirm","Cancel")
+		var/choice = f13_alert("Please confirm Wanted Issue removal.","Network Security Handler","Confirm","Cancel")
 		if(choice=="Confirm")
 			GLOB.news_network.deleteWanted()
 			src.admincaster_screen=17
@@ -3149,7 +3173,9 @@
 			message_admins("[ADMIN_TPMONTY(usr)] tried to use /datum/admins/proc/CheckAdminHref(): ac_set_signature without admin perms.")
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): ac_set_signature without admin perms.")
 			return
-		src.admin_signature = adminscrub(input(usr, "Provide your desired signature.", "Network Identity Handler", ""))
+		var/signature = f13_ask_text(usr, "Provide your desired signature.", "Network Identity Handler", src.admin_signature)
+		if(!isnull(signature))
+			src.admin_signature = adminscrub(signature)
 		src.access_news_network()
 
 	else if(href_list["ac_del_comment"])
@@ -3186,7 +3212,7 @@
 			return
 		if(SSticker.IsRoundInProgress())
 			var/afkonly = text2num(href_list["afkonly"])
-			if(alert("Are you sure you want to kick all [afkonly ? "AFK" : ""] clients from the lobby??","Message","Yes","Cancel") != "Yes")
+			if(f13_alert("Are you sure you want to kick all [afkonly ? "AFK" : ""] clients from the lobby??","Message","Yes","Cancel") != "Yes")
 				to_chat(usr, "Kick clients from lobby aborted")
 				return
 			var/list/listkicked = kick_clients_in_lobby(span_danger("You were kicked from the lobby by [usr.client.holder.fakekey ? "an Administrator" : "[usr.client.key]"]."), afkonly)
@@ -3239,16 +3265,16 @@
 			log_admin("INVALID ADMIN PROC ACCESS: [key_name(usr)] tried to use /datum/admins/proc/CheckAdminHref(): add_station_goal without admin perms.")
 			return
 		var/list/type_choices = typesof(/datum/station_goal)
-		var/picked = input("Choose goal type") in type_choices|null
+		var/picked = f13_ask_list(usr, "Choose goal type", null, type_choices)
 		if(!picked)
 			return
 		var/datum/station_goal/G = new picked()
 		if(picked == /datum/station_goal)
-			var/newname = input("Enter goal name:") as text|null
+			var/newname = f13_ask_text(usr, "Enter goal name:", null, "", F13_MAX_WRITTEN)
 			if(!newname)
 				return
 			G.name = newname
-			var/description = input("Enter CentCom message contents:") as message|null
+			var/description = f13_ask_text(usr, "Enter CentCom message contents:", null, "", F13_MAX_WRITTEN, TRUE)
 			if(!description)
 				return
 			G.report_message = description
@@ -3284,7 +3310,7 @@
 		var/list/dat = list("Related accounts by [uppertext(href_list["showrelatedacc"])]:")
 		dat += thing_to_check
 
-		usr << browse(dat.Join("<br>"), "window=related_[C];size=420x300")
+		f13_browse(usr, "related_[C]", "Related accounts", dat.Join("<br>"), "size=420x300")
 
 	else if(href_list["centcomlookup"])
 		if(!check_rights(R_ADMIN))
@@ -3361,8 +3387,8 @@
 		var/answer = href_list["slowquery"]
 		if(answer == "yes")
 			log_query_debug("[usr.key] | Reported a server hang")
-			if(alert(usr, "Had you just press any admin buttons?", "Query server hang report", "Yes", "No") == "Yes")
-				var/response = input(usr,"What were you just doing?","Query server hang report") as null|text
+			if(f13_alert(usr, "Had you just press any admin buttons?", "Query server hang report", "Yes", "No") == "Yes")
+				var/response = f13_ask_text(usr, "What were you just doing?", "Query server hang report", "", F13_MAX_WRITTEN)
 				if(response)
 					log_query_debug("[usr.key] | [response]")
 		else if(answer == "no")
@@ -3406,14 +3432,16 @@
 		return
 
 	if(SSticker.HasRoundStarted())
-		return alert(usr, "The game has already started.", null, null, null, null)
+		return f13_alert(usr, "The game has already started.")
+	if(f13_refresh(usr, "staff/game"))
+		return
 	var/dat = {"<B>What mode do you wish to play?</B><HR>"}
 	for(var/mode in config.modes)
 		dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=[mode]'>[config.mode_names[mode]]</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=secret'>Secret</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=random'>Random</A><br>"}
 	dat += {"Now: [GLOB.master_mode]"}
-	usr << browse(dat, "window=c_mode")
+	f13_browse(usr, "c_mode", "Game mode", dat)
 
 /datum/admins/proc/HandleFSecret()
 	if(!check_rights(R_ADMIN))
@@ -3422,15 +3450,17 @@
 		return
 
 	if(SSticker.HasRoundStarted())
-		return alert(usr, "The game has already started.", null, null, null, null)
+		return f13_alert(usr, "The game has already started.")
 	if(GLOB.master_mode != "secret")
-		return alert(usr, "The game mode has to be secret!", null, null, null, null)
+		return f13_alert(usr, "The game mode has to be secret!")
+	if(f13_refresh(usr, "staff/game"))
+		return
 	var/dat = {"<B>What game mode do you want to force secret to be? Use this if you want to change the game mode, but want the players to believe it's secret. This will only work if the current game mode is secret.</B><HR>"}
 	for(var/mode in config.modes)
 		dat += {"<A href='?src=[REF(src)];[HrefToken()];f_secret2=[mode]'>[config.mode_names[mode]]</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];f_secret2=secret'>Random (default)</A><br>"}
 	dat += {"Now: [GLOB.secret_force_mode]"}
-	usr << browse(dat, "window=f_secret")
+	f13_browse(usr, "f_secret", "Secret mode", dat)
 
 /datum/admins/proc/makeMentor(ckey)
 	if(!usr.client)

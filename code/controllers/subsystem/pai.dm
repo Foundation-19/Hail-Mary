@@ -12,25 +12,7 @@ SUBSYSTEM_DEF(pai)
 	if(href_list["download"])
 		var/datum/paiCandidate/candidate = locate(href_list["candidate"]) in candidates
 		var/obj/item/paicard/card = locate(href_list["device"]) in pai_card_list
-		if(card.pai)
-			return
-		if(istype(card, /obj/item/paicard) && istype(candidate, /datum/paiCandidate))
-			if(check_ready(candidate) != candidate)
-				return FALSE
-			var/mob/living/silicon/pai/pai = new(card)
-			if(!candidate.name)
-				pai.name = pick(GLOB.ninja_names)
-			else
-				pai.name = candidate.name
-			pai.real_name = pai.name
-			pai.key = candidate.key
-
-			card.setPersonality(pai)
-
-			SSticker.mode.update_cult_icons_removed(card.pai.mind)
-
-			candidates -= candidate
-			usr << browse(null, "window=findPai")
+		download(candidate, card, usr)
 
 	if(href_list["new"])
 		var/datum/paiCandidate/candidate = locate(href_list["candidate"]) in candidates
@@ -57,41 +39,67 @@ SUBSYSTEM_DEF(pai)
 			if("save")
 				candidate.savefile_save(usr)
 			if("load")
-				candidate.savefile_load(usr)
-				//In case people have saved unsanitized stuff.
-				if(candidate.name)
-					candidate.name = copytext_char(sanitize(candidate.name),1,MAX_NAME_LEN)
-				if(candidate.description)
-					candidate.description = copytext_char(sanitize(candidate.description),1,MAX_MESSAGE_LEN)
-				if(candidate.role)
-					candidate.role = copytext_char(sanitize(candidate.role),1,MAX_MESSAGE_LEN)
-				if(candidate.comments)
-					candidate.comments = copytext_char(sanitize(candidate.comments),1,MAX_MESSAGE_LEN)
+				load_saved(candidate, usr)
 
 			if("submit")
-				if(isobserver(usr))
-					var/mob/dead/observer/O = usr
-					if(!O.can_reenter_round())
-						return FALSE
-				if(candidate)
-					candidate.ready = 1
-					for(var/obj/item/paicard/p in pai_card_list)
-						if(!p.pai)
-							p.alertUpdate()
+				if(!offer(candidate, usr))
+					return FALSE
 				usr << browse(null, "window=paiRecruit")
 				return
 		recruitWindow(usr)
 
-/datum/controller/subsystem/pai/proc/recruitWindow(mob/M)
-	var/datum/paiCandidate/candidate
-	for(var/datum/paiCandidate/c in candidates)
-		if(c.key == M.key)
-			candidate = c
-	if(!candidate)
-		candidate = new /datum/paiCandidate()
-		candidate.key = M.key
-		candidates.Add(candidate)
+/// What this player offers themselves as
+/datum/controller/subsystem/pai/proc/get_candidate(mob/M)
+	for(var/datum/paiCandidate/candidate in candidates)
+		if(candidate.key == M.key)
+			return candidate
+	var/datum/paiCandidate/candidate = new
+	candidate.key = M.key
+	candidates += candidate
+	return candidate
 
+/// Puts them on the list of every empty card. Returns whether they may be.
+/datum/controller/subsystem/pai/proc/offer(datum/paiCandidate/candidate, mob/M)
+	if(isobserver(M))
+		var/mob/dead/observer/O = M
+		if(!O.can_reenter_round())
+			return FALSE
+	if(candidate)
+		candidate.ready = TRUE
+		for(var/obj/item/paicard/card in pai_card_list)
+			if(!card.pai)
+				card.alertUpdate()
+	return TRUE
+
+/datum/controller/subsystem/pai/proc/load_saved(datum/paiCandidate/candidate, mob/M)
+	candidate.savefile_load(M)
+	//In case people have saved unsanitized stuff.
+	if(candidate.name)
+		candidate.name = copytext_char(sanitize(candidate.name),1,MAX_NAME_LEN)
+	if(candidate.description)
+		candidate.description = copytext_char(sanitize(candidate.description),1,MAX_MESSAGE_LEN)
+	if(candidate.role)
+		candidate.role = copytext_char(sanitize(candidate.role),1,MAX_MESSAGE_LEN)
+	if(candidate.comments)
+		candidate.comments = copytext_char(sanitize(candidate.comments),1,MAX_MESSAGE_LEN)
+
+/// Puts a candidate into an empty card
+/datum/controller/subsystem/pai/proc/download(datum/paiCandidate/candidate, obj/item/paicard/card, mob/user)
+	if(!istype(card) || card.pai || !istype(candidate) || check_ready(candidate) != candidate)
+		return
+	var/mob/living/silicon/pai/pai = new(card)
+	pai.name = candidate.name || pick(GLOB.ninja_names)
+	pai.real_name = pai.name
+	pai.key = candidate.key
+	card.setPersonality(pai)
+	SSticker.mode.update_cult_icons_removed(card.pai.mind)
+	candidates -= candidate
+	user << browse(null, "window=findPai")
+
+/datum/controller/subsystem/pai/proc/recruitWindow(mob/M)
+	if(f13_open(M, "pai"))
+		return
+	var/datum/paiCandidate/candidate = get_candidate(M)
 
 	var/dat = ""
 	dat += {"
@@ -156,9 +164,20 @@ SUBSYSTEM_DEF(pai)
 				return FALSE
 			to_chat(G, span_ghostalert("[user] is requesting a pAI personality! Use the pAI button to submit yourself as one."))
 		addtimer(CALLBACK(src, PROC_REF(spam_again)), spam_delay)
+#ifdef F13_HUD_V13
+	var/datum/f13_terminal/terminal = f13_owner(user)
+	if(terminal)
+		var/datum/f13_window/pai_card/window = locate() in terminal.windows
+		if(!window)
+			window = new
+		window.card = p
+		terminal.open_window(window)
+		return
+#endif
 	var/list/available = list()
-	for(var/datum/paiCandidate/c in SSpai.candidates)
-		available.Add(check_ready(c))
+	for(var/datum/paiCandidate/c in candidates)
+		if(check_ready(c))
+			available += c
 	var/dat = ""
 
 	dat += {"

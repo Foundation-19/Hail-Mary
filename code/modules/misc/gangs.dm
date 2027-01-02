@@ -24,6 +24,7 @@ GLOBAL_DATUM_INIT(denmob, /datum/gang/denmob, new)
 
 /datum/gang
 	var/name = "gang"
+	var/kind = "gang" //What its members call it
 	var/welcome_text = null //Shown text upon gang joining
 	var/color = "#ff0000" //Red is a default gang color
 	var/leader = null //Leader of this gang
@@ -184,150 +185,160 @@ GLOBAL_DATUM_INIT(denmob, /datum/gang/denmob, new)
 		GLOB.all_gangs -= src
 		qdel(src)
 
+// Gangs and tribes only differ in what they are called and which verbs they give, so all of those verbs come down to these.
+
+/// People in view: the ones who can be asked to join our gang, or the ones who are in it
+/mob/living/proc/gang_targets(joining)
+	. = list()
+	for(var/mob/living/carbon/target in oview(src))
+		if(!joining)
+			if(gang && target.gang == gang && target.stat != DEAD)
+				. += target
+		else if(!target.stat && target.mind && target.client && !target.gang && (target.social_faction in GLOB.allowed_gang_factions))
+			. += target
+
+/mob/living/proc/leads_gang()
+	var/datum/gang/G = gang
+	return istype(G) && G.leader == src
+
+/mob/living/proc/found_gang(new_name, path = /datum/gang)
+	if(gang)
+		to_chat(src, span_warning("You have to leave the one you are in first!"))
+		return
+	new_name = sanitize(trim(copytext_char(new_name, 1, 30)))
+	if(!length(new_name))
+		return
+	if(lowertext(new_name) in GLOB.gang_names)
+		to_chat(src, span_notice("This name is already taken!"))
+		return
+	GLOB.gang_names |= lowertext(new_name)
+	var/datum/gang/G = new path
+	G.name = new_name
+	GLOB.all_gangs |= G
+	gang = G
+	to_chat(src, span_notice("You have created [G.name]!"))
+	G.add_member(src)
+	G.add_leader(src)
+
+/mob/living/proc/invite_to_gang(mob/living/carbon/C)
+	if(!leads_gang() || !(C in gang_targets(TRUE)))
+		return
+	var/datum/gang/G = gang
+	C.invite("gang", "[src] invites you to join the [G.name].", CALLBACK(C, PROC_REF(join_gang), G), CALLBACK(C, PROC_REF(refuse_gang), G))
+	to_chat(src, span_notice("You invite [C] to the [G.name]."))
+
+/mob/living/proc/join_gang(datum/gang/G)
+	if(QDELETED(G) || gang)
+		return
+	visible_message(span_notice("[src] accepted an offer to join the [G.name]!"), span_notice("You agree to join the [G.name]!"))
+	G.add_member(src)
+	gang = G
+
+/mob/living/proc/refuse_gang(datum/gang/G)
+	if(!QDELETED(G))
+		visible_message(span_warning("[src] refused an offer to join the [G.name]!"), span_warning("You refused to join the [G.name]!"))
+
+/mob/living/proc/quit_gang()
+	var/datum/gang/G = gang
+	if(!istype(G))
+		return
+	if(G.leader == src)
+		G.remove_leader(src)
+	G.remove_member(src)
+
+/// Whether the place of the leader is free to take
+/datum/gang/proc/needs_leader()
+	var/mob/living/L = leader
+	return !istype(L) || L.stat == DEAD || !L.client
+
+/mob/living/proc/claim_gang()
+	var/datum/gang/G = gang
+	if(!istype(G) || G.leader == src)
+		return
+	if(!G.needs_leader())
+		to_chat(src, span_warning("The leader is still alive and well!"))
+		return
+	if(G.leader)
+		G.remove_leader(G.leader)
+	G.add_leader(src)
+
+/mob/living/proc/hand_over_gang(mob/living/H)
+	if(!leads_gang() || !(H in gang_targets()) || H.stat || !H.mind || !H.client)
+		return
+	var/datum/gang/G = gang
+	to_chat(src, span_notice("You have transferred the leadership of the [G.name] to [H.real_name]!"))
+	to_chat(H, span_notice("You have received the leadership of the [G.name] from [real_name]!"))
+	G.remove_leader(src)
+	G.add_leader(H)
+
+/mob/living/proc/kick_from_gang(mob/living/H)
+	if(!leads_gang() || H == src || !(H in gang_targets()))
+		return
+	var/datum/gang/G = gang
+	to_chat(src, span_notice("You have removed [H.real_name] from the [G.name]!"))
+	to_chat(H, span_warning("You have been kicked from the [G.name] by [real_name]!"))
+	G.remove_member(H)
+
+/mob/living/proc/set_gang_welcome(text)
+	if(!leads_gang())
+		return
+	var/datum/gang/G = gang
+	G.welcome_text = sanitize(copytext_char(text, 1, 301))
+	to_chat(src, span_notice("New members of the [G.name] will read that from now on."))
+
+/mob/living/proc/set_gang_color(new_color)
+	var/datum/gang/G = gang
+	if(!leads_gang() || G.round_start)
+		return
+	G.color = sanitize_color(new_color)
+	to_chat(src, span_notice("The [G.name] has a new color!"))
+
 /mob/living/proc/invitegang()
 	set name = "Invite To Gang"
 	set desc = "Invite others to your gang. Only independent raiders in view can be offered to join!"
 	set category = "Gang"
 
-	var/list/possible_targets = list()
-	for(var/mob/living/carbon/target in oview())
-		if(target.stat || !target.mind || !target.client)
-			continue
-		if(target.gang == gang)
-			continue
-		if(!(target.social_faction in GLOB.allowed_gang_factions))
-			continue
-		if(target.gang)
-			continue
-		possible_targets += target
-
-	if(!possible_targets.len)
-		return
-
-	var/mob/living/carbon/C
-	C = input("Choose who to invite to your gang!", "Gang invitation") as null|mob in possible_targets
-	if(!C)
-		return
-
-	var/datum/gang/G = gang
-	if(alert(C, "[src] invites you to join the [G.name].", "Gang invitation", "Yes", "No") == "No")
-		C.visible_message(span_warning("[C] refused an offer to join the [G.name]!"), span_warning("You refused to join the [G.name]!"))
-		return
-	else
-		C.visible_message(span_notice("[C] accepted an offer to join the [G.name]!"), span_notice("You agree to join the [G.name]!"))
-
-	G.add_member(C)
-	C.gang = G
+	invite_to_gang(f13_ask_list(src, "Who do you want to invite?", "Invite", gang_targets(TRUE)))
 
 /mob/living/proc/creategang()
 	set name = "Create Gang"
 	set category = "Gang"
 
-	var/input = input(src, "Enter the name of your new gang!", "Gang name") as text|null
-	if(!input)
+	if(f13_open(src, "gang"))
 		return
-	input = copytext(sanitize(input), 1, 30)
-	if(lowertext(input) in GLOB.gang_names)
-		to_chat(src, span_notice("This gang name is already taken!"))
-		return
-	GLOB.gang_names |= lowertext(input)
-
-	var/datum/gang/G = new()
-	G.name = input
-	GLOB.all_gangs |= G
-	gang = G
-	to_chat(src, span_notice("You have created [G.name]!"))
-
-	G.add_member(src)
-	G.add_leader(src)
+	var/new_name = f13_ask_text(src, "Enter the name of your new gang!", "Gang name", max = 29)
+	if(new_name)
+		found_gang(new_name)
 
 /mob/living/proc/leavegang()
 	set name = "Leave Gang"
 	set category = "Gang"
 
-	var/datum/gang/G = gang
-	if(!G)
-		to_chat(src, "You are already not in any gang!")
+	if(!gang || f13_open(src, "gang"))
 		return
-	if(alert("Are you sure you want to leave [G.name]?", "Leave gang", "Yes", "No") == "No")
-		return
-
-	if(G.leader == src)
-		G.remove_leader(src)
-	G.remove_member(src)
+	if(f13_confirm(src, "Are you sure you want to leave?", "Leave gang"))
+		quit_gang()
 
 /mob/living/proc/assumeleader()
 	set name = "Assume Leadership"
 	set desc = "Become a new gang leader if the old one is missing or dead."
 	set category = "Gang"
 
-	var/datum/gang/G = gang
-	if(G && G.leader)
-		var/mob/living/L = G.leader
-		if(L.stat != DEAD && L.client)
-			to_chat(src, span_warning("Gang leader is still alive and well!"))
-			return
-		else
-			G.remove_leader(L)
-			G.add_leader(src)
-	else if(G)
-		G.add_leader(src)
+	claim_gang()
 
 /mob/living/proc/transferleader()
 	set name = "Transfer Leadership"
 	set desc = "Transfer your leader position to a different gang member in view."
 	set category = "Gang"
 
-	var/list/possible_targets = list()
-	for(var/mob/living/carbon/target in oview())
-		if(target.stat || !target.mind || !target.client)
-			continue
-		if(target.gang != gang)
-			continue
-		possible_targets += target
-
-	if(!possible_targets.len)
-		return
-
-	var/datum/gang/G = gang
-	if(G && G.leader == src)
-		var/mob/living/carbon/new_leader
-		new_leader = input(src, "Choose a new gang leader of the [G.name]!", "Transfer Gang Leadership") as null|mob in possible_targets
-		if(!new_leader || new_leader == src)
-			return
-		var/mob/living/H = new_leader
-		to_chat(src, span_notice("You have transferred gang leadership of the [G.name] to [H.real_name]!"))
-		to_chat(H, span_notice("You have received gang leadership of the [G.name] from [src.real_name]!"))
-		G.remove_leader(src)
-		G.add_leader(H)
+	hand_over_gang(f13_ask_list(src, "Who will lead from now on?", "New leader", gang_targets()))
 
 /mob/living/proc/removemember()
 	set name = "Remove Member"
 	set desc = "Remove an alive gang member from the gang in view."
 	set category = "Gang"
 
-	var/list/possible_targets = list()
-	for(var/mob/living/carbon/target in oview())
-		if(target.gang != gang)
-			continue
-		if(target.stat == DEAD)
-			continue
-		possible_targets += target
-
-	if(!possible_targets.len)
-		return
-
-	var/datum/gang/G = gang
-	if(G && G.leader == src)
-		var/mob/living/carbon/kicked_member
-		kicked_member = input(src, "Choose a gang member to remove from [G.name]!", "Gang member removal") as null|mob in possible_targets
-		if(!kicked_member || kicked_member == src)
-			return
-
-		var/mob/living/H = kicked_member
-		to_chat(src, span_notice("You have removed [H.real_name] from the [G.name]!"))
-		to_chat(H, span_warning("You have been kicked from the [G.name] by [src.real_name]!"))
-		G.remove_member(H)
+	kick_from_gang(f13_ask_list(src, "Who do you want to remove?", "Remove", gang_targets()))
 
 /mob/living/proc/setwelcome()
 	set name = "Set Welcome Text"
@@ -335,13 +346,11 @@ GLOBAL_DATUM_INIT(denmob, /datum/gang/denmob, new)
 	set category = "Gang"
 
 	var/datum/gang/G = gang
-	var/input = input(src, "Set a welcome text for a new gang members!", "Welcome text", G.welcome_text) as text|null
-	if(!input)
+	if(!leads_gang())
 		return
-	input = copytext(sanitize(input), 1, 300)
-	G.welcome_text = input
-
-	to_chat(src, span_notice("You have set a welcome text for a new gang members!"))
+	var/text = f13_ask_text(src, "What should new members read when they join?", "Welcome text", html_decode(G.welcome_text), 300)
+	if(text)
+		set_gang_welcome(text)
 
 /mob/living/proc/setcolor()
 	set name = "Choose Gang Color"
@@ -349,9 +358,8 @@ GLOBAL_DATUM_INIT(denmob, /datum/gang/denmob, new)
 	set category = "Gang"
 
 	var/datum/gang/G = gang
-	var/picked_color = input(src, "", "Choose Color", color) as color|null
-	if(!picked_color)
+	if(!leads_gang())
 		return
-	G.color = sanitize_color(picked_color)
-
-	to_chat(src, span_notice("You have chosen a new gang color!"))
+	var/new_color = f13_ask_color(src, "Members have this color when examined.", "Gang color", G.color)
+	if(new_color)
+		set_gang_color(new_color)

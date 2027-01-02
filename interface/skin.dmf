@@ -138,6 +138,15 @@ window "f13_termwindow"
 		anchor2 = 100,100
 		background-color = #29231c
 		saved-params = ""
+	elem "f13_character"
+		type = MAP
+		pos = 0,0
+		size = 100x100
+		anchor1 = -1,-1
+		anchor2 = -1,-1
+		is-visible = false
+		background-color = #1b1712
+		saved-params = ""
 
 window "infowindow"
 	elem "infowindow"

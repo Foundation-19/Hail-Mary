@@ -70,7 +70,8 @@
 		dat += "<b>Range:</b> <a href='?src=\ref[src];edit_range=1'>[emitter_range]</a>[emitter_range == SOUND_EMITTER_RADIUS ? "<a href='?src=\ref[src];edit_radius=1'>[play_radius]-tile radius</a>" : ""]<br>"
 	dat += "<br>"
 	dat += "<a href='?src=\ref[src];play=1'>Play Sound</a> (interrupts other sound emitter sounds)"
-	var/datum/browser/popup = new(user, "emitter", "", 500, 600)
+	var/datum/browser/popup = new(user, "emitter", "Sound emitter", 500, 600)
+	popup.nested = TRUE
 	popup.set_content(dat)
 	popup.open()
 
@@ -86,13 +87,13 @@
 		maptext = new_label
 		to_chat(user, span_notice("Label set to [maptext]."))
 	if(href_list["edit_sound_file"])
-		var/new_file = input(user, "Choose a sound file.", "Sound Emitter") as null|sound
+		var/new_file = f13_ask_file(user, "sound", "Choose a sound.", "Sound Emitter")
 		if(!new_file)
 			return
 		sound_file = new_file
 		to_chat(user, span_notice("New sound file set to [sound_file]."))
 	if(href_list["edit_volume"])
-		var/new_volume = input(user, "Choose a volume.", "Sound Emitter", sound_volume) as null|num
+		var/new_volume = f13_ask_number(user, "Choose a volume.", "Sound Emitter", sound_volume)
 		if(isnull(new_volume))
 			return
 		new_volume = clamp(new_volume, 0, 100)
@@ -101,7 +102,7 @@
 	if(href_list["edit_mode"])
 		var/new_mode
 		var/mode_list = list("Local (normal sound)" = SOUND_EMITTER_LOCAL, "Direct (not affected by environment/location)" = SOUND_EMITTER_DIRECT)
-		new_mode = input(user, "Choose a new mode.", "Sound Emitter") as null|anything in mode_list
+		new_mode = f13_ask_list(user, "Choose a new mode.", "Sound Emitter", mode_list)
 		if(!new_mode)
 			return
 		motus_operandi = mode_list[new_mode]
@@ -109,13 +110,13 @@
 	if(href_list["edit_range"])
 		var/new_range
 		var/range_list = list("Radius (all mobs within a radius)" = SOUND_EMITTER_RADIUS, "Z-Level (all mobs on the same z)" = SOUND_EMITTER_ZLEVEL, "Global (all players)" = SOUND_EMITTER_GLOBAL)
-		new_range = input(user, "Choose a new range.", "Sound Emitter") as null|anything in range_list
+		new_range = f13_ask_list(user, "Choose a new range.", "Sound Emitter", range_list)
 		if(!new_range)
 			return
 		emitter_range = range_list[new_range]
 		to_chat(user, span_notice("Range set to [emitter_range]."))
 	if(href_list["edit_radius"])
-		var/new_radius = input(user, "Choose a radius.", "Sound Emitter", sound_volume) as null|num
+		var/new_radius = f13_ask_number(user, "Choose a radius.", "Sound Emitter", sound_volume)
 		if(isnull(new_radius))
 			return
 		new_radius = clamp(new_radius, 0, 127)

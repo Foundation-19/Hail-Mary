@@ -1,5 +1,19 @@
 // The line a player types in, shared by the bar under the chat and the one over the map.
 
+// Sends F1 to F12 on to the game, so they do the same wherever the player clicked last. Returns whether it was one of them.
+function F13Key(event, link) {
+	if(!/^F([1-9]|1[0-2])$/.test(event.key) || event.target.entry && event.target.entry.keys) // one that is asked for is an answer
+		return false;
+	event.preventDefault();
+	event.stopPropagation();
+	if(event.repeat)
+		return true;
+	var held = ["Alt", "Ctrl", "Shift"].filter(function(name) { return event[name.toLowerCase() + "Key"]; });
+	held.concat(event.key).forEach(function(key) { link.command("keyDown \"" + key + "\""); });
+	[event.key].concat(held).forEach(function(key) { link.command("keyUp \"" + key + "\""); });
+	return true;
+}
+
 // Talks to the game and to the window. A navigation that hasn't left yet is lost to the next one, so they take turns.
 function F13Link(ref) {
 	var waiting = [];
@@ -16,7 +30,7 @@ function F13Link(ref) {
 		if(waiting.length === 1)
 			setTimeout(next, 0);
 	}
-	return {
+	var link = {
 		later: later,
 		command: function(text) { later("byond://winset?command=" + encodeURIComponent(text)); },
 		server: function(action, args) {
@@ -26,6 +40,23 @@ function F13Link(ref) {
 			later(href);
 		}
 	};
+	document.addEventListener("keydown", function(event) { F13Key(event, link); }, true);
+	return link;
+}
+
+// An address can only be so long, so a long text is sent in parts
+function F13Pieces(text) {
+	var PIECE = 1500, parts = [""], room = PIECE;
+	Array.from(text).forEach(function(letter) {
+		var size = encodeURIComponent(letter).length;
+		if(size > room) {
+			parts.push("");
+			room = PIECE;
+		}
+		parts[parts.length - 1] += letter;
+		room -= size;
+	});
+	return parts;
 }
 
 // The page has #entry, #to, #tag, #type and #count, and gives:
@@ -33,26 +64,30 @@ function F13Link(ref) {
 // well() - the colour the text is on        fitted() - called when the height may have changed
 // sent(text, stay) - called after Enter, with nothing if the line was empty
 function F13Bar(page) {
-	var COLORS = { say: "#e9e4d2", whisper: "#9fb4bd", me: "#e2b85c", looc: "#6fc7c1", ooc: "#7fa8ea", asay: "#f0806c", dsay: "#c79be6", msay: "#8fd07a", cmd: "#d6c9a4" };
-	var HINTS = { say: "Say something", whisper: "Whisper", me: "Describe what you do", looc: "Talk out of character, nearby", ooc: "Talk out of character", asay: "Talk to admins", dsay: "Talk to the dead", msay: "Talk to mentors", cmd: "Type a command" };
-	var SHORTHAND = { w: "whisper", e: "me", emote: "me", l: "looc", o: "ooc" };
-	var PIECE = 1500; // an address can only be so long, so long texts go in parts
+	var COLORS = { say: "#e9e4d2", whisper: "#9fb4bd", me: "#e2b85c", looc: "#6fc7c1", ooc: "#7fa8ea", asay: "#f0806c", dsay: "#c79be6", schat: "#e69bc0", msay: "#8fd07a", cmd: "#d6c9a4" };
+	var HINTS = { say: "Say something", whisper: "Whisper", me: "Describe what you do", looc: "Talk out of character, nearby", ooc: "Talk out of character", asay: "Talk to admins only", dsay: "Talk to the dead", schat: "Talk to all staff, event staff too", msay: "Talk to mentors and admins", cmd: "Type a command" };
+	var SHORTHAND = { w: "whisper", e: "me", emote: "me", l: "looc", o: "ooc", s: "schat", staff: "schat", a: "asay", admin: "asay", m: "msay", mentor: "msay", d: "dsay", dead: "dsay" };
 	var $ = function(id) { return document.getElementById(id); };
 	var type = $("type"), entry = $("entry"), count = $("count"), tag = $("tag"), menu = $("to"), link = page.link;
 	var target, keys = {}, history = [], recalled = -1, draft = "", indicating = false;
 
-	page.channels.forEach(function(channel) {
-		var button = keys[channel[0]] = document.createElement("button");
-		button.label = channel[1];
-		button.appendChild(document.createElement("b")).textContent = channel[1];
-		button.appendChild(document.createElement("span")).textContent = button.title = HINTS[channel[0]];
-		button.addEventListener("click", function() {
-			aim(channel[0]);
-			unfold(false);
-			type.focus();
+	function offer(channels) {
+		keys = {};
+		menu.textContent = "";
+		channels.forEach(function(channel) {
+			var button = keys[channel[0]] = document.createElement("button");
+			button.label = channel[1];
+			button.appendChild(document.createElement("b")).textContent = channel[1];
+			button.appendChild(document.createElement("span")).textContent = button.title = HINTS[channel[0]];
+			button.addEventListener("click", function() {
+				aim(channel[0]);
+				unfold(false);
+				type.focus();
+			});
+			menu.appendChild(button);
 		});
-		menu.appendChild(button);
-	});
+	}
+	offer(page.channels);
 	function unfold(open) {
 		menu.classList.toggle("open", open);
 		tag.classList.toggle("on", open);
@@ -116,17 +151,7 @@ function F13Bar(page) {
 			link.command(text);
 		else if(text) {
 			indicating = false; // speaking clears it
-			var parts = [""], room = PIECE;
-			Array.from(text).forEach(function(letter) {
-				var size = encodeURIComponent(letter).length;
-				if(size > room) {
-					parts.push("");
-					room = PIECE;
-				}
-				parts[parts.length - 1] += letter;
-				room -= size;
-			});
-			parts.forEach(function(part, index) {
+			F13Pieces(text).forEach(function(part, index, parts) {
 				link.server("type", index < parts.length - 1 ? { channel: target, text: part, more: 1 } : { channel: target, text: part });
 			});
 		}
@@ -196,9 +221,19 @@ function F13Bar(page) {
 
 	return {
 		aim: aim, paint: paint, fit: fit, post: post,
+		target: function() { return target; },
+		// Changes which channels there are
+		offer: function(channels) {
+			var had = target;
+			target = null;
+			offer(channels);
+			if(had && !keys[had])
+				this.drop(); // or what was meant for the staff would be said out loud
+			aim(keys[had] ? had : "say");
+		},
 		// Starts the player typing. Any name that isn't a channel keeps the last one, and no text keeps what was already there.
 		start: function(name, text) {
-			var verb = /^(say|whisper|me|looc|ooc|asay|dsay|msay) ?"?$/i.exec(text || "");
+			var verb = /^(say|whisper|me|looc|ooc|asay|dsay|schat|msay) ?"?$/i.exec(text || "");
 			if(verb) {
 				name = verb[1].toLowerCase();
 				text = "";

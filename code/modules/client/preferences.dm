@@ -166,9 +166,14 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	var/f13_hidden = 0
 	var/f13_side_share
 	var/f13_terminal_share
+	/// The same while a window that needs room is open in the terminal
+	var/f13_big_side_share
+	var/f13_big_terminal_share
 	var/f13_fullscreen = FALSE
 	/// How the chat looks, as the json its page keeps
 	var/f13_chat_settings
+	/// What is starred and folded on the terminal, as json
+	var/f13_terminal_settings
 #endif
 
 	var/uplink_spawn_loc = UPLINK_PDA
@@ -276,22 +281,27 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 	// Game Preferences/Keybindings never affect appearance, so skip the expensive
 	// mannequin re-equip + icon regen
-	if(current_tab != GAME_PREFERENCES_TAB && current_tab != KEYBINDINGS_TAB)
+	var/nested = !!f13_owner(user) // the terminal's window has its own tabs, buttons and character
+	if(!nested && current_tab != GAME_PREFERENCES_TAB && current_tab != KEYBINDINGS_TAB)
 		update_preview_icon(current_tab)
+	if(nested && (current_tab == SETTINGS_TAB || current_tab == APPEARANCE_TAB || current_tab == LOADOUT_TAB || current_tab == KEYBINDINGS_TAB) && f13_setup(user, "main")) // it puts these together itself
+		return
 	var/list/dat = list("<center>")
 
-	dat += "<a href='?_src_=prefs;preference=tab;tab=[SETTINGS_TAB]' [current_tab == SETTINGS_TAB ? "class='linkOn'" : ""]>Character Settings</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=[APPEARANCE_TAB]' [current_tab == APPEARANCE_TAB ? "class='linkOn'" : ""]>Character Appearance</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=[LOADOUT_TAB]' [current_tab == LOADOUT_TAB ? "class='linkOn'" : ""]>Loadout</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=[GAME_PREFERENCES_TAB]' [current_tab == GAME_PREFERENCES_TAB ? "class='linkOn'" : ""]>Game Preferences</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=[KEYBINDINGS_TAB]' [current_tab == KEYBINDINGS_TAB ? "class='linkOn'" : ""]>Keybindings</a>"
+	if(!nested)
+		dat += "<a href='?_src_=prefs;preference=tab;tab=[SETTINGS_TAB]' [current_tab == SETTINGS_TAB ? "class='linkOn'" : ""]>Character Settings</a>"
+		dat += "<a href='?_src_=prefs;preference=tab;tab=[APPEARANCE_TAB]' [current_tab == APPEARANCE_TAB ? "class='linkOn'" : ""]>Character Appearance</a>"
+		dat += "<a href='?_src_=prefs;preference=tab;tab=[LOADOUT_TAB]' [current_tab == LOADOUT_TAB ? "class='linkOn'" : ""]>Loadout</a>"
+		dat += "<a href='?_src_=prefs;preference=tab;tab=[GAME_PREFERENCES_TAB]' [current_tab == GAME_PREFERENCES_TAB ? "class='linkOn'" : ""]>Game Preferences</a>"
+		dat += "<a href='?_src_=prefs;preference=tab;tab=[KEYBINDINGS_TAB]' [current_tab == KEYBINDINGS_TAB ? "class='linkOn'" : ""]>Keybindings</a>"
 
-	if(!path)
+	if(!path && !nested)
 		dat += "<div class='notice'>Please create an account to save your preferences</div>"
 
 	dat += "</center>"
 
-	dat += "<HR>"
+	if(!nested)
+		dat += "<HR>"
 
 	switch(current_tab)
 		if(SETTINGS_TAB) // Character Settings#
@@ -353,7 +363,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 				dat += "<b>Refresh once the game has finished setting up...</b><br>"
 			dat += "</td>"
 
-			dat += "<b>Profile Picture:</b><BR>"
+			dat += "<td valign='top'><b>Profile Picture:</b><BR>"
 			if(profilePicture)
 				var/rsc_name = show_profile_picture(user.client, profilePicture, "pref_[REF(parent)]", profilePictureRevision)
 				dat += "<b>Picture:</b> <a href='?_src_=prefs;preference=ProfilePicture;task=input'><img src='[rsc_name]' width='125' height='auto' max-height='300'></a><BR>"
@@ -403,7 +413,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 
 		//Character Appearance
 		if(APPEARANCE_TAB)
-			if(path)
+			if(path && !nested)
 				var/savefile/S = new /savefile(path)
 				if(S)
 					dat += "<center>"
@@ -466,7 +476,8 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			dat += "<b>Runechat Color:</b><a style='display:block;width:100px' href='?_src_=prefs;preference=chat_color;task=input;background-color: #[features["chat_color"]]'>#[features["chat_color"]]</span></a><BR>"
 			dat += "<b>Random Body:</b><a style='display:block;width:100px' href='?_src_=prefs;preference=all;task=random'>Randomize!</A><BR>"
 			dat += "<b>Always Random Body:</b><a href='?_src_=prefs;preference=all'>[be_random_body ? "Yes" : "No"]</A><BR>"
-			dat += "<br><b>Cycle background:</b><a style='display:block;width:100px' href='?_src_=prefs;preference=cycle_bg;task=input'>[bgstate]</a><BR>"
+			if(!nested)
+				dat += "<br><b>Cycle background:</b><a style='display:block;width:100px' href='?_src_=prefs;preference=cycle_bg;task=input'>[bgstate]</a><BR>"
 			var/use_skintones = pref_species.use_skintones
 			if(use_skintones)
 				dat += APPEARANCE_CATEGORY_COLUMN
@@ -609,7 +620,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			dat += "<h2>Citadel Preferences</h2>" //Because fuck me if preferences can't be fucking modularized and expected to update in a reasonable timeframe.
 			dat += "<b>Widescreen:</b> <a href='?_src_=prefs;preference=widescreenpref'>[widescreenpref ? "Enabled ([CONFIG_GET(string/default_view)])" : "Disabled (15x15)"]</a><br>"
 			dat += "<b>Auto stand:</b> <a href='?_src_=prefs;preference=autostand'>[autostand ? "Enabled" : "Disabled"]</a><br>"
-			dat += "<b>Auto OOC:</b> <a href='?_src_=prefs;preference=auto_ooc'>[auto_ooc ? "Disabled" : "Enabled" ]</a><br>"
+			dat += "<b>Auto OOC:</b> <a href='?_src_=prefs;preference=auto_ooc'>[auto_ooc ? "Enabled" : "Disabled"]</a><br>"
 			dat += "<b>Force Slot Storage HUD:</b> <a href='?_src_=prefs;preference=no_tetris_storage'>[no_tetris_storage ? "Enabled" : "Disabled"]</a><br>"
 			dat += "<b>Gun Cursor:</b> <a href='?_src_=prefs;preference=guncursor'>[(cb_toggles & AIM_CURSOR_ON) ? "Enabled" : "Disabled"]</a><br>"
 			dat += "<b>Screen Shake:</b> <a href='?_src_=prefs;preference=screenshake'>[(screenshake==100) ? "Full" : ((screenshake==0) ? "None" : "[screenshake]")]</a><br>"
@@ -718,17 +729,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			*/
 		if(LOADOUT_TAB)
 			//calculate your gear points from the chosen item
-			gear_points = CONFIG_GET(number/initial_gear_points)
-			var/list/chosen_gear = loadout_data["SAVE_[loadout_slot]"]
-			if(chosen_gear)
-				for(var/loadout_item in chosen_gear)
-					var/loadout_item_path = loadout_item[LOADOUT_ITEM]
-					if(loadout_item_path)
-						var/datum/gear/loadout_gear = text2path(loadout_item_path)
-						if(loadout_gear)
-							gear_points -= initial(loadout_gear.cost)
-			else
-				chosen_gear = list()
+			count_gear_points()
 
 			dat += "<table align='center' width='100%'>"
 			dat += "<tr><td colspan=4><center><b><font color='[gear_points == 0 ? "#E62100" : "#CCDDFF"]'>[gear_points]</font> loadout points remaining.</b> \[<a href='?_src_=prefs;preference=gear;clear_loadout=1'>Clear Loadout</a>\]</center></td></tr>"
@@ -880,6 +881,9 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			dat += "<a href ='?_src_=prefs;preference=keybindings_reset'>\[Reset to default\]</a>"
 
 
+	if(f13_setup(user, "main", dat.Join()))
+		return
+
 	dat += "<hr><center>"
 
 	if(!IsGuestKey(user.key))
@@ -960,6 +964,21 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 </html>"}
 
 /datum/preferences/proc/CaptureKeybinding(mob/user, datum/keybinding/kb, old_key, independent = FALSE, special = FALSE)
+	var/list/told = f13_ask(user, "key", "Press the key for [kb.full_name].[kb.description ? " [kb.description]" : ""]", "KEY BINDING")
+	if(told)
+		if(!told[1])
+			return
+		var/list/link = list("preference" = "keybindings_set", "keybinding" = kb.name, "old_key" = old_key)
+		if(independent)
+			link["independent"] = "1"
+		if(special)
+			link["special"] = "1"
+		if(islist(told[1]))
+			link += told[1]
+		else
+			link["clear_key"] = "1"
+		process_link(user, link)
+		return
 	var/HTML = {"
 	<div id='focus' style="outline: 0;" tabindex=0>Keybinding: [kb.full_name]<br>[kb.description]<br><br><b>Press any key to change<br>Press ESC to clear</b></div>
 	<script>
@@ -982,8 +1001,32 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 	user << browse(get_terminal_page(HTML, "&#9654; KEYBINDING &#9664;"), "window=capturekeypress;size=350x300;can_close=1;can_minimize=1;can_maximize=0;can_resize=1;titlebar=1;")
 	onclose(user, "capturekeypress", src)
 
+/// Works out how many loadout points are left
+/datum/preferences/proc/count_gear_points()
+	gear_points = CONFIG_GET(number/initial_gear_points)
+	for(var/list/loadout_item in loadout_data["SAVE_[loadout_slot]"])
+		var/datum/gear/loadout_gear = text2path(loadout_item[LOADOUT_ITEM])
+		if(loadout_gear)
+			gear_points -= initial(loadout_gear.cost)
+
+/// Why this character can't have a job, or null if it can
+/datum/preferences/proc/job_lock(mob/user, datum/job/job)
+	var/stats = job.special_stat_check(src)
+	if(stats)
+		return "needs [stats]"
+	var/playtime = job.required_playtime_remaining(user.client)
+	if(playtime)
+		return "[get_exp_format(playtime)] more"
+	if(!job.player_old_enough(user.client))
+		return "in [job.available_in_days(user.client)] days"
+	if(!pref_species.qualifies_for_rank(job.title, features))
+		return (pref_species.id == "human") ? "no mutants" : "humans only"
+
 /datum/preferences/proc/SetChoices(mob/user)
 	if(!SSjob)
+		return
+
+	if(f13_setup(user, "jobs"))
 		return
 
 	// Group jobs by faction, preserving display sort order within each group
@@ -1045,32 +1088,10 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 					HTML += "</div>"
 					continue
 
-				if(job.special_stat_check(src))
+				var/lock = job_lock(user, job)
+				if(lock)
 					HTML += "<span class='jname jbad'>[rank]</span>"
-					HTML += "<span class='jbadge bbad'>S:[job.special_stat_check(src)]</span>"
-					HTML += "</div>"
-					continue
-
-				var/required_playtime_remaining = job.required_playtime_remaining(user.client)
-				if(required_playtime_remaining)
-					HTML += "<span class='jname jbad'>[rank]</span>"
-					HTML += "<span class='jbadge bbad'>[get_exp_format(required_playtime_remaining)]</span>"
-					HTML += "</div>"
-					continue
-
-				if(!job.player_old_enough(user.client))
-					var/available_in_days = job.available_in_days(user.client)
-					HTML += "<span class='jname jbad'>[rank]</span>"
-					HTML += "<span class='jbadge bbad'>+[available_in_days]d</span>"
-					HTML += "</div>"
-					continue
-
-				if(!user.client.prefs.pref_species.qualifies_for_rank(rank, user.client.prefs.features))
-					HTML += "<span class='jname jbad'>[rank]</span>"
-					if(user.client.prefs.pref_species.id == "human")
-						HTML += "<span class='jbadge bbad'>MUTANT</span>"
-					else
-						HTML += "<span class='jbadge bbad'>N-HUMAN</span>"
+					HTML += "<span class='jbadge bbad'>[lock]</span>"
 					HTML += "</div>"
 					continue
 
@@ -1226,7 +1247,7 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 	if(quirk_conflict)
 		. += "<span class='perk-name' style='color:[font_color]'>[quirk_name]</span> <font color='red'><b>LOCKED: [lock_reason]</b></font><br>"
 	else
-		. += "<a href='?_src_=prefs;preference=trait;task=update;trait=[quirk_name]'>\[[has_quirk ? "DROP" : "ADOPT"] [action_label]\][cost_text]</a> <span class='perk-name' style='color:[font_color]'>[quirk_name]</span>"
+		. += "<a href='?_src_=prefs;preference=trait;task=update;trait=[quirk_name]'>\[[has_quirk ? "DROP" : "ADOPT"] [action_label][cost_text]\]</a> <span class='perk-name' style='color:[font_color]'>[quirk_name]</span>"
 		if(has_quirk && quirk_name == "Family Heirloom")
 			var/chosen_name = "random, based on your job"
 			if(heirloom_choice >= 1 && heirloom_choice <= length(GLOB.family_heirloom_choices))
@@ -1237,6 +1258,9 @@ span.independent { display: inline-block; position: absolute; width: 20%; right:
 	. += "</div>"
 
 /datum/preferences/proc/ChooseHeirloom(mob/user)
+	if(f13_setup(user, "heirloom"))
+		return
+
 	var/list/dat = list()
 	dat += "<div class='crt-title'>CHOOSE YOUR FAMILY HEIRLOOM</div>"
 	dat += "<center><a href='?_src_=prefs;preference=trait;task=set_heirloom;heirloom_idx=0'>\[Leave unset - random, based on your job\]</a></center><br>"
@@ -1418,17 +1442,21 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 		to_chat(user, span_danger("The perk/trait subsystem is still initializing! Try again in a minute."))
 		return
 
+	var/nested = !!f13_owner(user) // the terminal's window has its own way back
 	var/list/dat = list()
 	if(!SSquirks.quirks.len)
 		dat += "ERROR: PERSONNEL DATABASE OFFLINE. Please hold while the archive re-indexes..."
-		dat += "<center><a href='?_src_=prefs;preference=trait;task=close'>\[RETURN\]</a></center><br>"
+		if(!nested)
+			dat += "<center><a href='?_src_=prefs;preference=trait;task=close'>\[RETURN\]</a></center><br>"
 
 	else
-		dat += "<div class='crt-title'>VAULT-TEC PERSONALITY ASSESSMENT: TRAITS &amp; PERKS</div>"
+		if(!nested)
+			dat += "<div class='crt-title'>VAULT-TEC PERSONALITY ASSESSMENT: TRAITS &amp; PERKS</div>"
 		dat += "<div align='center'>Wasteland Traits are etched in young and free of charge, always cutting both ways.<br>\
 		Perks are earned: spend Perk Points on beneficial Perks by taking on liabilities elsewhere. Once your file is stamped at roundstart, it's final.</div>"
-		dat += "<center><a href='?_src_=prefs;preference=trait;task=close'>\[CONFIRM &amp; RETURN\]</a> &nbsp; <a href='?_src_=prefs;preference=trait;task=reset'>\[CLEAR ALL ENTRIES\]</a></center>"
-		dat += "<hr>"
+		if(!nested)
+			dat += "<center><a href='?_src_=prefs;preference=trait;task=close'>\[CONFIRM &amp; RETURN\]</a> &nbsp; <a href='?_src_=prefs;preference=trait;task=reset'>\[CLEAR ALL ENTRIES\]</a></center>"
+			dat += "<hr>"
 		dat += "<center><b>Perk Points available: [GetQuirkBalance()]</b> &nbsp;|&nbsp; Perks: [GetPositiveQuirkCount()] / [GetMaxQuirks()] &nbsp;|&nbsp; Traits: [GetTraitCount()] / [GetMaxTraits()]</center>"
 		dat += RenderSelectedSection()
 		dat += "<center><b>BROWSE AVAILABLE</b><br>"
@@ -1457,18 +1485,33 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 				if(initial(T.is_trait) || initial(T.value) >= 0 || (initial(T.name) in all_quirks) || !MeetsQuirkSpecies(T))
 					continue
 				dat += RenderQuirkRow(T)
-		dat += "<br><center><a href='?_src_=prefs;preference=trait;task=reset'>Reset All</a></center>"
+		if(!nested)
+			dat += "<br><center><a href='?_src_=prefs;preference=trait;task=reset'>Reset All</a></center>"
 
+	if(nested && f13_setup(user, "perks", dat.Join()))
+		return
 	user << browse(null, "window=preferences")
 	user << browse(get_terminal_page("<div style='font-size:15px'>[dat.Join()]</div>", "&#9654; TRAITS &amp; PERKS &#9664;", TRUE, perk_scroll), "window=mob_occupation;size=900x700;can_close=0;can_minimize=1;can_maximize=0;can_resize=1;titlebar=1;")
 	return
 
 
 
+/// What each part of S.P.E.C.I.A.L. does, by the last letter of its var in preferences
+/proc/special_stats()
+	var/static/list/stats = list(
+		"s" = list("Strength", "Raw muscle. Hit harder in a fight, haul more in your bags and pockets, wear heavy armor without being slowed, swing power attacks with less effort, and win a grapple. Some of the heaviest weapons need it just to fire."),
+		"p" = list("Perception", "A sharp eye and a steady aim. Shots fly straighter, guns jam less, and your swings still land when your vision is bad. Together with Intelligence it makes you a better medic."),
+		"e" = list("Endurance", "How much punishment you can take. More health, more stamina and quicker recovery, and a tougher body against rads, poison, bad water and chem crashes. You get taken down by grapples and shaken by hits less easily, and you take healing better."),
+		"c" = list("Charisma", "How people take to you. It shapes what they think when they look you over, how many people you can lead in a party or drag along, and how much your leadership inspires them. A high score rallies the people around you. A very low score makes you downright menacing, and hits a bit harder."),
+		"i" = list("Intelligence", "Book smarts. You need it to craft at all, and better recipes and some high-tech weapons need more of it. You repair guns better. With Perception it is your Medicine skill, so stimpaks, poultices and bandages do more good in your hands and are less likely to go wrong. 7 or more (Intelligence or Luck) earns an extra perk and quirk slot, and 8 or more an extra point to spend."),
+		"a" = list("Agility", "Quick feet and quick hands. You sprint faster and farther, reload and clear jams sooner, and swing and wind up power attacks faster. Heavy armor drags your sprint down."),
+		"l" = list("Luck", "The wasteland's pity. More caps in the trash, more critical hits, fewer jams, and a lucky medic is less likely to botch a rushed patch-up. Perks like Second Wind lean on it too. At 3 or below, fumbles and dropped guns become a real risk."),
+	)
+	return stats
+
 /datum/preferences/proc/SetSpecial(mob/user)
-//	if(!SSquirks)
-	//	to_chat(user, span_danger("The quirk subsystem is still initializing! Try again in a minute."))
-//		return
+	if(f13_setup(user, "special"))
+		return
 
 	var/list/dat = list()
 
@@ -1477,20 +1520,10 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 	dat += "<center><b>Allocate points</b></center>"
 	dat += "<center>Note: SPECIAL is functional here. These points have an effect on gameplay. Perks and quirks build on them.</center><br>"
 	dat += "<center>[total] out of [SPECIAL_MAX_POINT_SUM_CAP] possible</center><br>"
-	dat += "<b>Strength	   :</b> <a href='?_src_=prefs;preference=special_s;task=input'>[special_s]</a><BR>"
-	dat += "<font size='3'><i>Raw muscle. Hit harder in a fight, haul more in your bags and pockets, wear heavy armor without being slowed, swing power attacks with less effort, and win a grapple. Some of the heaviest weapons need it just to fire.</i></font><br>"
-	dat += "<b>Perception  :</b> <a href='?_src_=prefs;preference=special_p;task=input'>[special_p]</a><BR>"
-	dat += "<font size='3'><i>A sharp eye and a steady aim. Shots fly straighter, guns jam less, and your swings still land when your vision is bad. Together with Intelligence it makes you a better medic.</i></font><br>"
-	dat += "<b>Endurance   :</b> <a href='?_src_=prefs;preference=special_e;task=input'>[special_e]</a><BR>"
-	dat += "<font size='3'><i>How much punishment you can take. More health, more stamina and quicker recovery, and a tougher body against rads, poison, bad water and chem crashes. You get taken down by grapples and shaken by hits less easily, and you take healing better.</i></font><br>"
-	dat += "<b>Charisma    :</b> <a href='?_src_=prefs;preference=special_c;task=input'>[special_c]</a><BR>"
-	dat += "<font size='3'><i>How people take to you. It shapes what they think when they look you over, how many people you can lead in a party or drag along, and how much your leadership inspires them. A high score rallies the people around you. A very low score makes you downright menacing, and hits a bit harder.</i></font><br>"
-	dat += "<b>Intelligence:</b> <a href='?_src_=prefs;preference=special_i;task=input'>[special_i]</a><BR>"
-	dat += "<font size='3'><i>Book smarts. You need it to craft at all, and better recipes and some high-tech weapons need more of it. You repair guns better. With Perception it is your Medicine skill, so stimpaks, poultices and bandages do more good in your hands and are less likely to go wrong. 7 or more (Intelligence or Luck) earns an extra perk and quirk slot, and 8 or more an extra point to spend.</i></font><br>"
-	dat += "<b>Agility     :</b> <a href='?_src_=prefs;preference=special_a;task=input'>[special_a]</a><BR>"
-	dat += "<font size='3'><i>Quick feet and quick hands. You sprint faster and farther, reload and clear jams sooner, and swing and wind up power attacks faster. Heavy armor drags your sprint down.</i></font><br>"
-	dat += "<b>Luck        :</b> <a href='?_src_=prefs;preference=special_l;task=input'>[special_l]</a><BR>"
-	dat += "<font size='3'><i>The wasteland's pity. More caps in the trash, more critical hits, fewer jams, and a lucky medic is less likely to botch a rushed patch-up. Perks like Second Wind lean on it too. At 3 or below, fumbles and dropped guns become a real risk.</i></font><br>"
+	var/list/stats = special_stats()
+	for(var/stat in stats)
+		dat += "<b>[stats[stat][1]]:</b> <a href='?_src_=prefs;preference=special_[stat];task=input'>[vars["special_[stat]"]]</a><BR>"
+		dat += "<font size='3'><i>[stats[stat][2]]</i></font><br>"
 	if (total > SPECIAL_MAX_POINT_SUM_CAP)
 		dat += "<center>Maximum exceeded, please change until your total is at or below [SPECIAL_MAX_POINT_SUM_CAP]<center>"
 	else
@@ -1896,50 +1929,50 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 				ask_for_custom_name(user,href_list["preference"])
 			switch(href_list["preference"])
 				if("special_s")
-					var/new_point = input(user, "Choose Amount(1-10)", "Strength") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Strength")
 					if(new_point)
 						special_s = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_p")
-					var/new_point = input(user, "Choose Amount(1-10)", "Perception") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Perception")
 					if(new_point)
 						special_p = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_e")
-					var/new_point = input(user, "Choose Amount(1-10)", "Endurance") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Endurance")
 					if(new_point)
 						special_e = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_c")
-					var/new_point = input(user, "Choose Amount(1-10)", "Charisma") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Charisma")
 					if(new_point)
 						special_c = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_i")
-					var/new_point = input(user, "Choose Amount(1-10)", "Intelligence") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Intelligence")
 					if(new_point)
 						special_i = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_a")
-					var/new_point = input(user, "Choose Amount(1-10)", "Agility") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Agility")
 					if(new_point)
 						special_a = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("special_l")
-					var/new_point = input(user, "Choose Amount(1-10)", "Luck") as num|null
+					var/new_point = f13_ask_number(user, "Choose Amount(1-10)", "Luck")
 					if(new_point)
 						special_l = clamp(round(new_point), SPECIAL_MIN_ATTR_VALUE, SPECIAL_MAX_ATTR_VALUE)
 					SetSpecial(user)
 					return 1
 				if("ghostform")
 					if(unlock_content)
-						var/new_form = input(user, "Thanks for supporting BYOND - Choose your ghostly form:","Thanks for supporting BYOND",null) as null|anything in GLOB.ghost_forms
+						var/new_form = f13_ask_list(user, "Thanks for supporting BYOND - Choose your ghostly form:", "Thanks for supporting BYOND", GLOB.ghost_forms)
 						if(new_form)
 							ghost_form = new_form
 							if(isobserver(user))
@@ -1947,12 +1980,12 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 								dude.Login()
 				if("ghostorbit")
 					if(unlock_content)
-						var/new_orbit = input(user, "Thanks for supporting BYOND - Choose your ghostly orbit:","Thanks for supporting BYOND", null) as null|anything in GLOB.ghost_orbits
+						var/new_orbit = f13_ask_list(user, "Thanks for supporting BYOND - Choose your ghostly orbit:", "Thanks for supporting BYOND", GLOB.ghost_orbits)
 						if(new_orbit)
 							ghost_orbit = new_orbit
 
 				if("ghostaccs")
-					var/new_ghost_accs = alert("Do you want your ghost to show full accessories where possible, hide accessories but still use the directional sprites where possible, or also ignore the directions and stick to the default sprites?",,GHOST_ACCS_FULL_NAME, GHOST_ACCS_DIR_NAME, GHOST_ACCS_NONE_NAME)
+					var/new_ghost_accs = tgalert(user, "Do you want your ghost to show full accessories where possible, hide accessories but still use the directional sprites where possible, or also ignore the directions and stick to the default sprites?", "Ghost accessories", GHOST_ACCS_FULL_NAME, GHOST_ACCS_DIR_NAME, GHOST_ACCS_NONE_NAME)
 					switch(new_ghost_accs)
 						if(GHOST_ACCS_FULL_NAME)
 							ghost_accs = GHOST_ACCS_FULL
@@ -1962,7 +1995,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 							ghost_accs = GHOST_ACCS_NONE
 
 				if("ghostothers")
-					var/new_ghost_others = alert("Do you want the ghosts of others to show up as their own setting, as their default sprites or always as the default white ghost?",,GHOST_OTHERS_THEIR_SETTING_NAME, GHOST_OTHERS_DEFAULT_SPRITE_NAME, GHOST_OTHERS_SIMPLE_NAME)
+					var/new_ghost_others = tgalert(user, "Do you want the ghosts of others to show up as their own setting, as their default sprites or always as the default white ghost?", "Other ghosts", GHOST_OTHERS_THEIR_SETTING_NAME, GHOST_OTHERS_DEFAULT_SPRITE_NAME, GHOST_OTHERS_SIMPLE_NAME)
 					switch(new_ghost_others)
 						if(GHOST_OTHERS_THEIR_SETTING_NAME)
 							ghost_others = GHOST_OTHERS_THEIR_SETTING
@@ -1972,7 +2005,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 							ghost_others = GHOST_OTHERS_SIMPLE
 
 				if("name")
-					var/new_name = input(user, "Choose your character's name:", "Character Preference")  as text|null
+					var/new_name = f13_ask_text(user, "Choose your character's name:", "Character Preference")
 					if(new_name)
 						new_name = reject_bad_name(new_name)
 						if(new_name)
@@ -1984,7 +2017,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 							to_chat(user, "<font color='red'>Invalid name. Your name should be at least 2 and at most [MAX_NAME_LEN] characters long. It may only contain the characters A-Z, a-z, -, ' and .</font>")
 
 				if("age")
-					var/new_age = input(user, "Choose your character's age:\n([AGE_MIN]-[AGE_MAX])", "Character Preference") as num|null
+					var/new_age = f13_ask_number(user, "Choose your character's age:\n([AGE_MIN]-[AGE_MAX])", "Character Preference")
 					if(new_age)
 						age = max(min( round(text2num(new_age)), AGE_MAX),AGE_MIN)
 /*
@@ -2019,13 +2052,13 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 						user.mind?.hide_ckey = hide_ckey
 
 				if("hair")
-					var/new_hair = input(user, "Choose your character's hair colour:", "Character Preference","#"+hair_color) as color|null
+					var/new_hair = f13_ask_color(user, "Choose your character's hair colour:", "Character Preference", "#"+hair_color)
 					if(new_hair)
 						hair_color = sanitize_hexcolor(new_hair, 6)
 
 				if("hair_style")
 					var/new_hair_style
-					new_hair_style = input(user, "Choose your character's hair style:", "Character Preference")  as null|anything in GLOB.hair_styles_list
+					new_hair_style = f13_ask_list(user, "Choose your character's hair style:", "Character Preference", GLOB.hair_styles_list)
 					if(new_hair_style)
 						hair_style = new_hair_style
 
@@ -2036,13 +2069,13 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					hair_style = previous_list_item(hair_style, GLOB.hair_styles_list)
 
 				if("facial")
-					var/new_facial = input(user, "Choose your character's facial-hair colour:", "Character Preference","#"+facial_hair_color) as color|null
+					var/new_facial = f13_ask_color(user, "Choose your character's facial-hair colour:", "Character Preference", "#"+facial_hair_color)
 					if(new_facial)
 						facial_hair_color = sanitize_hexcolor(new_facial, 6)
 
 				if("facial_hair_style")
 					var/new_facial_hair_style
-					new_facial_hair_style = input(user, "Choose your character's facial-hair style:", "Character Preference")  as null|anything in GLOB.facial_hair_styles_list
+					new_facial_hair_style = f13_ask_list(user, "Choose your character's facial-hair style:", "Character Preference", GLOB.facial_hair_styles_list)
 					if(new_facial_hair_style)
 						facial_hair_style = new_facial_hair_style
 
@@ -2056,12 +2089,12 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					bgstate = next_list_item(bgstate, bgstate_options)
 
 				if("modify_limbs")
-					var/limb_type = input(user, "Choose the limb to modify:", "Character Preference") as null|anything in LOADOUT_ALLOWED_LIMB_TARGETS
+					var/limb_type = f13_ask_list(user, "Choose the limb to modify:", "Character Preference", LOADOUT_ALLOWED_LIMB_TARGETS)
 					if(limb_type)
-						var/modification_type = input(user, "Choose the modification to the limb:", "Character Preference") as null|anything in LOADOUT_LIMBS
+						var/modification_type = f13_ask_list(user, "Choose the modification to the limb:", "Character Preference", LOADOUT_LIMBS)
 						if(modification_type)
 							if(modification_type == LOADOUT_LIMB_PROSTHETIC)
-								var/prosthetic_type = input(user, "Choose the type of prosthetic", "Character Preference") as null|anything in (list("prosthetic") + GLOB.prosthetic_limb_types)
+								var/prosthetic_type = f13_ask_list(user, "Choose the type of prosthetic", "Character Preference", (list("prosthetic") + GLOB.prosthetic_limb_types))
 								if(prosthetic_type)
 									var/number_of_prosthetics = 0
 									for(var/modified_limb in modified_limbs)
@@ -2079,53 +2112,53 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 									modified_limbs[limb_type] = list(modification_type)
 
 				if("underwear")
-					var/new_underwear = input(user, "Choose your character's underwear:", "Character Preference")  as null|anything in GLOB.underwear_list
+					var/new_underwear = f13_ask_list(user, "Choose your character's underwear:", "Character Preference", GLOB.underwear_list)
 					if(new_underwear)
 						underwear = new_underwear
 
 				if("undie_color")
-					var/n_undie_color = input(user, "Choose your underwear's color.", "Character Preference", "#[undie_color]") as color|null
+					var/n_undie_color = f13_ask_color(user, "Choose your underwear's color.", "Character Preference", "#[undie_color]")
 					if(n_undie_color)
 						undie_color = sanitize_hexcolor(n_undie_color, 6)
 
 				if("undershirt")
-					var/new_undershirt = input(user, "Choose your character's undershirt:", "Character Preference") as null|anything in GLOB.undershirt_list
+					var/new_undershirt = f13_ask_list(user, "Choose your character's undershirt:", "Character Preference", GLOB.undershirt_list)
 					if(new_undershirt)
 						undershirt = new_undershirt
 
 				if("shirt_color")
-					var/n_shirt_color = input(user, "Choose your undershirt's color.", "Character Preference", "#[shirt_color]") as color|null
+					var/n_shirt_color = f13_ask_color(user, "Choose your undershirt's color.", "Character Preference", "#[shirt_color]")
 					if(n_shirt_color)
 						shirt_color = sanitize_hexcolor(n_shirt_color, 6)
 
 				if("socks")
-					var/new_socks = input(user, "Choose your character's socks:", "Character Preference") as null|anything in GLOB.socks_list
+					var/new_socks = f13_ask_list(user, "Choose your character's socks:", "Character Preference", GLOB.socks_list)
 					if(new_socks)
 						socks = new_socks
 
 				if("socks_color")
-					var/n_socks_color = input(user, "Choose your socks' color.", "Character Preference", "#[socks_color]") as color|null
+					var/n_socks_color = f13_ask_color(user, "Choose your socks' color.", "Character Preference", "#[socks_color]")
 					if(n_socks_color)
 						socks_color = sanitize_hexcolor(n_socks_color, 6)
 
 				if("eyes")
-					var/new_eyes = input(user, "Choose your character's eye colour:", "Character Preference","#"+left_eye_color) as color|null
+					var/new_eyes = f13_ask_color(user, "Choose your character's eye colour:", "Character Preference", "#"+left_eye_color)
 					if(new_eyes)
 						left_eye_color = sanitize_hexcolor(new_eyes, 6)
 						right_eye_color = sanitize_hexcolor(new_eyes, 6)
 
 				if("eye_left")
-					var/new_eyes = input(user, "Choose your character's left eye colour:", "Character Preference","#"+left_eye_color) as color|null
+					var/new_eyes = f13_ask_color(user, "Choose your character's left eye colour:", "Character Preference", "#"+left_eye_color)
 					if(new_eyes)
 						left_eye_color = sanitize_hexcolor(new_eyes, 6)
 
 				if("eye_right")
-					var/new_eyes = input(user, "Choose your character's right eye colour:", "Character Preference","#"+right_eye_color) as color|null
+					var/new_eyes = f13_ask_color(user, "Choose your character's right eye colour:", "Character Preference", "#"+right_eye_color)
 					if(new_eyes)
 						right_eye_color = sanitize_hexcolor(new_eyes, 6)
 
 				if("eye_type")
-					var/new_eye_type = input(user, "Choose your character's eye type.", "Character Preference") as null|anything in GLOB.eye_types
+					var/new_eye_type = f13_ask_list(user, "Choose your character's eye type.", "Character Preference", GLOB.eye_types)
 					if(new_eye_type)
 						eye_type = new_eye_type
 
@@ -2134,7 +2167,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					right_eye_color = left_eye_color
 
 				if("species")
-					var/result = input(user, "Select a species", "Species Selection") as null|anything in GLOB.roundstart_race_names
+					var/result = f13_ask_list(user, "Select a species", "Species Selection", GLOB.roundstart_race_names)
 					if(result)
 						var/newtype = GLOB.species_list[GLOB.roundstart_race_names[result]]
 						pref_species = new newtype()
@@ -2165,7 +2198,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 						eye_type = pref_species.eye_type
 
 				if("chat_color")
-					var/new_runecolor = input(user, "Choose your character's runechat color:", "Character Preference","#"+features["chat_color"]) as color|null
+					var/new_runecolor = f13_ask_color(user, "Choose your character's runechat color:", "Character Preference", "#"+features["chat_color"])
 					if(new_runecolor)
 						features["chat_color"] = sanitize_hexcolor(new_runecolor, 6)
 
@@ -2173,11 +2206,11 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					var/list/choices = GLOB.skin_tones - GLOB.nonstandard_skin_tones
 					if(CONFIG_GET(flag/allow_custom_skintones))
 						choices += "custom"
-					var/new_s_tone = input(user, "Choose your character's skin tone:", "Character Preference")  as null|anything in choices
+					var/new_s_tone = f13_ask_list(user, "Choose your character's skin tone:", "Character Preference", choices)
 					if(new_s_tone)
 						if(new_s_tone == "custom")
 							var/default = use_custom_skin_tone ? skin_tone : null
-							var/custom_tone = input(user, "Choose your custom skin tone:", "Character Preference", default) as color|null
+							var/custom_tone = f13_ask_color(user, "Choose your custom skin tone:", "Character Preference", default)
 							if(custom_tone)
 								var/temp_hsv = RGBtoHSV(custom_tone)
 								if(ReadHSV(temp_hsv)[3] < ReadHSV("#333333")[3]) // rgb(50,50,50)
@@ -2197,17 +2230,17 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 						features["color_scheme"] = ADVANCED_CHARACTER_COLORING
 
 				if("ooccolor")
-					var/new_ooccolor = input(user, "Choose your OOC colour:", "Game Preference",ooccolor) as color|null
+					var/new_ooccolor = f13_ask_color(user, "Choose your OOC colour:", "Game Preference", ooccolor)
 					if(new_ooccolor)
 						ooccolor = new_ooccolor
 
 				if("aooccolor")
-					var/new_aooccolor = input(user, "Choose your Antag OOC colour:", "Game Preference",ooccolor) as color|null
+					var/new_aooccolor = f13_ask_color(user, "Choose your Antag OOC colour:", "Game Preference", ooccolor)
 					if(new_aooccolor)
 						aooccolor = new_aooccolor
 
 				if("bag")
-					var/new_backbag = input(user, "Choose your character's style of bag:", "Character Preference")  as null|anything in GLOB.backbaglist
+					var/new_backbag = f13_ask_list(user, "Choose your character's style of bag:", "Character Preference", GLOB.backbaglist)
 					if(new_backbag)
 						backbag = new_backbag
 
@@ -2219,17 +2252,17 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 
 /*
 				if("uplink_loc")
-					var/new_loc = input(user, "Choose your character's traitor uplink spawn location:", "Character Preference") as null|anything in GLOB.uplink_spawn_loc_list
+					var/new_loc = f13_ask_list(user, "Choose your character's traitor uplink spawn location:", "Character Preference", GLOB.uplink_spawn_loc_list)
 					if(new_loc)
 						uplink_spawn_loc = new_loc
 
 				if("ai_core_icon")
-					var/ai_core_icon = input(user, "Choose your preferred AI core display screen:", "AI Core Display Screen Selection") as null|anything in GLOB.ai_core_display_screens
+					var/ai_core_icon = f13_ask_list(user, "Choose your preferred AI core display screen:", "AI Core Display Screen Selection", GLOB.ai_core_display_screens)
 					if(ai_core_icon)
 						preferred_ai_core_display = ai_core_icon
 */
 				if("sec_dept")
-					var/department = input(user, "Choose your preferred security department:", "Security Departments") as null|anything in GLOB.security_depts_prefs
+					var/department = f13_ask_list(user, "Choose your preferred security department:", "Security Departments", GLOB.security_depts_prefs)
 					if(department)
 						prefered_security_department = department
 
@@ -2245,48 +2278,48 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 							friendlyname += " (disabled)"
 						maplist[friendlyname] = VM.map_name
 					maplist[default] = null
-					var/pickedmap = input(user, "Choose your preferred map. This will be used to help weight random map selection.", "Character Preference")  as null|anything in maplist
+					var/pickedmap = f13_ask_list(user, "Choose your preferred map. This will be used to help weight random map selection.", "Character Preference", maplist)
 					if (pickedmap)
 						preferred_map = maplist[pickedmap]
 
 				if ("preferred_chaos")
-					var/pickedchaos = input(user, "Choose your preferred level of chaos. This will help with dynamic threat level ratings.", "Character Preference") as null|anything in list(CHAOS_NONE,CHAOS_LOW,CHAOS_MED,CHAOS_HIGH,CHAOS_MAX)
+					var/pickedchaos = f13_ask_list(user, "Choose your preferred level of chaos. This will help with dynamic threat level ratings.", "Character Preference", list(CHAOS_NONE,CHAOS_LOW,CHAOS_MED,CHAOS_HIGH,CHAOS_MAX))
 					preferred_chaos = pickedchaos
 				if ("clientfps")
-					var/desiredfps = input(user, "Choose your desired fps. (0 = synced with server tick rate (currently:[world.fps]))", "Character Preference", clientfps)  as null|num
+					var/desiredfps = f13_ask_number(user, "Choose your desired fps. (0 = synced with server tick rate (currently:[world.fps]))", "Character Preference", clientfps)
 					if (!isnull(desiredfps))
 						clientfps = desiredfps
 						parent.fps = desiredfps
 				if("ui")
-					var/pickedui = input(user, "Choose your UI style.", "Character Preference", UI_style)  as null|anything in GLOB.available_ui_styles
+					var/pickedui = f13_ask_list(user, "Choose your UI style.", "Character Preference", GLOB.available_ui_styles, UI_style)
 					if(pickedui)
 						UI_style = pickedui
 						if (parent && parent.mob && parent.mob.hud_used)
 							parent.mob.hud_used.update_ui_style(ui_style2icon(UI_style))
 				if("pda_style")
-					var/pickedPDAStyle = input(user, "Choose your PDA style.", "Character Preference", pda_style)  as null|anything in GLOB.pda_styles
+					var/pickedPDAStyle = f13_ask_list(user, "Choose your PDA style.", "Character Preference", GLOB.pda_styles, pda_style)
 					if(pickedPDAStyle)
 						pda_style = pickedPDAStyle
 				if("pda_color")
-					var/pickedPDAColor = input(user, "Choose your PDA Interface color.", "Character Preference",pda_color) as color|null
+					var/pickedPDAColor = f13_ask_color(user, "Choose your PDA Interface color.", "Character Preference", pda_color)
 					if(pickedPDAColor)
 						pda_color = pickedPDAColor
 				if("pda_skin")
-					var/pickedPDASkin = input(user, "Choose your PDA reskin.", "Character Preference", pda_skin) as null|anything in GLOB.pda_reskins
+					var/pickedPDASkin = f13_ask_list(user, "Choose your PDA reskin.", "Character Preference", GLOB.pda_reskins, pda_skin)
 					if(pickedPDASkin)
 						pda_skin = pickedPDASkin
 				if ("max_chat_length")
-					var/desiredlength = input(user, "Choose the max character length of shown Runechat messages. Valid range is 1 to [CHAT_MESSAGE_MAX_LENGTH] (default: [initial(max_chat_length)]))", "Character Preference", max_chat_length)  as null|num
+					var/desiredlength = f13_ask_number(user, "Choose the max character length of shown Runechat messages. Valid range is 1 to [CHAT_MESSAGE_MAX_LENGTH] (default: [initial(max_chat_length)]))", "Character Preference", max_chat_length)
 					if (!isnull(desiredlength))
 						max_chat_length = clamp(desiredlength, 1, CHAT_MESSAGE_MAX_LENGTH)
 
 				if("hud_toggle_color")
-					var/new_toggle_color = input(user, "Choose your HUD toggle flash color:", "Game Preference",hud_toggle_color) as color|null
+					var/new_toggle_color = f13_ask_color(user, "Choose your HUD toggle flash color:", "Game Preference", hud_toggle_color)
 					if(new_toggle_color)
 						hud_toggle_color = new_toggle_color
 
 				if("gender")
-					var/chosengender = input(user, "Select your character's gender.", "Gender Selection", gender) as null|anything in list(MALE,FEMALE,"nonbinary","object")
+					var/chosengender = f13_ask_list(user, "Select your character's gender.", "Gender Selection", list(MALE,FEMALE,"nonbinary","object"), gender)
 					if(!chosengender)
 						return
 					switch(chosengender)
@@ -2304,12 +2337,12 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					var/min = CONFIG_GET(number/body_size_min)
 					var/max = CONFIG_GET(number/body_size_max)
 					var/danger = CONFIG_GET(number/threshold_body_size_slowdown)
-					var/new_body_size = input(user, "Choose your desired sprite size: ([min*100]%-[max*100]%)\nWarning: This may make your character look distorted[danger > min ? "! Additionally, a proportional movement speed penalty will be applied to characters smaller than [danger*100]%." : "!"]", "Character Preference", features["body_size"]*100) as num|null
+					var/new_body_size = f13_ask_number(user, "Choose your desired sprite size: ([min*100]%-[max*100]%)\nWarning: This may make your character look distorted[danger > min ? "! Additionally, a proportional movement speed penalty will be applied to characters smaller than [danger*100]%." : "!"]", "Character Preference", features["body_size"]*100)
 					if (new_body_size)
 						new_body_size = clamp(new_body_size * 0.01, min, max)
 						var/dorfy
 						if((new_body_size + 0.01) < danger) // Adding 0.01 as a dumb fix to prevent the warning message from appearing when exactly at threshold... Not sure why that happens in the first place.
-							dorfy = alert(user, "You have chosen a size below the slowdown threshold of [danger*100]%. For balancing purposes, the further you go below this percentage, the slower your character will be. Do you wish to keep this size?", "Speed Penalty Alert", "Yes", "Move it to the threshold", "No")
+							dorfy = tgalert(user, "You have chosen a size below the slowdown threshold of [danger*100]%. For balancing purposes, the further you go below this percentage, the slower your character will be. Do you wish to keep this size?", "Speed Penalty Alert", "Yes", "Move it to the threshold", "No")
 							if(dorfy == "Move it to the threshold")
 								new_body_size = danger
 							if(!dorfy) //Aborts if this var is somehow empty
@@ -2319,7 +2352,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 
 
 				if("bodysprite")
-					var/selected_body_sprite = input(user, "Choose your desired body sprite", "Character Preference") as null|anything in pref_species.allowed_limb_ids
+					var/selected_body_sprite = f13_ask_list(user, "Choose your desired body sprite", "Character Preference", pref_species.allowed_limb_ids)
 					if(selected_body_sprite)
 						chosen_limb_id = selected_body_sprite //this gets sanitized before loading
 
@@ -2342,7 +2375,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 								matchmaking_prefs[matchmake_type] = TRUE
 						else if(max_matches)
 							var/current_value = clamp((matchmaking_prefs[matchmake_type] || 0), 0, max_matches)
-							var/desired_matches = input(user, "Set the amount", "[initial(matchmake_type.pref_text)]", current_value)  as null|num
+							var/desired_matches = f13_ask_number(user, "Set the amount", "[initial(matchmake_type.pref_text)]", current_value)
 							if (!isnull(desired_matches))
 								if(desired_matches == 0)
 									matchmaking_prefs -= matchmake_type
@@ -2357,7 +2390,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 				if("guncursor")
 					cb_toggles ^= AIM_CURSOR_ON
 				if ("screenshake")
-					var/desiredshake = input(user, "Set the amount of screenshake you want. \n(0 = disabled, 100 = full, 200 = maximum.)", "Character Preference", screenshake)  as null|num
+					var/desiredshake = f13_ask_number(user, "Set the amount of screenshake you want. \n(0 = disabled, 100 = full, 200 = maximum.)", "Character Preference", screenshake)
 					if (!isnull(desiredshake))
 						screenshake = desiredshake
 				if("damagescreenshake")
@@ -2451,7 +2484,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 
 				if("keybindings_reset")
 					var/choice = tgalert(user, "Would you prefer 'hotkey' or 'classic' defaults?", "Setup keybindings", "Hotkey", "Classic", "Cancel")
-					if(choice == "Cancel")
+					if(!choice || choice == "Cancel")
 						ShowChoices(user)
 						return
 					hotkeys = (choice == "Hotkey")
@@ -2833,7 +2866,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 	if(!namedata)
 		return
 
-	var/raw_name = input(user, "Choose your character's [namedata["qdesc"]]:","Character Preference") as text|null
+	var/raw_name = f13_ask_text(user, "Choose your character's [namedata["qdesc"]]:", "Character Preference")
 	if(!raw_name)
 		if(namedata["allow_null"])
 			custom_names[name_id] = get_default_name(name_id)

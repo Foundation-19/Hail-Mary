@@ -101,6 +101,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 		dat += "[thing]<br>"
 		CHECK_TICK
 	var/datum/browser/popup = new(usr, "dirty_vars", "Dirty Varedits", 900, 750)
+	popup.nested = TRUE
 	popup.set_content(dat.Join())
 	popup.open()
 #endif
@@ -110,7 +111,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	set name = "Camera Report"
 
 	if(!Master)
-		alert(usr,"Master_controller not found.","Sec Camera Report")
+		f13_alert(usr,"Master_controller not found.","Sec Camera Report")
 		return 0
 
 	var/list/obj/machinery/camera/CL = list()
@@ -142,7 +143,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 					output += "<li><font color='red'>Camera not connected to wall at [ADMIN_VERBOSEJMP(C1)] Network: [json_encode(C1.network)]</font></li>"
 
 	output += "</ul>"
-	usr << browse(output,"window=airreport;size=1000x500")
+	f13_browse(usr, "airreport", "Air report", output, "size=1000x500")
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Camera Report") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/intercom_view()
@@ -176,7 +177,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 		dat += "[ADMIN_VERBOSEJMP(T)]\n"
 		dat += "<br>"
 
-	usr << browse(dat, "window=at_list")
+	f13_browse(usr, "at_list", "Active turfs", dat)
 
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Roundstart Active Turfs") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
@@ -219,7 +220,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 /client/proc/count_objects_on_z_level()
 	set category = "Mapping"
 	set name = "Count Objects On Level"
-	var/level = input("Which z-level?","Level?") as text
+	var/level = f13_ask_text(usr, "Which z-level?", "Level?", "", F13_MAX_WRITTEN)
 	if(!level)
 		return
 	var/num_level = text2num(level)
@@ -228,7 +229,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	if(!isnum(num_level))
 		return
 
-	var/type_text = input("Which type path?","Path?") as text
+	var/type_text = f13_ask_text(usr, "Which type path?", "Path?", "", F13_MAX_WRITTEN)
 	if(!type_text)
 		return
 	var/type_path = text2path(type_text)
@@ -259,7 +260,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	set category = "Mapping"
 	set name = "Count Objects All"
 
-	var/type_text = input("Which type path?","") as text
+	var/type_text = f13_ask_text(usr, "Which type path?", null, "", F13_MAX_WRITTEN)
 	if(!type_text)
 		return
 	var/type_path = text2path(type_text)

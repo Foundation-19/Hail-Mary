@@ -176,8 +176,11 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["f13_hidden"]			>> f13_hidden
 	S["f13_side_share"]		>> f13_side_share
 	S["f13_terminal_share"]	>> f13_terminal_share
+	S["f13_big_side_share"]	>> f13_big_side_share
+	S["f13_big_terminal_share"]	>> f13_big_terminal_share
 	S["f13_fullscreen"]		>> f13_fullscreen
 	S["f13_chat_settings"]	>> f13_chat_settings
+	S["f13_terminal_settings"]	>> f13_terminal_settings
 #endif
 	S["hud_toggle_flash"]	>> hud_toggle_flash
 	S["hud_toggle_color"]	>> hud_toggle_color
@@ -239,8 +242,11 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	f13_hidden			= sanitize_integer(f13_hidden, 0, F13_PANEL_ALL, 0)
 	f13_side_share		= isnum(f13_side_share) ? clamp(f13_side_share, 0.1, 0.8) : null
 	f13_terminal_share	= isnum(f13_terminal_share) ? clamp(f13_terminal_share, 0.1, 0.9) : null
+	f13_big_side_share	= isnum(f13_big_side_share) ? clamp(f13_big_side_share, 0.1, 0.8) : null
+	f13_big_terminal_share	= isnum(f13_big_terminal_share) ? clamp(f13_big_terminal_share, 0.1, 0.9) : null
 	f13_fullscreen		= sanitize_integer(f13_fullscreen, FALSE, TRUE, FALSE)
 	f13_chat_settings	= f13_clean_chat_settings(f13_chat_settings)
+	f13_terminal_settings	= f13_clean_terminal_settings(f13_terminal_settings)
 #endif
 	hud_toggle_flash = sanitize_integer(hud_toggle_flash, 0, 1, initial(hud_toggle_flash))
 	hud_toggle_color = sanitize_hexcolor(hud_toggle_color, 6, 1, initial(hud_toggle_color))
@@ -372,8 +378,11 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["f13_hidden"], f13_hidden)
 	WRITE_FILE(S["f13_side_share"], f13_side_share)
 	WRITE_FILE(S["f13_terminal_share"], f13_terminal_share)
+	WRITE_FILE(S["f13_big_side_share"], f13_big_side_share)
+	WRITE_FILE(S["f13_big_terminal_share"], f13_big_terminal_share)
 	WRITE_FILE(S["f13_fullscreen"], f13_fullscreen)
 	WRITE_FILE(S["f13_chat_settings"], f13_chat_settings)
+	WRITE_FILE(S["f13_terminal_settings"], f13_terminal_settings)
 #endif
 	WRITE_FILE(S["hud_toggle_flash"], hud_toggle_flash)
 	WRITE_FILE(S["hud_toggle_color"], hud_toggle_color)

@@ -69,16 +69,16 @@ INITIALIZE_IMMEDIATE(/mob/dead)
 			remove_verb(src, /mob/dead/proc/server_hop)
 			to_chat(src, span_notice("Server Hop has been disabled."))
 		if(1)
-			pick = csa[0]
+			pick = csa[1]
 		else
-			pick = input(src, "Pick a server to jump to", "Server Hop") as null|anything in csa
+			pick = f13_ask_list(src, "Pick a server to jump to", "Server hop", csa)
 
 	if(!pick)
 		return
 
 	var/addr = csa[pick]
 
-	if(alert(src, "Jump to server [pick] ([addr])?", "Server Hop", "Yes", "No") != "Yes")
+	if(!f13_confirm(src, "Jump to server [pick] ([addr])?", "Server hop"))
 		return
 
 	var/client/C = client

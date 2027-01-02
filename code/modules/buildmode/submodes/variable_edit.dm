@@ -22,8 +22,10 @@
 	valueholder = null
 
 /datum/buildmode_mode/varedit/change_settings(client/c)
-	varholder = input(c, "Enter variable name:" ,"Name", "name")
-	
+	varholder = f13_ask_text(c, "Enter variable name:", "Name", "name")
+	if(!varholder)
+		return
+
 	if(!vv_varname_lockcheck(varholder))
 		return
 

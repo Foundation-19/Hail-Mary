@@ -91,10 +91,6 @@
 	document.addEventListener("keydown", function(event) {
 		if(event.key === "Escape")
 			close();
-		else if(event.key === "F11") {
-			event.preventDefault();
-			link.command("Toggle-Fullscreen");
-		}
 	});
 	// Clicking on the game with something half written leaves it there to come back to. Focus can come and go as the control appears.
 	window.addEventListener("blur", function() {
@@ -111,6 +107,7 @@
 		}, 250);
 	});
 
+	window.f13channels = function(json) { bar.offer(JSON.parse(json)); };
 	// called by the game with a channel, something to start from, and the left side, bottom and width of its place
 	window.f13type = function(name, text, left, bottom, width) {
 		open = true;

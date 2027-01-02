@@ -10,8 +10,10 @@
 	var/time_rec = 0
 	var/message = ""
 	if(new_pb)
-		time_rec = input(src, "How many living minutes should they need to play?", "Shit's fucked isn't it", CONFIG_GET(number/panic_bunker_living)) as num
-		message = input(src, "What should they see when they log in?", "MMM", CONFIG_GET(string/panic_bunker_message)) as text
+		time_rec = f13_ask_number(src, "How many living minutes should they need to play?", "Panic bunker", CONFIG_GET(number/panic_bunker_living))
+		message = f13_ask_text(src, "What should they see when they log in?", "Panic bunker", CONFIG_GET(string/panic_bunker_message), F13_MAX_WRITTEN)
+		if(isnull(time_rec) || isnull(message))
+			return
 		message = replacetext(message, "%minutes%", time_rec)
 		CONFIG_SET(number/panic_bunker_living, time_rec)
 		CONFIG_SET(string/panic_bunker_message, message)

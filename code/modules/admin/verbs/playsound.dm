@@ -1,13 +1,16 @@
-/client/proc/play_sound(S as sound)
+/client/proc/play_sound()
 	set category = "Admin.Fun"
 	set name = "Play Global Sound"
 	if(!check_rights(R_SOUNDS))
 		return
 
-	var/vol = input(usr, "What volume would you like the sound to play at?",, 100) as null|num
+	var/S = f13_ask_file(src, "sound", "Which sound is played to everyone?", "Global sound")
+	if(!S)
+		return
+	var/vol = f13_ask_number(usr, "What volume would you like the sound to play at?", , 100)
 	if(!vol)
 		return
-	var/freq = input(usr, "What frequency would you like the sound to play at?",, 1) as null|num
+	var/freq = f13_ask_number(usr, "What frequency would you like the sound to play at?", , 1)
 	if(!freq)
 		freq = 1
 	vol = clamp(vol, 1, 100)
@@ -22,7 +25,7 @@
 	admin_sound.status = SOUND_STREAM
 	admin_sound.volume = vol
 
-	var/res = alert(usr, "Show the title of this song to the players?",, "Yes","No", "Cancel")
+	var/res = f13_alert(usr, "Show the title of this song to the players?",, "Yes","No", "Cancel")
 	switch(res)
 		if("Yes")
 			to_chat(world, span_boldannounce("An admin played: [S]"))
@@ -41,12 +44,15 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Global Sound") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 
-/client/proc/play_local_sound(S as sound)
+/client/proc/play_local_sound()
 	set category = "Admin.Fun"
 	set name = "Play Local Sound"
 	if(!check_rights(R_SOUNDS))
 		return
 
+	var/S = f13_ask_file(src, "sound", "Which sound is played here?", "Local sound")
+	if(!S)
+		return
 	log_admin("[key_name(src)] played a local sound [S]")
 	message_admins("[key_name_admin(src)] played a local sound [S]")
 	playsound(get_turf(src.mob), S, 50, 0, 0)
@@ -63,7 +69,7 @@
 		to_chat(src, span_boldwarning("yt-dlp was not configured, action unavailable")) //Check config.txt for the INVOKE_YOUTUBEDL value
 		return
 
-	var/web_sound_input = input("Enter content URL (supported sites only, leave blank to stop playing)", "Play Internet Sound via yt-dlp") as text|null
+	var/web_sound_input = f13_ask_text(usr, "Enter content URL (supported sites only, leave blank to stop playing)", "Play Internet Sound via yt-dlp", "", F13_MAX_WRITTEN)
 	if(istext(web_sound_input))
 		var/web_sound_url = ""
 		var/stop_web_sounds = FALSE
@@ -100,7 +106,7 @@
 					music_extra_data["link"] = data["webpage_url"]
 					music_extra_data["title"] = data["title"]
 
-					var/res = alert(usr, "Show the title of and link to this song to the players?\n[title]",, "No", "Yes", "Cancel")
+					var/res = f13_alert(usr, "Show the title of and link to this song to the players?\n[title]",, "No", "Yes", "Cancel")
 					switch(res)
 						if("Yes")
 							to_chat(world, span_boldannounce("An admin played: [webpage_url]"))
@@ -141,7 +147,7 @@
 	if(!check_rights(R_SOUNDS))
 		return
 
-	var/web_sound_input = input("Enter content stream URL (must be a direct link)", "Play Internet Sound via direct URL") as text|null
+	var/web_sound_input = f13_ask_text(usr, "Enter content stream URL (must be a direct link)", "Play Internet Sound via direct URL", "", F13_MAX_WRITTEN)
 	if(istext(web_sound_input))
 		if(!length(web_sound_input))
 			log_admin("[key_name(src)] stopped web sound")
@@ -181,12 +187,15 @@
 
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Manual Play Internet Sound")
 
-/client/proc/set_round_end_sound(S as sound)
+/client/proc/set_round_end_sound()
 	set category = "Admin.Fun"
 	set name = "Set Round End Sound"
 	if(!check_rights(R_SOUNDS))
 		return
 
+	var/S = f13_ask_file(src, "sound", "Which sound plays at the end of the round?", "Round end sound")
+	if(!S)
+		return
 	SSticker.SetRoundEndSound(S)
 
 	log_admin("[key_name(src)] set the round end sound to [S]")

@@ -53,10 +53,10 @@ proc/BC_IsKeyWhitelisted(var/key)
 	set name = "Border Control - Whitelist Key"
 	set category = "Admin.Border Control"
 
-	var/key = input("CKey to Whitelist", "Whitelist Key") as null|text
+	var/key = f13_ask_text(usr, "CKey to Whitelist", "Whitelist Key", "", F13_MAX_WRITTEN)
 
 	if(key)
-		var/confirm = alert("Add [key] to the border control whitelist?", , "Yes", "No")
+		var/confirm = f13_alert("Add [key] to the border control whitelist?", , "Yes", "No")
 		if(confirm == "Yes")
 			log_and_message_admins("added [key] to the border whitelist.")
 			BC_WhitelistKey(key)
@@ -93,10 +93,10 @@ proc/BC_WhitelistKey(var/key)
 	set name = "Border Control - Remove Key"
 	set category = "Admin.Border Control"
 
-	var/keyToRemove = input("CKey to Remove", "Remove Key") as null|anything in GLOB.whitelistedCkeys
+	var/keyToRemove = f13_ask_list(usr, "CKey to Remove", "Remove Key", GLOB.whitelistedCkeys)
 
 	if(keyToRemove)
-		var/confirm = alert("Remove [keyToRemove] from the border control whitelist?", , "Yes", "No")
+		var/confirm = f13_alert("Remove [keyToRemove] from the border control whitelist?", , "Yes", "No")
 		if(confirm == "Yes")
 			log_and_message_admins("removed [keyToRemove] from the border whitelist.")
 			BC_RemoveKey(keyToRemove)
@@ -130,7 +130,7 @@ proc/BC_RemoveKey(var/key)
 
 	var/borderControlMode = CONFIG_GET(number/border_control)
 
-	var/choice = input("New State (Current state is: [BC_ModeToText(borderControlMode)])", "Border Control State") as null|anything in list("Disabled", "Learning", "Enforced")
+	var/choice = f13_ask_list(usr, "New State (Current state is: [BC_ModeToText(borderControlMode)])", "Border Control State", list("Disabled", "Learning", "Enforced"))
 
 	switch(choice)
 		if("Disabled")
@@ -141,7 +141,7 @@ proc/BC_RemoveKey(var/key)
 			if(borderControlMode != BORDER_CONTROL_LEARNING)
 				borderControlMode = BORDER_CONTROL_LEARNING
 				log_and_message_admins("has set border control to learn new keys on connection!")
-			var/confirm = alert("Learn currently connected keys?", , "Yes", "No")
+			var/confirm = f13_alert("Learn currently connected keys?", , "Yes", "No")
 			if(confirm == "Yes")
 				for(var/client/C in GLOB.clients)
 					if (BC_WhitelistKey(C.key))

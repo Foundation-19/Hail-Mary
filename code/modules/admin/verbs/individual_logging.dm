@@ -69,6 +69,8 @@
 		dat += "</font>"
 
 	var/datum/browser/popup = new(usr, "invidual_logging_[key_name(M)]", "Individual Logs", 600, 600)
+
+	popup.nested = TRUE
 	popup.set_content(dat.Join())
 	popup.open()
 

@@ -49,8 +49,8 @@
 		var/mob/dead/observer/O = user
 		if(!O.can_reenter_round() && !skip_reentry_check)
 			return FALSE
-	var/ghost_role = alert(latejoinercalling ? "Latejoin as [mob_name]? (This is a ghost role, and as such, it's very likely to be off-station.)" : "Become [mob_name]? (Warning, You can no longer be cloned!)",,"Yes","No")
-	if(ghost_role == "No" || !loc)
+	var/ghost_role = f13_confirm(user, latejoinercalling ? "Latejoin as [mob_name]? (This is a ghost role, and as such, it's very likely to be off-station.)" : "Become [mob_name]? (Warning, You can no longer be cloned!)", "Ghost role")
+	if(!ghost_role || !loc)
 		return
 	if(QDELETED(src) || QDELETED(user))
 		return

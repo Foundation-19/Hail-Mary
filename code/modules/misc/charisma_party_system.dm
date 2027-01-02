@@ -240,30 +240,35 @@
 		to_chat(src, span_warning("There's nobody suitable nearby to invite."))
 		return
 
-	var/mob/living/chosen = input(src, "Choose who to invite to your party!", "Party invitation") as null|mob in possible_targets
+	var/mob/living/chosen = f13_ask_list(src, "Who do you want in your party?", "Invite to party", possible_targets)
 	if(!chosen || QDELETED(chosen) || chosen.party)
 		return
 	if(get_dist(src, chosen) > 7)
 		to_chat(src, span_warning("They've wandered too far away!"))
 		return
 
-	if(alert(chosen, "[src] invites you to join their party.", "Party invitation", "Yes", "No") != "Yes")
-		to_chat(src, span_warning("[chosen] declined to join your party."))
-		return
-	if(QDELETED(chosen) || QDELETED(src) || chosen.party || chosen.stat)
-		return
+	chosen.invite("party", "[src] wants you in their party.", CALLBACK(src, PROC_REF(welcome_to_party), chosen), CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(to_chat), src, span_warning("[chosen] declined to join your party.")))
+	to_chat(src, span_notice("You invite [chosen] to your party."))
+
+/// Takes in someone who accepted our invitation, if that is still possible. Returns whether it was.
+/mob/living/proc/welcome_to_party(mob/living/chosen)
+	if(chosen.party || (party && party.leader != src))
+		to_chat(chosen, span_warning("[src] can't take anyone else along."))
+		return FALSE
 
 	// Re-check the cap with the pre-accept math (not party.get_cap(), since no party may exist yet) BEFORE creating one, so a cap that's since been exceeded never leaves behind an orphaned leader-only party.
-	cap = party ? party.get_cap() : get_special_charisma_party_cap()
-	current_count = party ? length(party.members) : 1
+	var/cap = party ? party.get_cap() : get_special_charisma_party_cap()
+	var/current_count = party ? length(party.members) : 1
 	if(current_count >= cap)
 		to_chat(src, span_warning("You don't have the charisma to lead any more people!"))
-		return
+		to_chat(chosen, span_warning("[src] can't take anyone else along."))
+		return FALSE
 
 	if(!party)
 		new /datum/party(src)
 	party.add_member(chosen)
 	to_chat(src, span_notice("[chosen] has joined your party!"))
+	return TRUE
 
 // Lets a solo player stand up a party of just themselves - handy for testing the Party stat tab's aura/rally UI without needing anyone else online, and a legitimate way to pre-set an aura before recruiting.
 /mob/living/verb/create_party()
@@ -275,7 +280,7 @@
 		to_chat(src, span_warning("You're already in a party!"))
 		return
 	new /datum/party(src)
-	to_chat(src, span_notice("You've started a party! Check the Party tab in your stat panel."))
+	to_chat(src, span_notice("You've started a party! Check the PARTY tab of your terminal."))
 
 // Real verb (not add_verb()'d) since it's an innate low-Charisma ability, not something tied to leading a party - everyone has access to it, but only low-CHA mobs get anything out of using it.
 /mob/living/verb/intimidating_presence()
@@ -350,8 +355,11 @@
 	if(!party)
 		to_chat(src, span_warning("You aren't part of a party!"))
 		return
-	if(client)
-		client << output("", "statbrowser:focus_party")
+#ifdef F13_HUD_V13
+	client?.f13_terminal?.show("PARTY")
+#else
+	client << output("", "statbrowser:focus_party")
+#endif
 
 /mob/living/get_status_tab_items()
 	. = ..()

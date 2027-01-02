@@ -279,6 +279,10 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	set name = "F12"
 	set hidden = TRUE
 
+#ifdef F13_HUD_V13
+	if(client?.f13_terminal?.next_view())
+		return
+#endif
 	if(hud_used && client)
 		hud_used.show_hud() //Shows the next hud preset
 		to_chat(usr, "<span class ='info'>Switched HUD mode. Press F12 to toggle.</span>")

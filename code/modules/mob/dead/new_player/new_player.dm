@@ -1013,8 +1013,17 @@
 			remove_verb(src, verb_path)
 	// Then we create the interview form and show it to the client
 	var/datum/interview/I = GLOB.interviews.interview_for_client(client)
-	if (I)
+	if (I && !f13_open(src, "interview"))
+#ifdef F13_HUD_V13
+		addtimer(CALLBACK(src, PROC_REF(show_interview), I), 15 SECONDS) // the terminal shows it once it is loaded
+#else
 		I.ui_interact(src)
+#endif
 
 	// Add verb for re-opening the interview panel, and re-init the verbs for the stat panel
 	add_verb(src, /mob/dead/new_player/proc/open_interview)
+
+/// Shows the interview in a window of its own if they don't have a terminal to show it
+/mob/dead/new_player/proc/show_interview(datum/interview/interview)
+	if(client && !QDELETED(interview) && !f13_owner(src))
+		interview.ui_interact(src)

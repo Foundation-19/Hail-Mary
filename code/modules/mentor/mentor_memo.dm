@@ -6,7 +6,7 @@
 	if(!SSdbcore.IsConnected())
 		to_chat(src, span_danger("Failed to establish database connection."))
 		return
-	var/memotask = input(usr,"Choose task.","Memo") in list("Show","Write","Edit","Remove")
+	var/memotask = f13_ask_list(usr, "Choose task.", "Memo", list("Show","Write","Edit","Remove"))
 	if(!memotask)
 		return
 	mentor_memo_output(memotask)
@@ -43,7 +43,7 @@
 				to_chat(src, "You already have set a memo.")
 				return
 			qdel(query_memocheck)
-			var/memotext = input(src,"Write your Memo","Memo") as message
+			var/memotext = f13_ask_text(src, "Write your Memo", "Memo", "", F13_MAX_WRITTEN, TRUE)
 			if(!memotext)
 				return
 			var/timestamp = SQLtime()
@@ -75,7 +75,7 @@
 				to_chat(src, "No memos found in database.")
 				qdel(query_memolist)
 				return
-			var/target_ckey = input(src, "Select whose memo to edit", "Select memo") as null|anything in memolist
+			var/target_ckey = f13_ask_list(src, "Select whose memo to edit", "Select memo", memolist)
 			if(!target_ckey)
 				qdel(query_memolist)
 				return
@@ -91,7 +91,7 @@
 			if(query_memofind.NextRow())
 				var/old_memo = unsanitizeSQL(query_memofind.item[1])
 				qdel(query_memofind)
-				var/new_memo = input("Input new memo", "New Memo", "[old_memo]", null) as message
+				var/new_memo = f13_ask_text(usr, "Input new memo", "New Memo", "[old_memo]", F13_MAX_WRITTEN, TRUE)
 				if(!new_memo)
 					return
 				var/edit_text = "Edited by [ckey] on [SQLtime()] from<br>[old_memo]<br>to<br>[new_memo]<hr>"
@@ -150,7 +150,7 @@
 			if(!memolist.len)
 				to_chat(src, "No memos found in database.")
 				return
-			var/target_ckey = input(src, "Select whose mentor memo to delete", "Select mentor memo") as null|anything in memolist
+			var/target_ckey = f13_ask_list(src, "Select whose mentor memo to delete", "Select mentor memo", memolist)
 			if(!target_ckey)
 				return
 			var/datum/db_query/query_memodel = SSdbcore.NewQuery(

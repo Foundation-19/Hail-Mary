@@ -50,6 +50,11 @@ var F13 = (function() {
 			return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
 		});
 	}
+	function toHsl(c) {
+		var max = Math.max(c[0], c[1], c[2]), min = Math.min(c[0], c[1], c[2]), d = max - min, l = (max + min) / 2;
+		var hue = !d ? 0 : max === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : max === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+		return [hue, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+	}
 	function isGrey(c) { return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < .08; }
 
 	// the colour itself if it can be read on `back`, else the nearest one of its hue that can
@@ -57,9 +62,7 @@ var F13 = (function() {
 		ratio = ratio || BODY;
 		if(contrast(c, back) >= ratio)
 			return c;
-		var max = Math.max(c[0], c[1], c[2]), min = Math.min(c[0], c[1], c[2]), d = max - min, l = (max + min) / 2, up = isDark(back);
-		var hue = !d ? 0 : max === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : max === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
-		var s = d ? Math.min(d / (1 - Math.abs(2 * l - 1)), .78) : 0;
+		var parts = toHsl(c), hue = parts[0], s = Math.min(parts[1], .78), l = parts[2], up = isDark(back);
 		if(up && hue > 3.7 && hue < 4.6) // pure blue turns purple as it gets paler
 			hue = 3.6;
 		for(; l > 0 && l < 1; l += up ? .02 : -.02) {
@@ -104,8 +107,8 @@ var F13 = (function() {
 		for(var name in vars)
 			root.style.setProperty("--" + name, vars[name]);
 		root.classList.toggle("lines", settings.lines !== false);
-		return { glass: glass, well: well };
+		return { glass: glass, well: well, text: text, lit: lit };
 	}
 
-	return { LOOKS: LOOKS, SMALL: SMALL, parse: parse, css: css, readable: readable, isGrey: isGrey, colors: colors, wear: wear };
+	return { LOOKS: LOOKS, SMALL: SMALL, parse: parse, css: css, readable: readable, hsl: hsl, toHsl: toHsl, isGrey: isGrey, colors: colors, wear: wear };
 })();

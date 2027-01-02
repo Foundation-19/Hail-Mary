@@ -7,7 +7,7 @@
 		return
 
 	var/list/event_types = subtypesof(/datum/bounty_contract/event)
-	var/picked = input(usr, "Pick an event contract to post to [B.name]", "Force Bounty Event") as null|anything in event_types
+	var/picked = f13_ask_list(usr, "Pick an event contract to post to [B.name]", "Force Bounty Event", event_types)
 	if(!picked)
 		return
 

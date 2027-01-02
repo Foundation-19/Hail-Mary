@@ -135,6 +135,8 @@
 	M.disable_loadout_select()
 
 /datum/component/loadout_selector/ui_interact(mob/user, datum/tgui/ui)
+	if(f13_open(user, "loadout"))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "LoadoutSelect", "Loadout Select")
@@ -205,7 +207,7 @@
 
 	//We need a client to send assets to
 	var/mob/M = parent
-	if (!M.client)
+	if (!M.client || f13_owner(M)) //the terminal shows them on the character itself
 		return
 
 	if (preview_images[selected_datum.name] && !selected_datum.contains_randomisation)

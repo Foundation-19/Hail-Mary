@@ -646,9 +646,13 @@
 	. = ..()
 	if(.)
 		return
-	var/datum/mafia_role/user_role = player_role_lookup[usr]
+	return player_act(usr, action, params)
+
+/// Does what a player clicked, in the panel or in their terminal
+/datum/mafia_controller/proc/player_act(mob/user, action, list/params)
+	var/datum/mafia_role/user_role = player_role_lookup[user]
 	//Admin actions
-	if(usr.client?.holder)
+	if(user.client?.holder)
 		switch(action)
 			if("new_game")
 				end_game()
@@ -658,7 +662,7 @@
 				qdel(src)
 			if("next_phase")
 				var/datum/timedevent/timer = SStimer.timer_id_dict[next_phase_timer]
-				if(!timer.spent)
+				if(timer && !timer.spent)
 					var/datum/callback/tc = timer.callBack
 					deltimer(next_phase_timer)
 					tc.InvokeAsync()
@@ -671,10 +675,10 @@
 						continue
 					player.body.forceMove(get_turf(player.assigned_landmark))
 				if(failed.len)
-					to_chat(usr, "List of players who no longer had a body (if you see this, the game is runtiming anyway so just hit \"New Game\" to end it)")
+					to_chat(user, "List of players who no longer had a body (if you see this, the game is runtiming anyway so just hit \"New Game\" to end it)")
 					for(var/i in failed)
 						var/datum/mafia_role/fail = i
-						to_chat(usr, fail.player_key)
+						to_chat(user, fail.player_key)
 			if("debug_setup")
 				var/list/debug_setup = list()
 				var/list/rolelist_dict = list()
@@ -684,14 +688,13 @@
 					rolelist_dict[initial(path.name) + " ([uppertext(initial(path.team))])"] = path
 				rolelist_dict = list("CANCEL", "FINISH") + rolelist_dict
 				while(!done)
-					to_chat(usr, "You have a total player count of [assoc_value_sum(debug_setup)] in this setup.")
-					var/chosen_role_name = input(usr,"Select a role!","Custom Setup Creation",rolelist_dict[1]) as null|anything in rolelist_dict
-					if(chosen_role_name == "CANCEL")
+					var/chosen_role_name = f13_ask_list(user, "[assoc_value_sum(debug_setup)] players so far. Pick a role, or finish.", "Mafia roles", rolelist_dict, rolelist_dict[1])
+					if(!chosen_role_name || chosen_role_name == "CANCEL")
 						return
 					if(chosen_role_name == "FINISH")
 						break
 					var/found_path = rolelist_dict[chosen_role_name]
-					var/role_count = input(usr,"How many? Zero to cancel.","Custom Setup Creation",0) as null|num
+					var/role_count = f13_ask_number(user, "How many of them? Zero for none.", chosen_role_name, 0)
 					if(role_count > 0)
 						debug_setup[found_path] = role_count
 				custom_setup = debug_setup
@@ -705,32 +708,32 @@
 				if(role_lookup == role.name)
 					helper = role
 					break
-			helper.show_help(usr)
+			helper?.show_help(user)
 	if(!user_role)//just the dead
-		var/client/C = ui.user.client
+		var/client/C = user.client
 		switch(action)
 			if("mf_signup")
 				if(!SSticker.HasRoundStarted())
-					to_chat(usr, span_warning("Wait for the round to start."))
+					to_chat(user, span_warning("Wait for the round to start."))
 					return
 				if(GLOB.mafia_signup[C.ckey])
 					GLOB.mafia_signup -= C.ckey
-					to_chat(usr, span_notice("You unregister from Mafia."))
+					to_chat(user, span_notice("You unregister from Mafia."))
 					return
 				else
 					GLOB.mafia_signup[C.ckey] = C
-					to_chat(usr, span_notice("You sign up for Mafia."))
+					to_chat(user, span_notice("You sign up for Mafia."))
 				if(phase == MAFIA_PHASE_SETUP)
 					check_signups()
 					try_autostart()
 			if("mf_spectate")
 				if(C.ckey in spectators)
-					to_chat(usr, span_notice("You will no longer get messages from the game."))
+					to_chat(user, span_notice("You will no longer get messages from the game."))
 					spectators -= C.ckey
 				else
-					to_chat(usr, span_notice("You will now get messages from the game."))
+					to_chat(user, span_notice("You will now get messages from the game."))
 					spectators += C.ckey
-	if(user_role.game_status == MAFIA_DEAD)
+	if(!user_role || user_role.game_status == MAFIA_DEAD)
 		return
 	//User actions (just living)
 	switch(action)
@@ -788,6 +791,8 @@
 	return GLOB.always_state
 
 /datum/mafia_controller/ui_interact(mob/user, datum/tgui/ui)
+	if(f13_open(user, "mafia"))
+		return
 	ui = SStgui.try_update_ui(user, src, null)
 	if(!ui)
 		ui = new(user, src, "MafiaPanel")

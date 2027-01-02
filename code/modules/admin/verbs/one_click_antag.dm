@@ -25,6 +25,8 @@
 		"}
 
 	var/datum/browser/popup = new(usr, "oneclickantag", "Quick-Create Antagonist", 400, 400)
+
+	popup.nested = TRUE
 	popup.set_content(dat)
 	popup.open()
 

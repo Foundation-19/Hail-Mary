@@ -9,6 +9,26 @@
 #define F13_PANEL_CHAT (1<<4)
 #define F13_PANEL_ALL (F13_PANEL_GEAR | F13_PANEL_VITALS | F13_PANEL_SIDE | F13_PANEL_TERMINAL | F13_PANEL_CHAT)
 
+// How a line on the terminal is coloured
+#define F13_TEXT ""
+#define F13_DIM "dim"
+#define F13_OFF "off" // as dim, but what is on the right is too: something they can't do
+#define F13_AMBER "amber"
+#define F13_GOOD "good"
+#define F13_BADC "bad"
+
+/// How many actions can be starred on the terminal
+#define F13_MAX_STARS 12
+/// How many choices a question can have before it gets a field to find one with
+#define F13_SIFTED 12
+/// The answer to f13_ask_file() that wants one from their computer
+#define F13_BROWSE "browse"
+
+/// The most windows a player can have open. The one that wasn't looked at for longest makes room.
+#define F13_MAX_WINDOWS 6
+/// The most lines a list in a window shows at once
+#define F13_MAX_LINES 80
+
 /// Height of the line to type in that opens over the map, in its page's own pixels
 #define F13_SAY_HEIGHT 38
 

@@ -28,7 +28,7 @@
 				to_chat(usr, "This can only be used on instances of type /mob", confidential = TRUE)
 				return
 
-			var/new_name = stripped_input(usr,"What would you like to name this mob?","Input a name",M.real_name,MAX_NAME_LEN)
+			var/new_name = stripped_input(usr, "What would you like to name this mob?", "Name", M.real_name, MAX_NAME_LEN)
 			if( !new_name || !M )
 				return
 
@@ -63,7 +63,7 @@
 				to_chat(usr, "This can only be done to instances of type /mob/living/carbon/monkey", confidential = TRUE)
 				return
 
-			if(alert("Confirm mob type change?",,"Transform","Cancel") != "Transform")
+			if(f13_alert("Confirm mob type change?",,"Transform","Cancel") != "Transform")
 				return
 			if(!Mo)
 				to_chat(usr, "Mob doesn't exist anymore", confidential = TRUE)
@@ -80,7 +80,7 @@
 
 			var/Text = href_list["adjustDamage"]
 
-			var/amount =  input("Deal how much damage to mob? (Negative values here heal)","Adjust [Text]loss",0) as num|null
+			var/amount =  f13_ask_number(usr, "Deal how much damage to mob? (Negative values here heal)", "Adjust [Text]loss", 0)
 
 			if (isnull(amount))
 				return

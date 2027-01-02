@@ -30,14 +30,16 @@
 	to_chat(c, span_notice("***********************************************************"))
 
 /datum/buildmode_mode/area_edit/change_settings(client/c)
-	var/target_path = input(c, "Enter typepath:", "Typepath", "/area/f13/custom")
+	var/target_path = f13_ask_text(c, "Enter typepath:", "Typepath", "/area/f13/custom")
+	if(!target_path)
+		return
 	var/areatype = text2path(target_path)
 	// The F13 junction-box grid only understands /area/f13 and its subtypes
 	// (f13_grid_immune, f13_jbox_zone, f13_custom, the power_change() override...).
 	if(!ispath(areatype, /area/f13))
 		to_chat(c, span_warning("Area must be /area/f13 or a subtype (use /area/f13/custom), otherwise the power grid can't see it."))
 		return
-	var/areaname = input(c, "Enter area name:", "Area name", "Area")
+	var/areaname = f13_ask_text(c, "Enter area name:", "Area name", "Area", F13_MAX_WRITTEN)
 	if(!areaname || !length(areaname))
 		return
 	var/area/f13/new_area = new areatype

@@ -12,6 +12,8 @@
 	var/body_elements
 	var/head_content = ""
 	var/content = ""
+	/// Whether it can be a window in the terminal instead. Only for plain pages, as it loses its stylesheets there.
+	var/nested = FALSE
 	var/static/datum/asset/simple/namespaced/common/common_asset = get_asset_datum(/datum/asset/simple/namespaced/common)
 
 
@@ -109,6 +111,8 @@
 		WARNING("Browser [title] tried to open with a null ID")
 		to_chat(user, span_userdanger("The [title] browser you tried to open failed a sanity check! Please report this on github!"))
 		return
+	if(nested && length(content) < F13_MAX_PAGE && f13_page(user, window_id, title, content))
+		return
 	var/window_size = ""
 	if(width && height)
 		window_size = "size=[width]x[height];"
@@ -173,6 +177,14 @@
 /proc/tgalert(mob/User, Message, Title, Button1="Ok", Button2, Button3, StealFocus = 1, Timeout = 6000)
 	if (!User)
 		User = usr
+	var/list/choices = list(Button1)
+	if(Button2)
+		choices += Button2
+	if(Button3)
+		choices += Button3
+	var/list/told = f13_ask(User, "choice", Message, Title, extra = list("choices" = choices, "timeout" = Timeout))
+	if(told)
+		return told[1]
 	switch(askuser(User, Message, Title, Button1, Button2, Button3, StealFocus, Timeout))
 		if (1)
 			return Button1
@@ -300,6 +312,9 @@
 			User = C.mob
 		else
 			return
+	var/list/told = f13_ask_values(User, Title, values, inputtype == "checkbox", Button1)
+	if(told)
+		return told
 	var/datum/browser/modal/listpicker/A = new(User, Message, Title, Button1, Button2, Button3, StealFocus,Timeout, values, inputtype, width, height, slidecolor)
 	A.open()
 	A.wait()
@@ -425,6 +440,9 @@
 			User = C.mob
 		else
 			return
+	var/list/told = f13_form(User, Title, settings, "Start")
+	if(told)
+		return told
 	var/datum/browser/modal/preflikepicker/A = new(User, Message, Title, Button1, Button2, Button3, StealFocus,Timeout, settings, width, height, slidecolor)
 	A.open()
 	A.wait()

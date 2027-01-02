@@ -103,6 +103,8 @@
 	set category = "Interview"
 	var/mob/dead/new_player/M = usr
 	if (M?.client?.interviewee)
+		if (f13_open(M, "interview"))
+			return
 		var/datum/interview/I = GLOB.interviews.interview_for_client(M.client)
 		if (I) // we can be returned nothing if the user is on cooldown
 			I.ui_interact(M)

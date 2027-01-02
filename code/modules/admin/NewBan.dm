@@ -205,7 +205,7 @@ GLOBAL_PROTECT(Banlist)
 
 	dat += "</table>"
 	dat = "<HR><B>Bans:</B> <FONT COLOR=blue>(U) = Unban , (E) = Edit Ban</FONT> - <FONT COLOR=green>([count] Bans)</FONT><HR><table border=1 rules=all frame=void cellspacing=0 cellpadding=3 >[dat]"
-	usr << browse(dat, "window=unbanp;size=875x400")
+	f13_browse(usr, "unbanp", "Unban", dat, "size=875x400")
 
 //////////////////////////////////// DEBUG ////////////////////////////////////
 

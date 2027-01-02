@@ -85,7 +85,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		var/datum/admin_help/AH = I
 		dat += "<span class='adminnotice'><span class='adminhelp'>Ticket #[AH.id]</span>: <A href='?_src_=holder;[HrefToken()];ahelp=[REF(AH)];ahelp_action=ticket'>[AH.initiator_key_name]: [AH.name]</A></span><br>"
 
-	usr << browse(dat.Join(), "window=ahelp_list[state];size=600x480")
+	f13_browse(usr, "ahelp_list[state]", "Tickets", dat.Join(), "size=600x480")
 
 //Tickets statpanel
 /datum/admin_help_tickets/proc/stat_entry()
@@ -98,7 +98,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	for(var/I in active_tickets)
 		var/datum/admin_help/AH = I
 		if(AH.initiator)
-			L[++L.len] = list("#[AH.id]. [AH.initiator_key_name]:", "[AH.statclick.update()]", REF(AH))
+			L[++L.len] = list("#[AH.id]. [AH.status()[1]] [AH.initiator_key_name]:", "[AH.statclick.update()]", REF(AH))
 		else
 			++num_disconnected
 	if(num_disconnected)
@@ -163,6 +163,18 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	var/initiator_key_name
 	var/heard_by_no_admins = FALSE
 
+	/// The key of whoever took it on, or was the first to answer
+	var/handler
+	/// Whether the player wrote something that nobody did anything about yet
+	var/waiting = TRUE
+	/// Whether staff had the last word, rather than only taking it on
+	var/answered = FALSE
+	/// How it ended, if not just closed or resolved, and the key of who did that
+	var/outcome
+	var/ended_by
+	/// When any of the above last changed
+	var/changed_at
+
 	var/list/_interactions	//use AddInteraction() or, preferably, admin_ticket_log()
 
 	var/obj/effect/statclick/ahelp/statclick
@@ -199,6 +211,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	_interactions = list()
 
 	if(is_bwoink)
+		staff_spoke(usr?.key)
 		AddInteraction("<font color='blue'>[key_name_admin(usr)] PM'd [LinkedReplyName()]</font>")
 		message_admins("<font color='blue'>Ticket [TicketHref("#[id]")] created</font>")
 	else
@@ -218,6 +231,35 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	GLOB.ahelp_tickets.closed_tickets -= src
 	GLOB.ahelp_tickets.resolved_tickets -= src
 	return ..()
+
+/// The player wrote something
+/datum/admin_help/proc/player_spoke()
+	if(!waiting || !changed_at) // how long they have waited for counts from the first thing they wrote
+		changed_at = world.time
+	waiting = TRUE
+	answered = FALSE
+
+/// Staff answered, which also makes it theirs if it was nobody's
+/datum/admin_help/proc/staff_spoke(who)
+	waiting = FALSE
+	answered = TRUE
+	changed_at = world.time
+	handler ||= who
+
+/// The key of whoever is doing something, or the name given for someone who isn't in the game
+/datum/admin_help/proc/who_acts(key_name)
+	return usr?.key || remove_html(key_name)
+
+/// How it is going, in a word or two, and the key of who that is about
+/datum/admin_help/proc/status()
+	switch(state)
+		if(AHELP_RESOLVED)
+			return list(outcome || "RESOLVED", ended_by)
+		if(AHELP_CLOSED)
+			return list(outcome || "CLOSED", ended_by)
+	if(waiting)
+		return list(handler ? "NEEDS REPLY" : "NEW", handler)
+	return list(answered ? "ANSWERED" : "HANDLED", handler)
 
 /datum/admin_help/proc/AddInteraction(formatted_message)
 	if(heard_by_no_admins && usr && usr.ckey != initiator_ckey)
@@ -268,6 +310,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	//Message to be sent to all admins
 	var/admin_msg = "<span class='adminnotice'><span class='adminhelp'>Ticket [TicketHref("#[id]", ref_src)]</span><b>: [LinkedReplyName(ref_src)] [FullMonty(ref_src)]:</b> <span class='linkify'>[keywords_lookup(msg)]</span></span>"
 
+	player_spoke()
 	AddInteraction("<font color='red'>[LinkedReplyName(ref_src)]: [msg]</font>")
 
 	//send this msg to all admins
@@ -301,6 +344,12 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			SSblackbox.record_feedback("tally", "ahelp_stats", -1, "resolved")
 	state = AHELP_ACTIVE
 	closed_at = null
+	outcome = null
+	ended_by = null
+	handler = usr?.key
+	waiting = !handler
+	answered = FALSE
+	changed_at = world.time
 	if(initiator)
 		initiator.current_ticket = src
 
@@ -327,6 +376,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		return
 	RemoveActive()
 	state = AHELP_CLOSED
+	ended_by = who_acts(key_name)
 	GLOB.ahelp_tickets.ListInsert(src)
 	to_chat(initiator, span_adminhelp("Ticket closed by [usr?.client?.holder?.fakekey? usr.client.holder.fakekey : "an administrator"]."))
 	AddInteraction("<font color='red'>Closed by [key_name].</font>")
@@ -342,9 +392,11 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		return
 	RemoveActive()
 	state = AHELP_RESOLVED
+	ended_by = who_acts(key_name)
 	GLOB.ahelp_tickets.ListInsert(src)
 
-	addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 50)
+	if(initiator)
+		addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 50)
 
 	AddInteraction("<font color='green'>Resolved by [key_name].</font>")
 	to_chat(initiator, span_adminhelp("Your ticket has been resolved by [usr?.client?.holder?.fakekey? usr.client.holder.fakekey : "an administrator"]. The Adminhelp verb will be returned to you shortly."))
@@ -373,7 +425,8 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	message_admins(msg)
 	log_admin_private(msg)
 	AddInteraction("Rejected by [key_name].")
-	Close(silent = TRUE)
+	outcome = "REJECTED"
+	Close(key_name, TRUE)
 
 //Resolve ticket with IC Issue message
 /datum/admin_help/proc/ICIssue(key_name = key_name_admin(usr))
@@ -390,7 +443,8 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	message_admins(msg)
 	log_admin_private(msg)
 	AddInteraction("Marked as IC issue by [key_name]")
-	Resolve(silent = TRUE)
+	outcome = "IC ISSUE"
+	Resolve(key_name, TRUE)
 
 //Let the initiator know their ahelp is being handled
 /datum/admin_help/proc/HandleIssue(key_name = key_name_admin(usr))
@@ -407,9 +461,14 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	message_admins(msg)
 	log_admin_private(msg)
 	AddInteraction("Being handled by [key_name]")
+	handler = who_acts(key_name)
+	waiting = FALSE
+	changed_at = world.time
 
 //Show the ticket panel
 /datum/admin_help/proc/TicketPanel()
+	if(f13_show_ticket(usr, src))
+		return
 	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>Ticket #[id]</title></head>")
 	var/ref_src = "[REF(src)]"
 	dat += "<h4>Admin Help Ticket #[id]: [LinkedReplyName(ref_src)]</h4>"
@@ -438,10 +497,10 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	for(var/I in _interactions)
 		dat += "[I]<br>"
 
-	usr << browse(dat.Join(), "window=ahelp[id];size=620x480")
+	f13_browse(usr, "ahelp[id]", "Ticket #[id]", dat.Join(), "size=620x480")
 
 /datum/admin_help/proc/Retitle()
-	var/new_title = input(usr, "Enter a title for the ticket", "Rename Ticket", name) as text|null
+	var/new_title = f13_ask_text(usr, "Enter a title for the ticket", "Rename Ticket", name, F13_MAX_WRITTEN)
 	if(new_title)
 		name = new_title
 		//not saying the original name cause it could be a long ass message
@@ -505,13 +564,21 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 
 // Used for methods where input via arg doesn't work
 /client/proc/get_adminhelp()
-	var/msg = input(src, "Please describe your problem concisely and an admin will help as soon as they're able.", "Adminhelp contents") as text
-	adminhelp(msg)
+	if(f13_open(src, "help"))
+		return
+	var/msg = f13_ask_text(src, "Please describe your problem concisely and an admin will help as soon as they're able.", "Adminhelp", multiline = TRUE)
+	if(msg)
+		adminhelp(msg)
 
 /client/verb/adminhelp(msg as text)
 	set category = "Admin"
 	set name = "Adminhelp"
 
+	send_adminhelp(msg)
+
+/// Tells the admins something
+/// * same - whether it is about the ticket that is open already. They are asked if it isn't said.
+/client/proc/send_adminhelp(msg, same)
 	if(GLOB.say_disabled)	//This is here to try to identify lag problems
 		to_chat(usr, span_danger("Speech is currently admin-disabled."))
 		return
@@ -530,15 +597,17 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Adminhelp") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 	if(current_ticket)
-		if(alert(usr, "You already have a ticket open. Is this for the same issue?",,"Yes","No") != "No")
-			if(current_ticket)
-				current_ticket.MessageNoRecipient(msg)
-				current_ticket.TimeoutVerb()
+		if(isnull(same))
+			var/answer = f13_ask_list(src, "You already have a ticket open. Is this for the same issue?", "Adminhelp", list("Add to the open ticket", "Open a new ticket"))
+			if(!answer)
 				return
-			else
-				to_chat(usr, span_warning("Ticket not found, creating new one..."))
-		else
-			current_ticket.AddInteraction("[key_name_admin(usr)] opened a new ticket.")
+			same = (answer == "Add to the open ticket")
+		if(same && current_ticket)
+			current_ticket.MessageNoRecipient(msg)
+			current_ticket.TimeoutVerb()
+			return
+		if(current_ticket)
+			current_ticket.AddInteraction("[key_name_admin(src)] opened a new ticket.")
 			current_ticket.Close()
 
 	new /datum/admin_help(msg, src, FALSE)

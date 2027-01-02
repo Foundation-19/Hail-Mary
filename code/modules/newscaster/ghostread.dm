@@ -3,7 +3,8 @@
 	set desc = "Open a list of available news channels"
 	set category = "Ghost"
 
-	var/datum/browser/B = new(src, "ghost_news_list", "Channel List", 450, 600)
+	var/datum/browser/B = new(src, "ghost_news_list", "News channels", 450, 600)
+	B.nested = TRUE
 	B.set_content(render_news_channel_list())
 	B.open()
 
@@ -47,6 +48,7 @@
 				content += "<font size=1><small>[comment.body]</font><br><font size=1><small><small><small>[comment.author] [comment.time_stamp]</small></small></small></small></font><br>"
 			if(FM.locked)
 				content += "<b>Comments locked</b><br>"
-	var/datum/browser/popup = new(src, "ghost_news_channel", 450, 900)
+	var/datum/browser/popup = new(src, "ghost_news_channel", FC.channel_name, 450, 900)
+	popup.nested = TRUE
 	popup.set_content(content.Join(""))
 	popup.open()

@@ -374,16 +374,16 @@
 	change_chat_color()
 
 /mob/living/carbon/proc/change_chat_color()
-	var/my_chat_color = dna.features["chat_color"]
-	var/new_runecolor = input(src, "Choose your character's runechat color:", "Character Preference","#[my_chat_color]") as color|null
-	if(new_runecolor)
-		new_runecolor = sanitize_hexcolor(new_runecolor, 6)
-		dna.features["chat_color"] = new_runecolor
-		client.prefs.features["chat_color"] = new_runecolor
-		client.prefs.save_preferences()
-		chat_color = "#[new_runecolor]"
-		chat_color_darkened = "#[new_runecolor]"
-		to_chat(src, "<span style'color=#[new_runecolor]'>Your runechat color is now #[new_runecolor]!</span>")
+	var/new_color = f13_ask_color(src, "Choose the color of what your character says:", "Speech color", "#[dna.features["chat_color"]]")
+	if(!new_color || !client)
+		return
+	new_color = sanitize_hexcolor(new_color, 6)
+	dna.features["chat_color"] = new_color
+	client.prefs.features["chat_color"] = new_color
+	client.prefs.save_preferences()
+	chat_color = "#[new_color]"
+	chat_color_darkened = "#[new_color]"
+	to_chat(src, "<span style='color:#[new_color]'>This is how your speech looks now.</span>")
 
 /mob/living/carbon/fall(forced)
 	loc.handle_fall(src, forced)//it's loc so it doesn't call the mob's handle_fall which does nothing

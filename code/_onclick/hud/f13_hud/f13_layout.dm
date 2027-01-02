@@ -17,6 +17,9 @@
 #define F13_SIDE_MIN 300
 /// Share of the chat column the terminal asks for until the player drags it
 #define F13_TERMINAL_SHARE 0.36
+/// The same two while a window that needs room is in front
+#define F13_BIG_SIDE_SHARE 0.5
+#define F13_BIG_TERMINAL_SHARE 0.75
 /// Height of the terminal when only its tabs are showing, and of the chat when only its newest line and the chat bar are
 #define F13_TERMINAL_CLOSED 44
 #define F13_CHAT_CLOSED 126
@@ -42,6 +45,10 @@
 	/// Share of the window's width and the column's height the player dragged the chat and terminal to, if they did
 	var/side_share
 	var/terminal_share
+	/// The same for while a window that needs room is in front, and whether one is
+	var/big_side_share
+	var/big_terminal_share
+	var/is_big = FALSE
 	/// Size of the area everything is laid out in
 	var/window_width = 0
 	var/window_height = 0
@@ -53,6 +60,10 @@
 	var/page_pending = FALSE
 	/// Pixels of the screen to one of the pages', as Windows scales those up
 	var/page_scale = 1
+	/// The panels that next_view() put away, to bring the same ones back
+	var/put_away = NONE
+	/// What the lines to type in were told they can talk on
+	var/list/page_channels = list()
 	/// Width over height of the space the map has
 	var/map_aspect = 1
 	/// The view to use when nothing has zoomed
@@ -250,15 +261,21 @@
 	var/gear = has_panels && !(hidden & F13_PANEL_GEAR)
 	var/vitals = has_panels && !(hidden & F13_PANEL_VITALS)
 	var/side = is_side_open()
+	var/share = side_share || F13_SIDE_SHARE
+	if(is_big)
+		share = big_side_share || max(share, F13_BIG_SIDE_SHARE)
 	var/list/layout = f13_layout(
 		window_width - (side ? F13_DIVIDER_BEFORE + F13_DIVIDER_AFTER : 0), window_height, gear, vitals,
-		side ? window_width * (side_share || F13_SIDE_SHARE) : 0,
-		CONFIG_GET(number/f13_max_view_width), isnewplayer(owner.mob) ? F13_VIEW_HEIGHT : null, !!side_share)
+		side ? window_width * share : 0,
+		CONFIG_GET(number/f13_max_view_width), isnewplayer(owner.mob) ? F13_VIEW_HEIGHT : null, !!(is_big ? big_side_share : side_share))
 	map_aspect = layout["map"] / window_height
 	map_left = layout["gear"]
 	map_width = layout["map"]
 	side_width = layout["side"]
-	terminal_height = f13_terminal_height(window_height, hidden, terminal_share, page_scale)
+	share = terminal_share || F13_TERMINAL_SHARE
+	if(is_big)
+		share = big_terminal_share || max(share, F13_BIG_TERMINAL_SHARE)
+	terminal_height = f13_terminal_height(window_height, hidden, share, page_scale)
 
 	var/map_end = layout["gear"] + layout["map"]
 	// the panes first: moving them carries what is anchored inside along
@@ -304,6 +321,18 @@
 		return max(round(height - F13_CHAT_CLOSED * scale), round(height / 2))
 	return round(height * (share || F13_TERMINAL_SHARE))
 
+/// Gives the terminal more room while a window that needs it is in front, and takes it back after
+/datum/f13_terminal/proc/fit_front()
+	var/datum/f13_window/shown = front
+	if(istype(shown, /datum/f13_window/ask) && shown.from) // what asked comes back right after
+		shown = shown.from
+	if(is_big == !!shown?.big)
+		return
+	is_big = !is_big
+	last_resize = world.time
+	layout()
+	last_state = null
+
 /// Takes a new window size, as "1917,978" or "1917x978". Dragging the edge of the window sends a stream of them, so it waits for a gap.
 /datum/f13_terminal/proc/window_resized(size)
 	var/static/regex/numbers = regex(@"(\d+)\D+(\d+)")
@@ -341,7 +370,11 @@
 		return
 	var/dragged = FALSE
 	if(abs(width - side_width) > F13_DRAG_TOLERANCE)
-		side_share = clamp(width / window_width, 0.1, 0.8)
+		var/share = clamp(width / window_width, 0.1, 0.8)
+		if(is_big)
+			big_side_share = share
+		else
+			side_share = share
 		dragged = TRUE
 	if(abs(height - terminal_height) > F13_DRAG_TOLERANCE)
 		hidden &= ~(F13_PANEL_TERMINAL | F13_PANEL_CHAT)
@@ -350,7 +383,11 @@
 		else if(height >= window_height - F13_CHAT_CLOSED * page_scale - F13_DRAG_TOLERANCE)
 			hidden |= F13_PANEL_CHAT
 		else
-			terminal_share = clamp(height / window_height, 0.1, 0.9)
+			var/share = clamp(height / window_height, 0.1, 0.9)
+			if(is_big)
+				big_terminal_share = share
+			else
+				terminal_share = share
 		dragged = TRUE
 	if(!dragged)
 		return
@@ -382,6 +419,33 @@
 	send()
 	remember()
 
+/// Clears the screen in steps: the side panels and the chat, then everything that is left on the map, and then it is all back.
+/// Returns FALSE for those without side panels.
+/datum/f13_terminal/proc/next_view()
+	var/datum/hud/human/hud = get_human_hud()
+	if(!hud)
+		return FALSE
+	if(hud.hud_version != HUD_STYLE_STANDARD)
+		hud.show_hud(HUD_STYLE_STANDARD)
+		toggle_panel(put_away & hidden)
+		put_away = NONE
+		return TRUE
+	var/shown = (F13_PANEL_GEAR | F13_PANEL_VITALS | F13_PANEL_SIDE) & ~hidden
+	if(shown && !(put_away & hidden))
+		put_away = shown
+		toggle_panel(shown, TRUE)
+		return TRUE
+	hud.show_hud(HUD_STYLE_NOHUD)
+	to_chat(owner, span_info("Press [f13_key_for(owner, "minimal_hud") || "F12"] again to bring everything back."))
+	return TRUE
+
+/// Shows the terminal wherever it was, or puts it away
+/datum/f13_terminal/proc/toggle_terminal()
+	if(is_side_open())
+		toggle_panel(F13_PANEL_TERMINAL)
+	else
+		toggle_panel(F13_PANEL_SIDE | (hidden & F13_PANEL_TERMINAL))
+
 /// Keeps how the player left their window
 /datum/f13_terminal/proc/remember()
 	var/datum/preferences/prefs = owner?.prefs
@@ -390,6 +454,8 @@
 	prefs.f13_hidden = hidden
 	prefs.f13_side_share = side_share
 	prefs.f13_terminal_share = terminal_share
+	prefs.f13_big_side_share = big_side_share
+	prefs.f13_big_terminal_share = big_terminal_share
 	prefs.f13_fullscreen = owner.is_fullscreen
 	addtimer(CALLBACK(prefs, TYPE_PROC_REF(/datum/preferences, save_preferences)), 10 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
 
@@ -400,6 +466,8 @@
 	hidden = prefs.f13_hidden
 	side_share = prefs.f13_side_share
 	terminal_share = prefs.f13_terminal_share
+	big_side_share = prefs.f13_big_side_share
+	big_terminal_share = prefs.f13_big_terminal_share
 
 /// Puts the grips on the screen that suit what is being looked through. Called whenever the screen was emptied.
 /datum/f13_terminal/proc/attach()
@@ -545,20 +613,21 @@
 
 	var/look = file2text('html/f13_look.js')
 	var/bar = file2text('html/f13_bar.js')
-	var/channels = json_encode(type_channels())
+	page_channels = type_channels()
+	var/channels = json_encode(page_channels)
 	var/settings = C.prefs?.f13_chat_settings || "{}"
 	var/page = replacetext(file2text('html/f13_chat.html'), "{{REF}}", REF(src))
 	page = replacetext(page, "{{STYLE}}", C.script)
 	page = replacetext(page, "{{LOOK}}", look)
 	page = replacetext(page, "{{BAR}}", bar)
 	page = replacetext(page, "{{SETTINGS}}", settings)
-	page = replacetext(page, "{{STAFF}}", C.holder ? "true" : "false")
 	page = replacetext(page, "{{CHANNELS}}", channels)
 	page = replacetext(page, "{{CHAT}}", "[F13_PANEL_CHAT]")
 	page = replacetext(page, "{{SHUT}}", (hidden & F13_PANEL_CHAT) ? "true" : "false")
 	C << browse(page, "window=outputwindow.f13_page")
 	page = replacetext(file2text('html/f13_terminal.html'), "{{REF}}", REF(src))
 	page = replacetext(page, "{{LOOK}}", look)
+	page = replacetext(page, "{{BAR}}", bar)
 	page = replacetext(page, "{{SETTINGS}}", settings)
 	C << browse(page, "window=f13_termwindow.f13_terminal")
 	page = replacetext(file2text('html/f13_say.html'), "{{REF}}", REF(src))
@@ -578,6 +647,8 @@
 #undef F13_SIDE_SHARE
 #undef F13_SIDE_MIN
 #undef F13_TERMINAL_SHARE
+#undef F13_BIG_SIDE_SHARE
+#undef F13_BIG_TERMINAL_SHARE
 #undef F13_TERMINAL_CLOSED
 #undef F13_CHAT_CLOSED
 #undef F13_DIVIDER_BEFORE

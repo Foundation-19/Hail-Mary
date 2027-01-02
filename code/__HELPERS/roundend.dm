@@ -355,7 +355,8 @@
 	return "data/roundend_reports/[ckey].html"
 
 /datum/controller/subsystem/ticker/proc/show_roundend_report(client/C, previous = FALSE)
-	var/datum/browser/roundend_report = new(C, "roundend")
+	var/datum/browser/roundend_report = new(C, "roundend", "Round report")
+	roundend_report.nested = TRUE
 	roundend_report.width = 800
 	roundend_report.height = 600
 	var/content

@@ -141,7 +141,7 @@
 {{LOOK}}
 {{BAR}}
 (function() {
-	var REF = "{{REF}}", STAFF = {{STAFF}}, CHANNELS = {{CHANNELS}}, CHAT = {{CHAT}}, MAX_LINES = 1000, STACK_WITHIN = 5;
+	var REF = "{{REF}}", CHANNELS = {{CHANNELS}}, CHAT = {{CHAT}}, MAX_LINES = 1000, STACK_WITHIN = 5;
 	var root = document.documentElement;
 	var $ = function(id) { return document.getElementById(id); };
 	var log = $("log"), more = $("more"), bar = $("bar"), search = $("search");
@@ -169,7 +169,7 @@
 	// ---------------------------------------------------------------- what a line is about
 	// The game marks lines with classes rather than a type, so they are sorted by those. The first match wins.
 	var KINDS = [
-		["staff", ".admin_channel, .adminsay, .mod_channel, .log_message, .adminlog, .adminhelp, .admin, .adminnotice, .adminobserverooc"],
+		["staff", ".staffsay, .mentorsay, .mentorsay_admin, .mentornotice, .mentor, .admin_channel, .adminsay, .mod_channel, .log_message, .adminlog, .adminhelp, .admin, .adminnotice, .adminobserverooc"],
 		["ooc", ".ooc, .looc, .filter_looc, .oocplain, .adminooc, .deadsay, .ghostalert, .pm"],
 		["radio", ".radio, .deptradio, .comradio, .syndradio, .centcomradio, .aiprivradio, .secradio, .engradio, .medradio, .sciradio, .suppradio, .servradio, .binarysay, .newscaster, .minorannounce, .vaultradio, .ncrradio, .bosradio, .enclaveradio, .denradio, .legionradio, .rangerradio, .khansradio, .townradio"],
 		["ic", ".say, .emote, .subtle, .whisper, .hear"],
@@ -323,10 +323,32 @@
 	// ---------------------------------------------------------------- channels, search and settings
 	var filters = make("div", bar);
 	filters.id = "filters";
-	[["all", "ALL"], ["ic", "LOCAL"], ["radio", "RADIO"], ["ooc", "OOC"], ["combat", "COMBAT"], ["world", "WORLD"]].concat(STAFF ? [["staff", "STAFF"]] : []).forEach(function(entry) {
+	[["all", "ALL"], ["ic", "LOCAL"], ["radio", "RADIO"], ["ooc", "OOC"], ["combat", "COMBAT"], ["world", "WORLD"], ["staff", "STAFF"]].forEach(function(entry) {
 		tabs[entry[0]] = make("button", filters, entry[1], function() { choose(entry[0]); });
 	});
+	// What is typed while looking at the staff's lines is for them. Something half written stays where it was going.
+	var STAFF = ["schat", "asay", "msay"], elsewhere = "say";
+	function offered(name) { return CHANNELS.some(function(entry) { return entry[0] === name; }); }
+	function follow(name) {
+		var inStaff = STAFF.indexOf(typer.target()) >= 0;
+		if((name === "staff") === inStaff || !typer.isEmpty())
+			return;
+		if(name === "staff") {
+			elsewhere = typer.target();
+			typer.aim(STAFF.filter(offered)[0]);
+		}
+		else if(channel === "staff")
+			typer.aim(elsewhere);
+	}
+	function staffed() {
+		var any = STAFF.concat("dsay").some(offered);
+		tabs.staff.style.display = any ? "" : "none";
+		if(!any && channel === "staff")
+			choose("all");
+		trim();
+	}
 	function choose(name) {
+		follow(name);
 		channel = name;
 		for(var key in tabs) {
 			tabs[key].classList.toggle("on", key === name);
@@ -403,7 +425,7 @@
 	choice(text, "font", "clean", "CLEAN");
 	choice(text, "font", "terminal", "TERMINAL");
 	choice(text, "lines", undefined, "SCANLINES");
-	var looks = row("COLOUR"), custom = make("div", panel);
+	var looks = row("COLOR"), custom = make("div", panel);
 	custom.id = "custom";
 	// each is shown in its own colours
 	function swatch(name, label, colors) {
@@ -485,6 +507,13 @@
 		clearTimeout(saving);
 		saving = setTimeout(function() { server("settings", { json: JSON.stringify(settings) }); }, 250);
 	}
+	// the terminal offers the colours too, but they are kept here
+	window.f13wear = function(name) {
+		if(name !== "custom" && !F13.LOOKS[name])
+			return;
+		settings.phosphor = name;
+		apply();
+	};
 
 	// ---------------------------------------------------------------- menu
 	[["WINDOW", [["FULLSCREEN", "Toggle-Fullscreen"], ["FIT WINDOW", "Fit-Viewport"]]],
@@ -515,6 +544,10 @@
 			focusMap();
 		}
 	});
+	window.f13channels = function(json) {
+		typer.offer(CHANNELS = JSON.parse(json));
+		staffed();
+	};
 	window.f13type = typer.start; // called by the game with a channel, and something to start from
 	$("post").addEventListener("click", function() { typer.post(); });
 
@@ -538,11 +571,7 @@
 	}
 	document.addEventListener("mouseup", focusMap);
 	document.addEventListener("keydown", function(event) {
-		if(event.key === "F11") {
-			event.preventDefault();
-			command("Toggle-Fullscreen");
-		}
-		else if(event.ctrlKey && event.key.toLowerCase() === "f") {
+		if(event.ctrlKey && event.key.toLowerCase() === "f") {
 			event.preventDefault();
 			if(!$("find").classList.contains("open"))
 				sheet("find");
@@ -576,6 +605,7 @@
 	apply(true);
 	typer.aim("say");
 	choose("all");
+	staffed();
 	window.f13shut({{SHUT}});
 	server("ready", { page: "chat" });
 })();

@@ -3,6 +3,8 @@
 	set name = "Notification preferences"
 	set desc = "Notification preferences"
 
+	if(f13_open(src, "alerts"))
+		return
 	var/datum/notificationpanel/panel = new(usr)
 
 	panel.ui_interact(usr)

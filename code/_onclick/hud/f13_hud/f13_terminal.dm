@@ -1,5 +1,6 @@
 // The right-hand side of the F13 HUD: the chat, and the terminal that replaces the stat panel. Both are pages anchored to their
-// monitor art. What they hold is here, and how the window is shared out is in f13_layout.dm.
+// monitor art. What they send and receive is here, what is on the terminal is in f13_pages.dm, and how the window is shared out
+// is in f13_layout.dm.
 #ifdef F13_HUD_V13
 
 /// How many chat lines are held while the chat page loads
@@ -8,11 +9,8 @@
 /// How often the terminal is brought up to date
 #define F13_UPDATE_INTERVAL (1 SECONDS)
 
-#define F13_TEXT ""
-#define F13_DIM "dim"
-#define F13_AMBER "amber"
-#define F13_GOOD "good"
-#define F13_BADC "bad"
+/// How long after running a verb the terminal looks at what it did
+#define F13_SETTLE (0.3 SECONDS)
 
 /client
 	var/datum/f13_terminal/f13_terminal
@@ -62,9 +60,7 @@
 /datum/f13_terminal
 	var/client/owner
 	var/tab = "STAT"
-	/// group -> chosen verb category
-	var/list/chosen = list()
-	/// key -> list(action, arg) for everything clickable on the terminal
+	/// key -> list(action, arg, the small window it is in) for everything clickable on the terminal
 	var/list/keys = list()
 	var/terminal_ready = FALSE
 	var/say_ready = FALSE
@@ -77,230 +73,42 @@
 	var/typed = ""
 	var/next_update = 0
 
-	var/static/list/tab_names = list("STAT", "DATA", "ACT", "TILE", "PRTY", "CHAR", "ADMN", "SET")
-	var/static/list/group_by_category = list(
-		"Server" = "DATA", "OOC" = "DATA", "Interview" = "DATA",
-		"Profile" = "CHAR", "Faction" = "CHAR", "Tribe" = "CHAR", "Gang" = "CHAR",
-		"Admin" = "ADMN", "Events" = "ADMN", "Fun" = "ADMN", "Game" = "ADMN", "Admin - Events" = "ADMN",
-		"Debug" = "ADMN", "Mapping" = "ADMN", "Mentor" = "ADMN", "Event" = "ADMN", "Debug Stat Panel" = "ADMN",
-		"Preferences" = "SET")
+	/// The cards of the state being put together, the last of them, and which of them are open by id
+	var/list/cards
+	var/list/card
+	var/list/opened
+	/// What the player can do and the notes for it, kept until the stamp changes or the time runs out. See available().
+	var/list/actions
+	var/list/hints
+	var/actions_stamp
+	var/actions_until = 0
+	/// What is being searched for, in lower case
+	var/query = ""
+	/// Paths of the starred actions as text, and the cards folded or unfolded by id. Saved in preferences.
+	var/list/stars
+	var/list/folds
+	/// What the last preset changed, to put it back
+	var/list/undo
+
+	var/static/list/tab_names = list("STAT", "DATA", "ACTIONS", "TILE", "PARTY", "CHAR", "ADMIN", "SET")
+	/// The tabs with a search field
+	var/static/list/searched = list("ACTIONS", "ADMIN", "SET")
 
 /datum/f13_terminal/New(client/C)
 	owner = C
 	attach()
 
 /datum/f13_terminal/Destroy()
+	clear_stage()
 	if(owner)
 		owner.screen -= grips
 		owner.f13_terminal = null
 	QDEL_LIST(grips)
+	QDEL_LIST(windows)
+	windows = list()
 	keys = null
 	owner = null
 	return ..()
-
-// ---------------------------------------------------------------- contents
-
-/// A line of the terminal: `wide` entries take a whole row, others half of one.
-/proc/f13_item(text, action, arg, wide = FALSE, color = F13_TEXT, right)
-	return list("text" = text, "action" = action, "arg" = arg, "wide" = wide, "color" = color, "right" = right)
-
-/// A heading, which starts a new panel for the lines after it
-/proc/f13_section(title)
-	return list("section" = title)
-
-/// Text without markup, for the page to show as it is
-/proc/f13_plain(text)
-	var/static/regex/tags = regex("<\[^>]*>", "g")
-	return html_decode(tags.Replace("[text]", ""))
-
-/// category -> list of verb names the client can use right now
-/datum/f13_terminal/proc/verb_categories()
-	var/list/categories = list()
-	for(var/procpath/P as anything in (owner.verbs + owner.mob?.verbs))
-		if(!P || P.hidden || !istext(P.category))
-			continue
-		var/list/names = categories[P.category]
-		if(!names)
-			names = list()
-			categories[P.category] = names
-		names |= P.name
-	return categories
-
-/datum/f13_terminal/proc/group_of(category)
-	return group_by_category[category] || "ACT"
-
-/// The sub-tabs of the open tab
-/datum/f13_terminal/proc/subtabs(list/categories, list/spells)
-	var/list/found = list()
-	if(tab == "STAT" || tab == "TILE" || tab == "PRTY")
-		return found
-	if(tab == "ADMN" && !owner.holder)
-		return found
-	for(var/category in sortList(categories))
-		if(group_of(category) == tab)
-			found += category
-	for(var/list/spell as anything in spells)
-		if(group_of(spell[1]) == tab)
-			found |= spell[1]
-	if(tab == "ADMN")
-		found |= "MC"
-		found |= "Tickets"
-		if(length(GLOB.sdql2_queries))
-			found |= "SDQL2"
-	return found
-
-/datum/f13_terminal/proc/items(category, list/categories, list/spells)
-	switch(tab)
-		if("STAT")
-			return status_items()
-		if("TILE")
-			return tile_items()
-		if("PRTY")
-			return party_items()
-	if(tab == "ADMN")
-		if(!owner.holder)
-			return list(f13_item("Staff only.", wide = TRUE, color = F13_DIM))
-		switch(category)
-			if("MC")
-				return mc_items()
-			if("Tickets")
-				return ticket_items()
-			if("SDQL2")
-				return sdql_items()
-	. = list()
-	if(tab == "SET")
-		var/static/list/links = list("Set OOC status" = "setoocstatus", "Wiki" = "openwiki", "Changelog" = "Changelog", "Github" = "github", "Discord / Rules" = "discord")
-		for(var/label in links)
-			. += list(f13_item(label, "link", links[label], color = F13_AMBER))
-	for(var/list/spell as anything in spells)
-		if(spell[1] == category)
-			. += list(f13_item(spell[3], "spell", spell[4], color = F13_AMBER, right = spell[2]))
-	for(var/name in sortList(categories[category] || list()))
-		. += list(f13_item(name, "verb", name))
-	if(!length(.))
-		. += list(f13_item("Nothing here.", wide = TRUE, color = F13_DIM))
-
-/// A "Name: value" line, split so the values line up
-/proc/f13_fact(line)
-	var/colon = findtext(line, ": ")
-	if(!colon)
-		return f13_item(line, wide = TRUE)
-	return f13_item(copytext(line, 1, colon), wide = TRUE, color = F13_DIM, right = copytext(line, colon + 2))
-
-/datum/f13_terminal/proc/status_items()
-	. = list()
-	var/mob/M = owner.mob
-	var/mob/living/carbon/human/H = M
-	if(istype(H))
-		var/list/condition = H.f13_condition()
-		var/list/colors = list(F13_GOOD, F13_AMBER, F13_BADC)
-		. += list(f13_section("CONDITION"))
-		for(var/list/bar as anything in condition["bars"])
-			var/list/entry = f13_item("[bar[1]]", wide = TRUE, right = "[bar[3]]")
-			entry["bar"] = bar[2]
-			entry["tone"] = bar[4]
-			. += list(entry)
-		. += list(f13_section("LIMBS"))
-		for(var/list/limb as anything in condition["limbs"])
-			var/list/entry = f13_item(limb[1], wide = TRUE, color = colors[limb[3] + 1], right = limb[2])
-			entry["tone"] = limb[3]
-			. += list(entry)
-		if(length(condition["effects"]))
-			. += list(f13_section("EFFECTS"))
-			for(var/effect in condition["effects"])
-				. += list(f13_item(effect, wide = TRUE, color = F13_AMBER))
-	var/list/lines = list()
-	for(var/line in M?.get_status_tab_items())
-		if(line) // some are left blank for spacing
-			lines += line
-	if(length(lines))
-		. += list(f13_section("STATUS"))
-		for(var/line in lines)
-			. += list(f13_fact(line))
-	. += list(f13_section("ROUND"))
-	for(var/line in SSstatpanels.f13_global)
-		. += list(f13_fact(line))
-
-/// The turf listed in the TILE tab: the alt-clicked one while it is in reach, else our own
-/datum/f13_terminal/proc/listed_turf()
-	var/mob/M = owner.mob
-	if(!M)
-		return
-	if(M.listed_turf && !M.TurfAdjacent(M.listed_turf))
-		M.listed_turf = null
-	return M.listed_turf || get_turf(M)
-
-/datum/f13_terminal/proc/tile_contents(turf/T)
-	. = list()
-	var/mob/M = owner.mob
-	var/list/overridden = list()
-	for(var/image/I in owner.images)
-		if(I.override && I.loc && I.loc.loc == T)
-			overridden += I.loc
-	for(var/atom/movable/AM as anything in T)
-		if(AM.mouse_opacity == MOUSE_OPACITY_TRANSPARENT || AM.invisibility > M.see_invisible || (AM in overridden) || AM.IsObscured())
-			continue
-		. += AM
-
-/datum/f13_terminal/proc/tile_items()
-	var/turf/T = listed_turf()
-	if(!T || isobserver(owner.mob) && !owner.mob.listed_turf)
-		return list(f13_item("Alt-click a tile to list what is on it.", wide = TRUE, color = F13_DIM))
-	. = list(f13_item("[T.name]", "tile", REF(T), TRUE, F13_AMBER))
-	for(var/atom/movable/AM as anything in tile_contents(T))
-		. += list(f13_item(AM.name, "tile", REF(AM)))
-
-/datum/f13_terminal/proc/party_items()
-	var/mob/M = owner.mob
-	var/datum/party/party = M?.party
-	if(!party)
-		return list(
-			f13_item("You are not in a party.", wide = TRUE, color = F13_DIM),
-			f13_item("Create Party", "verb", "Create Party", TRUE, F13_AMBER))
-	var/list/data = party.ui_data(M)
-	. = list(f13_item("Party [length(data["members"])]/[data["cap"]]", wide = TRUE, color = F13_AMBER, right = "Aura: [data["aura_name"]]"))
-	var/is_leader = data["is_leader"]
-	for(var/list/member as anything in data["members"])
-		var/label = "[member["name"]][member["is_leader"] ? " (leader)" : ""][member["is_self"] ? " (you)" : ""]"
-		. += list(f13_item(label, wide = TRUE))
-		if(is_leader && !member["is_self"])
-			. += list(f13_item("Promote", "party", list("promote", member["ref"]), color = F13_AMBER))
-			. += list(f13_item("Kick", "party", list("kick", member["ref"]), color = F13_BADC))
-	. += list(f13_item("Leave party", "party", list("leave"), TRUE, F13_BADC))
-	if(!is_leader)
-		return
-	var/ready = data["rally_ready"]
-	. += list(f13_item(ready ? "RALLY CRY" : "Rally cry ([data["rally_cooldown_seconds"]]s)", ready ? "party" : null, list("rally_cry"), TRUE, ready ? F13_GOOD : F13_DIM))
-	for(var/list/aura as anything in data["auras"])
-		var/color = aura["is_current"] ? F13_GOOD : (aura["unlocked"] ? F13_TEXT : F13_DIM)
-		. += list(f13_item("Aura: [aura["name"]]", (aura["unlocked"] && !aura["is_current"]) ? "party" : null, list("set_aura", aura["index"]), TRUE, color, aura["is_current"] ? "active" : (aura["unlocked"] ? null : "locked")))
-
-/datum/f13_terminal/proc/mc_items()
-	if(!SSstatpanels.mc_data_list)
-		SSstatpanels.generate_mc_data()
-	. = list()
-	var/turf/eye_turf = get_turf(owner.eye)
-	. += list(f13_item("Location: [COORD(eye_turf)]", wide = TRUE, color = F13_DIM))
-	for(var/list/line as anything in SSstatpanels.mc_data_list)
-		var/target = length(line) > 2 ? line[3] : null
-		. += list(f13_item("[line[1]] [line[2]]", target ? "vv" : null, target, TRUE))
-
-/datum/f13_terminal/proc/ticket_items()
-	. = list()
-	for(var/list/ticket as anything in GLOB.ahelp_tickets.stat_entry())
-		var/target = ticket[3] || ticket[4]
-		. += list(f13_item("[ticket[1]] [ticket[2]]", "ticket", target, TRUE))
-	var/datum/interview_manager/interviews = GLOB.interviews
-	. += list(f13_item("Interviews: [length(interviews.open_interviews)] open, [length(interviews.interview_queue)] queued", "interviews", null, TRUE, F13_AMBER))
-	for(var/datum/interview/I in interviews.interview_queue)
-		. += list(f13_item("\[[I.pos_in_queue]\] [I.owner_ckey][I.owner ? "" : " (DC)"] INT-[I.id]", "interview", REF(I), TRUE))
-
-/datum/f13_terminal/proc/sdql_items()
-	. = list(f13_item("Access Global SDQL2 List", "sdql", REF(GLOB.sdql2_vv_statobj), TRUE, F13_AMBER))
-	for(var/datum/sdql2_query/Q in GLOB.sdql2_queries)
-		for(var/list/line as anything in Q.generate_stat())
-			var/target = length(line) > 2 ? line[3] : null
-			. += list(f13_item("[line[1]] [line[2]]", target ? "sdql" : null, target, TRUE))
 
 // ---------------------------------------------------------------- sending
 
@@ -310,21 +118,48 @@
 	next_update = world.time + F13_UPDATE_INTERVAL
 	if(!(grips[3] in owner.screen) && !isnewplayer(owner.mob)) // some mobs clear the screen on their own
 		layout()
+	refresh_channels()
 	if(is_side_open() && !(hidden & F13_PANEL_TERMINAL)) // else nobody is looking
 		send()
 
 /// The channels this player's chat bar offers, as lists of an id and a label. say_in() has what they do.
 /datum/f13_terminal/proc/type_channels()
 	. = list(list("say", "SAY"), list("whisper", "WHISPER"), list("me", "EMOTE"), list("looc", "LOOC"), list("ooc", "OOC"))
+	if(check_rights_for(owner, R_ADMIN | R_SPAWN)) // what /client/proc/is_staff() looks for
+		. += list(list("schat", "STAFF"))
+	if(check_rights_for(owner, R_ADMIN))
+		. += list(list("asay", "ADMIN"))
+	if(owner.is_mentor())
+		. += list(list("msay", "MENTOR"))
 	if(owner.holder)
-		. += list(list("asay", "ASAY"), list("dsay", "DSAY"))
-	if(owner.holder || owner.is_mentor())
-		. += list(list("msay", "MSAY"))
+		. += list(list("dsay", "DEAD"))
 	. += list(list("cmd", "CMD")) // runs what is typed as a command, which the page does by itself
 
+/// Tells the pages when there are other channels to talk in than they know of, like after going on or off duty
+/datum/f13_terminal/proc/refresh_channels()
+	if(!say_ready || !owner.f13_chat_ready) // both are loaded with the channels there are by then
+		return
+	var/list/channels = type_channels()
+	var/json = json_encode(channels)
+	if(json == json_encode(page_channels))
+		return
+	page_channels = channels
+	owner << output(url_encode(json), "outputwindow.f13_page:f13channels")
+	owner << output(url_encode(json), "mapwindow.f13_say:f13channels")
+
+/proc/f13_has_channel(list/channels, name)
+	for(var/list/channel as anything in channels)
+		if(channel[1] == name)
+			return TRUE
+	return FALSE
+
 /// Opens the line to type in over the map. Any name that isn't a channel keeps the one they used last.
+/// Returns FALSE if it is one they got after the page was loaded, which would end up in that last one.
 /// * text - something to start from
 /datum/f13_terminal/proc/type_in(channel, text = "")
+	. = TRUE
+	if(length(page_channels) && !f13_has_channel(page_channels, channel) && f13_has_channel(type_channels(), channel))
+		return FALSE
 	var/list/place = say_place()
 	if(!say_ready || !place) // still loading, so it opens once that is done
 		say_waiting = list(channel, text)
@@ -357,17 +192,17 @@
 		if("dsay")
 			if(owner.holder)
 				owner.dsay(text)
+		if("schat")
+			if(owner.holder)
+				owner.cmd_staff_say(text)
 		if("msay")
-			if(owner.holder || owner.is_mentor())
-				owner.cmd_mentor_say(text)
+			owner.cmd_mentor_say(text)
 
 /// Runs a verb by name. One that wants an argument makes BYOND put it in the input, so the player goes on typing from there.
 /datum/f13_terminal/proc/run_verb(name)
 	set waitfor = FALSE
-	for(var/list/channel as anything in type_channels())
-		if(channel[1] == lowertext(name)) // some of these would open a window to type in
-			type_in(channel[1])
-			return
+	if(f13_has_channel(type_channels(), lowertext(name)) && type_in(lowertext(name))) // some of these would open a window to type in
+		return
 	winset(owner, null, "outputwindow.input.text=\"\";command=[replacetext(name, " ", "-")]")
 	var/started = winget(owner, "outputwindow.input", "text")
 	if(!owner || !started)
@@ -384,47 +219,62 @@
 
 /// Remembers what a click does and returns the key the page sends back for it
 /datum/f13_terminal/proc/bind(action, arg)
-	var/made = "[action]|[islist(arg) ? jointext(arg, "|") : arg]"
-	keys[made] = list(action, arg)
+	var/made = "[inner ? "[REF(inner)]|" : ""][action]|[islist(arg) ? list2params(arg) : arg]"
+	keys[made] = list(action, arg, inner)
 	return made
+
+/// What is being looked at: a tab, or a page of a window
+/datum/f13_terminal/proc/view_id()
+	return front ? "[REF(front)] [front.at]" : tab
 
 /// What the terminal page should be showing
 /datum/f13_terminal/proc/state()
-	// only the tabs that list verbs need them gathered
-	var/lists_verbs = !(tab in list("STAT", "TILE", "PRTY"))
-	var/list/categories = lists_verbs ? verb_categories() : list()
-	var/list/spells = lists_verbs ? owner.mob.get_proc_holders() : list()
-	var/list/subtabs = subtabs(categories, spells)
-	var/category = chosen[tab]
-	if(!(category in subtabs))
-		category = length(subtabs) ? subtabs[1] : null
-
+	if(!stars)
+		load_saved()
+	if(tab == "ADMIN" && !is_staff())
+		tab = "STAT"
+	for(var/datum/f13_window/window as anything in windows)
+		if(!window.usable())
+			qdel(window)
 	keys = list()
+	cards = list()
+	opened = list()
 	var/list/tabs = list()
 	for(var/name in tab_names)
-		tabs += list(list("name" = name, "key" = bind("tab", name), "on" = (name == tab), "dim" = (name == "ADMN" && !owner.holder)))
-	var/list/subs = list()
-	if(length(subtabs) > 1)
-		for(var/name in subtabs)
-			subs += list(list("name" = name, "key" = bind("sub", name), "on" = (name == category)))
-	var/list/rows = list()
-	for(var/list/item as anything in items(category, categories, spells))
-		if(item["section"])
-			rows += list(item)
-			continue
-		var/list/row = list("text" = f13_plain(item["text"]), "color" = item["color"])
-		if(item["wide"])
-			row["wide"] = TRUE
-		if(item["action"])
-			row["key"] = bind(item["action"], item["arg"])
-		if(item["right"])
-			row["right"] = f13_plain(item["right"])
-		if(!isnull(item["bar"]))
-			row["bar"] = item["bar"]
-		if(!isnull(item["tone"]))
-			row["tone"] = item["tone"]
-		rows += list(row)
-	return list("view" = "[tab]|[category]", "tabs" = tabs, "subs" = subs, "rows" = rows, "ping" = round(owner.avgping, 5), "closed" = !!(hidden & F13_PANEL_TERMINAL))
+		if(name != "ADMIN" || is_staff())
+			tabs += list(list("name" = name, "key" = bind("tab", name), "on" = (name == tab && !front), "hot" = (name == "ADMIN" && owner.holder && f13_tickets_waiting() > 0)))
+	. = list("tabs" = tabs, "ping" = round(owner.avgping, 5), "closed" = !!(hidden & F13_PANEL_TERMINAL), "view" = view_id())
+	var/list/strip = list()
+	for(var/datum/f13_window/window as anything in windows)
+		if(!window.small)
+			strip += list(list("name" = uppertext(f13_plain(window.title)), "key" = bind("front", REF(window)), "closekey" = bind("close", REF(window)), "on" = (window == front)))
+	if(length(strip))
+		.["windows"] = strip
+	if(front)
+		front.build()
+		.["find"] = front.search
+		if(front.typed_in)
+			.["type"] = TRUE
+		var/datum/f13_window/shown = character_window()
+		if(shown)
+			.["preview"] = TRUE
+			card("worn")
+			card["side"] = TRUE // the page puts it below the character
+			shown.build_worn()
+			if(!length(card["rows"]))
+				cards.len--
+	else
+		.["find"] = (tab in searched) ? "Search everything you can do" : null
+		if(length(query) && (tab in searched))
+			put_found()
+		else
+			put_page()
+	for(var/datum/f13_window/window as anything in windows)
+		if(window.small && is_unfolded(window))
+			unfold(window)
+			.["cancel"] = "[REF(window)]|cancel|" // for the escape key
+			keys[.["cancel"]] = list("cancel", null, window)
+	.["cards"] = cards
 
 /datum/f13_terminal/proc/send()
 	if(owner?.f13_chat_ready)
@@ -432,9 +282,10 @@
 		if(shut != last_shut)
 			last_shut = shut
 			owner << output(shut, "outputwindow.f13_page:f13shut")
-	if(!terminal_ready || !owner?.mob)
+	if(!terminal_ready || !owner?.mob || world.time < hold_until)
 		return
 	var/json = json_encode(state())
+	pose()
 	if(json == last_state)
 		return
 	last_state = json
@@ -444,12 +295,22 @@
 	if(!(new_tab in tab_names))
 		return
 	tab = new_tab
+	front = null
+	query = ""
+	fit_front()
+	revealed = 0 // they are using it now
 	if(hidden & F13_PANEL_TERMINAL) // picking a tab opens it again
 		toggle_panel(F13_PANEL_TERMINAL)
 	owner.stat_tab = (tab == "STAT") ? "Status" : tab
 	send()
 
 // ---------------------------------------------------------------- actions
+
+/// Goes to the card with the vote
+/datum/f13_terminal/proc/show_vote()
+	if(!is_side_open())
+		toggle_panel(F13_PANEL_SIDE)
+	show("ACTIONS")
 
 /datum/f13_terminal/Topic(href, href_list)
 	. = ..()
@@ -473,16 +334,44 @@
 			else
 				terminal_ready = TRUE
 				last_state = null
+				portrait = null
+				stocked = FALSE
+				for(var/datum/f13_window/window as anything in windows)
+					window.page_loaded()
+				if(owner.interviewee) // it couldn't be shown before this
+					open_window(/datum/f13_window/interview)
 				set_page_scale(text2num(href_list["scale"]))
 			send()
 		if("do")
-			var/list/entry = keys[href_list["key"]]
-			if(entry)
-				act(entry[1], entry[2], f13_click_params(href_list))
+			written = copytext(written + href_list["text"], 1, F13_MAX_WRITTEN)
+			if(href_list["more"])
+				return
+			var/text = written
+			written = ""
+			agreed_until = href_list["sure"] ? world.time + 3 SECONDS : 0
+			var/key = href_list["key"]
+			var/list/entry = keys[key]
+			if(!entry)
+				return
+			var/datum/f13_window/within = entry[3]
+			if(!within && !length(text) && fold_up(key))
+				return
+			clicked = within ? within.anchor : key // what it asks goes below the same line
+			clicked_card = within ? within.anchor_card : href_list["card"]
+			clicked_at = world.time
+			act(entry[1], entry[2], f13_click_params(href_list), text, within)
+		if("find")
+			query = lowertext(trim(copytext_char(href_list["text"], 1, 60)))
+			send()
+		if("invitation")
+			act("invitation", list(href_list["id"], href_list["answer"]))
 		if("panel")
+			revealed = 0
 			toggle_panel(text2num(href_list["panel"]))
 		if("arrived")
 			left_map()
+		if("preview")
+			place_character(href_list)
 		if("size")
 			set_page_scale(text2num(href_list["scale"]))
 			page_resized(text2num(href_list["w"]), text2num(href_list["h"]))
@@ -518,16 +407,119 @@
 		if(href_list[modifier])
 			. += ";[modifier]=1"
 
-/datum/f13_terminal/proc/act(action, arg, params)
+/// Does what was clicked
+/// * params - how it was clicked, as if on the map
+/// * text - what was typed, for a line that is a field
+/// * within - the small window it is in, if any
+/datum/f13_terminal/proc/act(action, arg, params, text, datum/f13_window/within)
 	var/mob/M = owner.mob
+	if(within)
+		if(QDELETED(within))
+			return
+		if(within.act(action, arg, params, text))
+			send()
+			return
+		if(action == "sift")
+			within.query = lowertext(trim(copytext_char(text, 1, 60)))
+			send()
+			return
+		if(action == "cancel")
+			close_window(within)
+			return
+	else
+		var/datum/f13_window/posing = character_window()
+		if(posing?.change_outfit(action, arg) || front?.act(action, arg, params, text))
+			send()
+			return
 	switch(action)
 		if("tab")
 			show(arg)
 			return
-		if("sub")
-			chosen[tab] = arg
-		if("verb", "link")
-			run_verb(arg)
+		if("front")
+			var/datum/f13_window/window = locate(arg) in windows
+			if(window)
+				open_window(window, window.at)
+			return
+		if("close")
+			close_window(locate(arg) in windows)
+			return
+		if("window") // a list of its id and the page of it to open
+			f13_open(owner, arg[1], length(arg) > 1 ? arg[2] : null)
+			return
+		if("fold")
+			folds[arg] = !opened[arg]
+			save()
+		if("star")
+			if(arg in stars)
+				stars -= arg
+			else if(length(stars) < F13_MAX_STARS)
+				stars += arg
+			save()
+		if("verb")
+			// BYOND asks for what these need with a pop-up of its own
+			var/static/list/asked_here = list(
+				/client/verb/adminhelp = "help",
+				/client/verb/mentorhelp = "help",
+				/mob/verb/pray = "pray",
+				/mob/verb/pointed = "nearby/point",
+				/mob/living/verb/give = "nearby/give",
+			)
+			var/datum/f13_action/chosen = find_action(arg)
+			if(!chosen)
+				return
+			if(chosen.path == /mob/living/verb/give)
+				var/list/near = f13_giveable(M)
+				if(length(near) == 1) // no need to ask who
+					var/mob/living/giver = M
+					INVOKE_ASYNC(giver, TYPE_PROC_REF(/mob/living, do_give), near[1])
+					return
+			if(f13_verb_needs()[chosen.path])
+				run_asking(chosen)
+			else if(!asked_here[chosen.path] || !f13_open(owner, asked_here[chosen.path]))
+				run_verb(chosen.name)
+			last_state = null // the page shows what it expects to happen, so it needs to hear when that didn't
+			actions_until = 0
+			addtimer(CALLBACK(src, PROC_REF(send)), F13_SETTLE, TIMER_UNIQUE | TIMER_OVERRIDE)
+			return
+		if("gear")
+			for(var/list/entry as anything in gear_actions())
+				var/obj/item/thing = entry[1]
+				if(REF(thing) == arg[1] && "[entry[2]]" == arg[2] && !M.incapacitated())
+					INVOKE_ASYNC(thing, entry[2])
+					break
+		if("darkness")
+			if(isobserver(M))
+				M.lighting_alpha = arg
+				M.update_sight()
+		if("range")
+			var/as_staff = (/client/proc/toggle_view_range in owner.verbs)
+			if(isobserver(M) || as_staff)
+				owner.change_view(arg || CONFIG_GET(string/default_view))
+			if(as_staff && !isobserver(M))
+				log_admin("[key_name(owner)] changed their view range to [owner.view].")
+		if("status")
+			M?.set_status_message(text)
+		if("note")
+			var/note = f13_note(text)
+			if(length(note) && M?.mind)
+				var/before = M.mind.memory
+				M.mind.store_memory(note)
+				if(M.mind.memory == before)
+					to_chat(M, span_warning("Your notes are full."))
+		if("open_note")
+			for(var/line in splittext("[M?.mind?.memory]", regex("<br>", "i")))
+				if(md5(line) == arg)
+					var/datum/f13_window/note/window = new
+					window.line = line
+					open_window(window)
+					break
+		if("vote")
+			SSvote.submit_vote(arg)
+		if("invitation")
+			M?.answer_invitation(arg[1], arg[2] == "yes")
+		if("preset")
+			use_preset(arg)
+			last_state = null
 		if("tile")
 			var/turf/T = listed_turf()
 			var/atom/A = locate(arg)
@@ -544,6 +536,14 @@
 			if(isliving(M) && M.party)
 				var/value = length(request) > 1 ? request[2] : null
 				M.party.do_action(M, request[1], list("ref" = value, "aura_index" = "[value]"))
+		if("duty")
+			if(owner.holder)
+				owner.deadmin()
+			else if(is_staff())
+				owner.readmin()
+			refresh_channels()
+			actions_until = 0
+			last_state = null
 		if("vv")
 			if(owner.holder)
 				owner.debug_variables(locate(arg))
@@ -571,10 +571,6 @@
 
 #undef F13_CHAT_BACKLOG
 #undef F13_UPDATE_INTERVAL
-#undef F13_TEXT
-#undef F13_DIM
-#undef F13_AMBER
-#undef F13_GOOD
-#undef F13_BADC
+#undef F13_SETTLE
 
 #endif

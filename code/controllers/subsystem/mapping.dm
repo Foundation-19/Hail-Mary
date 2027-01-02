@@ -504,7 +504,7 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 	if(!holder ||!check_rights(R_FUN))
 		return
 
-	var/choice = alert(src, "What kind of level would you like to load?", "Load Away/VR", AWAY_MISSION_NAME, VIRT_REALITY_NAME, "Cancel")
+	var/choice = f13_alert(src, "What kind of level would you like to load?", "Load Away/VR", AWAY_MISSION_NAME, VIRT_REALITY_NAME, "Cancel")
 
 	var/list/possible_options
 	var/list/ztraits
@@ -514,7 +514,7 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 			ztraits = list(ZTRAIT_AWAY = TRUE, ZTRAIT_VR = TRUE)
 		if(AWAY_MISSION_NAME)
 			if(!GLOB.the_gateway)
-				if(alert("There's no home gateway on the station. You sure you want to continue ?", "Uh oh", "Yes", "No") != "Yes")
+				if(f13_alert("There's no home gateway on the station. You sure you want to continue ?", "Uh oh", "Yes", "No") != "Yes")
 					return
 			possible_options = GLOB.potential_away_levels
 			ztraits = list(ZTRAIT_AWAY = TRUE)
@@ -524,12 +524,12 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 	var/away_name
 	var/datum/space_level/away_level
 
-	var/answer = input("What kind ? ","Away/VR") as null|anything in (possible_options + "Custom")
+	var/answer = f13_ask_list(usr, "What kind ? ", "Away/VR", possible_options + "Custom")
 	switch(answer)
 		if(null)
 			return
 		if("Custom")
-			var/mapfile = input("Pick file:", "File") as null|file
+			var/mapfile = f13_ask_file(usr, "file", "Which map?", "Away mission", "_maps/")
 			if(!mapfile)
 				return
 			away_name = "[mapfile] custom"

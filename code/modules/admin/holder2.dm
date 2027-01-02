@@ -113,8 +113,10 @@ GLOBAL_PROTECT(href_token)
 		owner.add_admin_verbs()	//TODO <--- todo what? the proc clearly exists and works since its the backbone to our entire admin system
 		remove_verb(owner, /client/proc/readmin)
 		owner.init_verbs() //re-initialize the verb list
-		GLOB.admins |= C
-		GLOB.adminchat |= C //fortuna add
+		if(check_for_rights(R_ADMIN)) // the same as when they connect
+			GLOB.admins |= C
+			GLOB.adminchat |= C //fortuna add
+		owner.staff_setup()
 
 /datum/admins/proc/disassociate()
 	if(IsAdminAdvancedProcCall())
@@ -125,7 +127,9 @@ GLOBAL_PROTECT(href_token)
 	if(owner)
 		GLOB.admins -= owner
 		GLOB.adminchat -= owner //fortuna add
+		GLOB.staff -= owner
 		owner.remove_admin_verbs()
+		owner.remove_staff_verbs()
 		owner.init_verbs()
 		owner.holder = null
 		owner = null

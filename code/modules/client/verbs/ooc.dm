@@ -43,7 +43,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	msg = emoji_parse(msg)
 
 	if((msg[1] in list(".",";",":","#")) || findtext_char(msg, "say", 1, 5))
-		if(alert("Your message \"[raw_msg]\" looks like it was meant for in game communication, say it in OOC?", "Meant for OOC?", "No", "Yes") != "Yes")
+		if(f13_alert("Your message \"[raw_msg]\" looks like it was meant for in game communication, say it in OOC?", "Meant for OOC?", "No", "Yes") != "Yes")
 			return
 
 	if(!holder)
@@ -147,7 +147,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 		if(!is_content_unlocked())
 			return
 
-	var/new_ooccolor = input(src, "Please select your OOC color.", "OOC color", prefs.ooccolor) as color|null
+	var/new_ooccolor = f13_ask_color(src, "Please select your OOC color.", "OOC color", prefs.ooccolor)
 	if(new_ooccolor)
 		prefs.ooccolor = sanitize_ooccolor(new_ooccolor)
 		prefs.save_preferences()
@@ -213,7 +213,8 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	body += "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>Playtime for [key]</title></head><BODY><BR>Playtime:"
 	body += get_exp_report()
 	body += "</BODY></HTML>"
-	usr << browse(body.Join(), "window=playerplaytime[ckey];size=550x615")
+	if(!f13_page(src, "playtime", "PLAYTIME", body.Join()))
+		f13_browse(usr, "playerplaytime[ckey]", "Your playtime", body.Join(), "size=550x615")
 
 /client/proc/ignore_key(client)
 	var/client/C = client
@@ -229,24 +230,14 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	set category = "OOC"
 	set desc ="Ignore a player's messages on the OOC channel"
 
-
-	// var/see_ghost_names = isobserver(mob)
+	if(f13_open(src, "ignored"))
+		return
 	var/list/choices = list()
-	for(var/client/C in GLOB.clients)
-		choices[GetOOCName()] = C // This is to keep the ckey anonymity.
-		// if(isobserver(C.mob) && see_ghost_names)
-		// 	choices["[C.mob]([C])"] = C
-		// else
-		// 	choices[C] = C
-	choices = sortList(choices)
-	var/selection = input("Please, select a player!", "Ignore", null, null) as null|anything in choices
-	if(!selection || !(selection in choices))
-		return
-	selection = choices[selection]
-	if(selection == src)
-		to_chat(src, "You can't ignore yourself.")
-		return
-	ignore_key(selection)
+	for(var/client/C in GLOB.clients - src)
+		choices[C.GetOOCName()] = C
+	var/selection = f13_ask_list(src, "Whose OOC messages do you want to hide or show?", "Ignore", sortList(choices))
+	if(selection && choices[selection])
+		ignore_key(choices[selection])
 
 /client/proc/show_previous_roundend_report()
 	set name = "Your Last Round"

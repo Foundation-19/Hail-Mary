@@ -176,6 +176,8 @@ Key procs
 
 /// Opens a language menu reading from the language holder.
 /datum/language_holder/proc/open_language_menu(mob/user)
+	if(user.get_language_holder() == src && f13_open(user, "languages"))
+		return
 	if(!language_menu)
 		language_menu = new (src)
 	language_menu.ui_interact(user)

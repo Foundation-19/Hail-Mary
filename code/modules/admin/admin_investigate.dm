@@ -24,7 +24,7 @@
 
 	var/list/combined = sortList(logs_present) + sortList(logs_missing)
 
-	var/selected = input("Investigate what?", "Investigate") as null|anything in combined
+	var/selected = f13_ask_list(usr, "Investigate what?", "Investigate", combined)
 
 	if(!(selected in combined) || selected == "---")
 		return
@@ -39,4 +39,4 @@
 	if(!fexists(F))
 		to_chat(src, span_danger("No [selected] logfile was found."), confidential = TRUE)
 		return
-	src << browse(F,"window=investigate[selected];size=800x300")
+	f13_browse(src, "investigate[selected]", selected, file2text(F), "size=800x300")

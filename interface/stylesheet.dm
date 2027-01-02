@@ -34,6 +34,7 @@ em						{font-style: normal;	font-weight: bold;}
 .adminobserver			{color: #996600;	font-weight: bold;}
 .adminsay				{color:	#FF4500;	font-weight: bold;}
 .admin					{color: #386aff;	font-weight: bold;}
+.staffsay				{color: #c2417c;	font-weight: bold;}
 
 .mentorsay				{color: #E236D8;	font-weight: bold;}
 .mentorsay_admin		{color: #8A2BE2;	font-weight: bold;}

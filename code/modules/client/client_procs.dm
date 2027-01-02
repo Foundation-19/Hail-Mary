@@ -240,10 +240,10 @@ GLOBAL_LIST_INIT(warning_ckeys, list())
 	holder = GLOB.admin_datums[ckey]
 	var/debug_tools_allowed = FALSE			//CITADEL EDIT
 	if(holder)
+		holder.owner = src // also for staff who aren't admins, or they can't go off duty
 		if(check_rights_for(src, R_ADMIN)) //Fortuna edit. Are they /really/ admins?
 			GLOB.admins |= src
 			GLOB.adminchat |= src
-			holder.owner = src
 			connecting_admin = TRUE
 		//CITADEL EDIT
 		if(check_rights_for(src, R_DEBUG))
@@ -630,6 +630,7 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 #endif
 	if(credits)
 		QDEL_LIST(credits)
+	GLOB.staff -= src
 	if(holder)
 		adminGreet(1)
 		holder.owner = null

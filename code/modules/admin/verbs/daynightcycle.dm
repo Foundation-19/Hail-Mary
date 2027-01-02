@@ -17,7 +17,7 @@
 		"Full Sunset" = NIGHTCYCLE_PHASE_FULLSUNSET,
 		"Nighttime" = NIGHTCYCLE_PHASE_NIGHTTIME,
 	)
-	var/picked = input(usr, "Pick a day/night phase to force. This freezes the cycle there until you resume it (see \"Resume Day/Night Auto-Cycle\").", "Set Day/Night Phase") as null|anything in phase_names
+	var/picked = f13_ask_list(usr, "Pick a day/night phase to force. This freezes the cycle there until you resume it (see \"Resume Day/Night Auto-Cycle\").", "Set Day/Night Phase", phase_names)
 	if(isnull(picked))
 		return
 
