@@ -116,8 +116,9 @@
 	if(world.time < next_update)
 		return
 	next_update = world.time + F13_UPDATE_INTERVAL
-	if(!(grips[3] in owner.screen) && !isnewplayer(owner.mob)) // some mobs clear the screen on their own
+	if(isnewplayer(owner.mob) ? !in_lobby : (in_lobby || !(grips[3] in owner.screen))) // some mobs clear the screen on their own
 		layout()
+	send_lobby()
 	refresh_channels()
 	if(is_side_open() && !(hidden & F13_PANEL_TERMINAL)) // else nobody is looking
 		send()
@@ -324,6 +325,11 @@
 					type_in(say_waiting[1], say_waiting[2])
 				say_waiting = null
 				return
+			if(href_list["page"] == "lobby")
+				lobby_ready = TRUE
+				last_lobby = null
+				enter_lobby()
+				return
 			if(href_list["page"] == "chat")
 				owner.f13_chat_ready = TRUE
 				last_shut = null
@@ -338,8 +344,7 @@
 				stocked = FALSE
 				for(var/datum/f13_window/window as anything in windows)
 					window.page_loaded()
-				if(owner.interviewee) // it couldn't be shown before this
-					open_window(/datum/f13_window/interview)
+				enter_lobby() // what belongs there couldn't be shown before this
 				set_page_scale(text2num(href_list["scale"]))
 			send()
 		if("do")
@@ -363,6 +368,8 @@
 		if("find")
 			query = lowertext(trim(copytext_char(href_list["text"], 1, 60)))
 			send()
+		if("lobby")
+			press_lobby(href_list["do"])
 		if("invitation")
 			act("invitation", list(href_list["id"], href_list["answer"]))
 		if("panel")

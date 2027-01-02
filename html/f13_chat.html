@@ -477,7 +477,7 @@
 		if(sent === dyed)
 			return;
 		dyed = sent;
-		["f13_termwindow.f13_terminal", "mapwindow.f13_say"].forEach(function(page) {
+		["f13_termwindow.f13_terminal", "mapwindow.f13_say", "mapwindow.f13_lobby"].forEach(function(page) {
 			command(".output " + page + ":f13look \"" + encodeURIComponent(sent) + "\"");
 		});
 	}

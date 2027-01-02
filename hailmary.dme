@@ -290,6 +290,7 @@
 #include "code\_onclick\hud\f13_hud\f13_health.dm"
 #include "code\_onclick\hud\f13_hud\f13_hud.dm"
 #include "code\_onclick\hud\f13_hud\f13_layout.dm"
+#include "code\_onclick\hud\f13_hud\f13_lobby.dm"
 #include "code\_onclick\hud\f13_hud\f13_looks.dm"
 #include "code\_onclick\hud\f13_hud\f13_mannequin.dm"
 #include "code\_onclick\hud\f13_hud\f13_menus.dm"

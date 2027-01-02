@@ -88,6 +88,7 @@
 	check_actions()
 	check_terminal()
 	check_windows()
+	check_lobby()
 	check_staff()
 	check_tools()
 	check_verbs()
@@ -332,7 +333,7 @@
 	terminal.show("DATA")
 
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
-	for(var/path in subtypesof(/datum/f13_window) - list(/datum/f13_window/note, /datum/f13_window/page, /datum/f13_window/nearby, /datum/f13_window/interview, /datum/f13_window/flavor, /datum/f13_window/page/setup, /datum/f13_window/pai_card) - typesof(/datum/f13_window/staff) - typesof(/datum/f13_window/ask))
+	for(var/path in subtypesof(/datum/f13_window) - list(/datum/f13_window/note, /datum/f13_window/page, /datum/f13_window/nearby, /datum/f13_window/interview, /datum/f13_window/join, /datum/f13_window/polls, /datum/f13_window/flavor, /datum/f13_window/page/setup, /datum/f13_window/pai_card) - typesof(/datum/f13_window/staff) - typesof(/datum/f13_window/ask))
 		player.mob = H
 		var/datum/f13_window/made = terminal.open_window(path)
 		if(!made.usable())
@@ -923,6 +924,102 @@
 	question.choices = choices
 	question.asked = WEAKREF(terminal.owner.mob)
 	return terminal.open_window(question)
+
+/// The console of the lobby points at what is in the way of joining, and its windows let them deal with it.
+/datum/unit_test/f13_hud/proc/check_lobby()
+	var/mob/dead/new_player/newcomer = allocate(/mob/dead/new_player)
+	var/mob/dead/new_player/other = allocate(/mob/dead/new_player)
+	var/datum/f13_stand_in/player = new
+	player.mob = newcomer
+	player.eye = newcomer
+	player.prefs = new(null)
+	player.prefs.real_name = "Jerry Hale"
+	player.prefs.features["flavor_text"] = "Too short"
+	player.prefs.rules_accepted = FALSE
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+
+	var/state = SSticker.current_state
+	var/list/queue = SSticker.queued_players
+	var/time_left = SSticker.timeLeft
+	SSticker.current_state = GAME_STATE_PLAYING
+	SSticker.queued_players = list()
+	var/list/shown = terminal.lobby_state()
+	TEST_ASSERT_EQUAL(shown["name"], "JERRY HALE", "The console doesn't say who they are")
+	TEST_ASSERT_EQUAL(shown["keys"]["rules"], 2, "The rules aren't what comes first")
+	TEST_ASSERT_EQUAL(shown["join"][2], "RULES FIRST", "The key to join doesn't say the rules come first")
+
+	var/datum/f13_window/rules/rules = terminal.open_window(/datum/f13_window/rules)
+	TEST_ASSERT(length(terminal.state()["cards"]), "The rules are empty")
+	for(var/i in 1 to length(server_rules()))
+		TEST_ASSERT(!terminal.keys["accept|"], "The rules can be accepted without ticking number [i]")
+		TEST_ASSERT(terminal.keys["tick|[i]"], "Rule [i] can't be ticked")
+		terminal.act("tick", i)
+		terminal.state()
+	TEST_ASSERT(terminal.keys["accept|"], "The rules can't be accepted: [jointext(terminal.keys, ", ")]")
+	terminal.close_window(rules)
+
+	player.prefs.rules_accepted = TRUE
+	shown = terminal.lobby_state()
+	TEST_ASSERT_EQUAL(shown["keys"]["character"], 2, "A short flavor text isn't pointed out")
+	TEST_ASSERT(findtext(shown["note"], "9 of [MIN_FLAVOR_LEN]"), "It doesn't say how short the flavor text is: [shown["note"]]")
+	player.prefs.features["flavor_text"] = "A drifter who has seen better days. " + "Has a scar on the left cheek and a limp that gets worse in the rain."
+	shown = terminal.lobby_state()
+	TEST_ASSERT_EQUAL(shown["join"][1], "JOIN", "The key to join isn't for joining")
+	TEST_ASSERT(shown["join"][3] && shown["join"][2] == "" && shown["tone"] == "", "Something is in the way of joining: [shown["note"]]")
+
+	SSticker.queued_players = list(other, newcomer)
+	shown = terminal.lobby_state()
+	TEST_ASSERT(shown["join"][1] == "IN LINE" && shown["join"][2] == "NUMBER 2" && !shown["join"][3], "Their place in line isn't shown: [jointext(shown["join"], ", ")]")
+	SSticker.queued_players = list(newcomer)
+	TEST_ASSERT(terminal.lobby_state()["join"][3], "They can't join when it is their turn")
+	SSticker.queued_players = list()
+
+	SSticker.current_state = GAME_STATE_PREGAME
+	SSticker.timeLeft = 65 SECONDS
+	shown = terminal.lobby_state()
+	TEST_ASSERT(shown["join"][1] == "STARTS IN" && shown["join"][2] == "1:05" && !shown["join"][3], "The countdown is wrong: [jointext(shown["join"], ", ")]")
+	SSticker.timeLeft = -1
+	TEST_ASSERT_EQUAL(terminal.lobby_state()["join"][1], "STANDBY", "A delayed start counts down")
+	SSticker.timeLeft = time_left
+	SSticker.current_state = GAME_STATE_PLAYING
+
+	var/datum/f13_window/join/jobs = new
+	jobs.jobs = list(list("Wasteland", list("Wastelander" = null, "Vigilante" = list(list("Wasteland hours", 60, 240)))))
+	jobs.jobs_until = INFINITY
+	terminal.open_window(jobs)
+	terminal.state()
+	TEST_ASSERT(terminal.keys["job|Wastelander"], "An open job can't be joined as")
+	TEST_ASSERT(!terminal.keys["job|Vigilante"], "A locked job can be joined as")
+	terminal.act("about", "Vigilante")
+	var/progress
+	for(var/list/card as anything in terminal.state()["cards"])
+		for(var/list/line as anything in card["rows"])
+			progress = progress || line["bar"]
+	TEST_ASSERT_EQUAL(progress, 25, "A locked job doesn't show how far along they are")
+	terminal.query = "vigilante"
+	terminal.state()
+	TEST_ASSERT(!terminal.keys["about|Wastelander"] && terminal.keys["about|Vigilante"], "Looking for a job doesn't find just that")
+
+	terminal.polls = list(list("id" = 7, "question" = "Which?", "type" = POLLTYPE_MULTI, "max" = 2, "ends" = "1 Jan", "answered" = 0))
+	TEST_ASSERT_EQUAL(terminal.lobby_state()["keys"]["polls"], 2, "A new poll isn't pointed out")
+	var/datum/f13_window/polls/polls = terminal.open_window(/datum/f13_window/polls, "7")
+	polls.options = list(list(1, "One"), list(2, "Two"), list(3, "Three"))
+	for(var/id in list("1", "2", "3", "1"))
+		terminal.act("pick", id)
+	TEST_ASSERT_EQUAL(jointext(polls.picked, ","), "2", "Picking more than the poll allows worked")
+	terminal.state()
+	TEST_ASSERT(terminal.keys["send|"], "An answer can't be sent")
+
+	player.mob = allocate(/mob/living/carbon/human)
+	terminal.state()
+	TEST_ASSERT(!length(terminal.windows), "What belongs to the lobby stayed open after it")
+	SSticker.current_state = state
+	SSticker.queued_players = queue
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
 
 /// Whatever the window and whichever panels are open, the parts fill it exactly and the view has the shape of the map.
 /datum/unit_test/f13_hud/proc/check_layout()

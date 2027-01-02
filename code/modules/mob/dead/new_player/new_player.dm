@@ -51,7 +51,23 @@
 	if(client?.interviewee)
 		return
 
-	if(!client?.prefs?.rules_accepted)
+#ifdef F13_HUD_V13
+	client?.f13_terminal?.enter_lobby()
+	if(!client?.f13_terminal?.lobby_ready) // it is still loading, or never will
+		addtimer(CALLBACK(src, PROC_REF(show_old_panel)), 20 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+#else
+	show_old_panel()
+#endif
+
+/// The lobby in a window of its own, for anyone who doesn't have the console below the title screen
+/mob/dead/new_player/proc/show_old_panel()
+	if(!client || client.interviewee)
+		return
+#ifdef F13_HUD_V13
+	if(client.f13_terminal?.lobby_ready)
+		return
+#endif
+	if(!client.prefs?.rules_accepted)
 		show_rules_panel(TRUE)
 		return
 
@@ -119,7 +135,49 @@
 	popup.set_content(o.Join())
 	popup.open(FALSE)
 
+/// The rules, each as a list of its text and the lines below it
+/proc/server_rules()
+	var/static/list/rules = list(
+		list("Play in good faith."),
+		list("This server is first and foremost a roleplay server. Make the best attempt you can to stay in character within the fallout universe."),
+		list("No toxicity, griefing or trolling."),
+		list("Do not exclusively hunt for a reason to kill."),
+		list("Do not intentionally break/abuse/bug/exploit the game for personal or group gain."),
+		list("No NSFW content on the server."),
+		list("Escalation is required for combat to occur. This includes the combat indicator being used prior to combat start if youre initiating the fight. You can point (Shift + MMB) at players who run and if they do not stop after 3 seconds, they are valid."),
+		list("No hostility or public disputes of admin actions; all appeals and admin inquiries must go through #create-a-ticket on Discord"),
+		list("Assassinations and infiltrations are fine without escalation so long as the reason is an in-round reason and not for something prior/external to the round on-going."),
+		list("Make an ahelp before you raid \u2014 all we require is a good IC reason. \[WAIT FOR ADMIN APPROVAL]",
+			"Make it known to your target that you are raiding them before going in. (e.g. \u201CHello NCR, we are here to raid you.\u201D)",
+			"Do not linger too long after the raid is complete, or risk getting admin-killed.",
+			"If no admins are online, raids may be permitted 2 hours into the round."),
+		list("No cheating."),
+		list("Do not interact/abuse/harm AFK players outside of putting them in the matrix."),
+		list("18+ Maturity is required to play within the server. Acting in any way less will result in a ban."),
+		list("Have fun."),
+	)
+	return rules
+
+/// What was ruled on for the time being
+/proc/server_rulings()
+	var/static/list/rulings = list(
+		"Playing a character that is apart of a non-active faction is not allowed. This means no enclave townie or legion waster.",
+		"Blocking a bunker with walls is fine; others may break in equally.",
+		"Basing in a bunker (e.g. casino) does not require raid permissions, but this only applies before the 1:00 mark.",
+	)
+	return rulings
+
+/mob/dead/new_player/proc/accept_rules()
+	if(client.prefs)
+		client.prefs.rules_accepted = TRUE
+		client.prefs.save_preferences()
+	log_game("[key_name(src)] has accepted the server rules.")
+	src << browse(null, "window=rules_panel")
+	new_player_panel()
+
 /mob/dead/new_player/proc/show_rules_panel(accepting = TRUE)
+	if(f13_open(src, "rules"))
+		return
 	var/rs = REF(src)
 	var/list/c = list()
 	c += "<!DOCTYPE html><html><head><meta charset='UTF-8'>"
@@ -157,59 +215,17 @@
 	if(accepting)
 		c += "<p class='hint'>&gt; Acknowledge each rule to proceed.</p>"
 
-	// Rules 1-9: straightforward
-	var/list/simple_rules = list(
-		"Play in good faith.",
-		"This server is first and foremost a roleplay server. Make the best attempt you can to stay in character within the fallout universe. ",
-		"No toxicity, griefing or trolling.",
-		"Do not exclusively hunt for a reason to kill.",
-		"Do not intentionally break/abuse/bug/exploit the game for personal or group gain.",
-		"No NSFW content on the server.",
-		"Escalation is required for combat to occur. This includes the combat indicator being used prior to combat start if youre initiating the fight. You can point (Shift + MMB) at players who run and if they do not stop after 3 seconds, they are valid.",
-		"No hostility or public disputes of admin actions; all appeals and admin inquiries must go through #create-a-ticket on Discord",
-		"Assassinations and infiltrations are fine without escalation so long as the reason is an in-round reason and not for something prior/external to the round on-going."
-	)
-	for(var/i = 1; i <= length(simple_rules); i++)
+	var/list/rules = server_rules()
+	for(var/i in 1 to length(rules))
+		var/list/rule = rules[i]
+		var/text = "<span class='n'>[i].</span> [rule[1]]"
+		for(var/line in rule.Copy(2))
+			text += "<span class='sub'>&bull; [line]</span>"
 		c += "<div class='rule'>"
 		if(accepting)
-			c += "<input type='checkbox' class='rc' id='r[i]' onchange='upd()'>"
-			c += "<label for='r[i]'><span class='n'>[i].</span> [simple_rules[i]]</label>"
+			c += "<input type='checkbox' class='rc' id='r[i]' onchange='upd()'><label for='r[i]'>[text]</label>"
 		else
-			c += "<p><span class='n'>[i].</span> [simple_rules[i]]</p>"
-		c += "</div>"
-
-	// Rule 10: raids (complex with sub-points)
-	c += "<div class='rule'>"
-	if(accepting)
-		c += "<input type='checkbox' class='rc' id='r10' onchange='upd()'>"
-		c += "<label for='r10'><span class='n'>10.</span> Make an ahelp before you raid &mdash; all we require is a good IC reason. &#91;WAIT FOR ADMIN APPROVAL&#93;"
-		c += "<span class='sub'>&bull; Make it known to your target that you are raiding them before going in. (e.g. &ldquo;Hello NCR, we are here to raid you.&rdquo;)</span>"
-		c += "<span class='sub'>&bull; Do not linger too long after the raid is complete, or risk getting admin-killed.</span>"
-		c += "<span class='sub'>&bull; If no admins are online, raids may be permitted 2 hours into the round.</span>"
-		c += "</label>"
-	else
-		c += "<p><span class='n'>10.</span> Make an ahelp before you raid &mdash; all we require is a good IC reason. &#91;WAIT FOR ADMIN APPROVAL&#93;"
-		c += "<span class='sub'>&bull; Make it known to your target that you are raiding them before going in. (e.g. &ldquo;Hello NCR, we are here to raid you.&rdquo;)</span>"
-		c += "<span class='sub'>&bull; Do not linger too long after the raid is complete, or risk getting admin-killed.</span>"
-		c += "<span class='sub'>&bull; If no admins are online, raids may be permitted 2 hours into the round.</span>"
-		c += "</p>"
-	c += "</div>"
-
-	// Rules 11-14
-	var/list/tail_rules = list(
-		"No cheating.",
-		"Do not interact/abuse/harm AFK players outside of putting them in the matrix.",
-		"18+ Maturity is required to play within the server. Acting in any way less will result in a ban.",
-		"Have fun."
-	)
-	for(var/i = 1; i <= length(tail_rules); i++)
-		var/rule_num = i + 10
-		c += "<div class='rule'>"
-		if(accepting)
-			c += "<input type='checkbox' class='rc' id='r[rule_num]' onchange='upd()'>"
-			c += "<label for='r[rule_num]'><span class='n'>[rule_num].</span> [tail_rules[i]]</label>"
-		else
-			c += "<p><span class='n'>[rule_num].</span> [tail_rules[i]]</p>"
+			c += "<p>[text]</p>"
 		c += "</div>"
 
 	c += "</div>"
@@ -217,9 +233,7 @@
 	// Addendum
 	c += "<div class='addendum'>"
 	c += "<b>&gt; Additional Rulings (Temporary)</b>"
-	c += "Playing a character that is apart of a non-active faction is not allowed. This means no enclave townie or legion waster. "
-	c += "Blocking a bunker with walls is fine; others may break in equally. "
-	c += "Basing in a bunker (e.g. casino) does not require raid permissions, but this only applies before the 1:00 mark."
+	c += jointext(server_rulings(), " ")
 	c += "</div>"
 
 	if(accepting)
@@ -321,15 +335,6 @@
 					//it has NOT been their 18th birthday yet
 					age_gate_result = FALSE
 
-	//Determines Relevent Population Cap
-	var/relevant_cap
-	var/hpc = CONFIG_GET(number/hard_popcap)
-	var/epc = CONFIG_GET(number/extreme_popcap)
-	if(hpc && epc)
-		relevant_cap = min(hpc, epc)
-	else
-		relevant_cap = max(hpc, epc)
-
 	if(href_list["show_preferences"])
 		client.prefs.ShowChoices(src)
 		return 1
@@ -358,47 +363,13 @@
 		client.nuke_chat()
 
 	if(href_list["late_join"])
-		if(!SSticker || !SSticker.IsRoundInProgress())
-			to_chat(usr, span_danger("The round is either not ready, or has already finished..."))
-			return
-		
-		if((length_char(client.prefs.features["flavor_text"])) < MIN_FLAVOR_LEN)
-			to_chat(client.mob, span_danger("Your flavortext does not meet the minimum of [MIN_FLAVOR_LEN] characters."))
-			return
-
-		if(href_list["late_join"] == "override")
-			LateChoices()
-			return
-
-		if(SSticker.queued_players.len || (relevant_cap && living_player_count() >= relevant_cap && !(ckey(key) in GLOB.admin_datums)))
-			to_chat(usr, span_danger("[CONFIG_GET(string/hard_popcap_message)]"))
-
-			var/queue_position = SSticker.queued_players.Find(usr)
-			if(queue_position == 1)
-				to_chat(usr, span_notice("You are next in line to join the game. You will be notified when a slot opens up."))
-			else if(queue_position)
-				to_chat(usr, span_notice("There are [queue_position-1] players in front of you in the queue to join the game."))
-			else
-				SSticker.queued_players += usr
-				to_chat(usr, span_notice("You have been added to the queue to join the game. Your position in queue is [SSticker.queued_players.len]."))
-			return
-
-		if(GLOB.data_core.get_record_by_name(client.prefs.real_name))
-			alert(src, "This character name is already in use. Choose another.")
-			return
-
-		LateChoices()
+		try_join(href_list["late_join"] == "override")
 
 	if(href_list["manifest"])
 		ViewManifest()
 
 	if(href_list["accept_rules"])
-		if(client.prefs)
-			client.prefs.rules_accepted = TRUE
-			client.prefs.save_preferences()
-		log_game("[key_name(src)] has accepted the server rules.")
-		src << browse(null, "window=rules_panel")
-		new_player_panel()
+		accept_rules()
 		return
 
 	if(href_list["show_rules_only"])
@@ -414,33 +385,16 @@
 		return
 
 	if(href_list["SelectedJob"])
-		if(!SSticker || !SSticker.IsRoundInProgress())
-			var/msg = "[key_name(usr)] attempted to join the round using a href that shouldn't be available at this moment!"
-			log_admin(msg)
-			message_admins(msg)
-			to_chat(usr, span_danger("The round is either not ready, or has already finished..."))
-			return
-
-		if(!GLOB.enter_allowed)
-			to_chat(usr, span_notice("There is an administrative lock on entering the game!"))
-			return
-
-		if(SSticker.queued_players.len && !(ckey(key) in GLOB.admin_datums))
-			if((living_player_count() >= relevant_cap) || (src != SSticker.queued_players[1]))
-				to_chat(usr, span_warning("Server is full."))
-				return
-
-		AttemptLateSpawn(href_list["SelectedJob"])
+		take_job(href_list["SelectedJob"])
 		return
 
 	if(href_list["JoinAsGhostRole"])
 		if(!GLOB.enter_allowed)
 			to_chat(usr, span_notice(" There is an administrative lock on entering the game!"))
 
-		if(SSticker.queued_players.len && !(ckey(key) in GLOB.admin_datums))
-			if((living_player_count() >= relevant_cap) || (src != SSticker.queued_players[1]))
-				to_chat(usr, span_warning("Server is full."))
-				return
+		if(!is_their_turn())
+			to_chat(usr, span_warning("Server is full."))
+			return
 
 		var/obj/effect/mob_spawn/MS = pick(GLOB.mob_spawners[href_list["JoinAsGhostRole"]])
 		if(MS.attack_ghost(src, latejoinercalling = TRUE))
@@ -535,13 +489,81 @@
 					return
 				to_chat(src, span_notice("Vote successful."))
 
+/// How many can be playing at once, or 0 for any number
+/mob/dead/new_player/proc/relevant_cap()
+	var/hpc = CONFIG_GET(number/hard_popcap)
+	var/epc = CONFIG_GET(number/extreme_popcap)
+	return (hpc && epc) ? min(hpc, epc) : max(hpc, epc)
+
+/// Whether there is no room for them, or others are waiting for it already
+/mob/dead/new_player/proc/has_to_queue()
+	if(length(SSticker.queued_players))
+		return TRUE
+	var/cap = relevant_cap()
+	return cap && living_player_count() >= cap && !(ckey(key) in GLOB.admin_datums)
+
+/// Whether nobody in the queue goes before them
+/mob/dead/new_player/proc/is_their_turn()
+	if(!length(SSticker.queued_players) || (ckey(key) in GLOB.admin_datums))
+		return TRUE
+	var/cap = relevant_cap()
+	return SSticker.queued_players[1] == src && (!cap || living_player_count() < cap)
+
+/// Whether someone by the name of their character is in the round
+/mob/dead/new_player/proc/is_name_taken(datum/preferences/prefs = client?.prefs)
+	return prefs && !prefs.be_random_name && !!GLOB.data_core.get_record_by_name(prefs.real_name)
+
+/// Shows what they can join as, or puts them in the queue for it
+/// * called - their turn in the queue came
+/mob/dead/new_player/proc/try_join(called = FALSE)
+	if(!SSticker?.IsRoundInProgress())
+		to_chat(src, span_danger("The round is either not ready, or has already finished..."))
+		return
+	if(length_char(client.prefs.features["flavor_text"]) < MIN_FLAVOR_LEN)
+		to_chat(src, span_danger("Your flavortext does not meet the minimum of [MIN_FLAVOR_LEN] characters."))
+		return
+	if(called)
+		LateChoices()
+		return
+	if(has_to_queue())
+		to_chat(src, span_danger("[CONFIG_GET(string/hard_popcap_message)]"))
+		var/queue_position = SSticker.queued_players.Find(src)
+		if(queue_position == 1)
+			to_chat(src, span_notice("You are next in line to join the game. You will be notified when a slot opens up."))
+		else if(queue_position)
+			to_chat(src, span_notice("There are [queue_position-1] players in front of you in the queue to join the game."))
+		else
+			SSticker.queued_players += src
+			to_chat(src, span_notice("You have been added to the queue to join the game. Your position in queue is [SSticker.queued_players.len]."))
+		return
+	if(is_name_taken())
+		f13_alert(src, "This character name is already in use. Choose another.")
+		return
+	LateChoices()
+
+/// Joins the round as the job they picked
+/mob/dead/new_player/proc/take_job(title)
+	if(!SSticker?.IsRoundInProgress())
+		var/msg = "[key_name(usr)] attempted to join the round using a href that shouldn't be available at this moment!"
+		log_admin(msg)
+		message_admins(msg)
+		to_chat(usr, span_danger("The round is either not ready, or has already finished..."))
+		return
+	if(!GLOB.enter_allowed)
+		to_chat(usr, span_notice("There is an administrative lock on entering the game!"))
+		return
+	if(!is_their_turn())
+		to_chat(usr, span_warning("Server is full."))
+		return
+	AttemptLateSpawn(title)
+
 //When you cop out of the round (NB: this HAS A SLEEP FOR PLAYER INPUT IN IT)
 /mob/dead/new_player/proc/make_me_an_observer()
 	if(QDELETED(src) || !src.client)
 		ready = PLAYER_NOT_READY
 		return FALSE
 
-	var/this_is_like_playing_right = alert(src,"Are you sure you wish to observe? No current restrictions on observing, you can spawn in as normal.","Player Setup","Yes","No")
+	var/this_is_like_playing_right = f13_alert(src, "Are you sure you wish to observe? No current restrictions on observing, you can spawn in as normal.", "Player Setup", "Yes", "No")
 
 	if(QDELETED(src) || !src.client || this_is_like_playing_right != "Yes")
 		ready = PLAYER_NOT_READY
@@ -641,16 +663,16 @@
 /mob/dead/new_player/proc/AttemptLateSpawn(rank)
 	var/error = IsJobUnavailable(rank)
 	if(error != JOB_AVAILABLE)
-		alert(src, get_job_unavailable_error_message(error, rank))
+		f13_alert(src, get_job_unavailable_error_message(error, rank))
 		return FALSE
 
 	var/datum/job/job = SSjob.GetJob(rank)
 	if(job.faction && (job.faction in SSjob.disabled_factions))
-		alert(src, "An administrator has disabled spawning as the [job.faction] faction!")
+		f13_alert(src, "An administrator has disabled spawning as the [job.faction] faction!")
 		return FALSE
 
 	if(SSticker.late_join_disabled)
-		alert(src, "An administrator has disabled late join spawning.")
+		f13_alert(src, "An administrator has disabled late join spawning.")
 		return FALSE
 
 	if((length_char(client.prefs.features["flavor_text"])) < MIN_FLAVOR_LEN)
@@ -661,7 +683,7 @@
 	if(SSshuttle.arrivals)
 		close_spawn_windows()	//In case we get held up
 		if(SSshuttle.arrivals.damaged && CONFIG_GET(flag/arrivals_shuttle_require_safe_latejoin))
-			src << alert("The arrivals shuttle is currently malfunctioning! You cannot join.")
+			f13_alert(src, "The arrivals shuttle is currently malfunctioning! You cannot join.")
 			return FALSE
 
 		if(CONFIG_GET(flag/arrivals_shuttle_require_undocked))
@@ -750,8 +772,38 @@
 			employmentCabinet.addFile(employee)
 
 
+/// The playtime a job asks for, each as a list of what it is in, the minutes they have and the minutes it takes
+/mob/dead/new_player/proc/playtime_needed(datum/job/job)
+	. = list()
+	if(job.exp_requirements && job.exp_type)
+		var/req_type = job.get_exp_req_type()
+		. += list(list(req_type, max(0, client.calc_exp_type(req_type)), job.get_exp_req_amount()))
+	for(var/req_type in job.multi_exp_requirements)
+		. += list(list(req_type, max(0, client.calc_exp_type(req_type)), job.multi_exp_requirements[req_type]))
+
+	var/tier_key = get_tier_key_for_job(job.title)
+	var/list/exempt = client.prefs.exp_type_exempt
+	if(!tier_key || (tier_key in exempt))
+		return
+	var/separator = findtext(tier_key, EXP_TIER_SEP)
+	var/faction = copytext(tier_key, 1, separator)
+	var/list/requirements = GLOB.exp_tier_requirements[copytext(tier_key, separator + 1)]
+	if(!requirements || (faction in exempt))
+		return
+	var/in_faction = text2num(requirements["faction"])
+	if(in_faction)
+		. += list(list("[faction] hours", _get_tier_faction_minutes(client, faction), in_faction))
+	var/in_wasteland = text2num(requirements["wasteland"])
+	if(in_wasteland && faction != "Wasteland" && !("Wasteland" in exempt))
+		. += list(list("Wasteland hours", _get_tier_faction_minutes(client, "Wasteland"), in_wasteland))
+	var/elsewhere = text2num(requirements["other_faction"])
+	if(elsewhere)
+		. += list(list("Other faction hours (best)", _get_best_other_faction_minutes(client, faction), elsewhere))
+
 /mob/dead/new_player/proc/LateChoices()
 	if(!client?.prefs)
+		return
+	if(f13_open(src, "join"))
 		return
 	var/list/dat = list()
 
@@ -809,64 +861,14 @@
 					dept_dat += "<a href='byond://?src=[REF(src)];SelectedJob=[url_encode(job_datum.title)]'>[job_datum.title] ([job_datum.current_positions])</a>"
 				dept_dat += "</div>"
 			else if(availability == JOB_UNAVAILABLE_PLAYTIME)
-				// Build progress bar HTML for each exp requirement
 				var/list/bars = list()
-				if(job_datum.exp_requirements && job_datum.exp_type)
-					var/req_type = job_datum.get_exp_req_type()
-					var/req_amount = job_datum.get_exp_req_amount()
-					var/my_exp = max(0, client.calc_exp_type(req_type))
-					var/pct = min(100, round(my_exp / req_amount * 100))
+				for(var/list/needed as anything in playtime_needed(job_datum))
+					var/pct = min(100, round(needed[2] / needed[3] * 100))
 					bars += "<div class='bar-row'>"
-					bars += "<div class='bar-label'>[req_type]</div>"
+					bars += "<div class='bar-label'>[needed[1]]</div>"
 					bars += "<div class='bar-track'><div class='bar-fill' style='width:[pct]%'></div></div>"
-					bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(my_exp)] / [get_exp_format(req_amount)]</div>"
+					bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(needed[2])] / [get_exp_format(needed[3])]</div>"
 					bars += "</div>"
-				if(job_datum.multi_exp_requirements)
-					for(var/req_type in job_datum.multi_exp_requirements)
-						var/req_amount = job_datum.multi_exp_requirements[req_type]
-						var/my_exp = max(0, client.calc_exp_type(req_type))
-						var/pct = min(100, round(my_exp / req_amount * 100))
-						bars += "<div class='bar-row'>"
-						bars += "<div class='bar-label'>[req_type]</div>"
-						bars += "<div class='bar-track'><div class='bar-fill' style='width:[pct]%'></div></div>"
-						bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(my_exp)] / [get_exp_format(req_amount)]</div>"
-						bars += "</div>"
-				// Tier prereq bars
-				var/tier_key_ui = get_tier_key_for_job(job_datum.title)
-				if(tier_key_ui && !(tier_key_ui in client.prefs.exp_type_exempt))
-					var/sep_ui = findtext(tier_key_ui, EXP_TIER_SEP)
-					var/faction_ui = copytext(tier_key_ui, 1, sep_ui)
-					var/tier_name_ui = copytext(tier_key_ui, sep_ui + 1)
-					if(!(faction_ui in client.prefs.exp_type_exempt))
-						var/list/reqs_ui = GLOB.exp_tier_requirements[tier_name_ui]
-						if(reqs_ui)
-							var/faction_req_ui = text2num(reqs_ui["faction"])
-							if(faction_req_ui)
-								var/have = _get_tier_faction_minutes(client, faction_ui)
-								var/pct = min(100, round(have / faction_req_ui * 100))
-								bars += "<div class='bar-row'>"
-								bars += "<div class='bar-label'>[faction_ui] hours</div>"
-								bars += "<div class='bar-track'><div class='bar-fill' style='width:[pct]%'></div></div>"
-								bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(have)] / [get_exp_format(faction_req_ui)]</div>"
-								bars += "</div>"
-							var/wasteland_req_ui = text2num(reqs_ui["wasteland"])
-							if(wasteland_req_ui && faction_ui != "Wasteland" && !("Wasteland" in client.prefs.exp_type_exempt))
-								var/have = _get_tier_faction_minutes(client, "Wasteland")
-								var/pct = min(100, round(have / wasteland_req_ui * 100))
-								bars += "<div class='bar-row'>"
-								bars += "<div class='bar-label'>Wasteland hours</div>"
-								bars += "<div class='bar-track'><div class='bar-fill' style='width:[pct]%'></div></div>"
-								bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(have)] / [get_exp_format(wasteland_req_ui)]</div>"
-								bars += "</div>"
-							var/other_req_ui = text2num(reqs_ui["other_faction"])
-							if(other_req_ui)
-								var/have = _get_best_other_faction_minutes(client, faction_ui)
-								var/pct = min(100, round(have / other_req_ui * 100))
-								bars += "<div class='bar-row'>"
-								bars += "<div class='bar-label'>Other faction hours (best)</div>"
-								bars += "<div class='bar-track'><div class='bar-fill' style='width:[pct]%'></div></div>"
-								bars += "<div class='bar-pct'>[pct]% &bull; [get_exp_format(have)] / [get_exp_format(other_req_ui)]</div>"
-								bars += "</div>"
 				dept_dat += "<div class='job-row'>"
 				dept_dat += "<span class='jlocked'>[job_datum.title]</span>"
 				dept_dat += "<span class='jbadge has-tip'>LOCKED"
@@ -964,6 +966,14 @@
 	src << browse(null, "window=preferences") //closes job selection
 	src << browse(null, "window=mob_occupation")
 	src << browse(null, "window=latechoices") //closes late job selection
+#ifdef F13_HUD_V13
+	var/datum/f13_terminal/terminal = client?.f13_terminal
+	for(var/datum/f13_window/join/window in terminal?.windows)
+		terminal.close_window(window)
+#endif
+	src << browse(null, "window=rules_panel")
+	src << browse(null, "window=playerpolllist")
+	src << browse(null, "window=playerpoll")
 
 /*	Used to make sure that a player has a valid job preference setup, used to knock players out of eligibility for anything if their prefs don't make sense.
 	A "valid job preference setup" in this situation means at least having one job set to low, or not having "return to lobby" enabled

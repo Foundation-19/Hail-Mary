@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	/* the console below the title screen. Its art is drawn at twice its size, like the rest of the HUD. */
+	html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1712; }
+	body { font: 12px/1.2 Arial, Helvetica, sans-serif; color: var(--fg); user-select: none; cursor: default; }
+	button { font: inherit; padding: 0; margin: 0; border: 0; cursor: pointer; }
+	#plate {
+		position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 8px; box-sizing: border-box; display: flex; gap: 8px; align-items: stretch;
+		border-style: solid; border-width: 0; image-rendering: pixelated;
+	}
+	#plate::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: 0; border: 12px solid transparent; border-image: url(f13_lobby.png) 6 fill / 12px repeat; image-rendering: pixelated; }
+
+	#badge { display: none; flex: none; width: 116px; background: url(f13_badge.png) center / 116px 58px no-repeat; }
+	#screen { position: relative; flex: 1; min-width: 0; box-sizing: border-box; border: 5px solid #3b3026; border-image: url(f13_frame.png) 6 fill stretch; }
+	#glass { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; gap: 5px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line), inset 0 0 14px var(--edge); font-family: Consolas, "Courier New", monospace; text-shadow: 0 0 5px var(--glow); overflow: hidden; }
+	.lines #glass::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px); }
+	.line { display: flex; gap: 12px; align-items: baseline; white-space: nowrap; }
+	.line > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	#name { font-size: 19px; font-weight: bold; letter-spacing: .5px; color: var(--bright); }
+	#round { color: var(--dim); }
+	#note { font-size: 13px; color: var(--fg); }
+	#note.warn, #note.bad, #note.good { white-space: normal; text-overflow: clip; }
+	#note::before { content: '\203a\00a0'; color: var(--dim); }
+	#note.warn { color: var(--warn); } #note.bad { color: var(--bad); } #note.good { color: var(--bright); }
+	#crowd { color: var(--dim); }
+
+	#keys { flex: none; width: 208px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+	#keys button { height: 40px; font-weight: bold; font-size: 11px; letter-spacing: .6px; color: #e4d3a2; text-shadow: 1px 1px #000; image-rendering: pixelated; background: url(f13_lobby_keys.png) 0 -88px / 456px 168px; }
+	#keys .long { grid-column: span 3; width: 100px; }
+	#keys .short { grid-column: span 2; width: 64px; background-position: 0 -128px; }
+	#keys .long.on, #keys .long:active { background-position: -100px -88px; color: #fff0c4; }
+	#keys .short.on, #keys .short:active { background-position: -64px -128px; color: #fff0c4; }
+	#keys .long.dead { background-position: -200px -88px; }
+	#keys .short.dead { background-position: -128px -128px; }
+	#keys .dead, #join.dead { color: #6e6552; cursor: default; }
+	#keys button:hover, #join:hover { filter: brightness(1.25); }
+	#keys button:active, #join:active, .dead:hover { filter: none !important; }
+
+	#join { flex: none; width: 152px; height: 88px; color: #1c1206; text-shadow: 0 1px rgba(255, 226, 160, .45); image-rendering: pixelated; background: url(f13_lobby_keys.png) -152px 0 / 456px 168px; }
+	#join b { display: block; font-size: 21px; letter-spacing: 1.5px; }
+	#join b.long { font-size: 15px; letter-spacing: .8px; }
+	#join span { font-size: 11px; font-weight: bold; letter-spacing: .6px; }
+	#join span.long { font-size: 10px; letter-spacing: 0; }
+	#join span:empty { display: none; }
+	#join.timed b { font-size: 12px; letter-spacing: 1px; } #join.timed span { font-size: 26px; letter-spacing: 1px; }
+	#join:active { background-position: -304px 0; padding-top: 2px; }
+	#join.dead { background-position: 0 0 !important; padding: 0; text-shadow: 1px 1px #000; }
+	#join.new { animation: lit .5s 3 alternate; }
+	@keyframes lit { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+
+	@media (min-width: 800px) { #badge { display: block; } }
+	@media (min-width: 520px) and (max-width: 719.98px) { #badge { display: block; order: 1; } #join { order: 2; } }
+	/* the game makes it taller when it is this narrow */
+	@media (max-width: 719.98px) {
+		#plate { flex-wrap: wrap; justify-content: space-between; align-content: space-between; }
+		#screen { flex: 1 0 100%; height: 54px; order: -1; }
+		#glass { gap: 2px; } #name { font-size: 16px; } #crowd { display: none; }
+	}
+</style>
+</head>
+<body>
+<div id="plate">
+	<div id="badge"></div>
+	<div id="screen"><div id="glass">
+		<div class="line"><span id="name"></span><span id="round"></span></div>
+		<div class="line"><span id="note"></span><span id="crowd"></span></div>
+	</div></div>
+	<div id="keys">
+		<button class="long" data-do="character">CHARACTER</button><button class="long" data-do="observe">OBSERVE</button>
+		<button class="short" data-do="rules">RULES</button><button class="short" data-do="wiki">WIKI</button><button class="short" data-do="polls">POLLS</button>
+	</div>
+	<button id="join" class="dead" data-do="join"><b></b><span></span></button>
+</div>
+<script>
+{{LOOK}}
+{{BAR}}
+(function() {
+	var $ = function(id) { return document.getElementById(id); };
+	var link = F13Link("{{REF}}"), join = $("join"), observe = document.querySelector("[data-do=observe]"), sure, asked;
+
+	function calm() {
+		clearTimeout(asked);
+		sure = false;
+		observe.textContent = "OBSERVE";
+		observe.classList.remove("on");
+	}
+	document.addEventListener("click", function(event) {
+		var button = event.target.closest("button");
+		if(button && !button.classList.contains("dead")) {
+			var wanted = button.getAttribute("data-do");
+			if(wanted !== "observe") {
+				calm();
+				link.server("lobby", { "do": wanted });
+			}
+			else if(sure) { // there is no way back into the lobby from there
+				calm();
+				link.server("lobby", { "do": wanted });
+			}
+			else {
+				sure = true;
+				observe.textContent = "SURE?";
+				observe.classList.add("on");
+				asked = setTimeout(calm, 3000);
+			}
+		}
+		link.later("byond://winset?id=mapwindow.map&focus=true");
+	});
+	document.addEventListener("contextmenu", function(event) { event.preventDefault(); });
+
+	window.f13state = function(json) {
+		var state = JSON.parse(json);
+		["name", "round", "note", "crowd"].forEach(function(id) { $(id).textContent = state[id] || ""; });
+		$("note").className = state.tone || "";
+		join.firstChild.textContent = state.join[0];
+		join.firstChild.className = state.join[0].length > 8 ? "long" : "";
+		join.lastChild.textContent = state.join[1] || "";
+		join.lastChild.className = (state.join[1] || "").length > 13 ? "long" : "";
+		join.classList.toggle("timed", /^\d+:\d\d$/.test(state.join[1]));
+		var dead = !state.join[2];
+		join.classList.toggle("new", !dead && (join.classList.contains("dead") || join.classList.contains("new")));
+		join.classList.toggle("dead", dead);
+		[].forEach.call(document.querySelectorAll("#keys button"), function(button) {
+			var how = state.keys[button.getAttribute("data-do")];
+			button.classList.toggle("dead", how === 0);
+			if(button !== observe || !sure)
+				button.classList.toggle("on", how === 2);
+		});
+	};
+	window.f13look = function(json) { F13.wear(JSON.parse(json)); };
+	F13.wear({{SETTINGS}});
+	link.server("ready", { page: "lobby" });
+})();
+</script>
+</body>
+</html>

@@ -31,6 +31,10 @@
 
 /// Height of the line to type in that opens over the map, in its page's own pixels
 #define F13_SAY_HEIGHT 38
+/// The same for the console below the title screen, and for when it is too narrow to have everything next to each other
+#define F13_LOBBY_HEIGHT 104
+#define F13_LOBBY_TALL 166
+#define F13_LOBBY_NARROW 720
 
 // Item positions on the gear panel, which is a map control of its own (see f13_loc). Every equip proc already uses these
 // macros, so worn items follow the grid.

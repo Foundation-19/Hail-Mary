@@ -3,6 +3,8 @@
 	var/optiontext
 
 /mob/dead/new_player/proc/handle_player_polling()
+	if(f13_open(src, "polls"))
+		return
 	if(!SSdbcore.IsConnected())
 		to_chat(usr, span_danger("Failed to establish database connection."))
 		return
@@ -480,7 +482,7 @@
 	for (var/vote in numberedvotelist)
 		sql_votes += list(list(
 			"pollid" = pollid,
-			"vote" = vote,
+			"optionid" = vote,
 			"ckey" = client.ckey,
 			"ip" = client.address,
 			"adminrank" = rank
@@ -561,13 +563,13 @@
 		query_text_vote  = SSdbcore.NewQuery(
 			{"
 				INSERT INTO [format_table_name("poll_textreply")] (datetime ,pollid ,ckey ,ip ,replytext ,adminrank)
-				VALUES (Now(), :pollid, :ckey, INET_ATON(:ip), :replytext, :adminrank')
+				VALUES (Now(), :pollid, :ckey, INET_ATON(:ip), :replytext, :adminrank)
 			"}, list("pollid" = pollid, "ckey" = ckey, "ip" = client.address, "replytext" = sanitizeSQL(replytext), "adminrank" = adminrank)
 		)
 	else
 		query_text_vote  = SSdbcore.NewQuery(
 			{"
-				UPDATE [format_table_name("poll_textreply")] SET datetime = Now(), ip = INET_ATON(:id), replytext = :replytext
+				UPDATE [format_table_name("poll_textreply")] SET datetime = Now(), ip = INET_ATON(:ip), replytext = :replytext
 				WHERE pollid = :pollid AND ckey = :ckey
 			"},
 			list("ip" = client.address, "replytext" = sanitizeSQL(replytext), "pollid" = pollid, "ckey" = ckey)
@@ -586,7 +588,7 @@
 		return 0
 	if (!vote_rig_check())
 		return 0
-	if(!pollid || !optionid || !rating)
+	if(!pollid || !optionid)
 		return
 	//validate the poll
 	if (!vote_valid_check(pollid, client.holder, POLLTYPE_RATING))
@@ -609,7 +611,7 @@
 	var/datum/db_query/query_numval_vote = SSdbcore.NewQuery(
 		{"
 			INSERT INTO [format_table_name("poll_vote")] (datetime ,pollid ,optionid ,ckey ,ip ,adminrank, rating)
-			VALUES (Now(), :pollid, :optionid, :ckey, INET_ATON(:ip), :adminrank, IFNULL(rating, 'null'))
+			VALUES (Now(), :pollid, :optionid, :ckey, INET_ATON(:ip), :adminrank, :rating)
 		"}, list("pollid" = pollid, "optionid" = optionid, "ckey" = ckey, "ip" = client.address, "adminrank" = adminrank, "rating" = rating)
 	)
 	if(!query_numval_vote.warn_execute())

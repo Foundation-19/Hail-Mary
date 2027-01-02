@@ -77,6 +77,7 @@
 	/// Where the map starts and how wide it is, in pixels of the window
 	var/map_left = 0
 	var/map_width = 0
+	var/map_height = 0
 	/// Where the line to type in last went
 	var/last_say_place
 	/// Pixels of the view, as it is drawn on tiles, that don't fit the map: on its left and right, and on its top and bottom
@@ -182,7 +183,7 @@
 /// Where that is for this player now, or null before the window is laid out
 /datum/f13_terminal/proc/say_place()
 	if(map_width)
-		return f13_say_place(map_left, map_width, window_height, getviewsize(owner.view), can_trim(), page_scale)
+		return f13_say_place(map_left, map_width, map_height, getviewsize(owner.view), can_trim(), page_scale)
 
 /// Whether this HUD already shows what a warning in this category would say
 /datum/hud/proc/f13_shows(category)
@@ -264,11 +265,15 @@
 	var/share = side_share || F13_SIDE_SHARE
 	if(is_big)
 		share = big_side_share || max(share, F13_BIG_SIDE_SHARE)
+	in_lobby = isnewplayer(owner.mob)
+	map_height = window_height - (in_lobby ? round(F13_LOBBY_HEIGHT * page_scale, 1) : 0) // the console is below the title screen
 	var/list/layout = f13_layout(
-		window_width - (side ? F13_DIVIDER_BEFORE + F13_DIVIDER_AFTER : 0), window_height, gear, vitals,
+		window_width - (side ? F13_DIVIDER_BEFORE + F13_DIVIDER_AFTER : 0), map_height, gear, vitals,
 		side ? window_width * share : 0,
-		CONFIG_GET(number/f13_max_view_width), isnewplayer(owner.mob) ? F13_VIEW_HEIGHT : null, !!(is_big ? big_side_share : side_share))
-	map_aspect = layout["map"] / window_height
+		CONFIG_GET(number/f13_max_view_width), in_lobby ? F13_VIEW_HEIGHT : null, !!(is_big ? big_side_share : side_share))
+	if(in_lobby && layout["map"] < F13_LOBBY_NARROW * page_scale)
+		map_height = window_height - round(F13_LOBBY_TALL * page_scale, 1)
+	map_aspect = layout["map"] / map_height
 	map_left = layout["gear"]
 	map_width = layout["map"]
 	side_width = layout["side"]
@@ -283,8 +288,10 @@
 		mainwindow.split.show-splitter=[side ? "true" : "false"];\
 		f13side.f13_stack.splitter=[100 * (window_height - terminal_height) / window_height]"
 	var/maps = "mapwindow.f13_gear.is-visible=[gear ? "true" : "false"];mapwindow.f13_vitals.is-visible=[vitals ? "true" : "false"];\
-		mapwindow.map.pos=[layout["gear"]],0;mapwindow.map.size=[layout["map"]]x[window_height];\
-		mapwindow.map.letterbox=[can_trim() ? "false" : "true"]"
+		mapwindow.map.pos=[layout["gear"]],0;mapwindow.map.size=[layout["map"]]x[map_height];\
+		mapwindow.map.letterbox=[can_trim() ? "false" : "true"];mapwindow.f13_lobby.is-visible=[in_lobby ? "true" : "false"]"
+	if(in_lobby)
+		maps += ";mapwindow.f13_lobby.pos=[layout["gear"]],[map_height];mapwindow.f13_lobby.size=[layout["map"]]x[window_height - map_height]"
 	if(gear)
 		maps += ";mapwindow.f13_gear.pos=0,0;mapwindow.f13_gear.size=[layout["gear"]]x[window_height]"
 	if(vitals)
@@ -587,6 +594,7 @@
 	C.f13_chat_ready = FALSE
 	terminal_ready = FALSE
 	say_ready = FALSE
+	lobby_ready = FALSE
 	last_say_place = null
 	last_panes = null
 	last_maps = null
@@ -594,6 +602,9 @@
 	C << browse_rsc('icons/UI/f13_hud/f13_hud_terminal.dmi', "f13_frame.png")
 	C << browse_rsc('icons/UI/f13_hud/f13_hud_terminal_well.dmi', "f13_well.png")
 	C << browse_rsc('icons/UI/f13_hud/f13_hud_tabs.dmi', "f13_tabs.png")
+	C << browse_rsc('icons/UI/f13_hud/f13_hud_lobby.dmi', "f13_lobby.png")
+	C << browse_rsc('icons/UI/f13_hud/f13_hud_lobby_keys.dmi', "f13_lobby_keys.png")
+	C << browse_rsc('icons/UI/f13_hud/f13_hud_header.dmi', "f13_badge.png")
 	winset(C, "infowindow.info", "left=")
 	winset(C, "f13side.f13_stack", "left=outputwindow;right=f13_termwindow")
 	winset(C, "mainwindow.split", "right=f13side;background-color=#1b1712")
@@ -637,6 +648,11 @@
 	page = replacetext(page, "{{CHANNELS}}", channels)
 	page = replacetext(page, "{{HEIGHT}}", "[F13_SAY_HEIGHT]")
 	C << browse(page, "window=mapwindow.f13_say")
+	page = replacetext(file2text('html/f13_lobby.html'), "{{REF}}", REF(src))
+	page = replacetext(page, "{{LOOK}}", look)
+	page = replacetext(page, "{{BAR}}", bar)
+	page = replacetext(page, "{{SETTINGS}}", settings)
+	C << browse(page, "window=mapwindow.f13_lobby")
 
 	window_resized(winget(C, "mainwindow.split", "size"))
 
