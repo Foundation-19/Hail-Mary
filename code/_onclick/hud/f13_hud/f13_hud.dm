@@ -43,8 +43,8 @@
 	var/datum/hud/human/hud = hud_used
 	if(!istype(hud))
 		return ..()
-	if(i > 2) // extra hands sit over the map, above the dock
-		return hud.f13_inset("CENTER+[(i % 2) ? -1 : 0]:16,SOUTH+[round((i - 1) / 2) + 1]:5")
+	if(i > 2) // extra hands sit over the map, above the dock and a gun's controls on that
+		return hud.f13_inset("CENTER+[(i % 2) ? -1 : 0]:16,SOUTH+[round((i - 1) / 2) + 1]:20")
 	if(hud.f13_hidden() & F13_PANEL_GEAR)
 		return hud.f13_inset(f13_dock_loc((i % 2) ? 60 : 132, 4))
 	return f13_ui_hand_position(i)
@@ -64,6 +64,11 @@
 	/// What goes on the map when its panel is closed: object -> list(panel, place on the panel if it has one, x, y)
 	var/list/f13_places
 	var/obj/screen/f13/readout/zone/f13_zone_label
+	/// The controls of the gun in hand, see f13_weapon.dm, and what is there without one
+	var/list/f13_weapon_cells
+	var/obj/screen/f13/weapon/info/f13_weapon_info
+	var/obj/screen/f13_weapon_plate
+	var/list/f13_actions_title
 	var/f13_ticks = 0
 
 /datum/hud/human/New(mob/living/carbon/human/owner)
@@ -85,6 +90,10 @@
 	f13_buffer_bar = null
 	f13_places = null
 	f13_zone_label = null
+	f13_weapon_cells = null
+	f13_weapon_info = null
+	f13_weapon_plate = null
+	f13_actions_title = null
 	return ..()
 
 /datum/hud/human/build_hand_slots()
@@ -239,7 +248,6 @@
 	f13_panel('icons/UI/f13_hud/f13_hud_column_left.dmi', "left", F13_GEAR(0, 0), -0.5)
 	f13_panel('icons/UI/f13_hud/f13_hud_column_vitals.dmi', "vitals", F13_VITALS(0, 0), -0.5)
 	f13_panel('icons/UI/f13_hud/f13_hud_header.dmi', "mask", F13_GEAR(4, 446), -0.3)
-	f13_panel('icons/UI/f13_hud/f13_hud_actions_header.dmi', "actions_header", F13_GEAR(5, 246), -0.3)
 	f13_sprint_gauge = new
 	f13_sprint_gauge.layer = HUD_LAYER - 0.3
 	f13_add(f13_sprint_gauge, F13_GEAR(4, 95))
@@ -263,7 +271,9 @@
 	f13_panel('icons/UI/f13_hud/f13_hud_tube_housing.dmi', "tube_housing", F13_VITALS(5, 38), -0.3)
 	f13_panel('icons/UI/f13_hud/f13_hud_vitals_bottom.dmi', "vitals_bottom", F13_VITALS(2, 0), -0.3)
 
-	f13_panel(null, null, F13_GEAR(5, 246), -0.1, "ACTIONS", 108, 10)
+	f13_actions_title = list(
+		f13_panel('icons/UI/f13_hud/f13_hud_actions_header.dmi', "actions_header", F13_GEAR(5, 246), -0.3),
+		f13_panel(null, null, F13_GEAR(5, 246), -0.1, "ACTIONS", 108, 10))
 	f13_panel(null, null, F13_GEAR(5, 3), -0.1, "WAR NEVER CHANGES", 108, 14)
 
 	var/obj/screen/swap = f13_add(new /obj/screen/f13/swap, F13_GEAR(41, 259))
@@ -359,6 +369,7 @@
 		row -= 21
 	f13_place(zone_select, F13_PANEL_VITALS, 13, 16)
 	f13_place(f13_zone_label, F13_PANEL_VITALS, 10, 6)
+	f13_add_weapon(F13_GEAR(4, 244))
 	f13_arrange()
 	zone_select.update_icon()
 
@@ -390,6 +401,7 @@
 		var/obj/screen/f13/button/B = f13_buttons[id]
 		if(!docked || f13_places[B])
 			B.refresh(H)
+	f13_refresh_weapon(H)
 	f13_sprint_gauge.update_to_mob(H)
 	f13_show_stamina(1 - H.getStaminaLoss() / max(1, STAMINA_CRIT * H.get_special_endurance_stamina_mod()), f13_stamina, f13_stamina_bar, f13_stamina_box)
 	var/has_buffer = staminabuffer && H.stambuffer > 0 // can be disabled in config

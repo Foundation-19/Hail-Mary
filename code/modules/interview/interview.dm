@@ -113,6 +113,10 @@
 				+ " wait at least 3 minutes before starting a new questionnaire.</span>", confidential = TRUE)
 
 /datum/interview/ui_interact(mob/user, datum/tgui/ui = null)
+#ifdef F13_HUD_V13
+	if (!ui && f13_show_interview(user, src))
+		return
+#endif
 	ui = SStgui.try_update_ui(user, src, ui)
 	if (!ui)
 		ui = new(user, src, "Interview")

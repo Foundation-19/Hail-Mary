@@ -12,6 +12,7 @@
 		borgo = f13_ask_list(usr, "Select a borg", "Select a borg", sortNames(GLOB.silicon_mobs))
 	if (!istype(borgo, /mob/living/silicon/robot))
 		to_chat(usr, span_warning("Borg is required for borgpanel"), confidential = TRUE)
+		return
 
 	var/datum/borgpanel/borgpanel = new(usr, borgo)
 
@@ -42,6 +43,8 @@
 	return GLOB.admin_state
 
 /datum/borgpanel/ui_interact(mob/user, datum/tgui/ui)
+	if(!ui && f13_show_panel(user, "borg", src))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "BorgPanel")

@@ -1174,6 +1174,9 @@ ATTACHMENTS
 		check_safety_cursor(loc)
 
 /obj/item/gun/ui_action_click(mob/living/user, action_name)
+	if(istype(action_name, /datum/action/item_action/toggle_gunlight))
+		toggle_gunlight()
+		return
 	switch(action_name)
 		if("fire mode")
 			toggle_firemode(user)
@@ -1208,6 +1211,10 @@ ATTACHMENTS
 		update_hud_actions()
 
 /obj/item/gun/ui_interact(mob/user, datum/tgui/ui)
+#ifdef F13_HUD_V13
+	if(!ui && f13_show_weapon(user, src))
+		return
+#endif
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "WeaponInfo", "Weapon Info")
@@ -1277,14 +1284,19 @@ ATTACHMENTS
 	if(.)
 		return
 	if(action == "firemode")
-		var/new_firemode = params["firemode"]
-		sel_mode = new_firemode
-		set_firemode(sel_mode)
-		playsound(src.loc, 'sound/weapons/selector.ogg', 100, 1)
-		var/mob/living/carbon/human/user = usr
-		var/datum/firemode/new_mode = firemodes[sel_mode]
-		to_chat(user, span_notice("\The [src] is now set to [new_mode.name]."))
+		choose_firemode(params["firemode"], usr)
 		. = TRUE
+	update_icon()
+
+/// Sets it to one of its fire modes by the place of that in the list
+/obj/item/gun/proc/choose_firemode(index, mob/user)
+	if(firing || index == sel_mode || !(index in 1 to length(firemodes)))
+		return
+	update_firemode(FALSE)
+	sel_mode = index
+	var/datum/firemode/new_mode = set_firemode(sel_mode)
+	playsound(src.loc, 'sound/weapons/selector.ogg', 100, 1)
+	to_chat(user, span_notice("\The [src] is now set to [new_mode.name]."))
 	update_icon()
 
 //Returns a projectile that's not for active usage.

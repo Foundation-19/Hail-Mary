@@ -229,6 +229,10 @@
 /datum/hud/proc/f13_shows(category)
 	return FALSE
 
+/// Whether this HUD has a place for the buttons an item brings along, see f13_weapon.dm
+/datum/hud/proc/f13_has_controls(obj/item/I)
+	return FALSE
+
 /datum/hud/proc/f13_inset(loc)
 	var/list/trim = mymob?.client?.f13_terminal?.trim
 	return trim ? f13_inset_loc(loc, trim[1], trim[2]) : loc

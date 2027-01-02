@@ -565,7 +565,7 @@
 	button_icon_state = "round_end"
 
 /datum/action/report/Trigger()
-	if(owner && GLOB.common_report && SSticker.current_state == GAME_STATE_FINISHED)
+	if(owner && SSticker.current_state == GAME_STATE_FINISHED) // the common part of the report is empty in a quiet round
 		SSticker.show_roundend_report(owner.client, FALSE)
 
 /datum/action/report/IsAvailable(silent = FALSE)

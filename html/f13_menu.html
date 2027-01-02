@@ -47,6 +47,7 @@
 	.row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.row i { flex: none; width: 20px; height: 20px; margin: 0 7px 0 -3px; display: flex; align-items: center; justify-content: center; color: var(--dim); }
 	.row img { width: 20px; height: 20px; object-fit: contain; }
+	.picture { display: contents; }
 
 	/* the tools of staff, in a tray of their own */
 	#staff { border-top: 1px solid var(--line); background: var(--veil); padding: 4px 5px 5px; }
@@ -83,19 +84,54 @@
 		made.setAttribute("height", size[1] * scale);
 		return made;
 	}
-	// Its picture from the game's own files, else its plain icon, else a drawing
+	// Its plain icon, or a drawing without one. How it really looks takes the place of that once it turns out to show something.
 	function picture(entry, scale) {
-		if(!entry.pic)
-			return icon(entry.art, scale);
-		var made = new Image(), next = [entry.alt];
-		made.onerror = function() {
-			if(next.length)
-				made.src = next.shift();
-			else if(made.parentNode)
-				made.parentNode.replaceChild(icon(entry.art, scale), made);
-		};
-		made.src = entry.pic;
-		return made;
+		var holder = document.createElement("span");
+		holder.className = "picture";
+		function show(made) {
+			holder.textContent = "";
+			holder.appendChild(made);
+		}
+		function load(source, done, failed) {
+			var made = new Image();
+			made.onload = function() { done(made); };
+			made.onerror = failed;
+			made.src = source;
+		}
+		var full;
+		show(icon(entry.art, scale));
+		if(entry.icon) {
+			holder.firstChild.style.visibility = "hidden"; // not a flash of the drawing first
+			load(entry.icon, function(made) {
+				if(full)
+					return;
+				if(isBlank(made, true))
+					holder.firstChild.style.visibility = "";
+				else
+					show(made);
+			}, function() {
+				holder.firstChild.style.visibility = "";
+			});
+		}
+		if(entry.full)
+			load(entry.full, function(made) {
+				if(!isBlank(made))
+					show(full = made);
+			});
+		return holder;
+	}
+	// The game gives back a picture of one colour, or of nothing, when it couldn't draw it. Plain icons may well be of one colour.
+	function isBlank(image, plain) {
+		var pen = document.createElement("canvas").getContext("2d");
+		pen.canvas.width = image.naturalWidth;
+		pen.canvas.height = image.naturalHeight;
+		try {
+			pen.drawImage(image, 0, 0);
+			var dots = new Uint32Array(pen.getImageData(0, 0, pen.canvas.width, pen.canvas.height).data.buffer);
+			return dots.every(function(dot) { return dot === dots[0]; }) && !(plain && dots[0]);
+		} catch(error) {
+			return !plain;
+		}
 	}
 	function hide(told) {
 		if(!open)

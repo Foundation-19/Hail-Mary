@@ -122,7 +122,16 @@
 			if(!distance && !isturf(thing))
 				where = "right here"
 	var/name = name_of(thing)
-	return list("name" = name, "sub" = where ? "[kind] - [where]" : kind, "pic" = "\ref[thing.appearance]", "alt" = "\ref[thing.icon]?state=[url_encode(thing.icon_state)]&dir=2", "art" = art)
+	return list("name" = name, "sub" = where ? "[kind] - [where]" : kind, "art" = art) + picture_of(thing)
+
+/// Where the page gets its picture: the plain icon, which always loads, and how it looks with everything on it if that is different.
+/// The client draws the latter when it is asked to, and sometimes gives back an empty one. It is south as an icon without the dir asked for gives nothing.
+/datum/f13_menu/proc/picture_of(atom/thing)
+	. = list()
+	if(thing.icon)
+		.["icon"] = "\ref[thing.icon]?state=[url_encode(thing.icon_state)]&dir=2"
+	if(!thing.icon || thing.color || length(thing.overlays) || length(thing.underlays))
+		.["full"] = "\ref[thing.appearance]"
 
 /datum/f13_menu/proc/name_of(atom/thing)
 	var/mob/living/L = thing
@@ -251,7 +260,7 @@
 		if(length(.) == F13_MENU_HERE && length(shown) > F13_MENU_HERE + 1)
 			. += list(list("name" = "[length(shown) - F13_MENU_HERE] more", "art" = "tile", "key" = bind("tile", WEAKREF(T))))
 			return
-		. += list(list("name" = name_of(other), "pic" = "\ref[other.appearance]", "alt" = "\ref[other.icon]?state=[url_encode(other.icon_state)]&dir=2", "art" = isturf(other) ? "tile" : (ismob(other) ? "player" : "box"), "key" = bind("other", WEAKREF(other))))
+		. += list(list("name" = name_of(other), "art" = isturf(other) ? "tile" : (ismob(other) ? "player" : "box"), "key" = bind("other", WEAKREF(other))) + picture_of(other))
 
 /// Who it is really, for staff
 /datum/f13_menu/proc/staff_line(atom/thing)

@@ -76,6 +76,7 @@
 	hud.f13_refresh(H)
 	check_states(hud)
 
+	check_weapon(H, hud)
 	check_layout()
 	check_title()
 	TEST_ASSERT_EQUAL(f13_click_params(list("button" = "2", "shift" = "1")), "icon-x=16;icon-y=16;right=1;shift=1", "A press on the terminal lost its modifiers")
@@ -91,6 +92,7 @@
 	check_windows()
 	check_lobby()
 	check_staff()
+	check_panels()
 	check_tools()
 	check_pipboy()
 	check_menu()
@@ -128,6 +130,181 @@
 	hud.f13_arrange()
 	TEST_ASSERT(findtext(hud.zone_select.screen_loc, "f13_vitals") == 1, "Targeting didn't go back to the vitals panel")
 	TEST_ASSERT_EQUAL(hud.f13_stamina_bar.invisibility, INVISIBILITY_ABSTRACT, "The rail is drawn while the vitals panel is open")
+
+/// A gun's controls are only there while it is in the active hand, and do what the floating buttons did
+/datum/unit_test/f13_hud/proc/check_weapon(mob/living/carbon/human/owner, datum/hud/human/hud)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	H.hud_used = hud
+	hud.mymob = H
+	var/obj/screen/title = hud.f13_actions_title[1]
+	hud.f13_refresh_weapon(H)
+	TEST_ASSERT(!title.invisibility && !hud.f13_weapon_info.icon_state, "There are weapon controls without a weapon")
+
+	var/obj/item/gun/gun = allocate(/obj/item/gun/ballistic/automatic/smg/smg10mm)
+	H.put_in_active_hand(gun)
+	gun.zoom_factor = 1
+	gun.set_gun_light(new /obj/item/flashlight/seclite(gun))
+	gun.alight = new(gun)
+	hud.f13_refresh_weapon(H)
+	check_states(hud)
+	TEST_ASSERT(title.invisibility && hud.f13_weapon_info.icon_state, "The weapon controls don't take the place of the title")
+	var/list/cells = list()
+	for(var/obj/screen/f13/weapon/cell as anything in hud.f13_weapon_cells)
+		if(cell.control)
+			cells["[cell.control]"] = cell
+	TEST_ASSERT_EQUAL(length(cells), 4, "A gun with a safety, fire modes, scope and light doesn't have a button for each")
+	TEST_ASSERT(hud.f13_has_controls(gun), "A gun's buttons still float over the map")
+	gun.alight.Grant(H)
+	TEST_ASSERT(gun.alight.is_filed(), "The gunlight is on the bar as well as among the controls")
+
+	usr = H
+	var/was = gun.safety
+	H.last_action = 0
+	var/obj/screen/f13/weapon/safety = cells["safety"]
+	safety.Click()
+	TEST_ASSERT_NOTEQUAL(gun.safety, was, "The safety button doesn't switch it")
+	TEST_ASSERT_EQUAL(findtext(safety.icon_state, "live") == 1, !gun.safety, "The safety button doesn't show what it is set to")
+	var/obj/screen/f13/weapon/lamp = cells["[/datum/action/item_action/toggle_gunlight]"]
+	was = gun.gun_light.on
+	H.next_action = 0
+	lamp.Click()
+	TEST_ASSERT_NOTEQUAL(gun.gun_light.on, was, "The gunlight button doesn't switch it")
+	was = gun.sel_mode
+	gun.choose_firemode(length(gun.firemodes) + 1, H)
+	TEST_ASSERT_EQUAL(gun.sel_mode, was, "A gun was set to a fire mode it doesn't have")
+	usr = null
+
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+	var/datum/f13_window/weapon/page = new
+	page.about(gun)
+	terminal.open_window(page)
+	check_cards(terminal, "a gun")
+	var/other = (was == 1) ? 2 : 1
+	terminal.act("mode", other)
+	TEST_ASSERT_EQUAL(gun.sel_mode, other, "Picking a fire mode on a gun's page didn't set it")
+	gun.forceMove(get_step(get_step(H, EAST), EAST))
+	terminal.state()
+	TEST_ASSERT(!length(terminal.windows), "The page of a gun that is out of reach stayed open")
+	hud.f13_refresh_weapon(H)
+	TEST_ASSERT(!title.invisibility && !hud.f13_weapon_info.icon_state, "The weapon controls stayed after it was put away")
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
+	H.hud_used = null
+	hud.mymob = owner
+
+/datum/interview/unit_test
+	owner_ckey = "f13newcomer"
+	questions = list("Why?")
+	responses = list("Because")
+
+/datum/interview/unit_test/New()
+	id = ++atomic_id
+
+/datum/borgpanel/unit_test/New(to_user, mob/living/silicon/robot/to_borg)
+	borg = to_borg
+
+/// The panels that were windows of their own show what they are for, do what is pressed, and go when that does
+/datum/unit_test/f13_hud/proc/check_panels()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/admin_rank/rank = new("F13Test", R_EVERYTHING)
+	var/datum/admins/admin = new(rank, "f13test")
+	player.holder = admin
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+
+	var/datum/interview/unit_test/I = new
+	GLOB.interviews.open_interviews[I.owner_ckey] = I
+	GLOB.interviews.enqueue(I)
+	terminal.open_window(/datum/f13_window/staff/interviews)
+	check_cards(terminal, "the interviews")
+	TEST_ASSERT(terminal.keys["interview|[REF(I)]"], "An interview that waits isn't on the list")
+	var/datum/f13_window/staff/interview/form = new
+	form.subject = WEAKREF(I)
+	terminal.open_window(form)
+	check_cards(terminal, "an interview")
+	terminal.act("verdict", FALSE)
+	TEST_ASSERT_EQUAL(I.status, "interview_denied", "An interview can't be denied")
+	terminal.act("verdict", TRUE)
+	TEST_ASSERT_EQUAL(I.status, "interview_denied", "An interview was decided twice")
+	GLOB.interviews.closed_interviews -= I
+	GLOB.interviews.cooldown_ckeys -= I.owner_ckey
+
+	var/list/rows_before = SSbccm.tgui_panel_wl_data
+	SSbccm.tgui_panel_wl_data = list("displayData" = list(list("ckey" = "someone", "a_ckey" = "f13test", "timestamp" = "today")))
+	terminal.open_window(/datum/f13_window/staff/bccm/keys)
+	check_cards(terminal, "the whitelist")
+	TEST_ASSERT(terminal.keys["remove|someone"], "A key can't be taken off the whitelist")
+	SSbccm.tgui_panel_wl_data = rows_before
+	terminal.open_window(/datum/f13_window/staff/bccm/providers)
+	terminal.state()
+
+	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
+	var/datum/f13_window/staff/panel/borg/about_borg = new
+	var/datum/borgpanel/unit_test/borgpanel = new(null, borg)
+	about_borg.source = borgpanel
+	terminal.open_window(about_borg)
+	check_cards(terminal, "a cyborg")
+	var/was = borg.lawupdate
+	terminal.act("press", list("do" = "toggle_lawupdate"))
+	TEST_ASSERT_NOTEQUAL(borg.lawupdate, was, "A switch on a cyborg's page does nothing")
+	qdel(borg)
+	terminal.state()
+	TEST_ASSERT(QDELETED(about_borg) && QDELETED(borgpanel), "The page of a cyborg that is gone stayed open")
+
+	var/datum/f13_window/staff/panel/shuttles/shuttles = new
+	shuttles.source = SSshuttle
+	terminal.open_window(shuttles)
+	check_cards(terminal, "the shuttles")
+	if(length(SSmapping.shuttle_templates))
+		var/wanted = SSmapping.shuttle_templates[1]
+		terminal.act("press", list("do" = "select_template", "shuttle_id" = wanted))
+		TEST_ASSERT_EQUAL(SSshuttle.selected?.shuttle_id, wanted, "A shuttle can't be picked")
+		check_cards(terminal, "the shuttles with one picked")
+		terminal.query = wanted
+		terminal.state()
+		TEST_ASSERT(terminal.keys["press|do=select_template&shuttle_id=[wanted]"], "A shuttle can't be found")
+		SSshuttle.selected = null
+	terminal.close_window(shuttles)
+	TEST_ASSERT(!QDELETED(SSshuttle), "Closing the page took the shuttles with it")
+
+	var/datum/f13_window/staff/panel/pod/pod = new
+	var/datum/centcom_podlauncher/launcher = new(H)
+	pod.source = launcher
+	terminal.open_window(pod)
+	check_cards(terminal, "the supply pods")
+	terminal.act("press", list("do" = "launchClone"))
+	terminal.act("press", list("do" = "styleMissile"))
+	TEST_ASSERT(launcher.launchClone && launcher.temp_pod.style == STYLE_MISSILE, "The switches for a supply pod do nothing")
+	terminal.close_window(pod)
+	TEST_ASSERT(QDELETED(launcher), "Closing the page left its pod behind")
+
+	rank.rights = R_ADMIN
+	terminal.open_window(/datum/f13_window/staff/bccm/providers)
+	terminal.state()
+	TEST_ASSERT(!(locate(/datum/f13_window/staff/bccm) in terminal.windows), "An admin has a list their rank isn't allowed to change")
+
+	while(length(terminal.windows))
+		terminal.close_window(terminal.windows[1])
+	qdel(I)
+	terminal.owner = null
+	qdel(terminal)
+	player.holder = null
+	admin.deactivate()
+	GLOB.deadmins -= "f13test"
+	qdel(admin)
+	qdel(player.prefs)
+	qdel(player)
 
 /// Every verb given a place on the terminal has a name of its own there, and the switches say what they are set to.
 /datum/unit_test/f13_hud/proc/check_actions()
@@ -520,7 +697,7 @@
 	terminal.show("DATA")
 
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
-	for(var/path in subtypesof(/datum/f13_window) - list(/datum/f13_window/note, /datum/f13_window/page, /datum/f13_window/nearby, /datum/f13_window/interview, /datum/f13_window/join, /datum/f13_window/polls, /datum/f13_window/flavor, /datum/f13_window/page/setup, /datum/f13_window/pai_card) - typesof(/datum/f13_window/staff) - typesof(/datum/f13_window/ask))
+	for(var/path in subtypesof(/datum/f13_window) - list(/datum/f13_window/note, /datum/f13_window/page, /datum/f13_window/nearby, /datum/f13_window/interview, /datum/f13_window/join, /datum/f13_window/polls, /datum/f13_window/flavor, /datum/f13_window/page/setup, /datum/f13_window/pai_card, /datum/f13_window/weapon) - typesof(/datum/f13_window/staff) - typesof(/datum/f13_window/ask))
 		player.mob = H
 		var/datum/f13_window/made = terminal.open_window(path)
 		if(!made.usable())

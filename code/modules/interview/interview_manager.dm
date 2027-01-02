@@ -175,6 +175,8 @@ GLOBAL_DATUM_INIT(interviews, /datum/interview_manager, new)
 		closed_interviews += to_close
 
 /datum/interview_manager/ui_interact(mob/user, datum/tgui/ui = null)
+	if(!ui && f13_open(user, "staff/interviews"))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if (!ui)
 		ui = new(user, src, "InterviewManager")

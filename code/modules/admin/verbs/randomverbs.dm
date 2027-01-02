@@ -823,7 +823,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(SSshuttle.emergency.mode == SHUTTLE_DISABLED)
 		to_chat(usr, span_warning("Error, shuttle is already disabled."))
 		return
-	if(alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
+	if(f13_alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
 		return
 	message_admins(span_adminnotice("[key_name_admin(usr)] disabled the shuttle."))
 	SSshuttle.lastMode = SSshuttle.emergency.mode
@@ -845,7 +845,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	if(SSshuttle.emergency.mode != SHUTTLE_DISABLED)
 		to_chat(usr, span_warning("Error, shuttle not disabled."))
 		return
-	if(alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
+	if(f13_alert(src, "You sure?", "Confirm", "Yes", "No") != "Yes")
 		return
 	message_admins(span_adminnotice("[key_name_admin(usr)] enabled the emergency shuttle."))
 	SSshuttle.adminEmergencyNoRecall = FALSE
