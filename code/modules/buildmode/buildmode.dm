@@ -24,7 +24,7 @@
 	var/datum/player_details/details
 
 	// SECTION UI
-	// With the terminal there is just one button, and everything else is in its BUILD window (f13_build.dm).
+	// Only for those without the terminal. With it, all of this is in its BUILD window (f13_build.dm).
 	var/list/buttons
 
 	// Switching management
@@ -47,13 +47,10 @@
 	details?.post_login_callbacks += li_cb
 	holder.show_popup_menus = FALSE
 	holder.click_intercept = src
-	create_buttons(open_window())
+	if(!f13_open(holder, "staff/create/builder"))
+		create_buttons()
 	holder.screen += buttons
 	mode.enter_mode(src)
-
-/// Shows the window with the tools. Returns whether there is one.
-/datum/buildmode/proc/open_window()
-	return f13_open(holder, "staff/create/builder")
 
 /datum/buildmode/proc/quit()
 	if(QDELETED(src))
@@ -97,13 +94,11 @@
 		if(BM_SWITCHSTATE_DIR)
 			open_dirswitch()
 
-/datum/buildmode/proc/create_buttons(has_window)
+/datum/buildmode/proc/create_buttons()
 	// keep a reference so we can update it upon mode switch
 	modebutton = new /obj/screen/buildmode/mode(src)
 	modebutton.update_icon()
 	buttons += modebutton
-	if(has_window)
-		return
 	buttons += new /obj/screen/buildmode/help(src)
 	// keep a reference so we can update it upon dir switch
 	dirbutton = new /obj/screen/buildmode/bdir(src)
@@ -174,7 +169,7 @@
 	told = null
 	mode = new newmode(src)
 	mode.enter_mode(src)
-	modebutton.update_icon()
+	modebutton?.update_icon()
 
 /datum/buildmode/proc/change_dir(newdir)
 	build_dir = newdir
