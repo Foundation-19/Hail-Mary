@@ -38,7 +38,7 @@
 	#find span { margin-right: 7px; color: var(--lit); }
 
 	#body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-	#doll { flex: none; display: none; order: -1; gap: 10px; height: 128px; margin: 6px 9px 2px; }
+	#doll { flex: none; display: none; order: -1; gap: 10px; height: 160px; margin: 6px 9px 2px; }
 	.dolled #doll { display: flex; }
 	#stage { flex: none; width: 128px; } /* the game draws the character over this */
 	#worn { flex: 1; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
@@ -158,7 +158,7 @@
 	.fresh .card:nth-child(2) { animation-delay: .04s; } .fresh .card:nth-child(3) { animation-delay: .08s; } .fresh .card:nth-child(n + 4) { animation-delay: .12s; }
 	@media (prefers-reduced-motion: reduce) { .fresh .card, .booting #list, .dead .sign b { animation: none; } }
 	@media (min-width: 500px) { .dolled #body { flex-direction: row; } .dolled #doll { order: 0; flex-direction: column; gap: 5px; width: clamp(136px, 28%, 264px); height: auto; margin: 6px 8px 6px 2px; }
-		#stage { width: auto; aspect-ratio: 1; min-height: 80px; max-height: calc(100% - 92px); } }
+		#stage { width: auto; aspect-ratio: 4 / 5; min-height: 80px; max-height: calc(100% - 92px); } }
 	.list .rows { columns: 2 230px; column-gap: 16px; } .roomy .list .rows { columns: 2 370px; }
 	@media (max-width: 360px) { #tabs { padding: 2px 2px 0; } #tabs div { padding: 0 .24em; } }
 </style>
@@ -1371,15 +1371,15 @@
 	function hex(color) {
 		return "#" + color.slice(0, 3).map(function(part) { return ("0" + Math.round(part * 255).toString(16)).slice(-2); }).join("");
 	}
-	// The character is drawn by the game, on top of this. It is told where there is room, which is a square of 4 by 4 tiles.
+	// The character is drawn by the game, on top of this. It is told where there is room, which is 4 tiles wide and 5 high.
 	function place() {
 		var ratio = window.devicePixelRatio || 1, at = { w: 0 };
 		if(root.classList.contains("dolled")) {
 			var box = stage.getBoundingClientRect();
 			// the figure is drawn at four times the size of a tile, so steps of 8 keep its pixels even
-			var tile = Math.floor(Math.min(box.width, box.height) / 4 * ratio / 8) * 8;
+			var tile = Math.floor(Math.min(box.width / 4, box.height / 5) * ratio / 8) * 8;
 			if(tile >= 16)
-				at = { x: Math.round(box.left * ratio + (box.width * ratio - tile * 4) / 2), y: Math.round(box.top * ratio), w: tile * 4, h: tile * 4,
+				at = { x: Math.round(box.left * ratio + (box.width * ratio - tile * 4) / 2), y: Math.round(box.top * ratio), w: tile * 4, h: tile * 5,
 					color: hex(look.glass), text: hex(look.text), lit: hex(look.lit) };
 		}
 		var wanted = JSON.stringify(at);

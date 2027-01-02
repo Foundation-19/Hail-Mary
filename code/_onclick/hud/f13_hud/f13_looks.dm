@@ -257,7 +257,10 @@
 			prefs.chosen_limb_id = species.limbs_id || species.id
 		put_names("Build", "build", f13_same(species.allowed_limb_ids), prefs.chosen_limb_id)
 	if(CONFIG_GET(number/body_size_min) != CONFIG_GET(number/body_size_max))
-		put(f13_item("Size", "link", list("preference" = "body_size", "task" = "input"), right = "[prefs.features["body_size"] * 100]%"))
+		var/size = prefs.features["body_size"]
+		var/list/item = f13_item("Size", right = "[round(size * 100, 1)]%[body_size_slowdown(size) ? ", slower" : ""]")
+		item["chips"] = list(f13_item("\u2039", "step", list("size", -1)), f13_item("\u203a", "step", list("size", 1)))
+		put(item)
 	build_limbs(prefs)
 	put_paint("Color of your speech", "speech")
 
@@ -362,6 +365,11 @@
 				return TRUE
 			prefs.vars[style_vars(arg)[1]] = text
 		if("step")
+			if(arg[1] == "size") // by one row of pixels
+				var/size = RESIZE_DEFAULT_SIZE + (body_size_rows(prefs.features["body_size"]) + arg[2]) / HUMAN_SPRITE_HEIGHT
+				prefs.features["body_size"] = clamp(round(size, 0.01), CONFIG_GET(number/body_size_min), CONFIG_GET(number/body_size_max))
+				INVOKE_ASYNC(src, PROC_REF(dress))
+				return TRUE
 			var/list/all = f13_styles(arg[1])
 			var/which = style_vars(arg[1])[1]
 			var/index = all.Find(prefs.vars[which]) + arg[2]

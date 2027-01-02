@@ -145,7 +145,7 @@
 	var root = document.documentElement;
 	var $ = function(id) { return document.getElementById(id); };
 	var log = $("log"), more = $("more"), bar = $("bar"), search = $("search");
-	var stick = true, missed = 0, channel = "all", tabs = {};
+	var stick = true, lastTop = 0, missed = 0, channel = "all", tabs = {};
 	var settings = { size: 0, font: "clean", phosphor: "green", hue: 210, ink: 45, shade: 15, lines: true, times: false, stack: true, words: "" };
 	var saved = {{SETTINGS}};
 	for(var key in saved)
@@ -277,11 +277,15 @@
 		else if(!stick)
 			missed++;
 	}
-	function toBottom() {
-		log.scrollTop = log.scrollHeight;
+	function rejoin() {
 		stick = true;
 		missed = 0;
 		more.style.display = "none";
+	}
+	function toBottom() {
+		log.scrollTop = log.scrollHeight;
+		lastTop = log.scrollTop;
+		rejoin();
 	}
 	function settle() {
 		if(stick)
@@ -299,11 +303,22 @@
 		settle();
 	};
 
+	// Going up lets go of the newest line at once, however little it is: scrolling is animated, and being put back stops that.
+	// Lines that go away also move it up, but leave it at the end.
 	log.addEventListener("scroll", function() {
-		stick = log.scrollHeight - log.scrollTop - log.clientHeight < 12;
-		if(stick)
-			toBottom();
+		var top = log.scrollTop, left = log.scrollHeight - top - log.clientHeight;
+		if(top < lastTop) {
+			if(left >= 2)
+				stick = false;
+		}
+		else if(top > lastTop && left < 12)
+			rejoin();
+		lastTop = top;
 	});
+	log.addEventListener("wheel", function(event) {
+		if(event.deltaY < 0 && log.scrollTop > 0 && !event.ctrlKey)
+			stick = false; // before a line that gets here first can stop it
+	}, { passive: true });
 	log.addEventListener("load", function(event) {
 		event.target.classList.remove("late");
 		settle(); // pictures push the newest line down as they arrive
@@ -392,15 +407,18 @@
 			if(open)
 				search.focus();
 			else {
+				var searched = search.value;
 				search.value = "";
 				eachLine(mark);
+				if(searched)
+					toBottom();
 			}
 		}
 		settle();
 	}
 	search.addEventListener("input", function() {
 		eachLine(mark);
-		settle();
+		toBottom();
 	});
 
 	var panel = $("settings"), saving;
@@ -556,6 +574,7 @@
 		root.style.setProperty("--size", Math.max(12, Math.min(18, innerWidth * .0285)) + settings.size + "px");
 		typer.fit();
 		trim();
+		settle();
 	}
 	window.addEventListener("resize", measure);
 

@@ -659,11 +659,33 @@
 /datum/dna/proc/update_body_size(old_size)
 	if(!holder || features["body_size"] == old_size)
 		return
-	holder.resize = features["body_size"] / old_size
-	holder.update_transform()
-	var/danger = CONFIG_GET(number/threshold_body_size_slowdown)
-	if(features["body_size"] < danger)
-		var/slowdown = (1 - round(features["body_size"] / danger, 0.1)) * CONFIG_GET(number/body_size_slowdown_multiplier)
+	var/mob/living/carbon/human/H = holder
+	if(istype(H))
+		H.draw_height(body_size_rows(features["body_size"]))
+	var/slowdown = body_size_slowdown(features["body_size"])
+	if(slowdown)
 		holder.add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/small_stride, TRUE, slowdown)
-	else if(old_size < danger)
+	else
 		holder.remove_movespeed_modifier(/datum/movespeed_modifier/small_stride)
+
+/// How many rows of pixels taller than usual someone of that size is drawn. Negative if they are smaller.
+/proc/body_size_rows(size)
+	return clamp(round((size - RESIZE_DEFAULT_SIZE) * HUMAN_SPRITE_HEIGHT, 1), -MAX_BODY_SIZE_ROWS, MAX_BODY_SIZE_ROWS)
+
+/// How much slower someone of that size is
+/proc/body_size_slowdown(size)
+	var/danger = CONFIG_GET(number/threshold_body_size_slowdown)
+	return (size < danger) ? (1 - round(size / danger, 0.1)) * CONFIG_GET(number/body_size_slowdown_multiplier) : 0
+
+/// Draws them that many rows of pixels taller, all of them in the legs and the body.
+/// Scaling the sprite would drop or double rows anywhere, which garbles faces, and lift their feet off the ground.
+/mob/living/carbon/human/proc/draw_height(rows)
+	var/static/list/maps = list()
+	remove_filter(list("body_size_room", "body_size"))
+	if(!rows)
+		return
+	if(!maps["[rows]"])
+		maps["[rows]"] = icon('icons/effects/body_height.dmi', "[rows]")
+	if(rows > 0) // filters cut off what leaves the sprite. An invisible shadow makes room above it.
+		add_filter("body_size_room", -2, list("type" = "drop_shadow", "x" = 0, "y" = rows, "size" = 0, "color" = "#00000000"))
+	add_filter("body_size", -1, list("type" = "displace", "icon" = maps["[rows]"], "size" = 8))

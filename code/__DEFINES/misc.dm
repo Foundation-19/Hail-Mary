@@ -123,6 +123,10 @@ Will print: "/mob/living/carbon/human/death" (you can optionally embed it in a s
 #define CHARCOAL_FONT "Candara"
 
 #define RESIZE_DEFAULT_SIZE 1
+/// How tall a human's sprite is, in rows of pixels
+#define HUMAN_SPRITE_HEIGHT 29
+/// How many of those rows body_height.dmi can add or take away
+#define MAX_BODY_SIZE_ROWS 6
 
 //transfer_ai() defines. Main proc in ai_core.dm
 #define AI_TRANS_TO_CARD	1 //Downloading AI to InteliCard.

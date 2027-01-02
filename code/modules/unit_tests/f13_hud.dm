@@ -406,6 +406,13 @@
 		TEST_ASSERT(name in names, "[name] isn't in the menu of someone in reach: [jointext(names, ", ")]")
 	TEST_ASSERT(!length(state["staff"]) && !state["who"], "A player was given the tools of staff")
 	TEST_ASSERT(!findtext(json_encode(state), "Secret"), "The menu gave away the name of a stranger")
+	H.remember_face(other, "Bob")
+	TEST_ASSERT_EQUAL(menu.state(other)["name"], "Bob", "The menu doesn't use the name someone is remembered by")
+
+	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
+	ghost.add_overlay(mutable_appearance('icons/mob/mob.dmi', "ghost_red"))
+	var/list/picture = menu.picture_of(ghost)
+	TEST_ASSERT(picture["icon"] && !picture["full"], "The picture of a ghost is left to the client, which makes a mess of it")
 
 	var/obj/item/pen/pen = allocate(/obj/item/pen)
 	state = menu.state(pen)
@@ -819,6 +826,7 @@
 	player.f13_terminal = terminal
 	check_setup(terminal)
 	check_mannequin(terminal)
+	check_loadout(terminal)
 	player.f13_terminal = null
 	terminal.owner = null
 	qdel(terminal)
@@ -1305,6 +1313,36 @@
 	terminal.act("limb", list(BODY_ZONE_L_ARM, LOADOUT_LIMB_NORMAL))
 	TEST_ASSERT(!prefs.modified_limbs[BODY_ZONE_L_ARM], "A limb wasn't put back")
 
+	var/smallest = CONFIG_GET(number/body_size_min)
+	CONFIG_SET(number/body_size_min, 0.8)
+	prefs.features["body_size"] = RESIZE_DEFAULT_SIZE
+	terminal.act("step", list("size", -1))
+	TEST_ASSERT_EQUAL(body_size_rows(prefs.features["body_size"]), -1, "One step didn't make them one row of pixels smaller")
+	TEST_ASSERT_EQUAL(length(setup.looks.filters), 1, "The character that is shown didn't get smaller")
+	for(var/i in 1 to 10)
+		terminal.act("step", list("size", -1))
+	TEST_ASSERT_EQUAL(prefs.features["body_size"], 0.8, "They could get smaller than is allowed")
+	for(var/i in 1 to 6)
+		terminal.act("step", list("size", 1))
+	TEST_ASSERT_EQUAL(prefs.features["body_size"], RESIZE_DEFAULT_SIZE, "They didn't get back to the usual size")
+	TEST_ASSERT(!length(setup.looks.filters), "The character that is shown didn't get back to the usual size")
+
+	var/mob/living/carbon/human/tall = allocate(/mob/living/carbon/human)
+	tall.add_filter("glow", 2, list("type" = "outline", "size" = 1))
+	tall.dna.features["body_size"] = 1.2
+	tall.dna.update_body_size(RESIZE_DEFAULT_SIZE)
+	TEST_ASSERT(tall.get_filter("body_size") && tall.get_filter("body_size_room"), "Someone tall wasn't drawn taller")
+	TEST_ASSERT_EQUAL(tall.filter_data.Find("glow"), length(tall.filters), "A glow was put around someone before they got taller")
+	TEST_ASSERT_EQUAL(tall.transform.e, 1, "Someone tall was stretched")
+	tall.dna.features["body_size"] = 0.7
+	tall.dna.update_body_size(1.2)
+	TEST_ASSERT(tall.get_filter("body_size") && !tall.get_filter("body_size_room"), "Someone small wasn't drawn smaller")
+	TEST_ASSERT(tall.has_movespeed_modifier(/datum/movespeed_modifier/small_stride), "Someone small wasn't slower")
+	tall.dna.features["body_size"] = RESIZE_DEFAULT_SIZE
+	tall.dna.update_body_size(0.7)
+	TEST_ASSERT(!tall.get_filter("body_size") && !tall.has_movespeed_modifier(/datum/movespeed_modifier/small_stride), "Someone of the usual size was still drawn or slowed as if they were small")
+	CONFIG_SET(number/body_size_min, smallest)
+
 /// The character next to character setup puts on what is tried on, and turns
 /datum/unit_test/f13_hud/proc/check_mannequin(datum/f13_terminal/terminal)
 	var/datum/job/job
@@ -1345,6 +1383,36 @@
 	mannequin.equip_to_slot_or_del(new /obj/item/clothing/suit/apron(mannequin), SLOT_WEAR_SUIT)
 	mannequin.change_into(kit)
 	TEST_ASSERT(istype(mannequin.wear_suit, initial(kit.suit)), "A kit didn't take the place of what was worn")
+
+/// The kit of a job can be taken once
+/datum/unit_test/f13_hud/proc/check_loadout(datum/f13_terminal/terminal)
+	var/mob/living/carbon/human/H = terminal.owner.mob
+	var/datum/mind/old_mind = H.mind
+	H.mind = new("f13test")
+	for(var/datum/job/job as anything in SSjob.occupations)
+		if(length(job.loadout_options))
+			H.mind.assigned_role = job.title
+			break
+	H.enable_loadout_select()
+	var/datum/component/loadout_selector/selector = H.GetComponent(/datum/component/loadout_selector)
+	TEST_ASSERT(selector, "A job with kits didn't let them pick one")
+	var/datum/f13_window/loadout/page = terminal.open_window(new /datum/f13_window/loadout)
+	page.act("pick", selector.data_names[1])
+	terminal.state()
+	for(var/i in 1 to 3)
+		page.act("take")
+		selector.finish()
+	var/bags = 0
+	for(var/obj/item/storage/backpack/duffelbag/equipment/bag in H.contents + H.loc.contents)
+		bags++
+		qdel(bag)
+	TEST_ASSERT_EQUAL(bags, 1, "Taking a kit more than once didn't give one of them")
+	TEST_ASSERT(!H.GetComponent(/datum/component/loadout_selector), "Someone who took their kit can still pick one")
+	TEST_ASSERT(!locate(/obj/item/loadout_token) in H, "The token to pick a kit stayed after one was taken")
+	TEST_ASSERT(!page.usable(), "The kits stay open after one was taken")
+	qdel(page)
+	QDEL_NULL(H.mind)
+	H.mind = old_mind
 
 /datum/unit_test/f13_hud/proc/ask(datum/f13_terminal/terminal, kind, list/choices)
 	var/datum/f13_window/ask/question = new

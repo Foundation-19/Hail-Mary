@@ -609,6 +609,7 @@ DROPPED_MODES 3
 SUICIDE_ALLOWED
 
 ## Body size configs, the feature will be disabled if both min and max have the same value.
+## Nobody is drawn more than about 20% smaller or larger than usual, whatever is set here.
 BODY_SIZE_MIN 0.8
 BODY_SIZE_MAX 1.2
 

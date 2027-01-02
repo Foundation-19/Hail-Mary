@@ -125,14 +125,14 @@
 		return
 
 	var/mob/M = parent
+	var/datum/outfit/taken = selected_datum
+	M.disable_loadout_select() //Before they get anything, so that they can't get it twice. This deletes us
 	var/obj/item/storage/backpack/duffelbag/equipment/duffelkit = new
 	duffelkit.name = "equipment duffelbag"
 	duffelkit.desc = "A duffelbag containing necessary equipment."
 	duffelkit.w_class = WEIGHT_CLASS_BULKY
-	selected_datum.spawn_at(duffelkit)
-	QDEL_NULL(token)
+	taken.spawn_at(duffelkit)
 	M.put_in_hands(duffelkit)
-	M.disable_loadout_select()
 
 /datum/component/loadout_selector/ui_interact(mob/user, datum/tgui/ui)
 	if(f13_open(user, "loadout"))

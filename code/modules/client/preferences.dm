@@ -2337,7 +2337,7 @@ GLOBAL_LIST_INIT(perk_faction_tabs, list(FACTION_LEGION = "LEGION", FACTION_LOCK
 					var/min = CONFIG_GET(number/body_size_min)
 					var/max = CONFIG_GET(number/body_size_max)
 					var/danger = CONFIG_GET(number/threshold_body_size_slowdown)
-					var/new_body_size = f13_ask_number(user, "Choose your desired sprite size: ([min*100]%-[max*100]%)\nWarning: This may make your character look distorted[danger > min ? "! Additionally, a proportional movement speed penalty will be applied to characters smaller than [danger*100]%." : "!"]", "Character Preference", features["body_size"]*100)
+					var/new_body_size = f13_ask_number(user, "Choose your desired sprite size: ([min*100]%-[max*100]%)[danger > min ? "\nA proportional movement speed penalty will be applied to characters smaller than [danger*100]%." : ""]", "Character Preference", features["body_size"]*100)
 					if (new_body_size)
 						new_body_size = clamp(new_body_size * 0.01, min, max)
 						var/dorfy

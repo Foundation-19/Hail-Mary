@@ -126,10 +126,13 @@
 
 /// Where the page gets its picture: the plain icon, which always loads, and how it looks with everything on it if that is different.
 /// The client draws the latter when it is asked to, and sometimes gives back an empty one. It is south as an icon without the dir asked for gives nothing.
+/// Ghosts make do with the plain one: what the client draws for them is neither empty nor a ghost.
 /datum/f13_menu/proc/picture_of(atom/thing)
 	. = list()
 	if(thing.icon)
 		.["icon"] = "\ref[thing.icon]?state=[url_encode(thing.icon_state)]&dir=2"
+	if(isobserver(thing))
+		return
 	if(!thing.icon || thing.color || length(thing.overlays) || length(thing.underlays))
 		.["full"] = "\ref[thing.appearance]"
 
