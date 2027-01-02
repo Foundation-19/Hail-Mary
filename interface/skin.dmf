@@ -105,6 +105,15 @@ window "mapwindow"
 		background-color = #1b1712
 		is-visible = false
 		saved-params = ""
+	elem "f13_menu"
+		type = BROWSER
+		pos = 0,0
+		size = 236x200
+		anchor1 = -1,-1
+		anchor2 = -1,-1
+		background-color = #1b1712
+		is-visible = false
+		saved-params = ""
 
 window "f13side"
 	elem "f13side"

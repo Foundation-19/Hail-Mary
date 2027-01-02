@@ -29,6 +29,7 @@
 /// * gallery - the pictures to pick one from, which f13_send_gallery() sent. live has the picked one and the colours.
 /// * html - the page to show on it, which f13_page() sent
 /// * themes - whether the page lists the colour themes on it
+/// * dead - what a screen without a signal shows, see no_signal()
 /proc/f13_item(text, action, arg, color = F13_TEXT, right)
 	return list("text" = text, "action" = action, "arg" = arg, "color" = color, "right" = right)
 
@@ -79,7 +80,7 @@
 		row["key"] = bind(item["action"], item["arg"])
 	if(item["right"])
 		row["right"] = f13_plain(item["right"])
-	for(var/extra in list("bar", "tone", "sw", "changed", "ask", "desc", "note", "input", "themes", "on", "value", "area", "max", "number", "button", "focus", "empty", "auto", "swatch", "swatches", "html", "img", "map", "live", "tag", "keys", "quick", "gallery", "sub"))
+	for(var/extra in list("bar", "tone", "sw", "changed", "ask", "desc", "note", "input", "themes", "on", "value", "area", "max", "number", "button", "focus", "empty", "auto", "swatch", "swatches", "html", "img", "map", "live", "tag", "keys", "quick", "gallery", "sub", "dead"))
 		if(!isnull(item[extra]))
 			row[extra] = (extra == "ask") ? f13_plain(item[extra]) : item[extra]
 	if(item["star"])
@@ -289,10 +290,34 @@
 		card("none")
 		put(f13_item("Nothing here right now.", color = F13_DIM))
 
+/// A screen that has nothing to show, as there is no Pip-Boy to get it from
+/// * art - its picture in html/f13_art.js
+/// * tall - whether it fills the terminal
+/datum/f13_terminal/proc/no_signal(art, title, list/lines, hint, tall = FALSE)
+	put(list("text" = "", "dead" = list("art" = art, "title" = title, "lines" = lines, "hint" = hint, "tall" = tall)))
+
+/// Whether what a Pip-Boy measures can be shown. Only the living need to wear one for it.
+/datum/f13_terminal/proc/has_pipboy()
+	var/mob/living/carbon/human/H = owner.mob
+	return !istype(H) || H.stat == DEAD || !!H.f13_pipboy()
+
 /datum/f13_terminal/proc/stat_page()
 	var/mob/M = owner.mob
 	var/mob/living/carbon/human/H = M
-	if(istype(H))
+	var/online = has_pipboy()
+	if(!online)
+		card("offline")
+		no_signal("pipboy", "OFFLINE", list(
+			"ROBCO UPLINK ...... NO CARRIER",
+			"PULSE SENSOR ...... NO WRIST",
+			"GEIGER TUBE ....... UNPLUGGED",
+		), "Nothing on your arm but dust.")
+		if(card("feel", "HOW YOU FEEL"))
+			for(var/list/feeling as anything in H.f13_feelings())
+				var/list/item = f13_item(feeling[1], color = list(F13_TEXT, F13_AMBER, F13_BADC)[feeling[2] + 1])
+				item["note"] = TRUE
+				put(item)
+	else if(istype(H))
 		var/list/condition = H.f13_condition()
 		var/list/colors = list(F13_GOOD, F13_AMBER, F13_BADC)
 		if(card("condition", "CONDITION"))
@@ -310,7 +335,7 @@
 			for(var/effect in condition["effects"])
 				put(f13_item(effect, color = F13_AMBER))
 	var/list/lines = list()
-	for(var/line in M?.get_status_tab_items())
+	for(var/line in online ? M?.get_status_tab_items() : null)
 		if(line && findtext(line, "Party: ") != 1 && findtext(line, "- ") != 1) // some are left blank for spacing, and the party has a tab
 			lines += line
 	if(length(lines) && card("status", "STATUS"))

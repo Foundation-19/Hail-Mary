@@ -1048,6 +1048,12 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 	if(prefs.log_clicks)
 		log_click(object, location, control, params, src)
 
+#ifdef F13_HUD_V13
+	if(f13_is_menu_click(params))
+		f13_open_menu(object, params)
+		return
+#endif
+
 	if (prefs.hotkeys)
 		// If hotkey mode is enabled, then clicking the map will automatically
 		// unfocus the text bar. This removes the red color from the text bar
@@ -1055,6 +1061,12 @@ h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 14px; color: #b6ffc8; t
 		winset(src, null, "input.background-color=[COLOR_INPUT_DISABLED]")
 
 	..()
+
+#ifdef F13_HUD_V13
+/client/DblClick(atom/object, atom/location, control, params)
+	if(!f13_is_menu_click(params))
+		..()
+#endif
 
 /client/proc/add_verbs_from_config()
 	if (interviewee)

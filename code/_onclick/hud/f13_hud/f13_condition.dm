@@ -53,6 +53,44 @@
 
 	return list("bars" = bars, "limbs" = limbs, "effects" = effects)
 
+/// The Pip-Boy they wear, which is what tells them any of the above
+/mob/living/carbon/human/proc/f13_pipboy()
+	for(var/obj/item/pda/pipboy in list(gloves, wear_id))
+		return pipboy
+
+/// What they can tell without one, as lists of a sentence and how bad that is. Nobody feels a number, or a little radiation.
+/mob/living/carbon/human/proc/f13_feelings()
+	. = list()
+	var/list/condition = f13_condition()
+	var/static/list/words = list(
+		"HP" = list("You are hurt.", "You can barely stand."),
+		"RAD" = list(null, "You feel sick, and your skin burns."),
+		"FOOD" = list("Your stomach growls.", "You are starving."),
+		"WATER" = list("Your mouth is dry.", "Your throat is like sand."),
+		"LOAD" = list("Your pack is getting heavy.", "Your pack digs into your shoulders."),
+	)
+	for(var/list/bar as anything in condition["bars"])
+		var/level = bar[4]
+		var/said = level && words[bar[1]][level]
+		if(said)
+			. += list(list(said, level))
+	for(var/list/limb as anything in condition["limbs"])
+		if(limb[3] == F13_OK)
+			continue
+		var/said
+		switch(limb[2])
+			if("MISSING")
+				said = "is gone"
+			if("DISABLED")
+				said = "won't move"
+			if("BURNED")
+				said = (limb[3] == F13_BAD) ? "is badly burned" : "stings"
+			else
+				said = (limb[3] == F13_BAD) ? "is in agony" : "aches"
+		. += list(list("Your [lowertext(limb[1])] [said].", limb[3]))
+	if(!length(.))
+		. += list(list("You feel alright.", F13_OK))
+
 /proc/f13_bar(label, fraction, text, level)
 	return list(label, round(clamp(fraction, 0, 1) * 100), text, level)
 

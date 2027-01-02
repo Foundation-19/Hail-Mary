@@ -91,6 +91,9 @@
 	check_lobby()
 	check_staff()
 	check_tools()
+	check_pipboy()
+	check_menu()
+	check_build()
 	check_verbs()
 
 	TEST_ASSERT_EQUAL(f13_clean_chat_settings("{\"size\":99,\"font\":\"evil\",\"times\":1,\"other\":\"x\",\"words\":\"</script>\"}"), json_encode(list("size" = 8, "times" = TRUE, "words" = "&lt;/script&gt;")), "Chat settings from the client weren't cleaned")
@@ -163,6 +166,187 @@
 	TEST_ASSERT(isnull(f13_clean_terminal_settings("nope")), "Terminal settings that aren't an object were kept")
 	TEST_ASSERT_EQUAL(f13_clean_terminal_settings("{\"stars\":\[\"/client/verb/who\",\"/datum\",7],\"folds\":{\"notes\":1},\"x\":1}"), json_encode(list("stars" = list("/client/verb/who"), "folds" = list("notes" = TRUE))), "Terminal settings weren't cleaned")
 
+/// A human only gets to see what a Pip-Boy measures with one on
+/datum/unit_test/f13_hud/proc/check_pipboy()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+	H.nutrition = 0
+	terminal.show("STAT")
+	TEST_ASSERT(has_dead_screen(terminal) && !has_bar(terminal), "Someone without a Pip-Boy knows their exact condition")
+	TEST_ASSERT(length(H.f13_feelings()), "Someone who is starving doesn't feel it")
+	terminal.open_window(/datum/f13_window/map)
+	TEST_ASSERT(has_dead_screen(terminal), "The map works without a Pip-Boy")
+	var/obj/item/pda/pipboy = allocate(/obj/item/pda)
+	H.wear_id = pipboy
+	TEST_ASSERT(!has_dead_screen(terminal), "The map stayed off with a Pip-Boy on")
+	terminal.show("STAT")
+	TEST_ASSERT(!has_dead_screen(terminal) && has_bar(terminal), "The condition isn't shown with a Pip-Boy on")
+	H.wear_id = null
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
+
+/datum/unit_test/f13_hud/proc/has_dead_screen(datum/f13_terminal/terminal)
+	for(var/list/card as anything in terminal.state()["cards"])
+		for(var/list/line as anything in card["rows"])
+			if(line["dead"])
+				return TRUE
+	return FALSE
+
+/datum/unit_test/f13_hud/proc/has_bar(datum/f13_terminal/terminal)
+	for(var/list/card as anything in terminal.state()["cards"])
+		for(var/list/line as anything in card["rows"])
+			if(!isnull(line["bar"]))
+				return TRUE
+	return FALSE
+
+/// A right click shows what the player can do, and nothing about who or what it is that they don't know
+/datum/unit_test/f13_hud/proc/check_menu()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	other.real_name = "Secret Person"
+	other.name = "Secret Person"
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+	var/datum/f13_menu/menu = new(terminal)
+
+	var/list/state = menu.state(other)
+	var/list/names = list()
+	for(var/list/button as anything in state["buttons"])
+		names += button["text"]
+	for(var/name in list("EXAMINE", "POINT", "PULL", "SEARCH"))
+		TEST_ASSERT(name in names, "[name] isn't in the menu of someone in reach: [jointext(names, ", ")]")
+	TEST_ASSERT(!length(state["staff"]) && !state["who"], "A player was given the tools of staff")
+	TEST_ASSERT(!findtext(json_encode(state), "Secret"), "The menu gave away the name of a stranger")
+
+	var/obj/item/pen/pen = allocate(/obj/item/pen)
+	state = menu.state(pen)
+	var/take
+	for(var/list/button as anything in state["buttons"])
+		if(button["text"] == "TAKE")
+			take = button["key"]
+	TEST_ASSERT(take, "Something in reach can't be taken")
+	TEST_ASSERT(length(state["here"]) >= 2, "What lies on the same tile isn't listed")
+	menu.target = WEAKREF(other)
+	menu.state(other)
+	menu.is_open = TRUE
+	menu.use(take)
+	TEST_ASSERT(menu.is_open && pen.loc != H, "A button of an older menu still did something")
+
+	player.holder = player
+	for(var/path in f13_registered_actions())
+		player.verbs += path
+	state = menu.state(other)
+	TEST_ASSERT(length(state["staff"]) && findtext(state["who"], "Secret Person"), "Staff aren't told who it is, or have no tools")
+	for(var/list/tool as anything in state["staff"])
+		TEST_ASSERT_EQUAL(!!tool["ask"], (tool["text"] in list("Delete", "Heal completely")), "\"[tool["text"]]\" is asked about when it shouldn't be, or isn't when it should")
+
+	// The middle of a 15x15 view that fills a map of 480 pixels, and its bottom left corner
+	TEST_ASSERT_EQUAL(json_encode(f13_screen_pixel("8:17,8:17", 100, 480, 480, list(15, 15), FALSE)), json_encode(list(340, 240)), "The menu doesn't open at the mouse")
+	TEST_ASSERT_EQUAL(json_encode(f13_screen_pixel("1:1,1:1", 100, 480, 480, list(15, 15), FALSE)), json_encode(list(100, 480)), "The menu doesn't open at the mouse in a corner")
+	qdel(menu)
+	terminal.owner = null
+	qdel(terminal)
+	qdel(player.prefs)
+	qdel(player)
+
+/// Build mode does what its window says, can undo it, and never deletes a player
+/datum/unit_test/f13_hud/proc/check_build()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/datum/f13_stand_in/player = new
+	player.mob = H
+	player.eye = H
+	player.prefs = new(null)
+	player.player_details = new
+	var/datum/admin_rank/rank = new("F13Test", R_EVERYTHING)
+	var/datum/admins/admin = new(rank, "f13test")
+	player.holder = admin
+	var/datum/f13_terminal/terminal = new(null)
+	terminal.owner = player
+	player.f13_terminal = terminal
+	terminal.open_window(/datum/f13_window/staff/create/builder)
+	terminal.state()
+	TEST_ASSERT(!length(terminal.windows), "The build window is open outside of build mode")
+
+	var/datum/buildmode/B = new(player)
+	terminal.open_window(/datum/f13_window/staff/create/builder)
+	for(var/tool in subtypesof(/datum/buildmode_mode))
+		terminal.act("tool", tool)
+		TEST_ASSERT_EQUAL(B.mode.type, tool, "[tool] can't be picked")
+		check_cards(terminal, "building with [tool]")
+
+	terminal.act("tool", /datum/buildmode_mode/advanced)
+	terminal.act("pick", /obj/structure/closet)
+	var/turf/last = run_loc_top_right // the test's own people stand in the other corner
+	var/turf/first = locate(last.x - 2, last.y - 2, last.z)
+	var/floor = first.type
+	B.mode.handle_click(player, "left=1", first)
+	TEST_ASSERT(locate(/obj/structure/closet) in first, "A click didn't place anything")
+	B.undo()
+	TEST_ASSERT(!(locate(/obj/structure/closet) in first), "What was placed can't be undone")
+
+	terminal.act("pick", /turf/closed/wall)
+	terminal.act("shape", "OUTLINE")
+	B.mode.handle_click(player, "left=1", first)
+	B.mode.handle_click(player, "right=1", last)
+	TEST_ASSERT(!B.mode.cornerA && first.type == floor, "The other button didn't call the shape off")
+	B.mode.handle_click(player, "left=1", first)
+	B.mode.handle_click(player, "left=1", last)
+	var/walls = 0
+	for(var/turf/T as anything in block(first, last))
+		walls += istype(T, /turf/closed/wall)
+	TEST_ASSERT_EQUAL(walls, 8, "An outline of 3 by 3 has the wrong number of walls")
+	B.undo()
+	for(var/turf/T as anything in block(first, last))
+		TEST_ASSERT_EQUAL(T.type, floor, "A wall wasn't turned back into floor")
+
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	other.ckey = "f13other"
+	var/obj/structure/closet/closet = allocate(/obj/structure/closet, first)
+	other.forceMove(closet)
+	var/obj/item/pen/pen = allocate(/obj/item/pen, first)
+	pen.name = "odd pen"
+	terminal.act("shape", "BOX")
+	terminal.act("removes", "CREATURES")
+	B.mode.handle_click(player, "right=1", first)
+	B.mode.handle_click(player, "right=1", last)
+	TEST_ASSERT(!QDELETED(other) && !QDELETED(closet), "A player was deleted along with what they were in")
+	TEST_ASSERT(QDELETED(pen), "A box wasn't cleared")
+	B.undo()
+	pen = locate(/obj/item/pen) in first
+	TEST_ASSERT_EQUAL(pen?.name, "odd pen", "What was deleted didn't come back")
+	qdel(pen)
+	other.ckey = null
+
+	terminal.act("tool", /datum/buildmode_mode/varedit)
+	terminal.act("variable", null, null, "name")
+	var/datum/buildmode_mode/varedit/setter = B.mode
+	setter.valueholder = "Renamed"
+	B.mode.handle_click(player, "left=1", closet)
+	TEST_ASSERT_EQUAL(closet.name, "Renamed", "A variable wasn't set")
+	B.undo()
+	TEST_ASSERT(closet.name != "Renamed", "A variable wasn't put back")
+
+	terminal.close_window(locate(/datum/f13_window/staff/create/builder) in terminal.windows)
+	TEST_ASSERT(QDELETED(B) && !player.click_intercept && player.show_popup_menus, "Closing the window didn't leave build mode")
+	player.f13_terminal = null
+	terminal.owner = null
+	qdel(terminal)
+	player.holder = null
+	qdel(admin)
+	qdel(player.prefs)
+	qdel(player)
+
 /// Every verb someone can have is either on the terminal under a name that was thought about, or left out of it on purpose
 /datum/unit_test/f13_hud/proc/check_verbs()
 	var/list/lost = list()
@@ -193,6 +377,8 @@
 	var/f13_terminal
 	var/is_fullscreen = FALSE
 	var/show_popup_menus = TRUE
+	var/click_intercept
+	var/datum/player_details/player_details
 	var/AI_Interact = FALSE
 	var/stat_tab
 	var/tgui_panel

@@ -64,6 +64,9 @@
 	var/list/keys = list()
 	var/terminal_ready = FALSE
 	var/say_ready = FALSE
+	/// What a right click opens, once its page has loaded
+	var/datum/f13_menu/menu
+	var/menu_ready = FALSE
 	/// The channel and text to open the line to type in with once its page has loaded
 	var/list/say_waiting
 	var/last_state
@@ -96,9 +99,11 @@
 
 /datum/f13_terminal/New(client/C)
 	owner = C
+	menu = new(src)
 	attach()
 
 /datum/f13_terminal/Destroy()
+	QDEL_NULL(menu)
 	clear_stage()
 	if(owner)
 		owner.screen -= grips
@@ -120,6 +125,7 @@
 		layout()
 	send_lobby()
 	refresh_channels()
+	menu.check()
 	if(is_side_open() && !(hidden & F13_PANEL_TERMINAL)) // else nobody is looking
 		send()
 
@@ -325,6 +331,10 @@
 					type_in(say_waiting[1], say_waiting[2])
 				say_waiting = null
 				return
+			if(href_list["page"] == "menu")
+				menu_ready = TRUE
+				set_right_click(TRUE)
+				return
 			if(href_list["page"] == "lobby")
 				lobby_ready = TRUE
 				last_lobby = null
@@ -370,6 +380,11 @@
 			send()
 		if("lobby")
 			press_lobby(href_list["do"])
+		if("menu")
+			if(href_list["key"])
+				menu.use(href_list["key"], !!href_list["sure"])
+			else
+				menu.close(TRUE)
 		if("invitation")
 			act("invitation", list(href_list["id"], href_list["answer"]))
 		if("panel")

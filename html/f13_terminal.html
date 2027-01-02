@@ -101,7 +101,7 @@
 	.asking { background: var(--veil); color: var(--lit); }
 	.field { padding: 2px 4px 2px 0; } .field .text { flex: 0 1 auto; min-width: 4.6em; margin-right: 6px; }
 	.field input, .field textarea, .hex { padding: 2px 6px; background: var(--veil); border: 1px solid var(--line); }
-	.field input.number { flex: 0 0 auto; width: 4.5em; }
+	.field input.number { flex: 0 0 auto; width: 4.5em; } .field .text:not(:empty) + input.number:last-child { margin-left: auto; }
 	.field input:focus, .field textarea:focus, .hex:focus { border-color: var(--lit); }
 	.field textarea { flex: 1 1 100%; box-sizing: border-box; height: 4.6em; max-height: 50vh; resize: none; line-height: 1.4; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
 	.field.wide { padding-left: 14px; } .field.wide::before { display: none; } .field.wide .send { margin: 3px 0 2px auto; }
@@ -122,6 +122,15 @@
 	.shots { justify-content: center; gap: 6px; padding: 4px 0 6px; } .shots img { max-width: 100%; min-width: 0; }
 	.map { display: block; position: relative; padding: 0; margin-bottom: 4px; } .map canvas { display: block; width: 100%; height: 100%; cursor: crosshair; } .map.held canvas { cursor: move; }
 	.map .chip { position: absolute; top: 6px; right: 8px; margin: 0; background: var(--glass); } .map .chip:hover { background: var(--well); } .map.near .chip { display: none; }
+	.dead { display: block; position: relative; padding: 0; margin-bottom: 6px; column-span: all; overflow: hidden; border: 1px solid var(--line); background: var(--well); } .dead::before { display: none; }
+	.dead canvas { display: block; width: 100%; image-rendering: pixelated; }
+	.dead .sign { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 8px; text-align: center; color: var(--dim); background: linear-gradient(transparent, var(--well) 40%); }
+	.dead .sign b { display: block; margin-bottom: 2px; font-size: 1.5em; letter-spacing: .35em; text-indent: .35em; color: var(--lit); text-shadow: 0 0 6px var(--glow); animation: dying 3.7s steps(1) infinite; }
+	.dead .sign pre { display: inline-block; margin: 2px 0 4px; font: inherit; font-size: .85em; text-align: left; } .dead .sign i { display: block; font-style: normal; color: var(--fg); }
+	@keyframes dying { 0%, 61%, 66%, 100% { opacity: 1; } 60%, 64% { opacity: .35; } 65% { opacity: .8; } }
+	/* it comes on like an old screen: a line that opens up */
+	@keyframes boot { 0% { clip-path: inset(49.5% 46% 49.5% 46%); filter: brightness(4); } 35% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(4); } 70% { clip-path: inset(0); filter: brightness(1.9); } 100% { clip-path: inset(0); filter: none; } }
+	.booting #list { animation: boot .7s ease-out; }
 	.sub { margin-left: 13px; padding-left: 9px; border-left: 2px solid var(--lit); background: var(--veil); }
 	.sub.row::before { width: 4px; } .sub.key::before, .sub.on::before { width: 14px; } .sub.picker, .sub.field.wide { padding-left: 13px; } .sub.bare .chips { margin-left: 4px; }
 	.paint { width: 15px; height: 15px; padding: 0; margin: 2px 0 2px 4px; background: var(--ink) !important; } .chip.paint.on { outline: 2px solid var(--lit); outline-offset: 1px; border-color: var(--glass); }
@@ -147,7 +156,7 @@
 	@keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 	.fresh .card { animation: write .16s steps(12) backwards; }
 	.fresh .card:nth-child(2) { animation-delay: .04s; } .fresh .card:nth-child(3) { animation-delay: .08s; } .fresh .card:nth-child(n + 4) { animation-delay: .12s; }
-	@media (prefers-reduced-motion: reduce) { .fresh .card { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .fresh .card, .booting #list, .dead .sign b { animation: none; } }
 	@media (min-width: 500px) { .dolled #body { flex-direction: row; } .dolled #doll { order: 0; flex-direction: column; gap: 5px; width: clamp(136px, 28%, 264px); height: auto; margin: 6px 8px 6px 2px; }
 		#stage { width: auto; aspect-ratio: 1; min-height: 80px; max-height: calc(100% - 92px); } }
 	.list .rows { columns: 2 230px; column-gap: 16px; } .roomy .list .rows { columns: 2 370px; }
@@ -168,6 +177,7 @@
 <script>
 {{LOOK}}
 {{BAR}}
+{{ART}}
 (function() {
 	var FOLD = 8; // F13_PANEL_TERMINAL
 	var link = F13Link("{{REF}}"), server = link.server;
@@ -887,6 +897,59 @@
 		return made;
 	}
 
+	// ---------------------------------------------------------------- a screen without a signal
+	function deadRow(entry) {
+		var made = make("row dead"), canvas = made.appendChild(document.createElement("canvas")), pen = canvas.getContext("2d"), dead = entry.dead, sign = make("sign", made);
+		var still = matchMedia("(prefers-reduced-motion: reduce)").matches, size = F13Art.size(dead.art), tear = 0;
+		sign.appendChild(document.createElement("b")).textContent = dead.title;
+		sign.appendChild(document.createElement("pre")).textContent = dead.lines.join("\n");
+		sign.appendChild(document.createElement("i")).textContent = dead.hint;
+		made.entry = {};
+		function draw() {
+			var wide = made.clientWidth, high = (dead.tall ? Math.max(260, list.clientHeight - (deck.offsetHeight - made.offsetHeight) - 26) : 236), pixel = Math.max(2, Math.min(4, Math.floor(wide / 110)));
+			var w = Math.ceil(wide / pixel), h = Math.ceil(high / pixel);
+			if(canvas.width !== w || canvas.height !== h) {
+				canvas.width = w;
+				canvas.height = h;
+				canvas.style.height = high + "px";
+			}
+			var dots = pen.createImageData(w, h), text = look.text, lit = look.lit, roll = (Date.now() / 45 | 0) % (h + 30) - 15;
+			for(var y = 0; y < h; y++) {
+				var band = Math.abs(y - roll) < 7 ? .16 : .07;
+				for(var x = 0; x < w; x++) {
+					var at = (y * w + x) * 4;
+					dots.data[at] = text[0] * 255;
+					dots.data[at + 1] = text[1] * 255;
+					dots.data[at + 2] = text[2] * 255;
+					dots.data[at + 3] = Math.random() * Math.random() * 255 * band * 3.2;
+				}
+			}
+			tear = Math.random() < .08 ? Math.round(Math.random() * size[1]) : Math.random() < .3 ? 0 : tear;
+			var left = (w - size[0]) >> 1, top = Math.max(4, (h - size[1] - 78 / pixel * (dead.lines.length / 3 + .55)) / 2 | 0), dim = Math.random() < .05 ? .35 : .8;
+			F13Art.each(dead.art, function(x, y) {
+				var moved = tear && Math.abs(y - tear) < 3 ? 4 : 0, px = left + x + moved, py = top + y;
+				if(px < 0 || px >= w || py < 0 || py >= h)
+					return;
+				var at = (py * w + px) * 4, color = moved ? lit : text;
+				dots.data[at] = color[0] * 255;
+				dots.data[at + 1] = color[1] * 255;
+				dots.data[at + 2] = color[2] * 255;
+				dots.data[at + 3] = 255 * dim;
+			});
+			pen.putImageData(dots, 0, 0);
+		}
+		setTimeout(function() { // once it is on the page
+			draw();
+			var timer = setInterval(function() {
+				if(!made.isConnected)
+					return clearInterval(timer);
+				if(made.clientWidth && !document.hidden && (!still || Math.ceil(made.clientWidth / 2) < canvas.width))
+					draw();
+			}, 110);
+		}, 0);
+		return made;
+	}
+
 	function row(entry, old) {
 		var made = rowOf(entry, old);
 		made.classList.toggle("sub", !!entry.sub);
@@ -903,6 +966,8 @@
 			return pageRow(entry, old);
 		if(entry.map)
 			return mapRow(entry);
+		if(entry.dead)
+			return deadRow(entry);
 		if(entry.img)
 			return shotsRow(entry);
 		var made = make("row " + (entry.color || "") + (entry.key ? " key" : "") + (entry.tone !== undefined ? " t" + entry.tone : "")
@@ -998,6 +1063,12 @@
 			freshened = setTimeout(function() { root.classList.remove("fresh"); }, 400);
 		}
 
+		var signal = !state.cards.some(function(entry) { return entry.rows.some(function(line) { return line.dead; }); });
+		if(signal && !opened && deck.querySelector(".dead")) { // they put one on
+			root.classList.add("booting");
+			setTimeout(function() { root.classList.remove("booting"); }, 700);
+		}
+
 		// what the character wears goes below them instead
 		var below = state.cards.filter(function(entry) { return entry.side; })[0];
 		state.cards = state.cards.filter(function(entry) { return !entry.side; });
@@ -1013,7 +1084,7 @@
 		});
 		// a card without a name at the top is about all of them, and isn't one of the columns
 		var lead = state.cards.length > 1 && !state.cards[0].title, columns = state.cards.length - (lead ? 1 : 0);
-		function spans(entry, i) { return lead && !i || entry.wide || entry.rows.some(function(line) { return line.html || line.map; }); }
+		function spans(entry, i) { return lead && !i || entry.wide || entry.rows.some(function(line) { return line.html || line.map || line.dead; }); }
 		var run = 0, most = 1, shape = innerWidth + "";
 		state.cards.forEach(function(entry, i) { // no more columns than there are cards to put next to each other
 			entry.own = entry.rows.filter(function(line) { return !line.sub; }); // what unfolds below a line has to leave the rest where it is

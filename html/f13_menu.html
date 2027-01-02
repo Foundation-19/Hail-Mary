@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	/* what a right click opens. BYOND can't make a page see-through, so its control is always just as big as #frame. */
+	html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1712; }
+	body { font: 12px/1.25 Arial, Helvetica, sans-serif; color: var(--fg); user-select: none; cursor: default; }
+	button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
+	img { image-rendering: pixelated; }
+	#frame {
+		position: absolute; left: 0; top: 0; width: 236px; box-sizing: border-box; padding: 1px; overflow: hidden;
+		border: 5px solid #3b3026; border-image: url(f13_frame.png) 6 fill stretch;
+	}
+	#well { position: relative; background: var(--well); box-shadow: inset 0 0 0 1px var(--line), inset 0 0 14px var(--edge); overflow: hidden; }
+	.lines #well::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px); }
+	.terminal { font-family: Consolas, "Courier New", monospace; }
+	.terminal body { font-family: inherit; }
+
+	/* its picture, in the middle of a scope */
+	#top { display: flex; align-items: center; padding: 7px 8px; }
+	#scope {
+		position: relative; flex: none; width: 52px; height: 52px; margin-right: 9px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--fg);
+		background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+		box-shadow: inset 0 0 0 1px var(--line);
+	}
+	#scope img { width: 48px; height: 48px; object-fit: contain; position: relative; }
+	#scope::after { content: ''; position: absolute; left: 0; right: 0; height: 9px; top: -10px; background: linear-gradient(transparent, var(--veil-2)); animation: scan .5s linear; }
+	@keyframes scan { to { top: 56px; } }
+	#name { font-size: 14px; font-weight: bold; color: var(--bright); text-shadow: 0 0 5px var(--glow); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	#sub { margin-top: 2px; font-size: 11px; color: var(--dim); }
+
+	/* the plates with what anyone can do */
+	#buttons { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 5px 5px; }
+	#buttons button {
+		flex: 1 0 68px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #e4d3a2; text-shadow: 1px 1px #000;
+		font: bold 9px Arial, Helvetica, sans-serif; letter-spacing: .2px; image-rendering: pixelated; background: url(f13_tabs.png) 0 0 / 200% 100%;
+	}
+	#buttons svg { margin-bottom: 3px; filter: drop-shadow(1px 1px 0 #000); }
+	#buttons button:hover { filter: brightness(1.35); }
+	#buttons button:active { background-position: 100% 0; color: #fff0c4; filter: none; }
+
+	.part { border-top: 1px solid var(--line); padding: 3px 0; }
+	.part:empty { display: none; }
+	.row { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: 22px; padding: 2px 9px; }
+	.row:hover { background: var(--veil-2); color: var(--bright); box-shadow: inset 2px 0 0 var(--lit); }
+	.row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.row i { flex: none; width: 20px; height: 20px; margin: 0 7px 0 -3px; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+	.row img { width: 20px; height: 20px; object-fit: contain; }
+
+	/* the tools of staff, in a tray of their own */
+	#staff { border-top: 1px solid var(--line); background: var(--veil); padding: 4px 5px 5px; }
+	#told { height: 16px; padding: 0 4px 2px; font-size: 11px; color: var(--lit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	#told.bad { color: var(--bad); }
+	#tools { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+	#tools button { height: 26px; display: flex; align-items: center; justify-content: center; color: var(--lit); box-shadow: inset 0 0 0 1px var(--line); }
+	#tools button:hover { background: var(--veil-2); box-shadow: inset 0 0 0 1px var(--lit); }
+	#tools button.ask { color: var(--bad); }
+	#tools button.armed { background: var(--bad); color: var(--well); box-shadow: none; }
+	[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="frame"><div id="well">
+	<div id="top"><div id="scope"></div><div><div id="name"></div><div id="sub"></div></div></div>
+	<div id="buttons"></div>
+	<div id="rows" class="part"></div>
+	<div id="here" class="part"></div>
+	<div id="staff" hidden><div id="told"></div><div id="tools"></div></div>
+</div></div>
+<script>
+{{LOOK}}
+{{BAR}}
+{{ART}}
+(function() {
+	var ID = "mapwindow.f13_menu", GAP = 4, LEFT_ALONE = 1500;
+	var $ = function(id) { return document.getElementById(id); };
+	var link = F13Link("{{REF}}"), open = false, entered = false, leaving, who = "";
+
+	function icon(name, scale) {
+		var made = F13Art.icon(F13Art.has(name) ? name : "box"), size = F13Art.size(F13Art.has(name) ? name : "box");
+		made.setAttribute("width", size[0] * scale);
+		made.setAttribute("height", size[1] * scale);
+		return made;
+	}
+	// Its picture from the game's own files, else its plain icon, else a drawing
+	function picture(entry, scale) {
+		if(!entry.pic)
+			return icon(entry.art, scale);
+		var made = new Image(), next = [entry.alt];
+		made.onerror = function() {
+			if(next.length)
+				made.src = next.shift();
+			else if(made.parentNode)
+				made.parentNode.replaceChild(icon(entry.art, scale), made);
+		};
+		made.src = entry.pic;
+		return made;
+	}
+	function hide(told) {
+		if(!open)
+			return;
+		open = false;
+		clearTimeout(leaving);
+		link.command(".winset \"mapwindow.map.focus=true;" + ID + ".is-visible=false\"");
+		if(!told)
+			link.server("menu");
+	}
+	function press(entry, button) {
+		if(entry.ask && !button.classList.contains("armed")) {
+			button.classList.add("armed");
+			tell(entry.text + " - press again", true);
+			return;
+		}
+		if(entry.stays)
+			link.server("menu", { key: entry.key });
+		else {
+			hide(true);
+			link.server("menu", entry.ask ? { key: entry.key, sure: 1 } : { key: entry.key });
+		}
+	}
+	function tell(text, bad) {
+		$("told").textContent = text || who;
+		$("told").classList.toggle("bad", !!bad);
+	}
+	function fill(into, entries, make) {
+		into.textContent = "";
+		(entries || []).forEach(function(entry) {
+			var button = document.createElement("button");
+			make(button, entry);
+			button.addEventListener("click", function() { press(entry, button); });
+			into.appendChild(button);
+		});
+	}
+	function label(button, text) {
+		button.appendChild(document.createElement("span")).textContent = text;
+	}
+
+	// Beside the mouse, on whichever side there is room. Places are in pixels of the screen.
+	function put(place) {
+		var scale = devicePixelRatio, w = Math.ceil($("frame").offsetWidth * scale), h = Math.ceil($("frame").offsetHeight * scale);
+		var x = place[0] + GAP, y = place[1] + GAP;
+		if(x + w > place[2])
+			x = place[0] - GAP - w;
+		if(y + h > place[3])
+			y = place[3] - h;
+		link.later("byond://winset?id=" + ID + "&pos=" + Math.max(0, Math.round(x)) + "," + Math.max(0, Math.round(y)) + "&size=" + w + "x" + h + "&is-visible=true");
+	}
+
+	// called by the game with what was clicked
+	window.f13menu = function(json) {
+		var state = JSON.parse(json);
+		open = true;
+		entered = false;
+		clearTimeout(leaving);
+		var scope = $("scope").cloneNode(false); // a new one, for it to be scanned again
+		$("scope").replaceWith(scope);
+		scope.appendChild(picture(state, 3));
+		$("name").textContent = state.name;
+		$("sub").textContent = state.sub;
+		fill($("buttons"), state.buttons, function(button, entry) {
+			button.appendChild(icon(entry.icon, 2));
+			label(button, entry.text);
+		});
+		$("buttons").hidden = !state.buttons.length;
+		fill($("rows"), state.rows, function(button, entry) {
+			button.className = "row";
+			label(button, entry.text);
+		});
+		fill($("here"), state.here, function(button, entry) {
+			entry.stays = true;
+			button.className = "row";
+			button.appendChild(document.createElement("i")).appendChild(picture(entry, 1));
+			label(button, entry.name);
+		});
+		$("staff").hidden = !state.staff.length;
+		who = state.who || "";
+		tell();
+		fill($("tools"), state.staff, function(button, entry) {
+			button.classList.toggle("ask", !!entry.ask);
+			button.appendChild(icon(entry.icon, 1));
+			button.addEventListener("mouseenter", function() { tell(entry.text, entry.ask); });
+			button.addEventListener("mouseleave", function() {
+				button.classList.remove("armed");
+				tell();
+			});
+		});
+		put(state.place);
+	};
+
+	document.addEventListener("keydown", function(event) {
+		if(event.key === "Escape")
+			hide();
+	});
+	document.addEventListener("contextmenu", function(event) { event.preventDefault(); });
+	document.addEventListener("mouseenter", function() {
+		entered = true;
+		clearTimeout(leaving);
+	});
+	document.addEventListener("mouseleave", function() {
+		clearTimeout(leaving);
+		if(entered)
+			leaving = setTimeout(hide, LEFT_ALONE);
+	});
+
+	// called by the chat's page with its settings
+	function wear(settings) {
+		document.documentElement.classList.toggle("terminal", settings.font === "terminal");
+		document.documentElement.classList.toggle("lines", settings.lines !== false);
+		F13.wear(settings);
+	}
+	window.f13look = function(json) { wear(JSON.parse(json)); };
+	wear({{SETTINGS}});
+	link.server("ready", { page: "menu" });
+})();
+</script>
+</body>
+</html>

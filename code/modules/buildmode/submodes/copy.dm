@@ -1,28 +1,32 @@
 /datum/buildmode_mode/copy
 	key = "copy"
-	var/atom/movable/stored = null
+	title = "COPY"
+	help = "Right click what to copy, left click where it goes."
+	right_picks = TRUE
+	var/datum/weakref/stored
 
 /datum/buildmode_mode/copy/Destroy()
 	stored = null
 	return ..()
 
-/datum/buildmode_mode/copy/show_help(client/c)
-	to_chat(c, span_notice("***********************************************************"))
-	to_chat(c, span_notice("Left Mouse Button on obj/turf/mob   = Spawn a Copy of selected target"))
-	to_chat(c, span_notice("Right Mouse Button on obj/mob = Select target to copy"))
-	to_chat(c, span_notice("***********************************************************"))
+/datum/buildmode_mode/copy/pick_up(client/c, atom/object)
+	if(!isobj(object) && !ismob(object))
+		BM.tell("Only things and creatures can be copied.", TRUE)
+		return
+	stored = WEAKREF(object)
+	BM.tell("Copying [object] from now on.")
 
-/datum/buildmode_mode/copy/handle_click(client/c, params, obj/object)
-	var/list/pa = params2list(params)
-	var/left_click = pa.Find("left")
-	var/right_click = pa.Find("right")
-
-	if(left_click)
-		var/turf/T = get_turf(object)
-		if(stored)
-			DuplicateObject(stored, perfectcopy=1, sameloc=0,newloc=T)
-			log_admin("Build Mode: [key_name(c)] copied [stored] to [AREACOORD(object)]")
-	else if(right_click)
-		if(ismovable(object)) // No copying turfs for now.
-			to_chat(c, span_notice("[object] set as template."))
-			stored = object
+/datum/buildmode_mode/copy/use_on(client/c, atom/object, right)
+	var/turf/T = get_turf(object)
+	var/atom/movable/original = stored?.resolve()
+	if(!original)
+		BM.tell(stored ? "What you were copying is gone." : "Right click what to copy first.", TRUE)
+		return
+	if(!T)
+		return
+	var/atom/movable/made = DuplicateObject(original, perfectcopy = TRUE, sameloc = FALSE, newloc = T)
+	if(made)
+		if(BM.build_dir)
+			made.setDir(BM.build_dir)
+		BM.note_made(made, BM.begin())
+	log_admin("Build Mode: [key_name(c)] copied [original] to [AREACOORD(T)]")

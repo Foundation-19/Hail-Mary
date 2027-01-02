@@ -535,7 +535,13 @@ And the base of the send_speech() proc, which is the core of saycode.
 		return
 
 	var/mob/living/target = f13_ask_list(src, "Whose credentials do you want to check?", "Verify identity", possible_targets)
-	if(!target || QDELETED(target) || target == src)
+	if(target)
+		check_credentials(target)
+
+/// What verify_identity() does once it is known who to look at
+/mob/living/proc/check_credentials(mob/living/target)
+	var/list/my_factions = faction - list("neutral")
+	if(QDELETED(target) || target == src || !length(my_factions) || world.time < identity_check_verifier_cooldown_until)
 		return
 	if(get_dist(src, target) > 7)
 		to_chat(src, span_warning("They've wandered too far away!"))

@@ -38,6 +38,11 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 
 
 /client/MouseDown(object, location, control, params)
+#ifdef F13_HUD_V13
+	f13_terminal?.menu?.close()
+	if(f13_is_menu_click(params))
+		return
+#endif
 	if(istype(object, /obj/screen/movable))
 		var/obj/screen/movable/pressed = object
 		pressed.drag_origin = params2list(params)?["screen-loc"]
@@ -55,6 +60,10 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 		active_mousedown_item.onMouseDown(object, location, params, mob)
 
 /client/MouseUp(object, location, control, params)
+#ifdef F13_HUD_V13
+	if(f13_is_menu_click(params))
+		return
+#endif
 	if (mouse_up_icon)
 		mouse_pointer_icon = mouse_up_icon
 	selected_target[1] = null
@@ -169,6 +178,12 @@ GLOBAL_VAR_INIT(use_experimental_clickdrag_thing, TRUE)
 	return
 
 /client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
+#ifdef F13_HUD_V13
+	if(f13_is_menu_click(params)) // nothing is dragged with that button, but the mouse may move a little during a click
+		if(src_object == over_object)
+			Click(src_object, src_location, src_control, params)
+		return
+#endif
 	if (middragatom == src_object)
 		middragtime = 0
 		middragatom = null

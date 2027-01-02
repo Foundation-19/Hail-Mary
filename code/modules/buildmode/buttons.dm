@@ -18,6 +18,8 @@
 	screen_loc = "NORTH,WEST"
 
 /obj/screen/buildmode/mode/Click(location, control, params)
+	if(bd.open_window())
+		return 1
 	var/list/pa = params2list(params)
 
 	if(pa.Find("left"))
@@ -47,7 +49,7 @@
 	name = "Change Dir"
 
 /obj/screen/buildmode/bdir/update_icon_state()
-	dir = bd.build_dir
+	dir = bd.build_dir || SOUTH
 
 /obj/screen/buildmode/bdir/Click()
 	bd.toggle_dirswitch()

@@ -40,6 +40,13 @@
 /datum/f13_window/map/build()
 	var/datum/minimap_group/group = SSminimaps.station_minimap
 	card("map")
+	if(!terminal.has_pipboy())
+		terminal.no_signal("lostmap", "NO SIGNAL", list(
+			"CARTOGRAPHY TAPE .. NOT LOADED",
+			"POSITION FIX ...... LOST",
+			"LAST WAYPOINT ..... UNKNOWN",
+		), "You go by landmarks, the sun and luck.", TRUE)
+		return
 	if(!length(group?.minimaps))
 		say(CONFIG_GET(flag/minimaps_enabled) ? "The map is still being drawn. It shows up here once it is done." : "This server doesn't draw maps.", F13_AMBER)
 		return
@@ -140,7 +147,7 @@
 			turn_to(arg)
 		if("mark")
 			var/list/spot = splittext(text, ",")
-			if(length(spot) != 2 || !isliving(L) || L.stat == DEAD)
+			if(length(spot) != 2 || !isliving(L) || L.stat == DEAD || !terminal.has_pipboy())
 				return TRUE
 			var/x = text2num(spot[1])
 			var/y = text2num(spot[2])

@@ -241,12 +241,21 @@
 		return
 
 	var/mob/living/chosen = f13_ask_list(src, "Who do you want in your party?", "Invite to party", possible_targets)
-	if(!chosen || QDELETED(chosen) || chosen.party)
-		return
-	if(get_dist(src, chosen) > 7)
-		to_chat(src, span_warning("They've wandered too far away!"))
-		return
+	if(chosen)
+		ask_into_party(chosen)
 
+/// Whether they could be asked to join us
+/mob/living/proc/can_ask_into_party(mob/living/chosen)
+	if(!istype(chosen) || QDELETED(chosen) || chosen == src || chosen.stat || !chosen.mind || !chosen.client || chosen.party || get_dist(src, chosen) > 7)
+		return FALSE
+	if(party)
+		return party.leader == src && length(party.members) < party.get_cap()
+	return get_special_charisma_party_cap() > 1
+
+/mob/living/proc/ask_into_party(mob/living/chosen)
+	if(!can_ask_into_party(chosen))
+		to_chat(src, span_warning("They can't join you right now."))
+		return
 	chosen.invite("party", "[src] wants you in their party.", CALLBACK(src, PROC_REF(welcome_to_party), chosen), CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(to_chat), src, span_warning("[chosen] declined to join your party.")))
 	to_chat(src, span_notice("You invite [chosen] to your party."))
 

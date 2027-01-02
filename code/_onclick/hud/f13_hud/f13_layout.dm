@@ -11,6 +11,8 @@
 /// Height of a side panel's art over its width
 #define F13_GEAR_ASPECT 4
 #define F13_VITALS_ASPECT 8
+/// How many tiles high those two are
+#define F13_PANEL_ROWS 16
 /// Share of the window the chat asks for until the player drags it
 #define F13_SIDE_SHARE 0.3
 /// Narrowest the chat gets, in pixels
@@ -184,6 +186,44 @@
 /datum/f13_terminal/proc/say_place()
 	if(map_width)
 		return f13_say_place(map_left, map_width, map_height, getviewsize(owner.view), can_trim(), page_scale)
+
+/**
+ * Where a click was, in pixels of the window from its top left corner, or null if the click wasn't on a map.
+ *
+ * * screen_loc - from the params of the click, like "3:16,5:2" or "f13_gear:3:16,5:2"
+ * * left, width, height - where that map is
+ * * covers - whether the view fills the map and is trimmed, instead of fitting inside it
+ */
+/proc/f13_screen_pixel(screen_loc, left, width, height, list/view, covers)
+	var/list/halves = splittext(screen_loc || "", ",")
+	if(length(halves) != 2)
+		return
+	var/list/across = splittext(halves[1], ":")
+	var/list/up = splittext(halves[2], ":")
+	if(length(across) < 2 || length(up) != 2)
+		return
+	var/last = length(across)
+	var/tile = covers ? max(width / view[1], height / view[2]) : min(width / view[1], height / view[2])
+	var/x = text2num(across[last - 1]) - 1 + (text2num(across[last]) - 1) / world.icon_size
+	var/y = text2num(up[1]) - 1 + (text2num(up[2]) - 1) / world.icon_size
+	return list(round(left + width / 2 + (x - view[1] / 2) * tile, 1), round(height / 2 - (y - view[2] / 2) * tile, 1))
+
+/// The same for this player, followed by the width and height there is for the maps. What wasn't clicked on a map goes at the right.
+/datum/f13_terminal/proc/menu_place(screen_loc)
+	var/shown_width = window_width - (is_side_open() ? side_width + F13_DIVIDER_BEFORE + F13_DIVIDER_AFTER : 0)
+	var/list/spot
+	if(findtext(screen_loc, "f13_gear:") == 1)
+		spot = f13_screen_pixel(screen_loc, 0, map_left, window_height, list(F13_PANEL_ROWS / F13_GEAR_ASPECT, F13_PANEL_ROWS), TRUE)
+	else if(findtext(screen_loc, "f13_vitals:") == 1)
+		spot = f13_screen_pixel(screen_loc, map_left + map_width, shown_width - map_left - map_width, window_height, list(F13_PANEL_ROWS / F13_VITALS_ASPECT, F13_PANEL_ROWS), TRUE)
+	else if(map_width)
+		spot = f13_screen_pixel(screen_loc, map_left, map_width, map_height, getviewsize(owner.view), can_trim())
+	return (spot || list(shown_width, 0)) + list(shown_width, window_height)
+
+/// Has right clicks on the maps sent to the game, instead of opening BYOND's menu
+/datum/f13_terminal/proc/set_right_click(on)
+	for(var/map in list("map", "f13_gear", "f13_vitals"))
+		winset(owner, "mapwindow.[map]", "right-click=[on ? "true" : "false"]")
 
 /// Whether this HUD already shows what a warning in this category would say
 /datum/hud/proc/f13_shows(category)
@@ -595,6 +635,9 @@
 	terminal_ready = FALSE
 	say_ready = FALSE
 	lobby_ready = FALSE
+	menu_ready = FALSE
+	menu.close()
+	set_right_click(FALSE)
 	last_say_place = null
 	last_panes = null
 	last_maps = null
@@ -637,6 +680,7 @@
 	page = replacetext(page, "{{SHUT}}", (hidden & F13_PANEL_CHAT) ? "true" : "false")
 	C << browse(page, "window=outputwindow.f13_page")
 	page = replacetext(file2text('html/f13_terminal.html'), "{{REF}}", REF(src))
+	page = replacetext(page, "{{ART}}", file2text('html/f13_art.js'))
 	page = replacetext(page, "{{LOOK}}", look)
 	page = replacetext(page, "{{BAR}}", bar)
 	page = replacetext(page, "{{SETTINGS}}", settings)
@@ -653,6 +697,12 @@
 	page = replacetext(page, "{{BAR}}", bar)
 	page = replacetext(page, "{{SETTINGS}}", settings)
 	C << browse(page, "window=mapwindow.f13_lobby")
+	page = replacetext(file2text('html/f13_menu.html'), "{{REF}}", REF(src))
+	page = replacetext(page, "{{ART}}", file2text('html/f13_art.js'))
+	page = replacetext(page, "{{LOOK}}", look)
+	page = replacetext(page, "{{BAR}}", bar)
+	page = replacetext(page, "{{SETTINGS}}", settings)
+	C << browse(page, "window=mapwindow.f13_menu")
 
 	window_resized(winget(C, "mainwindow.split", "size"))
 
@@ -660,6 +710,7 @@
 #undef F13_SHOWN_MIN
 #undef F13_GEAR_ASPECT
 #undef F13_VITALS_ASPECT
+#undef F13_PANEL_ROWS
 #undef F13_SIDE_SHARE
 #undef F13_SIDE_MIN
 #undef F13_TERMINAL_SHARE
